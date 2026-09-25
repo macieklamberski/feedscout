@@ -19,18 +19,6 @@ const findAppIcon = (content: string | undefined): string | undefined => {
   return image?.attribs.src
 }
 
-const findAppIcon = (content: string | undefined): string | undefined => {
-  const image = findElement(content, (element) => {
-    return (
-      element.name === 'img' &&
-      hasClass(element.parent, 'apphub_AppIcon') &&
-      Boolean(element.attribs.src)
-    )
-  })
-
-  return image?.attribs.src
-}
-
 export const steamHandler: PlatformHandler = {
   match: (url) => {
     return parseSteamUrl(url) !== undefined
