@@ -92,6 +92,14 @@ describe('myanimelistHandler', () => {
         expect(myanimelistHandler.resolve(value, profilePage)).toEqual(expected)
       })
 
+      it('should return the avatar when another class comes before user-image', () => {
+        const value = 'https://myanimelist.net/profile/example'
+        const content = profilePage.replace('class="user-image mb8"', 'class="mb8 user-image"')
+        const expected: Array<DiscoverUriEntry> = [{ uri: avatarUrl }]
+
+        expect(myanimelistHandler.resolve(value, content)).toEqual(expected)
+      })
+
       it('should return a ref for an anime list page', () => {
         const value = 'https://myanimelist.net/animelist/example'
         const expected: Array<DiscoverRef> = [createRef(value)]
@@ -175,7 +183,7 @@ describe('myanimelistEnricher', () => {
     expect(await myanimelistEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array when the body is a stream', async () => {
+  it('should reject when the body is a stream', async () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -184,15 +192,21 @@ describe('myanimelistEnricher', () => {
     })
     const ref = createRef('https://myanimelist.net/animelist/example')
 
-    expect(await myanimelistEnricher(ref, { fetchFn })).toEqual([])
+    await expect(myanimelistEnricher(ref, { fetchFn })).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should return empty array when fetch throws', async () => {
+  it('should reject when fetch throws', async () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://myanimelist.net/animelist/example')
 
-    expect(await myanimelistEnricher(ref, { fetchFn })).toEqual([])
+    await expect(myanimelistEnricher(ref, { fetchFn })).rejects.toThrow()
+  })
+
+  it('should reject when the response is not 2xx', async () => {
+    const ref = createRef('https://myanimelist.net/animelist/example')
+
+    await expect(myanimelistEnricher(ref, createContext({}))).rejects.toThrow()
   })
 })

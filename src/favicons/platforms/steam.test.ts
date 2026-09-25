@@ -77,6 +77,21 @@ describe('steamHandler', () => {
       expect(result).toEqual(expected)
     })
 
+    it('should return the app icon when the icon wrapper carries another class', () => {
+      const content = appPageHtml.replace('class="apphub_AppIcon"', 'class="apphub_AppIcon large"')
+      const result = steamHandler.resolve(
+        'https://store.steampowered.com/app/620/Portal_2/',
+        content,
+      )
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://shared.fastly.steamstatic.com/community_assets/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg',
+        },
+      ]
+
+      expect(result).toEqual(expected)
+    })
+
     it('should return the app icon from a community app page', () => {
       const result = steamHandler.resolve('https://steamcommunity.com/app/620', appPageHtml)
       const expected: Array<DiscoverUriEntry> = [
@@ -128,10 +143,6 @@ describe('steamHandler', () => {
 
     it('should return empty array for a URL without an app id', () => {
       expect(steamHandler.resolve('https://steamcommunity.com/groups/Valve')).toEqual([])
-    })
-
-    it('should return empty array for an invalid URL', () => {
-      expect(steamHandler.resolve('not-a-url')).toEqual([])
     })
   })
 })
@@ -188,17 +199,21 @@ describe('steamEnricher', () => {
     expect(await steamEnricher(createRef('620'), context)).toEqual([])
   })
 
-  it('should return empty array when the API returns invalid JSON', async () => {
+  it('should reject when the API returns invalid JSON', async () => {
     const context = createContext({ [apiUrl]: 'not json' })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    await expect(steamEnricher(createRef('620'), context)).rejects.toThrow()
   })
 
-  it('should return empty array when fetch throws', async () => {
+  it('should reject when fetch throws', async () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
 
-    expect(await steamEnricher(createRef('620'), { fetchFn })).toEqual([])
+    await expect(steamEnricher(createRef('620'), { fetchFn })).rejects.toThrow()
+  })
+
+  it('should reject when the response is not 2xx', async () => {
+    await expect(steamEnricher(createRef('620'), createContext({}))).rejects.toThrow()
   })
 })

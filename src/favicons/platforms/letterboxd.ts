@@ -1,7 +1,9 @@
-import { escapeRegex, getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findDescendant, findElement, hasClass } from '../../common/utils.js'
 import { excludedPaths, hosts } from '../../feeds/platforms/letterboxd.js'
 import type { FaviconEnricher } from '../types.js'
+import { getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
 
@@ -25,12 +27,21 @@ const getUsername = (url: string): string | undefined => {
 // Member pages link the member's own avatar to their profile root, while avatars of other
 // members on the same page link elsewhere.
 const getAvatarSrc = (content: string, username: string): string | undefined => {
-  const avatarRegex = new RegExp(
-    `<a(?=[^>]*class="avatar[\\s"])(?=[^>]*href="/${escapeRegex(username)}/")[^>]*>\\s*<img[^>]*\\ssrc="([^"]+)"`,
-    'i',
-  )
+  const link = findElement(content, (element) => {
+    return (
+      element.name === 'a' &&
+      hasClass(element, 'avatar') &&
+      isAnyOf(element.attribs.href ?? '', [`/${username}/`])
+    )
+  })
 
-  return content.match(avatarRegex)?.[1]?.replaceAll('&amp;', '&')
+  if (!link) {
+    return
+  }
+
+  const image = findDescendant(link, (element) => element.name === 'img')
+
+  return image?.attribs.src
 }
 
 // Members without an avatar get a placeholder from s.ltrbxd.com, which neither branch accepts.
@@ -88,20 +99,14 @@ export const letterboxdEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  try {
-    const response = await context.fetchFn(`https://letterboxd.com/${ref.id}/films/`)
+  const response = await context.fetchFn(`https://letterboxd.com/${ref.id}/films/`)
 
-    if (typeof response.body !== 'string') {
-      return []
-    }
+  const src = getAvatarSrc(getResponseText(response), ref.id)
+  const uri = src ? getLargeAvatarUri(src) : undefined
 
-    const src = getAvatarSrc(response.body, ref.id)
-    const uri = src ? getLargeAvatarUri(src) : undefined
-
-    if (uri) {
-      return [uri]
-    }
-  } catch {}
+  if (uri) {
+    return [uri]
+  }
 
   return []
 }
