@@ -55,7 +55,7 @@ export const doubanHandler: PlatformHandler = {
     }
 
     // Root page: category review feeds.
-    if (pathname === '/' || pathname === '') {
+    if (pathname === '/') {
       return [
         {
           uri: 'https://www.douban.com/feed/review/book',

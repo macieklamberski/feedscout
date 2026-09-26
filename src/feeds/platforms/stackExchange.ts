@@ -88,7 +88,7 @@ export const stackExchangeHandler: PlatformHandler = {
     }
 
     // Homepage: site-wide newest questions feed.
-    if (pathname === '/' || pathname === '') {
+    if (pathname === '/') {
       return [
         {
           uri: `${origin}/feeds`,

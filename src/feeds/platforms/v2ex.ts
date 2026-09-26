@@ -55,7 +55,7 @@ export const v2exHandler: PlatformHandler = {
     }
 
     // Root page.
-    if (pathname === '/' || pathname === '') {
+    if (pathname === '/') {
       return [
         {
           uri: 'https://www.v2ex.com/index.xml',

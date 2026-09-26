@@ -20,6 +20,8 @@ const userRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/
 const favouritesRegex = /^\/[^/]+\/favourites\/?$/
 const folderRegex = /^\/[^/]+\/gallery\/(\d+)(?:\/|$)/
 const journalRegex = /^\/[^/]+\/journal(?:\/|$)/
+const dailyDeviationsRegex = /^\/daily-deviations\/?$/
+const popularRegex = /^\/popular\/?$/
 
 const excludedPaths = [
   'about',
@@ -85,7 +87,7 @@ export const deviantartHandler: PlatformHandler = {
     const { pathname } = new URL(url)
 
     // Site-wide curated feeds.
-    if (pathname === '/daily-deviations' || pathname === '/daily-deviations/') {
+    if (dailyDeviationsRegex.test(pathname)) {
       return [
         {
           uri: `${feedBaseUrl}?q=${encodeURIComponent('special:dd')}`,
@@ -94,7 +96,7 @@ export const deviantartHandler: PlatformHandler = {
       ]
     }
 
-    if (pathname === '/popular' || pathname === '/popular/') {
+    if (popularRegex.test(pathname)) {
       return [
         {
           uri: `${feedBaseUrl}?type=deviation&q=${encodeURIComponent('boost:popular')}`,

@@ -18,6 +18,8 @@ const madeWithRegex = /^\/games\/made-with-([^/.]+)/
 const sortRegex = /^\/games\/([^/.]+)/
 const sectionRegex = /^\/([^/.]+)/
 const gameRegex = /^\/([^/]+)/
+const gamesRegex = /^\/games\/?$/
+const devlogsRegex = /^\/devlogs\/?$/
 
 const sections = [
   'tools',
@@ -135,12 +137,12 @@ export const itchioHandler: PlatformHandler = {
     }
 
     // /games
-    if (pathname === '/games' || pathname === '/games/') {
+    if (gamesRegex.test(pathname)) {
       return [{ uri: 'https://itch.io/games.xml', hint: composeHint('itchio:games') }]
     }
 
     // /devlogs
-    if (pathname === '/devlogs' || pathname === '/devlogs/') {
+    if (devlogsRegex.test(pathname)) {
       return [{ uri: 'https://itch.io/devlogs.xml', hint: composeHint('itchio:devlog') }]
     }
 
