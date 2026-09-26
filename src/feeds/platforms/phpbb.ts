@@ -5,6 +5,7 @@ import { composeHint, findElement, getCookieNames, hasElementWithId } from '../.
 // Discoverability: Discoverable without handler.
 
 const forumIdRegex = /[?&]f=(\d+)/
+const topicIdRegex = /[?&]t=(\d+)/
 const scriptSegmentRegex = /\/[^/]*\.php$/i
 const trailingSlashRegex = /\/$/
 

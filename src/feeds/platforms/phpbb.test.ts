@@ -114,10 +114,7 @@ describe('phpbbHandler', () => {
           uri: 'https://example.com/community/feed.php?f=12',
           hint: { key: 'phpbb:forum', label: 'Forum' },
         },
-        {
-          uri: 'https://example.com/community/feed.php',
-          hint: { key: 'phpbb:site', label: 'Site' },
-        },
+        ...getBoardFeeds('https://example.com/community'),
       ]
 
       expect(phpbbHandler.resolve(value)).toEqual(expected)
