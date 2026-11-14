@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { PurotPage, PurotUrl } from './purot.js'
 import { getPurotPage, parsePurotUrl, purotHandler } from './purot.js'
 
@@ -218,8 +220,115 @@ describe('purotHandler', () => {
       expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
     })
 
+    it('should return the wiki feed under the page scheme for an http profile page', () => {
+      const value = 'http://example.purot.net/profile/alice'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.purot.net/changes/all?mode=rss',
+          hint: { key: 'purot:recent-changes', label: 'Recent changes' },
+        },
+      ]
+
+      expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside purot.net', () => {
       expect(purotHandler.resolve('https://example.com/', pageHtml)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the recent changes hint for the wiki feed', () => {
+      const value = 'https://example.purot.net/changes/all?mode=rss'
+      const expected: DiscoverUriHint = { key: 'purot:recent-changes', label: 'Recent changes' }
+
+      expect(purotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the page changes hint for a page changes feed', () => {
+      const value = 'https://example.purot.net/changes/kevatjuhla?messages=0&mode=rss'
+      const expected: DiscoverUriHint = { key: 'purot:page-changes', label: 'Page changes' }
+
+      expect(purotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the page discussions hint for a page discussions feed', () => {
+      const value = 'https://example.purot.net/changes/kevatjuhla?mode=rss&pages=0'
+      const expected: DiscoverUriHint = { key: 'purot:page-discussions', label: 'Page discussions' }
+
+      expect(purotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the page activity hint for a page activity feed', () => {
+      const value = 'https://example.purot.net/changes/kevatjuhla?mode=rss'
+      const expected: DiscoverUriHint = {
+        key: 'purot:page-activity',
+        label: 'Page changes, discussions and likes',
+      }
+
+      expect(purotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return undefined for a profile feed', () => {
+      const value = 'https://example.purot.net/changes/profile/alice?mode=rss'
+
+      expect(purotHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for a changes page', () => {
+      const value = 'https://example.purot.net/changes/kevatjuhla'
+
+      expect(purotHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for a feed path on the apex domain', () => {
+      const value = 'https://purot.net/changes/all?mode=rss'
+
+      expect(purotHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for a feed path on another host', () => {
+      const value = 'https://example.com/changes/all?mode=rss'
+
+      expect(purotHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    const recentChanges = {
+      key: 'purot:recent-changes',
+      label: 'Recent changes',
+    }
+    const pageChanges = {
+      key: 'purot:page-changes',
+      label: 'Page changes',
+    }
+    const pageDiscussions = {
+      key: 'purot:page-discussions',
+      label: 'Page discussions',
+    }
+    const pageActivity = {
+      key: 'purot:page-activity',
+      label: 'Page changes, discussions and likes',
+    }
+    const values: Array<[string, DiscoverUriEntry['hint']]> = [
+      ['https://example.purot.net/changes/all?mode=rss', recentChanges],
+      ['http://example.purot.net/changes/all?mode=rss', recentChanges],
+      ['https://example.purot.net/changes/kevatjuhla?mode=rss&messages=0', pageChanges],
+      ['https://example.purot.net/changes/kevatjuhla?messages=0&mode=rss', pageChanges],
+      ['https://example.purot.net/changes/kevatjuhla?mode=rss&pages=0', pageDiscussions],
+      ['https://example.purot.net/changes/kevatjuhla?mode=rss', pageActivity],
+    ]
+
+    it.each(values)('should return %s as itself', async (value, hint) => {
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [purotHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
