@@ -31,6 +31,10 @@ export type PlatformFeedTemplate = {
   // canonical row is the nearest row above it with the same key and format and no `isAlias`, and
   // the table throws when there is none.
   isAlias?: boolean
+  // How the row's query values are written: `minimal`, the default, escapes only what would change
+  // the URL's structure, and `form` encodes as `URLSearchParams` does, `:` as `%3A` and a space as
+  // `+`.
+  queryEncoding?: 'minimal' | 'form'
 }
 
 // A value left undefined is no value, so the row it would fill is skipped.
@@ -96,7 +100,9 @@ type FeedUrl = {
 const templateRegex = /^(https?|\{scheme\}):\/\/([^/?#]+)(\/[^?#]*)?(?:\?([^#]*))?$/i
 const placeholderRegex = /\{(\w+\*?)\}/g
 const trailingSlashRegex = /\/$/
-const nonAsciiRegex = /\P{ASCII}+/gu
+// A lone surrogate has no UTF-8 form and stays as given.
+const nonAsciiRegex = /[^\p{ASCII}\p{Cs}]+/gu
+const strayPercentRegex = /%(?![0-9a-f]{2})/gi
 const leadingSlashesRegex = /^\/{2,}/
 const anchorsRegex = /^\^|\$$/g
 const passedQueryRegex = /^\{(\w+)\}$/
@@ -128,12 +134,20 @@ const getPlaceholderValue = (
   return segments.join('/')
 }
 
+// A path value as pages link it: a `%` that starts no escape becomes `%25` and non-ASCII is
+// percent-encoded, while a valid escape keeps its spelling, so no value is encoded twice.
+const encodePathValue = (value: string): string => {
+  return encodePathSegment(value)
+    .replace(strayPercentRegex, '%25')
+    .replace(nonAsciiRegex, encodeURIComponent)
+}
+
 const encodePath = (value: string, placeholder: string): string => {
   if (!isMultiSegment(placeholder)) {
-    return encodePathSegment(value)
+    return encodePathValue(value)
   }
 
-  return value.split('/').map(encodePathSegment).join('/')
+  return value.split('/').map(encodePathValue).join('/')
 }
 
 // A path decoded segment by segment, so `%40` and `@` compare equal. A decoded `%` and `/` are
@@ -210,7 +224,7 @@ const toRegexSource = (
 
 // A template as two functions: whether a URL is this feed, and the feed URL for a page's values.
 const compileTemplate = (
-  { key, format, template, isAlias }: PlatformFeedTemplate,
+  { key, format, template, isAlias, queryEncoding }: PlatformFeedTemplate,
   options: PlatformFeedTableOptions,
 ): CompiledTemplate => {
   const isRootTemplate = template.startsWith(rootPlaceholder)
@@ -235,6 +249,19 @@ const compileTemplate = (
   // A passed query names no parameter of the row, so it is neither matched nor counted.
   const query = queryEntries.filter((entry) => getPassedQueryName(entry) === undefined)
   const ownNames = query.map(([name]) => name)
+  const encodeQueryParameter = (name: string, value: string | true): string => {
+    if (value === true || queryEncoding !== 'form') {
+      return composeQuery({ [name]: value }).slice(1)
+    }
+
+    // An empty value writes no parameter, as `composeQuery` does.
+    if (!value) {
+      return ''
+    }
+
+    // biome-ignore lint/plugin/useComposeQuery: The form option asks for what URLSearchParams writes.
+    return new URLSearchParams([[name, value]]).toString()
+  }
   // A passed query is written as given, without its `?` and the parameters the row sets itself.
   const passQuery = (text: string): string => {
     const parts = text.replace(leadingQuestionMarkRegex, '').split('&')
@@ -370,7 +397,7 @@ const compileTemplate = (
         return passQuery(values[passedQueryName])
       }
 
-      return composeQuery({ [name]: flags.has(name) ? true : fillPlaceholders(value) }).slice(1)
+      return encodeQueryParameter(name, flags.has(name) ? true : fillPlaceholders(value))
     })
     // Pages link a query value percent-encoded, as `?tag=%E6%8A%80%E8%A1%93` for `技術`.
     const joinedQuery = queryParts
