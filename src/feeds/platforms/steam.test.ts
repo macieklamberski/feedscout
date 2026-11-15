@@ -15,13 +15,20 @@ const topSellersHint: DiscoverUriHint = {
   key: 'steam:weekly-top-sellers',
   label: 'Weekly top sellers',
 }
-const globalEntries: Array<DiscoverUriEntry> = [
+const storeEntries: Array<DiscoverUriEntry> = [
   {
     uri: 'https://store.steampowered.com/feeds/daily_deals.xml',
     hint: { key: 'steam:daily-deals', label: 'Daily deals' },
   },
   { uri: 'https://store.steampowered.com/feeds/newreleases.xml', hint: newReleasesHint },
   { uri: 'https://store.steampowered.com/feeds/weeklytopsellers.xml', hint: topSellersHint },
+]
+const globalEntries: Array<DiscoverUriEntry> = [
+  {
+    uri: 'https://store.steampowered.com/feeds/news.xml',
+    hint: { key: 'steam:news-global', label: 'News (global)' },
+  },
+  ...storeEntries,
 ]
 const feedCases: Array<[string, DiscoverUriHint]> = [
   ['https://store.steampowered.com/feeds/news/app/12345/', newsHint],
@@ -201,7 +208,24 @@ describe('steamHandler', () => {
   describe('resolve', () => {
     it('should return news and community news feeds for store app page', () => {
       const value = 'https://store.steampowered.com/app/730/Counter_Strike_2/'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://store.steampowered.com/feeds/news/app/730/',
+          hint: { key: 'steam:news', label: 'News' },
+        },
+        {
+          uri: 'https://steamcommunity.com/games/730/rss',
+          hint: { key: 'steam:community-news', label: 'Community news' },
+        },
+        ...storeEntries,
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return news and community news feeds without the store feeds for a community app page', () => {
+      const value = 'https://steamcommunity.com/app/730'
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://store.steampowered.com/feeds/news/app/730/',
           hint: { key: 'steam:news', label: 'News' },
@@ -259,6 +283,7 @@ describe('steamHandler', () => {
       const value = 'https://store.steampowered.com/news/group/12345/'
       const expected: Array<DiscoverUriEntry> = [
         { uri: 'https://store.steampowered.com/feeds/news/group/12345', hint: groupNewsHint },
+        ...storeEntries,
       ]
 
       expect(steamHandler.resolve(value)).toEqual(expected)
@@ -268,6 +293,7 @@ describe('steamHandler', () => {
       const value = 'https://store.steampowered.com/news/collection/steam'
       const expected: Array<DiscoverUriEntry> = [
         { uri: 'https://store.steampowered.com/feeds/news/collection/steam', hint: collectionHint },
+        ...storeEntries,
       ]
 
       expect(steamHandler.resolve(value)).toEqual(expected)

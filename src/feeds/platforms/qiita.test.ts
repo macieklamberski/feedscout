@@ -63,13 +63,24 @@ describe('qiitaHandler', () => {
   })
 
   describe('resolve', () => {
+    const popularFeed: DiscoverUriEntry = {
+      uri: 'https://qiita.com/popular-items/feed',
+      hint: { key: 'qiita:popular', label: 'Popular items' },
+    }
+    const zineFeed: DiscoverUriEntry = {
+      uri: 'https://qiita.com/official-columns/feed/',
+      hint: { key: 'qiita:zine', label: 'Qiita Zine' },
+    }
+
     it('should return feed URL for user', () => {
       const value = 'https://qiita.com/Qiita'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/Qiita/feed',
           hint: { key: 'qiita:posts', label: 'Posts' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -77,11 +88,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://qiita.com/Qiita/items/some-article'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/Qiita/feed',
           hint: { key: 'qiita:posts', label: 'Posts' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -89,11 +102,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for tag page', () => {
       const value = 'https://qiita.com/tags/javascript'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/tags/javascript/feed',
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -101,11 +116,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for the page of a tag named feed', () => {
       const value = 'https://qiita.com/tags/feed'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/tags/feed/feed',
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -113,11 +130,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for tag page with a capitalized tags segment', () => {
       const value = 'https://qiita.com/Tags/javascript'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/tags/javascript/feed',
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -125,11 +144,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for organization page', () => {
       const value = 'https://qiita.com/organizations/qiita-inc'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/organizations/qiita-inc/activities.atom',
           hint: { key: 'qiita:organization', label: 'Organization' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -137,11 +158,13 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for organization page with a capitalized organizations segment', () => {
       const value = 'https://qiita.com/Organizations/qiita-inc'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/organizations/qiita-inc/activities.atom',
           hint: { key: 'qiita:organization', label: 'Organization' },
         },
+        popularFeed,
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -149,11 +172,12 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for popular items page', () => {
       const value = 'https://qiita.com/popular-items'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/popular-items/feed',
           hint: { key: 'qiita:popular', label: 'Popular items' },
         },
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -161,11 +185,12 @@ describe('qiitaHandler', () => {
 
     it('should return feed URL for popular items page with a capitalized popular-items segment', () => {
       const value = 'https://qiita.com/Popular-Items'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/popular-items/feed',
           hint: { key: 'qiita:popular', label: 'Popular items' },
         },
+        zineFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -188,6 +213,7 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
+        popularFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -204,6 +230,7 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
+        popularFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -220,6 +247,7 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
+        popularFeed,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -397,6 +425,14 @@ describe('qiitaHandler', () => {
       const value = 'https://qiita.com/tags/feed'
       const expected: Array<DiscoverUriEntry> = [
         { uri: 'https://qiita.com/tags/feed/feed', hint: { key: 'qiita:tag', label: 'Tag' } },
+        {
+          uri: 'https://qiita.com/popular-items/feed',
+          hint: { key: 'qiita:popular', label: 'Popular items' },
+        },
+        {
+          uri: 'https://qiita.com/official-columns/feed/',
+          hint: { key: 'qiita:zine', label: 'Qiita Zine' },
+        },
       ]
       const result = await discoverUrisFromPlatform(undefined, undefined, {
         ...defaultPlatformOptions,
