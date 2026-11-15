@@ -215,7 +215,9 @@ export const huffdufferHandler: PlatformHandler = {
 
     if (page.kind === 'profile') {
       return [
-        feeds.getFeedEntry('huffduffer:huffduffs', { username: page.username }),
+        feeds.getFeedEntry('huffduffer:huffduffs', { username: page.username }, 'rss'),
+        feeds.getFeedEntry('huffduffer:huffduffs', { username: page.username }, 'atom'),
+        feeds.getFeedEntry('huffduffer:huffduffs', { username: page.username }, 'json'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'rss'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'atom'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'json'),
@@ -229,7 +231,9 @@ export const huffdufferHandler: PlatformHandler = {
 
     if (page.kind === 'related') {
       return [
-        feeds.getFeedEntry('huffduffer:related', { username: page.username, id: page.id }),
+        feeds.getFeedEntry('huffduffer:related', params, 'rss'),
+        feeds.getFeedEntry('huffduffer:related', params, 'atom'),
+        feeds.getFeedEntry('huffduffer:related', params, 'json'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'rss'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'atom'),
         feeds.getFeedEntry('huffduffer:new', undefined, 'json'),
@@ -240,8 +244,12 @@ export const huffdufferHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('huffduffer:related', { username: page.username, id: page.id }),
-      feeds.getFeedEntry('huffduffer:huffduffs', { username: page.username }),
+      feeds.getFeedEntry('huffduffer:related', params, 'rss'),
+      feeds.getFeedEntry('huffduffer:related', params, 'atom'),
+      feeds.getFeedEntry('huffduffer:related', params, 'json'),
+      feeds.getFeedEntry('huffduffer:huffduffs', params, 'rss'),
+      feeds.getFeedEntry('huffduffer:huffduffs', params, 'atom'),
+      feeds.getFeedEntry('huffduffer:huffduffs', params, 'json'),
       feeds.getFeedEntry('huffduffer:new', undefined, 'rss'),
       feeds.getFeedEntry('huffduffer:new', undefined, 'atom'),
       feeds.getFeedEntry('huffduffer:new', undefined, 'json'),

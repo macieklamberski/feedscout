@@ -294,6 +294,10 @@ describe('sermonNetHandler', () => {
           uri: 'https://example.sermon.net/rss/bob/audio_pdf',
           hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
         },
+        {
+          uri: 'https://example.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
       ]
 
       expect(sermonNetHandler.resolve(value)).toEqual(expected)

@@ -1,10 +1,9 @@
+import { startsWithAnyOf } from 'trousse'
 import { definePlatformFeeds } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-const generatedPathRegex = /^\/hpgen\/hpb\//i
 
 // A shop is known only by its marker, so its feed is built here but not claimed.
 const feeds = definePlatformFeeds([{ key: 'shopserve:news', template: '{root}/hpgen/HPB/rss.xml' }])

@@ -1,4 +1,4 @@
-import { getQueryParam } from 'trousse'
+import { getQueryParam, isAnyOf } from 'trousse'
 import { definePlatformFeeds } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'

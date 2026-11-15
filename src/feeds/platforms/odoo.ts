@@ -38,7 +38,7 @@ export const parseOdooUrl = (url: string): OdooUrl | undefined => {
 
   const [, language, blog] = parsedUrl.pathname.match(blogRegex) ?? []
 
-  if (!blog || (language && !isLocaleSegment(language, { underscore: true }))) {
+  if (!blog || (language && !isLocale(language, { underscore: true }))) {
     return
   }
 

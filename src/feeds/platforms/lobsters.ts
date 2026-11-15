@@ -122,7 +122,7 @@ export const lobstersHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('lobsters:stories', { username: parsed.username }),
+        feeds.getFeedEntry('lobsters:user-stories', { username: parsed.username }),
         feeds.getFeedEntry('lobsters:stories'),
         feeds.getFeedEntry('lobsters:newest'),
         feeds.getFeedEntry('lobsters:comments'),

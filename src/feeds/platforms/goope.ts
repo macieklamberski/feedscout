@@ -25,7 +25,6 @@ const domains = ['goope.jp']
 const assetHosts = ['cdn.goope.jp']
 
 const templateRegex = /^t_\d+$/i
-const qrCodePathRegex = /^\/qr\//i
 
 // A page under a `t_{id}` template segment links the plain feeds, so the template rows only claim.
 const freeSiteFeeds = definePlatformFeeds([

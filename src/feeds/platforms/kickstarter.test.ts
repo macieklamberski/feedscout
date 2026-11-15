@@ -65,10 +65,6 @@ describe('kickstarterHandler', () => {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
         },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
-        },
       ]
 
       expect(kickstarterHandler.resolve(value)).toEqual(expected)
@@ -85,10 +81,6 @@ describe('kickstarterHandler', () => {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
         },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
-        },
       ]
 
       expect(kickstarterHandler.resolve(value)).toEqual(expected)
@@ -104,10 +96,6 @@ describe('kickstarterHandler', () => {
         {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
-        },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
         },
       ]
 
@@ -161,10 +149,6 @@ describe('kickstarterHandler', () => {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
         },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
-        },
       ]
 
       expect(kickstarterHandler.resolve(value)).toEqual(expected)
@@ -181,10 +165,6 @@ describe('kickstarterHandler', () => {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
         },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
-        },
       ]
 
       expect(kickstarterHandler.resolve(value)).toEqual(expected)
@@ -200,10 +180,6 @@ describe('kickstarterHandler', () => {
         {
           uri: 'https://www.kickstarter.com/projects/feed.atom',
           hint: { key: 'kickstarter:projects', label: 'Projects' },
-        },
-        {
-          uri: 'https://www.kickstarter.com/blog.atom',
-          hint: { key: 'kickstarter:blog', label: 'Blog' },
         },
       ]
 

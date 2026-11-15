@@ -67,10 +67,16 @@ describe('qiitaHandler', () => {
       uri: 'https://qiita.com/popular-items/feed',
       hint: { key: 'qiita:popular', label: 'Popular items' },
     }
-    const zineFeed: DiscoverUriEntry = {
-      uri: 'https://qiita.com/official-columns/feed/',
-      hint: { key: 'qiita:zine', label: 'Qiita Zine' },
-    }
+    const zineFeeds: Array<DiscoverUriEntry> = [
+      {
+        uri: 'https://qiita.com/official-columns/feed/',
+        hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
+      },
+      {
+        uri: 'https://qiita.com/official-columns/feed/atom/',
+        hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
+      },
+    ]
 
     it('should return feed URL for user', () => {
       const value = 'https://qiita.com/Qiita'
@@ -80,7 +86,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:posts', label: 'Posts' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -94,7 +100,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:posts', label: 'Posts' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -108,7 +114,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -122,7 +128,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -136,7 +142,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -150,7 +156,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:organization', label: 'Organization' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -164,7 +170,7 @@ describe('qiitaHandler', () => {
           hint: { key: 'qiita:organization', label: 'Organization' },
         },
         popularFeed,
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -177,7 +183,7 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/popular-items/feed',
           hint: { key: 'qiita:popular', label: 'Popular items' },
         },
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -190,7 +196,7 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/popular-items/feed',
           hint: { key: 'qiita:popular', label: 'Popular items' },
         },
-        zineFeed,
+        ...zineFeeds,
       ]
 
       expect(qiitaHandler.resolve(value)).toEqual(expected)
@@ -213,10 +219,6 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
-        {
-          uri: 'https://qiita.com/official-columns/feed/atom/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
-        },
         popularFeed,
       ]
 
@@ -234,10 +236,6 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
-        {
-          uri: 'https://qiita.com/official-columns/feed/atom/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
-        },
         popularFeed,
       ]
 
@@ -250,10 +248,6 @@ describe('qiitaHandler', () => {
         {
           uri: 'https://qiita.com/official-columns/feed/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
-        },
-        {
-          uri: 'https://qiita.com/official-columns/feed/atom/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
         {
           uri: 'https://qiita.com/official-columns/feed/atom/',
@@ -443,7 +437,11 @@ describe('qiitaHandler', () => {
         },
         {
           uri: 'https://qiita.com/official-columns/feed/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine' },
+          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
+        },
+        {
+          uri: 'https://qiita.com/official-columns/feed/atom/',
+          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
       ]
       const result = await discoverUrisFromPlatform(undefined, undefined, {

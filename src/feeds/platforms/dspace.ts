@@ -1,4 +1,4 @@
-import { isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
+import { endsWithAnyOf, isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
 import { definePlatformFeeds } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

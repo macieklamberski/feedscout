@@ -1,4 +1,4 @@
-import { getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { endsWithAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
 import { definePlatformFeeds } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

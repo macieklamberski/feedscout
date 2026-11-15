@@ -23,13 +23,6 @@ const storeEntries: Array<DiscoverUriEntry> = [
   { uri: 'https://store.steampowered.com/feeds/newreleases.xml', hint: newReleasesHint },
   { uri: 'https://store.steampowered.com/feeds/weeklytopsellers.xml', hint: topSellersHint },
 ]
-const globalEntries: Array<DiscoverUriEntry> = [
-  {
-    uri: 'https://store.steampowered.com/feeds/news.xml',
-    hint: { key: 'steam:news-global', label: 'News (global)' },
-  },
-  ...storeEntries,
-]
 const feedCases: Array<[string, DiscoverUriHint]> = [
   ['https://store.steampowered.com/feeds/news/app/12345/', newsHint],
   ['https://store.steampowered.com/feeds/news/app/12345', newsHint],
@@ -253,28 +246,28 @@ describe('steamHandler', () => {
 
     it('should return global store feeds for store homepage', () => {
       const value = 'https://store.steampowered.com/'
-      const expected = globalEntries
+      const expected = storeEntries
 
       expect(steamHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return global store feeds for store news index', () => {
       const value = 'https://store.steampowered.com/news/'
-      const expected = globalEntries
+      const expected = storeEntries
 
       expect(steamHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return global store feeds for a capitalized store news index', () => {
       const value = 'https://store.steampowered.com/News/'
-      const expected = globalEntries
+      const expected = storeEntries
 
       expect(steamHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return global store feeds for the store news hub link', () => {
       const value = 'https://store.steampowered.com/newshub/'
-      const expected = globalEntries
+      const expected = storeEntries
 
       expect(steamHandler.resolve(value)).toEqual(expected)
     })

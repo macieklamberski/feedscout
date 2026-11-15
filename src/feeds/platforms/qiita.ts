@@ -93,7 +93,8 @@ export const qiitaHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('qiita:tag', { tag: parsed.tag }),
         feeds.getFeedEntry('qiita:popular'),
-        feeds.getFeedEntry('qiita:zine'),
+        feeds.getFeedEntry('qiita:zine', {}, 'rss'),
+        feeds.getFeedEntry('qiita:zine', {}, 'atom'),
       ]
     }
 
@@ -101,25 +102,32 @@ export const qiitaHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('qiita:organization', { organization: parsed.organization }),
         feeds.getFeedEntry('qiita:popular'),
-        feeds.getFeedEntry('qiita:zine'),
+        feeds.getFeedEntry('qiita:zine', {}, 'rss'),
+        feeds.getFeedEntry('qiita:zine', {}, 'atom'),
       ]
     }
 
     if (parsed.kind === 'popularItems') {
-      return [feeds.getFeedEntry('qiita:popular'), feeds.getFeedEntry('qiita:zine')]
+      return [
+        feeds.getFeedEntry('qiita:popular'),
+        feeds.getFeedEntry('qiita:zine', {}, 'rss'),
+        feeds.getFeedEntry('qiita:zine', {}, 'atom'),
+      ]
     }
 
     if (parsed.kind === 'officialColumns') {
       return [
         feeds.getFeedEntry('qiita:zine', {}, 'rss'),
         feeds.getFeedEntry('qiita:zine', {}, 'atom'),
+        feeds.getFeedEntry('qiita:popular'),
       ]
     }
 
     return [
       feeds.getFeedEntry('qiita:posts', { username: parsed.username }),
       feeds.getFeedEntry('qiita:popular'),
-      feeds.getFeedEntry('qiita:zine'),
+      feeds.getFeedEntry('qiita:zine', {}, 'rss'),
+      feeds.getFeedEntry('qiita:zine', {}, 'atom'),
     ]
   },
 

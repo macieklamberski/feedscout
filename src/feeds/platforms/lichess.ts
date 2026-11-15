@@ -39,7 +39,7 @@ export const parseLichessUrl = (url: string): LichessUrl | undefined => {
   const communityMatch = pathname.match(communityRegex)
   const language = communityMatch?.[1]
 
-  if (communityMatch && (!language || isLocaleSegment(language))) {
+  if (communityMatch && (!language || isLocale(language))) {
     return { kind: 'community', language }
   }
 

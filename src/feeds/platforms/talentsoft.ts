@@ -14,7 +14,7 @@ export type TalentsoftPage =
 const cookiesScriptPath = '/client/dist/talentsoft-cookies.iife.js'
 const domains = ['profils.org', 'talent-soft.com']
 
-const offerFeedPathRegex = /^\/handlers\/offerRss\.ashx$/i
+const offerFeedPath = '/handlers/offerRss.ashx'
 
 // A career site on a custom domain is known only by its marker, so its feeds are built here but
 // claimed only on Talentsoft's own domains. The site's own feed list spells the language as `LCID`,

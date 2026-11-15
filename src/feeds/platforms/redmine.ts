@@ -282,13 +282,6 @@ export const redmineHandler: PlatformHandler = {
 
       return { uri: getAlternateSpelling(uri, page.alternateHrefs), hint: composeHint(key) }
     }
-    // A page in a project gets the project's feed, and a page outside one the site's.
-    const getScopedFeedEntry = (
-      key: RedmineFeedKey,
-      projectKey: RedmineFeedKey,
-    ): DiscoverUriEntry | undefined => {
-      return getFeedEntry(page.project ? projectKey : key)
-    }
 
     // The site news, activity, projects and issues need no value from the page, so every page
     // builds them after its own feeds.

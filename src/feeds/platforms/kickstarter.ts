@@ -64,7 +64,6 @@ export const kickstarterHandler: PlatformHandler = {
           project: parsed.project,
         }),
         feeds.getFeedEntry('kickstarter:projects'),
-        feeds.getFeedEntry('kickstarter:blog'),
       ]
     }
 
@@ -72,7 +71,6 @@ export const kickstarterHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('kickstarter:page', { name: parsed.name }),
         feeds.getFeedEntry('kickstarter:projects'),
-        feeds.getFeedEntry('kickstarter:blog'),
       ]
     }
 

@@ -1,4 +1,4 @@
-import { getAnyOf, getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { endsWithAnyOf, getAnyOf, getPathSegments, isAnyOf, parseUrl } from 'trousse'
 import { definePlatformFeeds } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'

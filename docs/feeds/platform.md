@@ -478,12 +478,12 @@ Discovers Atom feeds for Kickstarter projects, curated pages and global new proj
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `kickstarter.com` | Global new projects<sup>†</sup> · blog |
-| `kickstarter.com/discover` | Global new projects · blog |
-| `kickstarter.com/pages/{name}` | Curated projects · global new projects · blog |
-| `kickstarter.com/projects/{creator}/{project}` | Project updates · global new projects · blog |
+| `kickstarter.com` | Global new projects<sup>†</sup> |
+| `kickstarter.com/discover` | Global new projects |
+| `kickstarter.com/pages/{name}` | Curated projects · global new projects |
+| `kickstarter.com/projects/{creator}/{project}` | Project updates · global new projects |
 
-> Every page above also gets the global new projects and the blog after its own feeds.
+> Every page above also gets the global new projects after its own feeds.
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -754,7 +754,7 @@ Discovers RSS feeds for ArtStation portfolios and the global artwork feed.
 |-------------|-----------------|
 | `artstation.com/{user}` | Portfolio<sup>†</sup> · artwork |
 | `{user}.artstation.com` | Portfolio · artwork |
-| `artstation.com/artwork` | Artwork<sup>†</sup> · Artwork (Latest)<sup>†</sup> |
+| `artstation.com/artwork` | Artwork<sup>†</sup> · latest artwork<sup>†</sup> |
 
 > Every page above also gets the artwork feeds after its own.
 
@@ -789,6 +789,7 @@ Discovers RSS and Atom feeds for Dreamwidth blogs.
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{journal}.dreamwidth.org` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
+| `www.dreamwidth.org/users/{journal}` or `www.dreamwidth.org/~{journal}` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `{journal}.dreamwidth.org/tag/{tag}` or `www.dreamwidth.org/users/{journal}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -1155,8 +1156,9 @@ Discovers RSS and Atom feeds for InsaneJournal journals.
 | `insanejournal.com/users/{user}` or `insanejournal.com/~{user}` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `asylums.insanejournal.com/{asylum}`, `insanejournal.com/asylum/{asylum}` or `insanejournal.com/community/{asylum}` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `feeds.insanejournal.com/{feed}` | Posts<sup>†</sup> (RSS + Atom) · userpics<sup>?</sup> (Atom) |
-| `{user}.insanejournal.com/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics (Atom) |
-| `insanejournal.com/users/{user}/tag/{tag}` or `asylums.insanejournal.com/{asylum}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics (Atom) |
+| `users.insanejournal.com/{journal}` | Posts (RSS + Atom) · userpics (Atom) |
+| `{user}.insanejournal.com/tag/{tag}`, `insanejournal.com/users/{user}/tag/{tag}` or `insanejournal.com/~{user}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics (Atom) |
+| `users.insanejournal.com/{journal}/tag/{tag}`, `asylums.insanejournal.com/{asylum}/tag/{tag}`, `insanejournal.com/asylum/{asylum}/tag/{tag}` or `feeds.insanejournal.com/{feed}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics (Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1387,6 +1389,8 @@ Discovers Atom feeds for Qiita users, tags, organizations, and popular items.
 | `qiita.com/popular-items` | Popular items<sup>†</sup> |
 | `qiita.com/official-columns` | Qiita Zine (RSS + Atom) |
 
+> Every page above also gets the popular items and Qiita Zine feeds after its own.
+
 <sup>†</sup> *Found only by the Platform method.*
 
 ### RSS.com
@@ -1459,7 +1463,7 @@ Discovers the audio, all-media, video, and audio with PDF feeds of every channel
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{church}.sermon.net` | Channel podcasts, media, video podcasts, and podcasts with PDFs (RSS)* · church feed (RSS) |
-| `{church}.sermon.net/{mediaCentre}/{channel}` | That channel's podcast<sup>†</sup>, media<sup>†</sup>, video podcast<sup>†</sup>, and podcast with PDFs<sup>†</sup> (RSS)* |
+| `{church}.sermon.net/{mediaCentre}/{channel}` | That channel's podcast<sup>†</sup>, media<sup>†</sup>, video podcast<sup>†</sup>, and podcast with PDFs<sup>†</sup> (RSS) |
 
 > Every page above also gets the church feed after its own.
 
@@ -1474,7 +1478,7 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{blog}.blog.shinobi.jp` | Posts (RSS + Atom + RDF) |
-| `{host}` | Posts (RSS + Atom) |
+| `{host}` | Posts (RSS + Atom + RDF) |
 
 ### Spotify for Creators
 
@@ -2456,10 +2460,10 @@ Discovers the site feeds of a Ning network and the feed of a forum topic. Detect
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{host}/forum/topics/{topic}` | Topic · latest activity<sup>†</sup> · blog posts<sup>†</sup> · forum · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| `{host}/forum/topics/{topic}` | Topic · latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
 | `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
 | `{host}/group/{group}` | Group forum · the site feeds and lists above |
-| Any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · forum<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| `{host}/`, any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 

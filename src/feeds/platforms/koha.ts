@@ -91,7 +91,7 @@ export const parseKohaUrl = (url: string): KohaUrl | undefined => {
     return { kind: 'list', root, shelfNumber }
   }
 
-  if (page === 'opac-showreviews') {
+  if (isAnyOf(script, 'opac-showreviews')) {
     return { kind: 'comments', root }
   }
 

@@ -15,8 +15,6 @@ export type TischtennislivePage =
 
 const domains = ['tischtennislive.de']
 
-const resultsFeedPathRegex = /^\/Export\/Tischtennis\/RSS\.aspx$/i
-
 // Next=0 lists the matches of the last 10 days and Next=1 those of the next 10 days.
 const feeds = definePlatformFeeds(
   [
