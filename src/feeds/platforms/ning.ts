@@ -344,6 +344,26 @@ export const ningHandler: PlatformHandler = {
         page.getFeedEntry('ning:forum-group', { group: parsed.group }),
         page.getFeedEntry('ning:activity'),
         page.getFeedEntry('ning:blog'),
+        page.getFeedEntry('ning:forum'),
+        page.getFeedEntry('ning:members'),
+        page.getFeedEntry('ning:members-featured'),
+        page.getFeedEntry('ning:photos'),
+        page.getFeedEntry('ning:photos-featured'),
+        page.getFeedEntry('ning:videos'),
+        page.getFeedEntry('ning:videos-featured'),
+        page.getFeedEntry('ning:events'),
+        page.getFeedEntry('ning:groups'),
+        page.getFeedEntry('ning:groups-featured'),
+        page.getFeedEntry('ning:pages'),
+        page.getFeedEntry('ning:notes'),
+      ]
+    }
+
+    if (parsed.kind === 'group') {
+      return [
+        page.getFeedEntry('ning:forum-group', { group: parsed.group }),
+        page.getFeedEntry('ning:activity'),
+        page.getFeedEntry('ning:blog'),
         page.getFeedEntry('ning:blog-featured'),
         page.getFeedEntry('ning:forum'),
         page.getFeedEntry('ning:forum-featured'),

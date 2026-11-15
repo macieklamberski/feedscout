@@ -213,6 +213,10 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
+        {
+          uri: 'https://qiita.com/official-columns/feed/atom/',
+          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
+        },
         popularFeed,
       ]
 
@@ -230,6 +234,10 @@ describe('qiitaHandler', () => {
           uri: 'https://qiita.com/official-columns/feed/atom/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
+        {
+          uri: 'https://qiita.com/official-columns/feed/atom/',
+          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
+        },
         popularFeed,
       ]
 
@@ -242,6 +250,10 @@ describe('qiitaHandler', () => {
         {
           uri: 'https://qiita.com/official-columns/feed/',
           hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
+        },
+        {
+          uri: 'https://qiita.com/official-columns/feed/atom/',
+          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
         },
         {
           uri: 'https://qiita.com/official-columns/feed/atom/',

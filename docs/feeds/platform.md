@@ -1386,8 +1386,6 @@ Discovers Atom feeds for Qiita users, tags, organizations, and popular items.
 | `qiita.com/popular-items` | Popular items<sup>†</sup> |
 | `qiita.com/official-columns` | Qiita Zine (RSS + Atom) |
 
-> Every page above also gets the popular items and Qiita Zine feeds after its own.
-
 <sup>†</sup> *Found only by the Platform method.*
 
 ### RSS.com
@@ -1475,7 +1473,7 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{blog}.blog.shinobi.jp` | Posts (RSS + Atom + RDF) |
-| `{host}` | Posts (RSS + Atom + RDF) |
+| `{host}` | Posts (RSS + Atom) |
 
 ### Spotify for Creators
 
@@ -2457,8 +2455,10 @@ Discovers the site feeds of a Ning network and the feed of a forum topic. Detect
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{host}/forum/topics/{topic}` | Topic · latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
-| Any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| `{host}/forum/topics/{topic}` | Topic · latest activity<sup>†</sup> · blog posts<sup>†</sup> · forum · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
+| `{host}/group/{group}` | Group forum · the site feeds and lists above |
+| Any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · forum<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
