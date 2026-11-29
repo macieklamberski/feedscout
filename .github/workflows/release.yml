@@ -21,6 +21,7 @@ jobs:
     uses: macieklamberski/kvalita/.github/workflows/shared-test.yml@main
     with:
       ref: ${{ inputs.branch }}
+      parallel: false
     secrets: inherit
 
   package:
