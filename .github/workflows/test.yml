@@ -8,4 +8,6 @@ on:
 jobs:
   test:
     uses: macieklamberski/kvalita/.github/workflows/shared-test.yml@main
+    with:
+      parallel: false
     secrets: inherit
