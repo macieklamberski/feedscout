@@ -1,5 +1,5 @@
-import { jira } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { jira } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -17,7 +17,7 @@ const domains = jira.hosts.tenant
 // Data Center installs sit under a context path such as `/jira`, so none of
 // these can anchor at the start of the pathname.
 const issueRegex = /\/browse\/([A-Za-z][A-Za-z0-9_]+)-\d+/i
-const issueKeyRegex = /\/browse\/([A-Za-z][A-Za-z0-9_]+-\d+)/i
+const issueNumberRegex = /\/browse\/[A-Za-z][A-Za-z0-9_]+-(\d+)/i
 const projectRegex = /\/projects\/([A-Za-z][A-Za-z0-9_]+)(?:\/(?!repos\b)|$)/i
 const jiraPathRegex = /\/(?:jira|secure|issues)(?:\/|$)/i
 const trailingSlashRegex = /\/$/
@@ -45,21 +45,17 @@ export type JiraPage = {
   baseUrl: string
   tenant?: string
   projectKey?: string
-  issueKey?: string
+  issueNumber?: string
 }
 
 const getJiraPage = (url: string, content: string | undefined): JiraPage | undefined => {
   const parsedUrl = parseUrl(url)
 
-  if (!parsedUrl) {
+  if (!parsedUrl || confluencePathRegex.test(parsedUrl.pathname)) {
     return
   }
 
   const { origin, pathname } = parsedUrl
-
-  if (confluencePathRegex.test(pathname)) {
-    return
-  }
 
   const contextPath = getMetaContent(content ?? '', 'ajs-context-path') ?? ''
   const pathKey = pathname.match(issueRegex)?.[1] ?? pathname.match(projectRegex)?.[1]
@@ -68,7 +64,7 @@ const getJiraPage = (url: string, content: string | undefined): JiraPage | undef
     baseUrl: `${origin}${contextPath}`.replace(trailingSlashRegex, ''),
     tenant: getTenantSubdomain(url, domains),
     projectKey: pathKey ?? getMetaContent(content ?? '', 'ajs-project-key'),
-    issueKey: pathname.match(issueKeyRegex)?.[1],
+    issueNumber: pathname.match(issueNumberRegex)?.[1],
   }
 }
 
@@ -76,13 +72,7 @@ export const jiraHandler: PlatformHandler = {
   match: (url, content, headers) => {
     const parsedUrl = parseUrl(url)
 
-    if (!parsedUrl) {
-      return false
-    }
-
-    const { pathname } = parsedUrl
-
-    if (confluencePathRegex.test(pathname)) {
+    if (!parsedUrl || confluencePathRegex.test(parsedUrl.pathname)) {
       return false
     }
 
@@ -94,7 +84,7 @@ export const jiraHandler: PlatformHandler = {
       return false
     }
 
-    return isJiraPath(pathname)
+    return isJiraPath(parsedUrl.pathname)
   },
 
   resolve: (url, content) => {
@@ -105,12 +95,12 @@ export const jiraHandler: PlatformHandler = {
       return []
     }
 
-    const { baseUrl, tenant, projectKey, issueKey } = jiraPage
+    const { baseUrl, tenant, projectKey, issueNumber } = jiraPage
     // A cloud site serves from its origin.
     const root = tenant ? undefined : baseUrl
-    if (issueKey) {
+    if (issueNumber) {
       return [
-        page.getFeedEntry('issue', { root, issue: issueKey }, 'rss'),
+        page.getFeedEntry('issue', { root, key: projectKey, number: issueNumber }, 'rss'),
         page.getFeedEntry('project', { root, key: projectKey }),
         page.getFeedEntry('site', { root }),
       ]
