@@ -24,8 +24,9 @@ export const parseAcastUrl = (url: string): AcastUrl | undefined => {
   // play.acast.com keeps the slug after /s/: play.acast.com/s/{slug}.
   const slugIndex = isHostOf(url, legacyHosts) ? 1 : 0
   const allSegments = getPathSegments(url)
+  const [embedPrefix] = allSegments
   // The current embed code writes `embed.acast.com/$/{slug}/{episode}`.
-  const segments = allSegments[0] === '$' ? allSegments.slice(1) : allSegments
+  const segments = embedPrefix === '$' ? allSegments.slice(1) : allSegments
   const [slug] = segments.slice(slugIndex)
 
   if (!slug) {
