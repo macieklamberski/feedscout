@@ -75,7 +75,8 @@ export const cppblogHandler: PlatformHandler = {
       return []
     }
 
-    // The site serves its feeds over plain HTTP, whichever scheme the page came in on.
+    // ponytail: https://www.cppblog.com fails TLS, so the feeds stay on plain HTTP whatever scheme
+    // the page came in on. Drop this once urlatlas has an http-only row for cppblog.
     const params = { scheme: 'http', username: page.username }
 
     if (page.kind === 'category') {
