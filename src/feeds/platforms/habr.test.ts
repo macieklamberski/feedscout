@@ -157,19 +157,19 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/ru/hubs/programming/articles/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/hubs/programming/articles/',
+          uri: 'https://habr.com/rss/hubs/programming/articles/',
           hint: { key: 'habr:hub', label: 'Hub' },
         },
         {
-          uri: 'https://habr.com/ru/rss/hubs/programming/posts/',
+          uri: 'https://habr.com/rss/hubs/programming/posts/',
           hint: { key: 'habr:hub-posts', label: 'Hub posts' },
         },
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -181,15 +181,15 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/en/users/example/posts/'
       const expected = [
         {
-          uri: 'https://habr.com/en/rss/users/example/publications/articles/',
+          uri: 'https://habr.com/rss/users/example/publications/articles/',
           hint: { key: 'habr:user', label: 'User' },
         },
         {
-          uri: 'https://habr.com/en/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/en/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -201,15 +201,15 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/ru/companies/example/articles/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/companies/example/articles/',
+          uri: 'https://habr.com/rss/companies/example/articles/',
           hint: { key: 'habr:company', label: 'Company' },
         },
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -221,15 +221,15 @@ describe('habrHandler', () => {
       const value = 'https://www.habr.com/ru/companies/example/articles/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/companies/example/articles/',
+          uri: 'https://habr.com/rss/companies/example/articles/',
           hint: { key: 'habr:company', label: 'Company' },
         },
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -241,15 +241,15 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/ru/articles/123456/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/publications/123456/',
+          uri: 'https://habr.com/rss/publications/123456/',
           hint: { key: 'habr:comments', label: 'Comments' },
         },
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -261,19 +261,19 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/en/companies/example/articles/123456/'
       const expected = [
         {
-          uri: 'https://habr.com/en/rss/publications/123456/',
+          uri: 'https://habr.com/rss/publications/123456/',
           hint: { key: 'habr:comments', label: 'Comments' },
         },
         {
-          uri: 'https://habr.com/en/rss/companies/example/articles/',
+          uri: 'https://habr.com/rss/companies/example/articles/',
           hint: { key: 'habr:company', label: 'Company' },
         },
         {
-          uri: 'https://habr.com/en/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/en/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -285,15 +285,15 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/ru/flows/example/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/flows/example/articles/',
+          uri: 'https://habr.com/rss/flows/example/articles/',
           hint: { key: 'habr:flow', label: 'Flow' },
         },
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
@@ -305,11 +305,11 @@ describe('habrHandler', () => {
       const value = 'https://habr.com/'
       const expected = [
         {
-          uri: 'https://habr.com/ru/rss/articles/',
+          uri: 'https://habr.com/rss/articles/',
           hint: { key: 'habr:articles', label: 'Articles' },
         },
         {
-          uri: 'https://habr.com/ru/rss/news/',
+          uri: 'https://habr.com/rss/news/',
           hint: { key: 'habr:news', label: 'News' },
         },
       ]
