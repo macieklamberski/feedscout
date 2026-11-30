@@ -1,5 +1,5 @@
-import { youtube } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, isPresent, parseUrl } from 'trousse'
+import { youtube } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -85,7 +85,7 @@ const toUploadsPlaylistId = (prefix: string, channelId: string): string => {
 }
 
 // An uploads list is one of the channel's feeds, whether a page or a feed URL names it.
-const getPlaylistKey = (playlistId: string | undefined): string => {
+const getPlaylistKey = (playlistId: string | undefined): YoutubeFeedKey => {
   const uploadsPrefix = playlistId?.match(uploadsPlaylistRegex)?.[1]
 
   if (uploadsPrefix === 'UU') {
@@ -99,17 +99,25 @@ const getPlaylistKey = (playlistId: string | undefined): string => {
   return 'playlist'
 }
 
+// The table reads each kind of playlist under its own key, so a list is built under the key it
+// reads as.
+const getPlaylistUrl = (playlistId: string | undefined): string | undefined => {
+  return feeds.getFeedUrl(getPlaylistKey(playlistId), { playlistId })
+}
+
 const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> => {
+  const channel = channelId.replace(channelPrefixRegex, '')
+
   return [
     {
       uri: [
         feeds.getFeedUrl('all', { channelId }),
-        feeds.getFeedUrl('playlist', { playlistId: toUploadsPlaylistId('UU', channelId) }),
+        getPlaylistUrl(toUploadsPlaylistId('UU', channelId)),
       ].filter(isPresent),
       hint: composeHint('youtube:all'),
     },
-    ...Object.entries(uploadsPlaylistKeys).map(([prefix, key]) => {
-      return feeds.getFeedEntry(key, { playlistId: toUploadsPlaylistId(prefix, channelId) })
+    ...Object.values(uploadsPlaylistKeys).map((key) => {
+      return feeds.getFeedEntry(key, { channel })
     }),
   ]
 }
@@ -207,7 +215,7 @@ export const getYoutubePage = (
 }
 
 const getPlaylistEntry = (playlistId: string | undefined): DiscoverUriEntry | undefined => {
-  const uri = feeds.getFeedUrl('playlist', { playlistId })
+  const uri = getPlaylistUrl(playlistId)
 
   if (!uri) {
     return

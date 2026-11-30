@@ -1,5 +1,5 @@
-import { tumblr } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { tumblr } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
@@ -66,7 +66,8 @@ export const tumblrHandler: PlatformHandler = {
       return []
     }
 
-    const host = `${parsed.blog}.tumblr.com`
+    const { blog } = parsed
+    const host = `${blog}.tumblr.com`
 
     // A blog name read from a www.tumblr.com path has to be one host label.
     if (!getHostOrigin(host)) {
@@ -77,17 +78,17 @@ export const tumblrHandler: PlatformHandler = {
     // them after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { host, tag: parsed.tag }),
-        page.getFeedEntry('posts', { host }),
-        page.getFeedEntry('theme-posts', { host }),
-        page.getFeedEntry('podcast', { host }),
+        page.getFeedEntry('tag', { blog, tag: parsed.tag }),
+        page.getFeedEntry('posts', { blog }),
+        page.getFeedEntry('theme-posts', { blog }),
+        page.getFeedEntry('podcast', { blog }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { host }),
-      page.getFeedEntry('theme-posts', { host }),
-      page.getFeedEntry('podcast', { host }),
+      page.getFeedEntry('posts', { blog }),
+      page.getFeedEntry('theme-posts', { blog }),
+      page.getFeedEntry('podcast', { blog }),
     ]
   },
 

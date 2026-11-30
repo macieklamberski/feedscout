@@ -1,5 +1,5 @@
+import { getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
 import { wordpress } from 'urlatlas'
-import { getOrigin, getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -235,18 +235,13 @@ export const wordpressHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseWordpressUrl(url)
+    const parsedUrl = parseUrl(url)
 
-    if (!parsed) {
+    if (!parsed || !parsedUrl) {
       return []
     }
 
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
-
-    return composeWordpressFeeds(origin, parsed)
+    return composeWordpressFeeds(parsedUrl.origin, parsed)
   },
 
   getFeedHint: (url) => {
