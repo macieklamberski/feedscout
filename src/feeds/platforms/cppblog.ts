@@ -1,5 +1,5 @@
-import { cppblog } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { cppblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'
@@ -75,25 +75,26 @@ export const cppblogHandler: PlatformHandler = {
       return []
     }
 
-    const { username } = page
+    // The site serves its feeds over plain HTTP, whichever scheme the page came in on.
+    const params = { scheme: 'http', username: page.username }
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { username, categoryId: page.categoryId }),
-        feeds.getFeedEntry('posts', { username }),
-        feeds.getFeedEntry('comments', { username }),
+        feeds.getFeedEntry('category', { ...params, categoryId: page.categoryId }),
+        feeds.getFeedEntry('posts', params),
+        feeds.getFeedEntry('comments', params),
       ]
     }
 
     if (page.kind === 'favorite') {
       return [
-        feeds.getFeedEntry('favorites', { username, favoriteId: page.favoriteId }),
-        feeds.getFeedEntry('posts', { username }),
-        feeds.getFeedEntry('comments', { username }),
+        feeds.getFeedEntry('favorites', { ...params, favoriteId: page.favoriteId }),
+        feeds.getFeedEntry('posts', params),
+        feeds.getFeedEntry('comments', params),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { username }), feeds.getFeedEntry('comments', { username })]
+    return [feeds.getFeedEntry('posts', params), feeds.getFeedEntry('comments', params)]
   },
 
   getFeedHint: feeds.getFeedHint,
