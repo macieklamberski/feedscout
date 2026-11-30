@@ -1,5 +1,5 @@
-import { textpattern } from 'urlatlas'
 import { decodeSegment, getQueryParam, isAnyOf, parseUrl } from 'trousse'
+import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'

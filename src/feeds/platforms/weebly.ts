@@ -1,5 +1,5 @@
-import { weebly } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { weebly } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElements, formatSuffixRegex, getTenantSubdomain } from '../../common/utils.js'

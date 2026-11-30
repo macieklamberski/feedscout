@@ -1,5 +1,5 @@
-import { pixelfed } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { pixelfed } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasAnyMeta, hasMarker } from '../../common/utils.js'

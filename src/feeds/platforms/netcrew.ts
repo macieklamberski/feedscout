@@ -1,6 +1,6 @@
-import { netcrew } from 'urlatlas'
 import { DomUtils } from 'htmlparser2'
 import { parseUrl } from 'trousse'
+import { netcrew } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'

@@ -1,5 +1,5 @@
-import { substack } from 'urlatlas'
 import { escapeRegex, getOrigin, isHostOf, isPresent, parseUrl } from 'trousse'
+import { substack } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain, wordOrHyphenRegex } from '../../common/utils.js'

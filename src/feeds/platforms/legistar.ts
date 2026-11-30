@@ -1,4 +1,3 @@
-import { legistar } from 'urlatlas'
 import {
   getQueryParam,
   getQueryParamValues,
@@ -7,6 +6,7 @@ import {
   parseUrl,
   resolveUrl,
 } from 'trousse'
+import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

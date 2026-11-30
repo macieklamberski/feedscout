@@ -1,5 +1,5 @@
-import { funkwhale } from 'urlatlas'
 import { decodeSegment, getOrigin, parseUrl } from 'trousse'
+import { funkwhale } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'

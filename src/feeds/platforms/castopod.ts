@@ -1,5 +1,5 @@
-import { castopod } from 'urlatlas'
 import { decodeSegment, getOrigin, getPathSegments, parseUrl } from 'trousse'
+import { castopod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, isRootOfPage } from '../../common/utils.js'

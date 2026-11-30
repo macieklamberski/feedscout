@@ -1,5 +1,5 @@
-import { sermonNet } from 'urlatlas'
 import { getPathSegments } from 'trousse'
+import { sermonNet } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

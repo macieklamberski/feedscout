@@ -1,5 +1,5 @@
-import { pukiwiki } from 'urlatlas'
 import { endsWithAnyOf, parseUrl } from 'trousse'
+import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'

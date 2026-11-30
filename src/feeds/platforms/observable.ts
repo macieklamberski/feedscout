@@ -1,5 +1,5 @@
-import { observable } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { observable } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

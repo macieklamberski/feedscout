@@ -1,5 +1,5 @@
-import { chambermaster } from 'urlatlas'
 import { getPathSegments, isAnyOf, isSubdomainOf } from 'trousse'
+import { chambermaster } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

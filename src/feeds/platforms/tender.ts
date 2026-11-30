@@ -1,5 +1,5 @@
-import { tender } from 'urlatlas'
 import { decodeSegment, isHostOrSubdomainOf, parseUrl, startsWithAnyOf } from 'trousse'
+import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'

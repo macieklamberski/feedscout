@@ -1,5 +1,5 @@
-import { podbean } from 'urlatlas'
 import { isHostOf } from 'trousse'
+import { podbean } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

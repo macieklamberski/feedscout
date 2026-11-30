@@ -1,5 +1,5 @@
-import { livejournal } from 'urlatlas'
 import { decodeSegment, getOrigin, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { livejournal } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedTable, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

@@ -1,5 +1,5 @@
-import { nodebb } from 'urlatlas'
 import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
+import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getNumericId, hasMarker } from '../../common/utils.js'

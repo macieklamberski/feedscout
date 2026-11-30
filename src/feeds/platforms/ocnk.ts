@@ -1,5 +1,5 @@
-import { ocnk } from 'urlatlas'
 import { isHostOrSubdomainOf } from 'trousse'
+import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'

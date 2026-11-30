@@ -1,5 +1,5 @@
-import { art19 } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
+import { art19 } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { uuidRegex } from '../../common/utils.js'

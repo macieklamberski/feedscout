@@ -1,5 +1,5 @@
-import { zenfolio } from 'urlatlas'
 import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
+import { zenfolio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'

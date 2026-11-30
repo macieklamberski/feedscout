@@ -1,5 +1,5 @@
-import { homeland } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { homeland } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'

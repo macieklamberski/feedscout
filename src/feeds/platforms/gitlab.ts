@@ -1,5 +1,5 @@
-import { gitlab } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, isSubdomainOf } from 'trousse'
+import { gitlab } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

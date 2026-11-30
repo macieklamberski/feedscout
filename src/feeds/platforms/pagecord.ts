@@ -1,5 +1,5 @@
-import { pagecord } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
+import { pagecord } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

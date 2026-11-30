@@ -1,5 +1,5 @@
-import { odoo } from 'urlatlas'
 import { isLocale, parseUrl } from 'trousse'
+import { odoo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'

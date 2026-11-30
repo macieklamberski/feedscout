@@ -1,5 +1,5 @@
-import { soundon } from 'urlatlas'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { soundon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hexOrHyphenRegex } from '../../common/utils.js'

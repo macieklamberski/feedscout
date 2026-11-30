@@ -1,5 +1,5 @@
-import { shopify } from 'urlatlas'
 import { getPathSegments, includesAnyOf, isAnyOf, isLocale } from 'trousse'
+import { shopify } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { formatSuffixRegex, hasMarker } from '../../common/utils.js'

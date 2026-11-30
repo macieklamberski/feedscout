@@ -1,5 +1,5 @@
-import { mediawiki } from 'urlatlas'
 import { getOrigin, parseUrl } from 'trousse'
+import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getScriptDirectory, hasMarker } from '../../common/utils.js'

@@ -1,5 +1,5 @@
-import { ning } from 'urlatlas'
 import { isPresent, parseUrl } from 'trousse'
+import { ning } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

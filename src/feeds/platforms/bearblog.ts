@@ -1,5 +1,5 @@
-import { bearblog } from 'urlatlas'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { bearblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

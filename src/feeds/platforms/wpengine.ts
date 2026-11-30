@@ -1,5 +1,5 @@
-import { wpengine } from 'urlatlas'
 import { getOrigin } from 'trousse'
+import { wpengine } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
 import {

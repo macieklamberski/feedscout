@@ -1,5 +1,5 @@
-import { blogalia } from 'urlatlas'
 import { getSubdomain } from 'trousse'
+import { blogalia } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

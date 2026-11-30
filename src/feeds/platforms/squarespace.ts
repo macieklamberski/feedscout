@@ -1,4 +1,3 @@
-import { squarespace } from 'urlatlas'
 import {
   decodeSegment,
   getPathSegments,
@@ -7,6 +6,7 @@ import {
   isAnyOf,
   parseUrl,
 } from 'trousse'
+import { squarespace } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

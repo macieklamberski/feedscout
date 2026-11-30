@@ -1,5 +1,5 @@
-import { cocolog } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
+import { cocolog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getTenantSubdomain } from '../../common/utils.js'

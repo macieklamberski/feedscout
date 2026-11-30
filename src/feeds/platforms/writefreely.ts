@@ -1,5 +1,5 @@
-import { writefreely } from 'urlatlas'
 import { getPathSegments, parseUrl, startsWithAnyOf } from 'trousse'
+import { writefreely } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

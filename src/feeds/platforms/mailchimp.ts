@@ -1,5 +1,5 @@
-import { mailchimp } from 'urlatlas'
 import { getQueryParam, isSubdomainOf, parseUrl } from 'trousse'
+import { mailchimp } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

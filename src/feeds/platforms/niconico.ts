@@ -1,5 +1,5 @@
-import { niconico } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { niconico } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'

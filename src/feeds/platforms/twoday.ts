@@ -1,5 +1,5 @@
-import { twoday } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { twoday } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

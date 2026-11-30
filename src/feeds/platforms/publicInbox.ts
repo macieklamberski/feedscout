@@ -1,5 +1,5 @@
-import { publicInbox } from 'urlatlas'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { publicInbox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

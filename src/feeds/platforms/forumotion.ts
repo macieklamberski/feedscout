@@ -1,5 +1,5 @@
-import { forumotion } from 'urlatlas'
 import { isPlainObject, parseUrl } from 'trousse'
+import { forumotion } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getJsonLd, hasMarker } from '../../common/utils.js'

@@ -1,5 +1,5 @@
-import { blogger, blogspot } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { blogger, blogspot } from 'urlatlas'
 import type { DiscoverUriHint } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

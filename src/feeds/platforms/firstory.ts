@@ -1,5 +1,5 @@
-import { firstory } from 'urlatlas'
 import { isHostOf, isSubdomainOf } from 'trousse'
+import { firstory } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

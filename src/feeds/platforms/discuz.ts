@@ -1,5 +1,5 @@
-import { discuz, discuzLegacy } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
+import { discuz, discuzLegacy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

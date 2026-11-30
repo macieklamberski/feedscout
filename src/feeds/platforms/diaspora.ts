@@ -1,5 +1,5 @@
-import { diaspora } from 'urlatlas'
 import { isAnyOf, parseUrl, startsWithAnyOf } from 'trousse'
+import { diaspora } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { formatSuffixRegex, hasMarker } from '../../common/utils.js'

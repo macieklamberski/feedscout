@@ -1,5 +1,5 @@
-import { insanejournal } from 'urlatlas'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { insanejournal } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

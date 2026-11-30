@@ -1,5 +1,5 @@
-import { pleroma } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getScriptText, hasMarker } from '../../common/utils.js'

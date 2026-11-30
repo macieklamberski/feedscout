@@ -1,5 +1,5 @@
-import { laget } from 'urlatlas'
 import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { laget } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'

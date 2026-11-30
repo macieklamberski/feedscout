@@ -1,5 +1,5 @@
-import { hatenaFotolife } from 'urlatlas'
 import { decodeSegment, getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { hatenaFotolife } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { letterThenWordOrHyphenRegex } from '../../common/utils.js'

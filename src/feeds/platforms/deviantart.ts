@@ -1,5 +1,5 @@
-import { deviantart } from 'urlatlas'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { deviantart } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

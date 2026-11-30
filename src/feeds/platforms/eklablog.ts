@@ -1,5 +1,5 @@
-import { eklablog } from 'urlatlas'
 import { isHostOf, isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { eklablog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'

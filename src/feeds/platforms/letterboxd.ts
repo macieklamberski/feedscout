@@ -1,5 +1,5 @@
-import { letterboxd } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { letterboxd } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

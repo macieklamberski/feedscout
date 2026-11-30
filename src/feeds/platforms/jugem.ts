@@ -1,5 +1,5 @@
-import { jugem } from 'urlatlas'
 import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { jugem } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'

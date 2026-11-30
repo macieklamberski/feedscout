@@ -1,5 +1,5 @@
-import { postype } from 'urlatlas'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { postype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

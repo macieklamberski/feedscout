@@ -1,5 +1,5 @@
-import { pinterest } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, isRegion, parseUrl } from 'trousse'
+import { pinterest } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

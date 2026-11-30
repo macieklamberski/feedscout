@@ -1,5 +1,5 @@
-import { jimdo } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
+import { jimdo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'

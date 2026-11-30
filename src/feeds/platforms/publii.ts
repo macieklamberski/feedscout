@@ -1,5 +1,5 @@
-import { publii } from 'urlatlas'
 import { getOrigin } from 'trousse'
+import { publii } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'

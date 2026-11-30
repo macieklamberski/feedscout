@@ -1,4 +1,3 @@
-import { hubspot } from 'urlatlas'
 import {
   getAnyOf,
   getOrigin,
@@ -9,6 +8,7 @@ import {
   resolveUrl,
   stripWww,
 } from 'trousse'
+import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'

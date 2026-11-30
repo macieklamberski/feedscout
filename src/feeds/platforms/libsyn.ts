@@ -1,5 +1,5 @@
-import { libsyn } from 'urlatlas'
 import { getPathSegments, isHostOf } from 'trousse'
+import { libsyn } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, getTenantSubdomain } from '../../common/utils.js'

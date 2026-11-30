@@ -1,5 +1,5 @@
-import { lobsters } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
+import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'

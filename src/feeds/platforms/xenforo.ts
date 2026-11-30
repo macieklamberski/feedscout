@@ -1,5 +1,5 @@
-import { xenforo } from 'urlatlas'
 import { getAnyOf, getOrigin, parseUrl } from 'trousse'
+import { xenforo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'

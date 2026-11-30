@@ -1,5 +1,5 @@
-import { proboards } from 'urlatlas'
 import { isHostOrSubdomainOf } from 'trousse'
+import { proboards } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain, hasMarker } from '../../common/utils.js'

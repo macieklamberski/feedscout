@@ -1,5 +1,5 @@
-import { redcircle } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
+import { redcircle } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, uuidRegex } from '../../common/utils.js'

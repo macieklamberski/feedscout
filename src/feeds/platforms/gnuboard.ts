@@ -1,5 +1,5 @@
-import { gnuboard } from 'urlatlas'
 import { getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'

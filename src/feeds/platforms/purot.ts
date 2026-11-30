@@ -1,5 +1,5 @@
-import { purot } from 'urlatlas'
 import { encodePathSegment } from 'trousse'
+import { purot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getTenantSubdomain } from '../../common/utils.js'

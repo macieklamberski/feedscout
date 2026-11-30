@@ -1,5 +1,5 @@
-import { friendica } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { friendica } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'

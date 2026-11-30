@@ -1,5 +1,5 @@
-import { sportsregions } from 'urlatlas'
 import { getQueryParam, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { sportsregions } from 'urlatlas'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, getTenantSubdomain, hasMarker } from '../../common/utils.js'

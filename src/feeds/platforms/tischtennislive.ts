@@ -1,5 +1,5 @@
-import { tischtennislive } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { tischtennislive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'

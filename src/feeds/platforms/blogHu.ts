@@ -1,5 +1,5 @@
-import { blogHu } from 'urlatlas'
 import { decodePercent, isHostOf, parseUrl } from 'trousse'
+import { blogHu } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'

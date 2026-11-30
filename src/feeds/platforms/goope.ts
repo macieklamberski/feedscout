@@ -1,4 +1,3 @@
-import { goope } from 'urlatlas'
 import {
   getPathSegments,
   isAnyOf,
@@ -8,6 +7,7 @@ import {
   resolveUrl,
   startsWithAnyOf,
 } from 'trousse'
+import { goope } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'

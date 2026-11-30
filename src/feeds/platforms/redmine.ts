@@ -1,5 +1,5 @@
-import { redmine } from 'urlatlas'
 import { encodePathSegment, isAnyOf, isPresent, parseUrl, resolveUrl } from 'trousse'
+import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

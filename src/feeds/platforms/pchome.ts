@@ -1,5 +1,5 @@
-import { pchome } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { pchome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, wordRegex } from '../../common/utils.js'

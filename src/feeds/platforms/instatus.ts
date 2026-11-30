@@ -1,5 +1,5 @@
-import { instatus } from 'urlatlas'
 import { isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { instatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain, hasMarker } from '../../common/utils.js'

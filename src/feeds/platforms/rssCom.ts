@@ -1,5 +1,5 @@
-import { rssCom } from 'urlatlas'
 import { isHostOf, isLocale, parseUrl } from 'trousse'
+import { rssCom } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

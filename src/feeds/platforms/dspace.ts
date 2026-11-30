@@ -1,5 +1,5 @@
-import { dspace } from 'urlatlas'
 import { endsWithAnyOf, isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
+import { dspace } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {

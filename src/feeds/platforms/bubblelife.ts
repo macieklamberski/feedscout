@@ -1,5 +1,5 @@
-import { bubblelife } from 'urlatlas'
 import { includesAnyOf, isSubdomainOf, parseUrl } from 'trousse'
+import { bubblelife } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'

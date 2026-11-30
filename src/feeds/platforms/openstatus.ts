@@ -1,5 +1,5 @@
-import { openstatus } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMetaContent, isRootOfPage } from '../../common/utils.js'

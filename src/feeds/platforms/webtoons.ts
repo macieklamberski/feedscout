@@ -1,5 +1,5 @@
-import { webtoons } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, isLocale, parseUrl } from 'trousse'
+import { webtoons } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'

@@ -1,5 +1,5 @@
-import { prlog } from 'urlatlas'
 import { getPathSegments, isHostOf, isLooseMatch, parseUrl } from 'trousse'
+import { prlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'

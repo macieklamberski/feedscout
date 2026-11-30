@@ -1,5 +1,5 @@
-import { listed } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
+import { listed } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

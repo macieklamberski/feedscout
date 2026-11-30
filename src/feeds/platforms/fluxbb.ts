@@ -1,5 +1,5 @@
-import { fluxbb } from 'urlatlas'
 import { endsWithAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { fluxbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptDirectory, hasElementWithId, hasMarker } from '../../common/utils.js'

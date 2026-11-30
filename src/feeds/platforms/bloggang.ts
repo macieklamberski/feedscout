@@ -1,5 +1,5 @@
-import { bloggang } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { bloggang } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain, wordOrHyphenRegex } from '../../common/utils.js'

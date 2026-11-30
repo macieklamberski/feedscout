@@ -1,5 +1,5 @@
-import { omnystudio } from 'urlatlas'
 import { isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { omnystudio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

@@ -1,5 +1,5 @@
-import { typecho } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

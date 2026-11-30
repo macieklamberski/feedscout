@@ -1,5 +1,5 @@
-import { internetArchive } from 'urlatlas'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { internetArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

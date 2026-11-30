@@ -1,5 +1,5 @@
-import { hearthis } from 'urlatlas'
 import { getPathSegments, isHostOf } from 'trousse'
+import { hearthis } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

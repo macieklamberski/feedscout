@@ -1,5 +1,5 @@
-import { mybb } from 'urlatlas'
 import { endsWithAnyOf, getQueryParam, parseUrl } from 'trousse'
+import { mybb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
