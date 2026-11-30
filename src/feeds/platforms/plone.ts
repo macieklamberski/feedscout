@@ -1,5 +1,5 @@
+import { anyWordMatchesAnyOf, decodeSegment, getPathSegments, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
-import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { type Element, findElement, hasMarker } from '../../common/utils.js'
@@ -131,7 +131,15 @@ export const ploneHandler: PlatformHandler = {
     }
 
     if (page.kind === 'search') {
-      return [pageFeeds.getFeedEntry('search', { root: page.portalUrl, query: page.query })]
+      const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+
+      if (searchPage?.key !== 'search') {
+        return []
+      }
+
+      return [
+        pageFeeds.getFeedEntry('search', { root: page.portalUrl, query: searchPage.values.query }),
+      ]
     }
 
     if (page.kind === 'site') {
@@ -144,7 +152,16 @@ export const ploneHandler: PlatformHandler = {
       ]
     }
 
-    const params = { root: page.folderUrl }
+    const folderUrl = parseUrl(page.folderUrl)
+
+    if (!folderUrl) {
+      return []
+    }
+
+    const params = {
+      root: folderUrl.origin,
+      path: getPathSegments(folderUrl).map((segment) => decodeSegment(segment) ?? segment),
+    }
 
     return [
       pageFeeds.getFeedEntry('folder', params, 'rdf'),
