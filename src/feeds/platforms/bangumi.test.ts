@@ -101,10 +101,10 @@ describe('bangumiHandler', () => {
       expect(bangumiHandler.resolve('https://chii.in/user/sai')).toEqual(expected)
     })
 
-    it('should return the blog feed for any other page', () => {
+    it('should return the bgm.tv blog feed for any other page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://bangumi.tv/feed/blog/all',
+          uri: 'https://bgm.tv/feed/blog/all',
           hint: { key: 'bangumi:blog', label: 'Blog' },
         },
       ]

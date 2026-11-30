@@ -77,7 +77,7 @@ describe('atyponHandler', () => {
       const value = 'https://onlinelibrary.wiley.com/journal/15406261'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=etoc',
+          uri: 'https://onlinelibrary.wiley.com/feed/15406261/most-recent',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rss' },
         },
         {
@@ -97,7 +97,7 @@ describe('atyponHandler', () => {
       const value = 'http://onlinelibrary.wiley.com/journal/15406261'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=etoc',
+          uri: 'https://onlinelibrary.wiley.com/feed/15406261/most-recent',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rss' },
         },
         {
