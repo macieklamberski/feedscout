@@ -105,7 +105,7 @@ describe('internetArchiveHandler', () => {
         'https://archive.org/search?query=creator%3A%22Elf+Eldridge+and+Aimee+Whitcroft%22'
       const expected = [
         {
-          uri: 'https://archive.org/services/collection-rss.php?query=creator:"Elf%20Eldridge%20and%20Aimee%20Whitcroft"',
+          uri: 'https://archive.org/services/collection-rss.php?query=creator:%22Elf%20Eldridge%20and%20Aimee%20Whitcroft%22',
           hint: { key: 'internet-archive:search', label: 'Search' },
         },
       ]

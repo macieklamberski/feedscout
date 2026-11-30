@@ -1,5 +1,5 @@
-import { mailArchive } from 'urlatlas'
 import { decodeSegment, getPathSegments, isHostOf } from 'trousse'
+import { mailArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -19,8 +19,7 @@ export const parseMailArchiveUrl = (url: string): MailArchiveUrl | undefined => 
 
   const [list] = getPathSegments(url)
 
-  // A list is archived under its posting address, so the site's own pages carry no `@`. The address
-  // stays as written, so a feed stored as `%40` keeps that spelling.
+  // A list is archived under its posting address, so the site's own pages carry no `@`.
   if (!list || !decodeSegment(list)?.includes('@')) {
     return
   }

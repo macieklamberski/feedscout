@@ -1,5 +1,5 @@
-import { sakuraBlog } from 'urlatlas'
 import { parseUrl } from 'trousse'
+import { sakuraBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -13,17 +13,13 @@ const domains = sakuraBlog.hosts.tenant
 const feeds = withHintLabels(sakuraBlog.feeds)
 
 export const parseSakuraBlogUrl = (url: string): SakuraBlogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl || !getTenantSubdomain(parsedUrl, domains)) {
     return
   }
 
-  const hostname = parseUrl(url)?.hostname
-
-  if (!hostname) {
-    return
-  }
-
-  return { kind: 'blog', hostname }
+  return { kind: 'blog', hostname: parsedUrl.hostname }
 }
 
 export const sakuraBlogHandler: PlatformHandler = {
@@ -32,17 +28,25 @@ export const sakuraBlogHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forSite(url)
+    const page = sakuraBlog.feeds.forSite(url)
+    const labelledPage = feeds.forSite(url)
 
-    if (!parseSakuraBlogUrl(url) || !page) {
+    if (!parseSakuraBlogUrl(url) || !page || !labelledPage) {
       return []
     }
 
-    // Blogs on the classic engine answer over http only, as their alternate links spell it: https
-    // fails the TLS handshake with a certificate that names blog.sakura.ne.jp.
+    // A blog on the classic engine serves index20.rdf and a redesigned one rss.xml, and the page
+    // does not say which.
+    const classicEntry = labelledPage.getFeedEntry('posts', {}, 'rss')
+    const redesignUrl = page.getFeedUrl('posts', {}, 'rss', 'redesign')
+
+    if (!classicEntry || !redesignUrl) {
+      return []
+    }
+
     return [
-      page.getFeedSpellings('posts', { scheme: 'http' }, 'rss'),
-      page.getFeedEntry('posts', { scheme: 'http' }, 'rdf'),
+      { ...classicEntry, uri: [classicEntry.uri, redesignUrl].flat() },
+      labelledPage.getFeedEntry('posts', {}, 'rdf'),
     ]
   },
 

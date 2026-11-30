@@ -99,7 +99,7 @@ describe('bingHandler', () => {
       const value = 'https://www.bing.com/news/search?q=rss&FORM=HDRSC6'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.bing.com/news/search?format=rss&q=rss',
+          uri: 'https://www.bing.com/news/search?q=rss&format=rss',
           hint: { key: 'bing:news', label: 'News search' },
         },
       ]
@@ -111,7 +111,7 @@ describe('bingHandler', () => {
       const value = 'https://cn.bing.com/news/search?q=rss'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://cn.bing.com/news/search?format=rss&q=rss',
+          uri: 'https://cn.bing.com/news/search?q=rss&format=rss',
           hint: { key: 'bing:news', label: 'News search' },
         },
       ]

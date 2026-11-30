@@ -212,7 +212,7 @@ describe('tenderHandler', () => {
       const value = 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb'
       const expected = [
         {
-          uri: 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb.atom?discussion_id=1234-a%2Bb',
+          uri: 'https://alice.tenderapp.com/discussions/questions/1234-a+b.atom?discussion_id=1234-a%2Bb',
           hint: { key: 'tender:discussion', label: 'Discussion comments' },
         },
       ]

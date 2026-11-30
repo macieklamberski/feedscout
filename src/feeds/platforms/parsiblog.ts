@@ -34,9 +34,8 @@ export const parsiblogHandler: PlatformHandler = {
       return []
     }
 
-    // Every page, on either domain, links its feeds on {blog}.ParsiBlog.com. Parsiblog serves no
-    // HTTPS, so an https page still gets http feeds.
-    const params = { scheme: 'http', host: `${parsed.blog}.parsiblog.com` }
+    // Every page, on either domain, links its feeds on {blog}.ParsiBlog.com.
+    const params = { blog: parsed.blog }
 
     return [page.getFeedEntry('posts', params, 'rss'), page.getFeedEntry('posts', params, 'atom')]
   },

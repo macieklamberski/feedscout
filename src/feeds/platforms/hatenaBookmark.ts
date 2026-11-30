@@ -1,5 +1,5 @@
+import { decodeSegment, getAnyOf, getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { hatenaBookmark } from 'urlatlas'
-import { composeQuery, decodeSegment, getAnyOf, getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -172,10 +172,7 @@ export const hatenaBookmarkHandler: PlatformHandler = {
     // Search and per-site listings answer with RSS when `mode=rss` is set.
     if (parsed.kind === 'search') {
       return [
-        feeds.getFeedEntry('search', {
-          query: parsed.query,
-          filters: composeQuery(parsed.params),
-        }),
+        feeds.getFeedEntry('search', { ...parsed.params, query: parsed.query }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]

@@ -210,11 +210,11 @@ describe('tischtennisliveHandler', () => {
         'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L3=SpielUebersicht&Gruppe=1234'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=1234&Next=0&Typ=Gruppe',
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Gruppe&ID=1234&Next=0',
           hint: { key: 'tischtennislive:group-results', label: 'Group results' },
         },
         {
-          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=1234&Next=1&Typ=Gruppe',
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Gruppe&ID=1234&Next=1',
           hint: { key: 'tischtennislive:group-fixtures', label: 'Group fixtures' },
         },
         {
@@ -242,11 +242,11 @@ describe('tischtennisliveHandler', () => {
       const value = 'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=0&Typ=Wett',
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=0',
           hint: { key: 'tischtennislive:league-results', label: 'League results' },
         },
         {
-          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=1&Typ=Wett',
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=1',
           hint: { key: 'tischtennislive:league-fixtures', label: 'League fixtures' },
         },
         {
@@ -298,11 +298,11 @@ describe('tischtennisliveHandler', () => {
       const value = 'http://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=0&Typ=Wett',
+          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=0',
           hint: { key: 'tischtennislive:league-results', label: 'League results' },
         },
         {
-          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=1&Typ=Wett',
+          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=1',
           hint: { key: 'tischtennislive:league-fixtures', label: 'League fixtures' },
         },
         {

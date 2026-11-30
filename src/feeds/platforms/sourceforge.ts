@@ -1,5 +1,5 @@
-import { sourceforge } from 'urlatlas'
 import { decodePercent, getPathSegments, isAnyOf, isHostOf, isPresent, parseUrl } from 'trousse'
+import { sourceforge } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -99,7 +99,8 @@ export const sourceforgeHandler: PlatformHandler = {
         feeds.getFeedEntry('discussion', { project }, 'atom'),
         feeds.getFeedEntry('bugs', { project }, 'rss'),
         feeds.getFeedEntry('bugs', { project }, 'atom'),
-        feeds.getFeedEntry('files-folder', { project, path }),
+        // The row writes the slash that leads the folder path.
+        feeds.getFeedEntry('files-folder', { project, path: path.slice(1) }),
       ].filter(isPresent)
     }
 
