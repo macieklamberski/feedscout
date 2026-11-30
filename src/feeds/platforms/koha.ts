@@ -1,5 +1,5 @@
-import { koha } from 'urlatlas'
 import { getOrigin, getQueryParam, getQueryParamValues, isAnyOf, parseUrl } from 'trousse'
+import { koha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, digitsRegex, hasMarker } from '../../common/utils.js'
@@ -83,20 +83,13 @@ export const kohaHandler: PlatformHandler = {
   resolve: (url) => {
     const parsed = parseKohaUrl(url)
     const page = ownFeeds.forSite(url)
-
-    if (!parsed || !page) {
-      return []
-    }
-
     const origin = getOrigin(url)
 
-    if (!origin) {
+    if (!parsed || !page || !origin) {
       return []
     }
 
-    // The table drops one trailing slash from a root, so a root printed with a doubled slash, as
-    // `https://example.edu//cgi-bin/koha/`, keeps it.
-    const root = `${origin}${parsed.root}/`
+    const root = `${origin}${parsed.root}`
 
     // The library's news feed needs no value from the page, so every page builds it after its own
     // feeds.
