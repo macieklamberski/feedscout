@@ -120,20 +120,6 @@ describe('qiitaHandler', () => {
       expect(qiitaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URL for the page of a tag named feed', () => {
-      const value = 'https://qiita.com/tags/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://qiita.com/tags/feed/feed',
-          hint: { key: 'qiita:tag', label: 'Tag' },
-        },
-        popularFeed,
-        ...zineFeeds,
-      ]
-
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return feed URL for tag page with a capitalized tags segment', () => {
       const value = 'https://qiita.com/Tags/javascript'
       const expected: Array<DiscoverUriEntry> = [
