@@ -1,16 +1,14 @@
+import { getPathSegments, isHostOf } from 'trousse'
 import { duckWebcomics } from 'urlatlas'
-import { getPathSegments, isHostOf, isLooseMatch } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, wordRegex } from '../../common/utils.js'
+import { wordRegex } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type DuckWebcomicsUrl = { kind: 'comic'; comic: string }
 
 const hosts = duckWebcomics.hosts.exact
-
-const feedPathRegex = /^\/(\w+)\/rss\/$/i
 
 const feeds = withHintLabels(duckWebcomics.feeds)
 
@@ -28,35 +26,13 @@ export const parseDuckWebcomicsUrl = (url: string): DuckWebcomicsUrl | undefined
   return { kind: 'comic', comic }
 }
 
-// The site answers a comic in any case, and its pages link the feed in the comic's own spelling.
-const getFeedComic = (content: string | undefined, comic: string): string | undefined => {
-  const anchor = findElement(content, (element) => {
-    return isLooseMatch(feedPathRegex.exec(element.attribs.href ?? '')?.[1], comic)
-  })
-
-  return anchor?.attribs.href?.match(feedPathRegex)?.[1]
-}
-
-const getDuckWebcomicsPage = (
-  url: string,
-  content: string | undefined,
-): DuckWebcomicsUrl | undefined => {
-  const parsed = parseDuckWebcomicsUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, comic: getFeedComic(content, parsed.comic) ?? parsed.comic }
-}
-
 export const duckWebcomicsHandler: PlatformHandler = {
   match: (url) => {
     return parseDuckWebcomicsUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getDuckWebcomicsPage(url, content)
+  resolve: (url) => {
+    const page = parseDuckWebcomicsUrl(url)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

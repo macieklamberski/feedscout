@@ -1,5 +1,5 @@
+import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { aladin } from 'urlatlas'
-import { escapeRegex, getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -35,33 +35,13 @@ export const parseAladinUrl = (url: string): AladinUrl | undefined => {
   return { kind: 'blog', username }
 }
 
-export type AladinPage = AladinUrl
-
-export const getAladinPage = (url: string, content: string | undefined): AladinPage | undefined => {
-  const parsed = parseAladinUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  // Usernames match in any case, and the page's alternate link spells the blog's own:
-  // `/CHANGBI/category/49178853` links `/changbi/rss`.
-  const usernameRegex = new RegExp(
-    `blog\\.aladin\\.co\\.kr/(${escapeRegex(parsed.username)})/rss`,
-    'i',
-  )
-  const username = content?.match(usernameRegex)?.[1] ?? parsed.username
-
-  return { ...parsed, username }
-}
-
 export const aladinHandler: PlatformHandler = {
   match: (url) => {
     return parseAladinUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getAladinPage(url, content)
+  resolve: (url) => {
+    const page = parseAladinUrl(url)
 
     if (!page) {
       return []

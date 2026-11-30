@@ -1,5 +1,5 @@
+import { getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { huffduffer } from 'urlatlas'
-import { escapeRegex, getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -55,33 +55,13 @@ export const parseHuffdufferUrl = (url: string): HuffdufferUrl | undefined => {
   return { kind: 'profile', username }
 }
 
-export type HuffdufferPage = HuffdufferUrl
-
-export const getHuffdufferPage = (
-  url: string,
-  content: string | undefined,
-): HuffdufferPage | undefined => {
-  const parsed = parseHuffdufferUrl(url)
-
-  if (!parsed || parsed.kind === 'home' || parsed.kind === 'popular' || parsed.kind === 'search') {
-    return parsed
-  }
-
-  // Usernames match in any case, and the page links its feeds with the account's own spelling:
-  // `/bluetyson` links `/BlueTyson/rss`.
-  const usernameRegex = new RegExp(`huffduffer\\.com/(${escapeRegex(parsed.username)})/`, 'i')
-  const username = content?.match(usernameRegex)?.[1] ?? parsed.username
-
-  return { ...parsed, username }
-}
-
 export const huffdufferHandler: PlatformHandler = {
   match: (url) => {
     return parseHuffdufferUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getHuffdufferPage(url, content)
+  resolve: (url) => {
+    const page = parseHuffdufferUrl(url)
 
     if (!page) {
       return []
