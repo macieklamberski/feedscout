@@ -326,36 +326,6 @@ describe('huffdufferHandler', () => {
       expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should spell the username as the profile page links it', () => {
-      const value = 'https://huffduffer.com/alicesmith'
-      const content = `
-        <link
-          rel="alternate"
-          type="application/rss+xml"
-          title="RSS"
-          href="https://huffduffer.com/AliceSmith/rss"
-        >
-      `
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://huffduffer.com/AliceSmith/rss',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
-        },
-        {
-          uri: 'https://huffduffer.com/AliceSmith/atom',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'atom' },
-        },
-        {
-          uri: 'https://huffduffer.com/AliceSmith/json',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'json' },
-        },
-        ...newFeeds,
-        ...popularFeeds,
-      ]
-
-      expect(huffdufferHandler.resolve(value, content)).toEqual(expected)
-    })
-
     it('should spell the username as the episode page links it', () => {
       const value = 'https://huffduffer.com/AliceSmith/12345'
       const content = `

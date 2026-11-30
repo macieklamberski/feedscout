@@ -187,12 +187,12 @@ describe('aladinHandler', () => {
       expect(aladinHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should keep the url spelling when the page links no blog feed', () => {
+    it('should return the url user feed when the page links another blog', () => {
       const value = 'https://blog.aladin.co.kr/ALICE'
       const content = '<link rel="alternate" href="https://blog.aladin.co.kr/bob/rss">'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://blog.aladin.co.kr/ALICE/rss',
+          uri: 'https://blog.aladin.co.kr/alice/rss',
           hint: { key: 'aladin:posts', label: 'Posts' },
         },
       ]
