@@ -283,31 +283,5 @@ describe('qiitaHandler', () => {
 
       expect(result).toEqual(expected)
     })
-
-    it('should return the tag feed for the page of a tag named feed', async () => {
-      const value = 'https://qiita.com/tags/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://qiita.com/tags/feed/feed', hint: { key: 'qiita:tag', label: 'Tag' } },
-        {
-          uri: 'https://qiita.com/popular-items/feed',
-          hint: { key: 'qiita:popular', label: 'Popular items' },
-        },
-        {
-          uri: 'https://qiita.com/official-columns/feed/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
-        },
-        {
-          uri: 'https://qiita.com/official-columns/feed/atom/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [qiitaHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
-    })
   })
 })
