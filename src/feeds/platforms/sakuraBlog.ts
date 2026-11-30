@@ -28,26 +28,23 @@ export const sakuraBlogHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = sakuraBlog.feeds.forSite(url)
-    const labelledPage = feeds.forSite(url)
+    const page = feeds.forSite(url)
 
-    if (!parseSakuraBlogUrl(url) || !page || !labelledPage) {
+    if (!parseSakuraBlogUrl(url) || !page) {
       return []
     }
 
     // A blog on the classic engine serves index20.rdf and a redesigned one rss.xml, and the page
     // does not say which.
-    const classicEntry = labelledPage.getFeedEntry('posts', {}, 'rss')
+    const classicUrl = page.getFeedUrl('posts', {}, 'rss')
     const redesignUrl = page.getFeedUrl('posts', {}, 'rss', 'redesign')
+    const hint = classicUrl ? feeds.getFeedHint(classicUrl) : undefined
 
-    if (!classicEntry || !redesignUrl) {
+    if (!classicUrl || !redesignUrl || !hint) {
       return []
     }
 
-    return [
-      { ...classicEntry, uri: [classicEntry.uri, redesignUrl].flat() },
-      labelledPage.getFeedEntry('posts', {}, 'rdf'),
-    ]
+    return [{ uri: [classicUrl, redesignUrl], hint }, page.getFeedEntry('posts', {}, 'rdf')]
   },
 
   getFeedHint: feeds.getFeedHint,
