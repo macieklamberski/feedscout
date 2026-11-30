@@ -1,3 +1,4 @@
+import { resolveUrl } from 'trousse'
 import { b2evolution } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -51,7 +52,10 @@ const findHref = (content: string | undefined, name: string, regex: RegExp): str
 // The blog comes from the page, since an unknown blog path answers with the default blog's feeds.
 // Newer skins drop the alternate links and keep only the feed widget, whose comments anchor names
 // the blog where a category anchor beside it names a category feed.
-const getB2evolutionPage = (content: string | undefined): B2evolutionPage | undefined => {
+const getB2evolutionPage = (
+  url: string,
+  content: string | undefined,
+): B2evolutionPage | undefined => {
   // An unknown blog path answers 404 with the default blog's layout and feed links.
   const notFoundElement = findElement(content, (element) => {
     return notFoundClassRegex.test(element.attribs.class ?? '')
@@ -71,9 +75,9 @@ const getB2evolutionPage = (content: string | undefined): B2evolutionPage | unde
   }
 
   // A feed link up to its skin, as `/index.php?blog=2&`, names the blog. A skin repeated in front
-  // of it is no part of that.
-  const feedUrl = `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`
-  const feedValues = b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
+  // of it is no part of that, and a relative link is read against the page.
+  const feedUrl = resolveUrl(`${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`, url)
+  const feedValues = feedUrl && b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
 
   if (!feedValues) {
     return
@@ -90,16 +94,16 @@ const getB2evolutionPage = (content: string | undefined): B2evolutionPage | unde
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
+  match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders })) {
       return false
     }
 
-    return getB2evolutionPage(content) !== undefined
+    return getB2evolutionPage(url, content) !== undefined
   },
 
   resolve: (url, content) => {
-    const page = getB2evolutionPage(content)
+    const page = getB2evolutionPage(url, content)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
