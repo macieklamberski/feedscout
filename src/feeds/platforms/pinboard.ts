@@ -1,5 +1,5 @@
-import { pinboard } from 'urlatlas'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { pinboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -23,8 +23,10 @@ const recentRegex = /^\/recent\/?$/i
 
 const feeds = withHintLabels(pinboard.feeds)
 
-const joinTags = (tags: Array<string>): string => {
-  return tags.join('/t:')
+// urlatlas reads the tag segments case-sensitively, so `T:rust` is parsed here and written back
+// with the `t:` prefix the feed rows take.
+const toTagSegments = (tags: Array<string>): Array<string> => {
+  return tags.map((tag) => `t:${tag}`)
 }
 
 export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
@@ -95,7 +97,7 @@ export const pinboardHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('user-tag', {
           username: parsed.username,
-          tags: joinTags(parsed.tags),
+          tags: toTagSegments(parsed.tags),
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -106,7 +108,7 @@ export const pinboardHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('source', {
           username: parsed.username,
-          tags: joinTags(parsed.tags),
+          tags: toTagSegments(parsed.tags),
           source: parsed.source,
         }),
         feeds.getFeedEntry('recent'),
@@ -126,7 +128,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tags: joinTags(parsed.tags) }),
+        feeds.getFeedEntry('tag', { tags: toTagSegments(parsed.tags) }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]
