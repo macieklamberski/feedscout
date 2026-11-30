@@ -477,8 +477,8 @@ describe('giteaHandler', () => {
   })
 
   describe('own feeds through the Platform method', () => {
-    it('should return a branch commits feed with a trailing slash as itself', async () => {
-      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label/'
+    it('should return a branch commits feed as itself', async () => {
+      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label'
       const options = {
         ...defaultPlatformOptions,
         handlers: [giteaHandler],

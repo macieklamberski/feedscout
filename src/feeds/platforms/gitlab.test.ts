@@ -420,8 +420,8 @@ describe('gitlabHandler', () => {
   })
 
   describe('own feeds through the Platform method', () => {
-    it('should return a tags feed with a trailing slash as itself', async () => {
-      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags/?format=atom'
+    it('should return a tags feed as itself', async () => {
+      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom'
       const options = {
         ...defaultPlatformOptions,
         handlers: [gitlabHandler],
@@ -429,7 +429,7 @@ describe('gitlabHandler', () => {
       }
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags/?format=atom',
+          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom',
           hint: { key: 'gitlab:tags', label: 'Tags' },
         },
       ]

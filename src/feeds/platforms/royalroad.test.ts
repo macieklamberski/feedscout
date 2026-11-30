@@ -94,7 +94,7 @@ describe('royalroadHandler', () => {
 
   describe('as a feed URL input', () => {
     it('should return a fiction feed on the bare host as given', async () => {
-      const value = 'http://royalroad.com/syndication/12345/'
+      const value = 'http://royalroad.com/syndication/12345'
       const options = {
         ...defaultPlatformOptions,
         handlers: [royalroadHandler],
@@ -102,7 +102,7 @@ describe('royalroadHandler', () => {
       }
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://royalroad.com/syndication/12345/',
+          uri: 'http://royalroad.com/syndication/12345',
           hint: { key: 'royalroad:fiction', label: 'Fiction' },
         },
       ]

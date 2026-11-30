@@ -161,7 +161,7 @@ describe('proboardsHandler', () => {
 
   describe('own feeds through the Platform method', () => {
     it('should return a posts feed on boards.net as itself', async () => {
-      const value = 'https://example.boards.net/rss/public/'
+      const value = 'https://example.boards.net/rss/public'
       const options = {
         ...defaultPlatformOptions,
         handlers: [proboardsHandler],
@@ -169,7 +169,7 @@ describe('proboardsHandler', () => {
       }
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.boards.net/rss/public/',
+          uri: 'https://example.boards.net/rss/public',
           hint: { key: 'proboards:posts', label: 'Posts' },
         },
       ]

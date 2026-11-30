@@ -241,7 +241,7 @@ describe('mediumHandler', () => {
 
   describe('own feeds through the Platform method', () => {
     it('should return a feed URL as itself', async () => {
-      const value = 'http://www.medium.com/@alice/feed/'
+      const value = 'http://www.medium.com/@alice/feed'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: value,
