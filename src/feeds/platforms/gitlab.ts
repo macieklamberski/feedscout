@@ -1,4 +1,4 @@
-import { gitlab } from 'feedintel'
+import { gitlab } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, isSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -114,7 +114,7 @@ export const gitlabHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseGitlabUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { pagecord } from 'feedintel'
+import { pagecord } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PagecordUrl = { kind: 'blog' } | { kind: 'tag'; tag: string }
 
-const domains = pagecord.hosts.tenants
+const domains = pagecord.hosts.tenant
 
 const feeds = withHintLabels(pagecord.feeds)
 
@@ -36,7 +36,7 @@ export const pagecordHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePagecordUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

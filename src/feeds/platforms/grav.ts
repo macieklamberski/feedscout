@@ -1,4 +1,4 @@
-import { grav } from 'feedintel'
+import { grav } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -74,7 +74,7 @@ export const gravHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseGravUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

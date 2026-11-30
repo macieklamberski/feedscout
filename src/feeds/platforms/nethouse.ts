@@ -1,4 +1,4 @@
-import { nethouse } from 'feedintel'
+import { nethouse } from 'urlatlas'
 import { isSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -6,7 +6,7 @@ import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = nethouse.hosts.tenants
+const domains = nethouse.hosts.tenant
 
 const feeds = withHintLabels(nethouse.feeds)
 
@@ -24,7 +24,7 @@ export const nethouseHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

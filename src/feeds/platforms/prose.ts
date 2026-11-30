@@ -1,4 +1,4 @@
-import { prose } from 'feedintel'
+import { prose } from 'urlatlas'
 import { getQueryParam, getSubdomain, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ export type ProseUrl =
   | { kind: 'tag'; username: string; tag: string }
   | { kind: 'blog'; username: string }
 
-const domains = prose.hosts.tenants
+const domains = prose.hosts.tenant
 const apexHosts = ['prose.sh']
 
 const feeds = withHintLabels(prose.feeds)
@@ -59,7 +59,7 @@ export const proseHandler: PlatformHandler = {
       return [feeds.getFeedEntry('discovery')]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

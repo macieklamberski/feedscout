@@ -1,4 +1,4 @@
-import { yeswiki } from 'feedintel'
+import { yeswiki } from 'urlatlas'
 import { coerceArray, getOrigin, parseJson } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

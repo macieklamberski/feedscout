@@ -1,4 +1,4 @@
-import { dspace } from 'feedintel'
+import { dspace } from 'urlatlas'
 import { endsWithAnyOf, isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

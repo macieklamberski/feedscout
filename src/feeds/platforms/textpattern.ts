@@ -1,4 +1,4 @@
-import { textpattern } from 'feedintel'
+import { textpattern } from 'urlatlas'
 import { decodeSegment, getQueryParam, isAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

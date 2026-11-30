@@ -1,4 +1,4 @@
-import { koha } from 'feedintel'
+import { koha } from 'urlatlas'
 import { getOrigin, getQueryParam, getQueryParamValues, isAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -82,7 +82,7 @@ export const kohaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseKohaUrl(url)
-    const page = ownFeeds.forUrl(url)
+    const page = ownFeeds.forSite(url)
 
     if (!parsed || !page) {
       return []

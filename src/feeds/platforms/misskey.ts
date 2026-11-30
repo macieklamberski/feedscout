@@ -1,4 +1,4 @@
-import { misskey } from 'feedintel'
+import { misskey } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -48,7 +48,7 @@ export const misskeyHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMisskeyUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

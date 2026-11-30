@@ -1,4 +1,4 @@
-import { pukiwiki } from 'feedintel'
+import { pukiwiki } from 'urlatlas'
 import { endsWithAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -67,7 +67,7 @@ export const pukiwikiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPukiwikiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

@@ -1,4 +1,4 @@
-import { substack } from 'feedintel'
+import { substack } from 'urlatlas'
 import { escapeRegex, getOrigin, isHostOf, isPresent, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getHostOrigin, getTenantSubdomain, wordOrHyphenRegex } from '../../comm
 export type SubstackUrl = { kind: 'newsletter' } | { kind: 'profile'; username: string }
 export type SubstackPage = { kind: 'newsletter' | 'profile'; origin: string }
 
-const domains = substack.hosts.tenants
+const domains = substack.hosts.tenant
 // The app host names a publication in the path and the API host serves podcast feeds, so neither
 // is a publication itself.
 const appHosts = ['open.substack.com', 'api.substack.com']
@@ -158,7 +158,7 @@ export const substackHandler: PlatformHandler = {
       return []
     }
 
-    const pageFeeds = feeds.forUrl(page.origin)
+    const pageFeeds = feeds.forSite(page.origin)
 
     if (!pageFeeds) {
       return []

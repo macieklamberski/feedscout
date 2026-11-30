@@ -1,4 +1,4 @@
-import { microblog } from 'feedintel'
+import { microblog } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type MicroblogUrl =
   | { kind: 'photos'; username: string }
   | { kind: 'blog'; username: string }
 
-export const domains = microblog.hosts.tenants
+export const domains = microblog.hosts.tenant
 
 const categoryRegex = /^\/categories\/([^/]+)/i
 const archiveRegex = /^\/archive(?:\/|$)/i
@@ -55,7 +55,7 @@ export const microblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMicroblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { greasyFork } from 'feedintel'
+import { greasyFork } from 'urlatlas'
 import { getPathSegments, isHostOf, isLocale, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -82,7 +82,7 @@ export const greasyForkHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getGreasyForkPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

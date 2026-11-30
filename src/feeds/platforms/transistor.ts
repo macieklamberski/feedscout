@@ -1,4 +1,4 @@
-import { transistor } from 'feedintel'
+import { transistor } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 export type TransistorUrl = { kind: 'show'; slug: string }
 export type TransistorPage = TransistorUrl
 
-const domains = transistor.hosts.tenants
+const domains = transistor.hosts.tenant
 
 // The show page links its feed, and the feed slug is not always the subdomain.
 const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([^/"'?#\s<>&\\]+)/i

@@ -1,4 +1,4 @@
-import { gcsWeb } from 'feedintel'
+import { gcsWeb } from 'urlatlas'
 import { isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { type Element, findElement, getTenantSubdomain, isRootOfPage } from '../
 
 export type GcsWebUrl = { kind: 'site' }
 
-const domains = gcsWeb.hosts.tenants
+const domains = gcsWeb.hosts.tenant
 
 const filesPathRegex = /\/sites\/g\/files\/knoqqb\d+\//i
 
@@ -48,7 +48,7 @@ export const gcsWebHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { defineFeedUrls } from 'feedintel'
+import { defineFeedUrls } from 'urlatlas'
 import type {
   DiscoverEnrichFn,
   DiscoverErrorContext,

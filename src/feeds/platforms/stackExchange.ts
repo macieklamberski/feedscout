@@ -1,4 +1,4 @@
-import { stackExchange } from 'feedintel'
+import { stackExchange } from 'urlatlas'
 import { getAnyOf, getQueryParam, isHostOf, isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -88,7 +88,7 @@ export const stackExchangeHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseStackExchangeUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

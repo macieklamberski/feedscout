@@ -1,4 +1,4 @@
-import { bookwyrm } from 'feedintel'
+import { bookwyrm } from 'urlatlas'
 import { getAnyOf, getPathSegments, isAnyOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -55,7 +55,7 @@ export const bookwyrmHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBookwyrmUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

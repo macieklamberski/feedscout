@@ -1,4 +1,4 @@
-import { reddit } from 'feedintel'
+import { reddit } from 'urlatlas'
 import { getAnyOf, getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

@@ -1,4 +1,4 @@
-import { zenfolio } from 'feedintel'
+import { zenfolio } from 'urlatlas'
 import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { findElement, getCookieNames, getTenantSubdomain, hasMarker } from '../.
 
 export type ZenfolioUrl = { kind: 'site' }
 
-const domains = zenfolio.hosts.tenants
+const domains = zenfolio.hosts.tenant
 
 const zenfolioAssetRegex = /^(?:https?:)?\/\/cdn\.zenfolio\.com\/zf\//i
 
@@ -59,7 +59,7 @@ export const zenfolioHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseZenfolioUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

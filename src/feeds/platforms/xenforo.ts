@@ -1,4 +1,4 @@
-import { xenforo } from 'feedintel'
+import { xenforo } from 'urlatlas'
 import { getAnyOf, getOrigin, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

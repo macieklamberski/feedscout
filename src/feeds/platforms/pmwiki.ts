@@ -1,4 +1,4 @@
-import { pmwiki } from 'feedintel'
+import { pmwiki } from 'urlatlas'
 import { getOrigin, getPathSegments, getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -59,7 +59,7 @@ export const pmwikiHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePmwikiUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

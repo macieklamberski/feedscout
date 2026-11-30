@@ -1,4 +1,4 @@
-import { mastodon } from 'feedintel'
+import { mastodon } from 'urlatlas'
 import { getPathSegments, includesAnyOf, isAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -98,7 +98,7 @@ export const mastodonHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMastodonUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

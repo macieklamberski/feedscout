@@ -1,4 +1,4 @@
-import { neocities } from 'feedintel'
+import { neocities } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type NeocitiesUrl = { kind: 'site'; username: string }
 
-const domains = neocities.hosts.tenants
+const domains = neocities.hosts.tenant
 const hosts = neocities.hosts.exact
 
 const feeds = withHintLabels(neocities.feeds)

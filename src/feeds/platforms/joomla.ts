@@ -1,4 +1,4 @@
-import { joomla } from 'feedintel'
+import { joomla } from 'urlatlas'
 import { composeQuery, getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -61,7 +61,7 @@ export const joomlaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseJoomlaUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

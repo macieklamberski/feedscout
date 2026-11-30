@@ -1,4 +1,4 @@
-import { friendica } from 'feedintel'
+import { friendica } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -41,7 +41,7 @@ export const friendicaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseFriendicaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

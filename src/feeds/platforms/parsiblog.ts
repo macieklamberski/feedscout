@@ -1,4 +1,4 @@
-import { parsiblog } from 'feedintel'
+import { parsiblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type ParsiblogUrl = { kind: 'blog'; blog: string }
 
-const domains = parsiblog.hosts.tenants
+const domains = parsiblog.hosts.tenant
 
 const feeds = withHintLabels(parsiblog.feeds)
 
@@ -28,7 +28,7 @@ export const parsiblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseParsiblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

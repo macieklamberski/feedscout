@@ -1,4 +1,4 @@
-import { publii } from 'feedintel'
+import { publii } from 'urlatlas'
 import { getOrigin } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -66,7 +66,7 @@ export const publiiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPubliiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

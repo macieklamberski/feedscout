@@ -1,4 +1,4 @@
-import { funkwhale } from 'feedintel'
+import { funkwhale } from 'urlatlas'
 import { decodeSegment, getOrigin, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

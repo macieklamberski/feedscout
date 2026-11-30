@@ -1,4 +1,4 @@
-import { drupal } from 'feedintel'
+import { drupal } from 'urlatlas'
 import { DomUtils } from 'htmlparser2'
 import { getOrigin, includesAnyOf, isString, parseJson } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'

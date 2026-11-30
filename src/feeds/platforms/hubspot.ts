@@ -1,4 +1,4 @@
-import { hubspot } from 'feedintel'
+import { hubspot } from 'urlatlas'
 import {
   getAnyOf,
   getOrigin,
@@ -150,7 +150,7 @@ export const hubspotHandler: PlatformHandler = {
     }
 
     const parsed = getHubspotPage(url, content, headers)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

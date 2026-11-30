@@ -1,4 +1,4 @@
-import { hautetfort } from 'feedintel'
+import { hautetfort } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type HautetfortUrl =
 
 // Business blogs sit under blog.blogspirit-business.com, which comes before its parent so their
 // name reads as one label.
-const domains = hautetfort.hosts.tenants
+const domains = hautetfort.hosts.tenant
 
 const categoryRegex = /^\/([^/.]+)\/?$/
 const archivesCategoryRegex = /^\/archives\/category\/([^/]+)(?:\/|$)/i
@@ -54,7 +54,7 @@ export const hautetfortHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHautetfortUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

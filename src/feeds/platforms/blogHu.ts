@@ -1,4 +1,4 @@
-import { blogHu } from 'feedintel'
+import { blogHu } from 'urlatlas'
 import { decodePercent, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type BlogHuUrl =
 
 export type BlogHuPost = { year: string; month: string; day: string; slug: string }
 
-const domains = blogHu.hosts.tenants
+const domains = blogHu.hosts.tenant
 const hosts = blogHu.hosts.exact
 
 const userRegex = /^\/user\/(\d+)(?:\/|$)/i
@@ -82,7 +82,7 @@ export const blogHuHandler: PlatformHandler = {
       return [feeds.getFeedEntry('user', { userId: parsed.userId })]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

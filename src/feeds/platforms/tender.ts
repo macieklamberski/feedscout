@@ -1,4 +1,4 @@
-import { tender } from 'feedintel'
+import { tender } from 'urlatlas'
 import { decodeSegment, isHostOrSubdomainOf, parseUrl, startsWithAnyOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ export type TenderPage =
   | { kind: 'site'; siteUrl: string }
   | { kind: 'discussion'; siteUrl: string; category: string; discussion: string }
 
-const domains = tender.hosts.tenants
+const domains = tender.hosts.tenant
 
 const settingsLineRegex = /\bTender = \{[^\n]*/
 const settingsRootRegex = /"root":"(?<root>\/[^"]*)"/

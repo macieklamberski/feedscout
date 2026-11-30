@@ -1,4 +1,4 @@
-import { bigcommerce } from 'feedintel'
+import { bigcommerce } from 'urlatlas'
 import { getQueryParam, isAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -55,7 +55,7 @@ export const bigcommerceHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBigcommercePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

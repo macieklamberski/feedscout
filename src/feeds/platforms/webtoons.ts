@@ -1,4 +1,4 @@
-import { webtoons } from 'feedintel'
+import { webtoons } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, isLocale, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

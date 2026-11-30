@@ -1,4 +1,4 @@
-import { youtube } from 'feedintel'
+import { youtube } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, isPresent, parseUrl } from 'trousse'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -7,6 +7,8 @@ import { composeHint, formatSuffixRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: all, live, member-live, member-videos, playlist, popular-live, popular-shorts, popular-videos, shorts, videos.
+
+type YoutubeFeedKey = Parameters<typeof youtube.feeds.getFeedEntry>[0]
 
 export type YoutubeUrl =
   | { kind: 'channel'; channelId?: string; playlistId?: string }
@@ -54,7 +56,7 @@ const uploadsPlaylistRegex = /^(UU(?:LF|SH|LV|LP|PS|PV|MO|MS|MV)?)[\w-]{22}$/
 // The playlists YouTube derives from a channel, the UC of its ID replaced by the prefix. The bare
 // UU list is the channel's uploads, the second spelling of the channel feed.
 // See: https://stackoverflow.com/a/77816885.
-const uploadsPlaylistKeys: Record<string, string> = {
+const uploadsPlaylistKeys: Record<string, YoutubeFeedKey> = {
   UULF: 'videos',
   UUSH: 'shorts',
   UULV: 'live',

@@ -1,4 +1,4 @@
-import { hatenablog } from 'feedintel'
+import { hatenablog } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ export type HatenablogUrl =
   | { kind: 'author'; author: string }
   | { kind: 'blog' }
 
-const domains = hatenablog.hosts.tenants
+const domains = hatenablog.hosts.tenant
 
 const categoryRegex = /^\/archive\/category\/([^/]+)/i
 const authorRegex = /^\/archive\/author\/([^/]+)/i
@@ -52,7 +52,7 @@ export const hatenablogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHatenablogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

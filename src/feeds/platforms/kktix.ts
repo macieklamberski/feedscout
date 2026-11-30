@@ -1,4 +1,4 @@
-import { kktix } from 'feedintel'
+import { kktix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type KktixUrl = { kind: 'organizer'; organizer: string }
 
-const domains = kktix.hosts.tenants
+const domains = kktix.hosts.tenant
 
 const feeds = withHintLabels(kktix.feeds)
 
@@ -29,7 +29,7 @@ export const kktixHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page || !parseKktixUrl(url)) {
       return []

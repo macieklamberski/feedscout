@@ -1,4 +1,4 @@
-import { tischtennislive } from 'feedintel'
+import { tischtennislive } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type TischtennislivePage =
   | { kind: 'group'; group: string }
   | { kind: 'league'; league: string }
 
-const domains = tischtennislive.hosts.tenants
+const domains = tischtennislive.hosts.tenant
 
 const feeds = withHintLabels(tischtennislive.feeds)
 
@@ -85,7 +85,7 @@ export const tischtennisliveHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getTischtennislivePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

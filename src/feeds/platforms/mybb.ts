@@ -1,4 +1,4 @@
-import { mybb } from 'feedintel'
+import { mybb } from 'urlatlas'
 import { endsWithAnyOf, getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -112,7 +112,7 @@ export const mybbHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getMybbPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

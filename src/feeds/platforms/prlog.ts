@@ -1,4 +1,4 @@
-import { prlog } from 'feedintel'
+import { prlog } from 'urlatlas'
 import { getPathSegments, isHostOf, isLooseMatch, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

@@ -1,4 +1,4 @@
-import { bloggerDe } from 'feedintel'
+import { bloggerDe } from 'urlatlas'
 import { decodeSegment, getPathSegments } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type BloggerDeUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'topic'; blog: string; topic: string }
 
-const domains = bloggerDe.hosts.tenants
+const domains = bloggerDe.hosts.tenant
 
 const feeds = withHintLabels(bloggerDe.feeds)
 
@@ -42,7 +42,7 @@ export const bloggerDeHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBloggerDeUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

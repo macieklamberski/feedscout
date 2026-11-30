@@ -1,4 +1,4 @@
-import { laget } from 'feedintel'
+import { laget } from 'urlatlas'
 import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { findElement, hasMarker } from '../../common/utils.js'
 export type LagetUrl = { kind: 'team'; team: string }
 
 const hosts = laget.hosts.exact
-const domains = laget.hosts.tenants
+const domains = laget.hosts.tenant
 
 // A bare `laget.se` also matches other domains, such as `snickeribolaget.se`.
 const lagetAssetRegex = /^(?:https?:)?\/\/[a-z]-content\.laget\.se\//i
@@ -61,7 +61,7 @@ export const lagetHandler: PlatformHandler = {
       return [feeds.getFeedEntry('news', { team: parsed.team })]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (isHostOrSubdomainOf(url, domains) || !page) {
       return []

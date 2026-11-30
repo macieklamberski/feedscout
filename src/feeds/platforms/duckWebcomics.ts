@@ -1,4 +1,4 @@
-import { duckWebcomics } from 'feedintel'
+import { duckWebcomics } from 'urlatlas'
 import { getPathSegments, isHostOf, isLooseMatch } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -57,7 +57,7 @@ export const duckWebcomicsHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDuckWebcomicsPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

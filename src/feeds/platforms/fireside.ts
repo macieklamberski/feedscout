@@ -1,4 +1,4 @@
-import { fireside } from 'feedintel'
+import { fireside } from 'urlatlas'
 import { decodePercent, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type FiresideUrl = { kind: 'podcast'; slug: string; tag?: string }
 
-const domains = fireside.hosts.tenants
+const domains = fireside.hosts.tenant
 
 const tagPathRegex = /^\/tags\/([^/]+)\/?$/i
 
@@ -38,7 +38,7 @@ export const firesideHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseFiresideUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

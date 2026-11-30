@@ -1,4 +1,4 @@
-import { wordpress } from 'feedintel'
+import { wordpress } from 'urlatlas'
 import { getOrigin, getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -14,7 +14,7 @@ export type WordpressUrl =
   | { kind: 'post'; path: string }
   | { kind: 'home' }
 
-const domains = wordpress.hosts.tenants
+const domains = wordpress.hosts.tenant
 const postIdDomains = ['hypotheses.org']
 
 // A nested category's path holds every parent slug and ends at WordPress's endpoint words.

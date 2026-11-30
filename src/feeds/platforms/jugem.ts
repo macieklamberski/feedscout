@@ -1,4 +1,4 @@
-import { jugem } from 'feedintel'
+import { jugem } from 'urlatlas'
 import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ export type JugemUrl =
   | { kind: 'theme'; category: string; theme: string }
   | { kind: 'customDomain' }
 
-const domains = jugem.hosts.tenants
+const domains = jugem.hosts.tenant
 const assetHosts = ['imaging.jugem.jp']
 const cookieScriptPath = './template/js/cookie.js'
 const portalHosts = ['jugem.jp']
@@ -89,7 +89,7 @@ export const jugemHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseJugemUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

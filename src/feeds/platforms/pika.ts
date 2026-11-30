@@ -1,4 +1,4 @@
-import { pika } from 'feedintel'
+import { pika } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
-const domains = pika.hosts.tenants
+const domains = pika.hosts.tenant
 
 const tagRegex = /^\/tag\/([^/]+)/i
 
@@ -39,7 +39,7 @@ export const pikaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePikaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { proboards } from 'feedintel'
+import { proboards } from 'urlatlas'
 import { isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
 
 export type ProboardsUrl = { kind: 'forum' } | { kind: 'customDomain' }
 
-const domains = proboards.hosts.tenants
+const domains = proboards.hosts.tenant
 
 const feeds = withHintLabels(proboards.feeds)
 
@@ -43,7 +43,7 @@ export const proboardsHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseProboardsUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

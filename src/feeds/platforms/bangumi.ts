@@ -1,4 +1,4 @@
-import { bangumi } from 'feedintel'
+import { bangumi } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -41,7 +41,7 @@ export const bangumiHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBangumiUrl(url)
-    const pageFeeds = feeds.forUrl(isHostOf(url, challengedHosts) ? 'https://bgm.tv/' : url)
+    const pageFeeds = feeds.forSite(isHostOf(url, challengedHosts) ? 'https://bgm.tv/' : url)
 
     if (!parsed || !pageFeeds) {
       return []

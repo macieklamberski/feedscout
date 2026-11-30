@@ -1,4 +1,4 @@
-import { twoday } from 'feedintel'
+import { twoday } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type TwodayUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'topic'; blog: string; topic: string }
 
-const domains = twoday.hosts.tenants
+const domains = twoday.hosts.tenant
 
 const topicRegex = /^\/topics\/([^/]+)(?:\/|$)/i
 
@@ -47,7 +47,7 @@ export const twodayHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseTwodayUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

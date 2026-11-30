@@ -1,4 +1,4 @@
-import { libsyn } from 'feedintel'
+import { libsyn } from 'urlatlas'
 import { getPathSegments, isHostOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ export type LibsynUrl =
   | { kind: 'site'; showId: string }
   | { kind: 'podcast'; slug: string }
 
-const domains = libsyn.hosts.tenants
+const domains = libsyn.hosts.tenant
 const feedHosts = ['feeds.libsyn.com']
 // The sites host serves every show's site by its show id, as sites.libsyn.com/{showId}.
 const siteHosts = ['sites.libsyn.com']
@@ -66,7 +66,7 @@ export const libsynHandler: PlatformHandler = {
       return [feeds.getFeedEntry('podcast', { showId: parsed.showId })]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

@@ -1,4 +1,4 @@
-import { blogger, blogspot } from 'feedintel'
+import { blogger, blogspot } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import type { DiscoverUriHint } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -24,7 +24,7 @@ export type BlogspotPage =
 // feeds. getTenantSubdomain then refuses www and nested subdomains.
 const domains = [getBrandDomainRegex('blogspot')]
 // The domains the feeds table reads a blog's name on.
-const namedDomains = blogspot.hosts.tenants
+const namedDomains = blogspot.hosts.tenant
 
 const labelRegex = /^\/search\/label\/([^/]+)/i
 const postRegex = /^\/\d{4}\/\d{2}\/[^/]+\.html$/i
@@ -39,7 +39,7 @@ const feeds = withHintLabels(blogspot.feeds)
 const getBloggerFeedHint = (url: string): DiscoverUriHint | undefined => {
   const parsedUrl = parseUrl(url)
 
-  if (!parsedUrl || !blogger.feeds.read(url)) {
+  if (!parsedUrl || !blogger.feeds.readUrl(url)) {
     return
   }
 
@@ -111,7 +111,7 @@ export const blogspotHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBlogspotPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

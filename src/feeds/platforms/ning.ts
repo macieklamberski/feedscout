@@ -1,4 +1,4 @@
-import { ning } from 'feedintel'
+import { ning } from 'urlatlas'
 import { isPresent, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -65,7 +65,7 @@ export const ningHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseNingUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

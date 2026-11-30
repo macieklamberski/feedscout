@@ -1,4 +1,4 @@
-import { homeland } from 'feedintel'
+import { homeland } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -49,7 +49,7 @@ export const homelandHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHomelandUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

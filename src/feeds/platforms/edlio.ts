@@ -1,4 +1,4 @@
-import { edlio } from 'feedintel'
+import { edlio } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -56,7 +56,7 @@ export const edlioHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getEdlioPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

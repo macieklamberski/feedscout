@@ -1,4 +1,4 @@
-import { statuspage } from 'feedintel'
+import { statuspage } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -22,7 +22,7 @@ export const statuspageHandler: PlatformHandler = {
 
   // Every page of a status page, an incident included, advertises the page's incident history.
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

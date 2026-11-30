@@ -1,4 +1,4 @@
-import { newswire } from 'feedintel'
+import { newswire } from 'urlatlas'
 import { getAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -15,7 +15,7 @@ export type NewswireUrl =
 
 type NewswireContentType = (typeof contentTypes)[number]
 
-const domains = newswire.hosts.tenants
+const domains = newswire.hosts.tenant
 
 const beatPathRegex = /^\/browse\/beat\/([a-z0-9-]+)\/?$/i
 const contentTypePathRegex = /^\/browse\/([^/]+)\/?$/i
@@ -54,7 +54,7 @@ export const newswireHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseNewswireUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

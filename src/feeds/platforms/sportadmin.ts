@@ -1,4 +1,4 @@
-import { sportadmin } from 'feedintel'
+import { sportadmin } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils
 
 export type SportadminPage = { kind: 'club' } | { kind: 'team'; sectionId: string }
 
-const domains = sportadmin.hosts.tenants
+const domains = sportadmin.hosts.tenant
 
 // The link to the other layout, "Gå till Webbversion" or its app counterpart.
 const layoutLinkRegex = /^\.\.\/\?SID=(\d+)&platform=(?:app|web)$/i
@@ -74,7 +74,7 @@ export const sportadminHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSportadminPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

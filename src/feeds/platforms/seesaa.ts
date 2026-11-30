@@ -1,8 +1,7 @@
-import { seesaa } from 'feedintel'
+import { seesaa } from 'urlatlas'
 import { getRegistrableDomain } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -10,12 +9,10 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type SeesaaUrl = { kind: 'blog' }
 
-const domains = seesaa.hosts.tenants
-
 const feeds = withHintLabels(seesaa.feeds)
 
 export const parseSeesaaUrl = (url: string): SeesaaUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (seesaa.pages.readUrl(url)?.key !== 'blog') {
     return
   }
 
@@ -29,7 +26,7 @@ export const seesaaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const domain = getRegistrableDomain(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseSeesaaUrl(url) || !domain || !page) {
       return []

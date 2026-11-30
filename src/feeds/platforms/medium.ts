@@ -1,4 +1,4 @@
-import { medium } from 'feedintel'
+import { medium } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type MediumUrl =
   | { kind: 'publication'; publication: string; tag?: string }
   | { kind: 'subdomain'; subdomain: string; tag?: string }
 
-const domains = medium.hosts.tenants
+const domains = medium.hosts.tenant
 export const hosts = medium.hosts.exact
 
 const userRegex = /^\/@([^/]+)/
@@ -107,7 +107,7 @@ export const mediumHandler: PlatformHandler = {
       return [feeds.getFeedEntry('publication', { publication: parsed.publication })]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

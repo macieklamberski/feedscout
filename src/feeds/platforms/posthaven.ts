@@ -1,4 +1,4 @@
-import { posthaven } from 'feedintel'
+import { posthaven } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PosthavenUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
-const domains = posthaven.hosts.tenants
+const domains = posthaven.hosts.tenant
 
 const tagRegex = /^\/tag\/([^/]+)/i
 
@@ -39,7 +39,7 @@ export const posthavenHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePosthavenUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { livejournal } from 'feedintel'
+import { livejournal } from 'urlatlas'
 import { decodeSegment, getOrigin, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedTable, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -12,7 +12,7 @@ export type LivejournalUrl = { kind: 'journal'; username?: string; tag?: string 
 
 type JournalFeedKey = 'posts' | 'posts-tag' | 'userpics'
 
-const domains = livejournal.hosts.tenants
+const domains = livejournal.hosts.tenant
 const wwwHosts = ['www.livejournal.com']
 const legacyUserHosts = livejournal.hosts.exact
 // The mobile site and the syndication host name a journal in the path, in a form no feed URL
@@ -142,7 +142,7 @@ export const livejournalHandler: PlatformHandler = {
       return []
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
     const root = getJournalRoot(url, parsed.username)
 
     if (!page || !root) {

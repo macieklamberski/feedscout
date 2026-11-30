@@ -1,4 +1,4 @@
-import { artstation } from 'feedintel'
+import { artstation } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type ArtstationUrl = { kind: 'profile'; username: string } | { kind: 'artwork' }
 
-const domains = artstation.hosts.tenants
+const domains = artstation.hosts.tenant
 const hosts = artstation.hosts.exact
 
 const feeds = withHintLabels(artstation.feeds)

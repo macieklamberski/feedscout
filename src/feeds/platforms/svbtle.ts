@@ -1,4 +1,4 @@
-import { svbtle } from 'feedintel'
+import { svbtle } from 'urlatlas'
 import { isHostOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -27,7 +27,7 @@ export const svbtleHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds || isHostOf(url, platformHosts)) {
       return []

@@ -1,4 +1,4 @@
-import { bubblelife } from 'feedintel'
+import { bubblelife } from 'urlatlas'
 import { includesAnyOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,7 +16,7 @@ export type BubblelifePage = {
   alertId?: string
 }
 
-const domains = bubblelife.hosts.tenants
+const domains = bubblelife.hosts.tenant
 
 const communityRegex =
   /^\/community\/(?<community>[a-z0-9_]+)(?:\/library\/(?<libraryId>\d+))?(?:\/|$)/i
@@ -99,7 +99,7 @@ export const bubblelifeHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBubblelifePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

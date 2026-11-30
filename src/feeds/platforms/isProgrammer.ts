@@ -1,4 +1,4 @@
-import { isProgrammer } from 'feedintel'
+import { isProgrammer } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type IsProgrammerUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'post'; blog: string; postId: string }
 
-const domains = isProgrammer.hosts.tenants
+const domains = isProgrammer.hosts.tenant
 
 const postRegex = /^\/posts\/(\d+)(?:\.html)?(?:\/|$)/i
 
@@ -55,7 +55,7 @@ export const isProgrammerHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseIsProgrammerUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

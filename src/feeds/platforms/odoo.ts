@@ -1,4 +1,4 @@
-import { odoo } from 'feedintel'
+import { odoo } from 'urlatlas'
 import { isLocale, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -47,7 +47,7 @@ export const odooHandler: PlatformHandler = {
 
   resolve: (url) => {
     const odooUrl = parseOdooUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!odooUrl || !page) {
       return []

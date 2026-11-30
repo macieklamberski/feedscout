@@ -1,4 +1,4 @@
-import { podigee } from 'feedintel'
+import { podigee } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PodigeeUrl = { kind: 'podcast' }
 
-const domains = podigee.hosts.tenants
+const domains = podigee.hosts.tenant
 
 const feeds = withHintLabels(podigee.feeds)
 
@@ -26,7 +26,7 @@ export const podigeeHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePodigeeUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

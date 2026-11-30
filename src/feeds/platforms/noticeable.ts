@@ -1,4 +1,4 @@
-import { noticeable } from 'feedintel'
+import { noticeable } from 'urlatlas'
 import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
 
 export type NoticeableUrl = { kind: 'newspage' } | { kind: 'label'; label: string }
 
-const domains = noticeable.hosts.tenants
+const domains = noticeable.hosts.tenant
 
 // A page combining labels, `/labels/{a},{b}`, has no feed of its own: `/{a},{b}.rss` answers 404.
 const labelPathRegex = /^\/labels\/([^/,]+)\/?$/i
@@ -53,7 +53,7 @@ export const noticeableHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseNoticeableUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { phpbb } from 'feedintel'
+import { phpbb } from 'urlatlas'
 import { getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -78,7 +78,7 @@ export const phpbbHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPhpbbPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

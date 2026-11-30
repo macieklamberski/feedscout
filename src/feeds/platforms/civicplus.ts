@@ -1,4 +1,4 @@
-import { civicplus } from 'feedintel'
+import { civicplus } from 'urlatlas'
 import { startsWithAnyOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -59,7 +59,7 @@ export const civicplusHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getCivicplusPage(content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

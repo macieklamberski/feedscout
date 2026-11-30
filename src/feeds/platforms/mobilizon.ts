@@ -1,4 +1,4 @@
-import { mobilizon } from 'feedintel'
+import { mobilizon } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -46,7 +46,7 @@ export const mobilizonHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMobilizonUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

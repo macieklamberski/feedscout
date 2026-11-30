@@ -1,4 +1,4 @@
-import { goope } from 'feedintel'
+import { goope } from 'urlatlas'
 import {
   getPathSegments,
   isAnyOf,
@@ -117,7 +117,7 @@ export const goopeHandler: PlatformHandler = {
       return []
     }
 
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

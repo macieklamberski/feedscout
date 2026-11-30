@@ -1,8 +1,8 @@
-import { forumotion } from 'feedintel'
-import { isHostOrSubdomainOf, isPlainObject, parseUrl } from 'trousse'
+import { forumotion } from 'urlatlas'
+import { isPlainObject, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getJsonLd, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: latest-topics.
@@ -15,8 +15,6 @@ export type ForumotionPage =
 
 const forumPathRegex = /^\/f(\d+)(?:p\d+)?-/i
 const topicPathRegex = /^\/t\d+(?:p\d+)?-/i
-
-const domains = forumotion.hosts.tenants
 
 const feeds = withHintLabels(forumotion.feeds)
 
@@ -75,8 +73,10 @@ export const getForumotionPage = (url: string, content: string | undefined): For
 
 export const forumotionHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (isHostOrSubdomainOf(url, domains)) {
-      return getTenantSubdomain(url, domains) !== undefined
+    const pageKey = forumotion.pages.readUrl(url)?.key
+
+    if (pageKey) {
+      return pageKey === 'board'
     }
 
     return hasMarker(content, headers, { html: isForumotionHtml })
@@ -84,7 +84,7 @@ export const forumotionHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getForumotionPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

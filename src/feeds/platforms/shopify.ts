@@ -1,4 +1,4 @@
-import { shopify } from 'feedintel'
+import { shopify } from 'urlatlas'
 import { getPathSegments, includesAnyOf, isAnyOf, isLocale } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -45,7 +45,7 @@ export const shopifyHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseShopifyUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

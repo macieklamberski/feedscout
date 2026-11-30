@@ -1,4 +1,4 @@
-import { jira } from 'feedintel'
+import { jira } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ import {
 // Discoverability: Not discoverable without handler.
 // Handler needed for: issue, project, site.
 
-const domains = jira.hosts.tenants
+const domains = jira.hosts.tenant
 
 // Data Center installs sit under a context path such as `/jira`, so none of
 // these can anchor at the start of the pathname.
@@ -99,7 +99,7 @@ export const jiraHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const jiraPage = getJiraPage(url, content)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!jiraPage || !page) {
       return []

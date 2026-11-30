@@ -1,4 +1,4 @@
-import { dreamwidth } from 'feedintel'
+import { dreamwidth } from 'urlatlas'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ import { getJournalName, getJournalTag } from './livejournal.js'
 
 export type DreamwidthUrl = { kind: 'journal'; username?: string; tag?: string }
 
-const domains = dreamwidth.hosts.tenants
+const domains = dreamwidth.hosts.tenant
 const wwwHosts = ['www.dreamwidth.org', 'dreamwidth.org']
 
 const usersPathRegex = /^\/(?:users\/|~)([^/]+)/i
@@ -51,7 +51,7 @@ export const dreamwidthHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseDreamwidthUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

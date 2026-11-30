@@ -1,4 +1,4 @@
-import { bigCartel } from 'feedintel'
+import { bigCartel } from 'urlatlas'
 import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.j
 
 export type BigCartelUrl = { kind: 'store' }
 
-const domains = bigCartel.hosts.tenants
+const domains = bigCartel.hosts.tenant
 
 const frameOptionsRegex = /https:\/\/my\.bigcartel\.com/i
 const themeStylesheetRegex = /^\/theme_stylesheets\/\d+\/\d+\/theme\.css$/i
@@ -50,7 +50,7 @@ export const bigCartelHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

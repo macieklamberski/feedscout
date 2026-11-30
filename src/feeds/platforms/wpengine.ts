@@ -1,4 +1,4 @@
-import { wpengine } from 'feedintel'
+import { wpengine } from 'urlatlas'
 import { getOrigin } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -15,7 +15,7 @@ import {
 
 export type WpengineUrl = WordpressUrl
 
-const domains = wpengine.hosts.tenants
+const domains = wpengine.hosts.tenant
 
 export const parseWpengineUrl = (url: string): WpengineUrl | undefined => {
   if (!getTenantSubdomain(url, domains)) {

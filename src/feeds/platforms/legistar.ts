@@ -1,4 +1,4 @@
-import { legistar } from 'feedintel'
+import { legistar } from 'urlatlas'
 import {
   getQueryParam,
   getQueryParamValues,
@@ -26,7 +26,7 @@ export type LegistarUrl =
 type LegistarRecord = { id: string; guid: string }
 export type LegistarPage = { kind: 'legislation' | 'meeting'; feedUrl: string }
 
-const domains = legistar.hosts.tenants
+const domains = legistar.hosts.tenant
 
 // Legistar's load balancer sets this cookie on every page, on a client's custom domain too.
 const cookieName = 'BIGipServerinsite.legistar.com_443'
@@ -126,7 +126,7 @@ export const getLegistarPage = (
   content: string | undefined,
 ): LegistarPage | undefined => {
   const parsed = parseLegistarUrl(url)
-  const pageFeeds = feeds.forUrl(url)
+  const pageFeeds = feeds.forSite(url)
 
   if (!parsed || !pageFeeds) {
     return

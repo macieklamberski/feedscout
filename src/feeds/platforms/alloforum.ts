@@ -1,4 +1,4 @@
-import { alloforum } from 'feedintel'
+import { alloforum } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -18,7 +18,7 @@ export type AlloforumUrl =
       subcategoryId: string
     }
 
-const domains = alloforum.hosts.tenants
+const domains = alloforum.hosts.tenant
 
 // The route letters are read in any case and the feed url is minted with them lowercase, because
 // the site answers 404 to an uppercase `C` or `S`.
@@ -64,7 +64,7 @@ export const alloforumHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseAlloforumUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { bloggo } from 'feedintel'
+import { bloggo } from 'urlatlas'
 import { getPathSegments, isAnyOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 export type BloggoUrl = { kind: 'blog' } | { kind: 'post'; slug: string }
 export type BloggoPage = BloggoUrl
 
-const domains = bloggo.hosts.tenants
+const domains = bloggo.hosts.tenant
 
 const postBodyRegex = /<body[^<>]*\bpost-id-\d+/
 
@@ -58,7 +58,7 @@ export const bloggoHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBloggoPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

@@ -1,4 +1,4 @@
-import { sakuraBlog } from 'feedintel'
+import { sakuraBlog } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type SakuraBlogUrl = { kind: 'blog'; hostname: string }
 
-const domains = sakuraBlog.hosts.tenants
+const domains = sakuraBlog.hosts.tenant
 
 const feeds = withHintLabels(sakuraBlog.feeds)
 
@@ -32,7 +32,7 @@ export const sakuraBlogHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseSakuraBlogUrl(url) || !page) {
       return []

@@ -1,4 +1,4 @@
-import { exblog } from 'feedintel'
+import { exblog } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ export type ExblogUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'category'; blog: string; category: string }
 
-const domains = exblog.hosts.tenants
+const domains = exblog.hosts.tenant
 
 const categoryRegex = /^\/i(\d+)(?:\/|$)/i
 
@@ -39,7 +39,7 @@ export const exblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseExblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

@@ -1,4 +1,4 @@
-import { insanejournal } from 'feedintel'
+import { insanejournal } from 'urlatlas'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -14,7 +14,7 @@ export type InsanejournalUrl =
   | { kind: 'asylum'; asylum: string; tag?: string }
   | { kind: 'syndicated'; feed: string; tag?: string }
 
-const domains = insanejournal.hosts.tenants
+const domains = insanejournal.hosts.tenant
 const wwwHosts = ['www.insanejournal.com', 'insanejournal.com']
 const asylumHosts = ['asylums.insanejournal.com']
 const feedHosts = ['feeds.insanejournal.com']
@@ -137,7 +137,7 @@ export const insanejournalHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'syndicated') {
-      const pageFeeds = feeds.forUrl(url)
+      const pageFeeds = feeds.forSite(url)
 
       if (!pageFeeds) {
         return []
@@ -148,7 +148,7 @@ export const insanejournalHandler: PlatformHandler = {
 
     // A journal the users host serves by path keeps its feeds there.
     if (parsed.username && isHostOf(url, userHosts)) {
-      const pageFeeds = feeds.forUrl(url)
+      const pageFeeds = feeds.forSite(url)
 
       if (!pageFeeds) {
         return []
@@ -163,7 +163,7 @@ export const insanejournalHandler: PlatformHandler = {
       return []
     }
 
-    const journalPageFeeds = feeds.forUrl(journalUrl)
+    const journalPageFeeds = feeds.forSite(journalUrl)
 
     if (!journalPageFeeds) {
       return []
@@ -177,7 +177,7 @@ export const insanejournalHandler: PlatformHandler = {
   // a path host included, and a feed under a journal's path on `www` in front of a path host.
   getFeedHint: (url) => {
     const isPathHost = isHostOf(url, pathHosts)
-    const isPathFeed = insanejournal.feeds.read(url)?.params.journal !== undefined
+    const isPathFeed = insanejournal.feeds.readUrl(url)?.values.journal !== undefined
 
     if (isPathFeed !== isPathHost) {
       return

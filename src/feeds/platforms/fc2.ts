@@ -1,4 +1,4 @@
-import { fc2 } from 'feedintel'
+import { fc2 } from 'urlatlas'
 import { getQueryParam, getSubdomain, isAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type Fc2Url =
   | { kind: 'tag'; tag: string }
 
 // A blog is one label under fc2.net.
-const domains = fc2.hosts.tenants
+const domains = fc2.hosts.tenant
 
 const numberedSubdomainRegex = /^(?<blog>[^.]+)\.blog\d*$/i
 // A category page and its later pages, /blog-category-{n}.html and /blog-category-{n}-{page}.html.
@@ -61,7 +61,7 @@ export const fc2Handler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseFc2Url(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

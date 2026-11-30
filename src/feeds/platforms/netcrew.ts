@@ -1,4 +1,4 @@
-import { netcrew } from 'feedintel'
+import { netcrew } from 'urlatlas'
 import { DomUtils } from 'htmlparser2'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -61,7 +61,7 @@ export const netcrewHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseNetcrewUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

@@ -1,4 +1,4 @@
-import { bing } from 'feedintel'
+import { bing } from 'urlatlas'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -48,7 +48,7 @@ export const bingHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBingUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

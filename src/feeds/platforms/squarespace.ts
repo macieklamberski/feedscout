@@ -1,4 +1,4 @@
-import { squarespace } from 'feedintel'
+import { squarespace } from 'urlatlas'
 import {
   decodeSegment,
   getPathSegments,
@@ -67,7 +67,7 @@ export const squarespaceHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseSquarespaceUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

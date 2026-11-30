@@ -1,4 +1,4 @@
-import { webnode } from 'feedintel'
+import { webnode } from 'urlatlas'
 import { getPathSegments, isAnyOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -54,7 +54,7 @@ export const webnodeHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseWebnodeUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

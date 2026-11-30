@@ -1,4 +1,4 @@
-import { weblogLol } from 'feedintel'
+import { weblogLol } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type WeblogLolUrl = { kind: 'blog' }
 
-const domains = weblogLol.hosts.tenants
+const domains = weblogLol.hosts.tenant
 
 const feeds = withHintLabels(weblogLol.feeds)
 
@@ -25,7 +25,7 @@ export const weblogLolHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseWeblogLolUrl(url) || !page) {
       return []

@@ -1,4 +1,4 @@
-import { purot } from 'feedintel'
+import { purot } from 'urlatlas'
 import { encodePathSegment } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type PurotPage =
   | { kind: 'wiki'; wiki: string }
   | { kind: 'page'; wiki: string; page: string }
 
-const domains = purot.hosts.tenants
+const domains = purot.hosts.tenant
 
 // A profile id holds a slash, so a profile page never matches. A profile page links its user's
 // feeds even when it answers "User not found", and a real profile redirects to the home page.
@@ -60,7 +60,7 @@ export const purotHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPurotPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

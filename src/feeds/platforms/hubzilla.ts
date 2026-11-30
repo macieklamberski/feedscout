@@ -1,4 +1,4 @@
-import { hubzilla } from 'feedintel'
+import { hubzilla } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -38,7 +38,7 @@ export const hubzillaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHubzillaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

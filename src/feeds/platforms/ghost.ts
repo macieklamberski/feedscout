@@ -1,4 +1,4 @@
-import { ghost } from 'feedintel'
+import { ghost } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ export type GhostUrl =
   | { kind: 'author'; author: string }
   | { kind: 'blog' }
 
-const domains = ghost.hosts.tenants
+const domains = ghost.hosts.tenant
 
 const tagRegex = /^\/tag\/([^/]+)/i
 const authorRegex = /^\/author\/([^/]+)/i
@@ -52,7 +52,7 @@ export const ghostHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseGhostUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

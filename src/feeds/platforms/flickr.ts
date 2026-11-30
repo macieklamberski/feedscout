@@ -1,4 +1,4 @@
-import { flickr } from 'feedintel'
+import { flickr } from 'urlatlas'
 import { decodeSegment, getAnyOf, getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

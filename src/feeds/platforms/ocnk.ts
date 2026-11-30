@@ -1,4 +1,4 @@
-import { ocnk } from 'feedintel'
+import { ocnk } from 'urlatlas'
 import { isHostOrSubdomainOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.j
 
 export type OcnkUrl = { kind: 'shop'; shop: string } | { kind: 'customDomain' }
 
-const domains = ocnk.hosts.tenants
+const domains = ocnk.hosts.tenant
 
 const cartScriptRegex =
   /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/i
@@ -52,7 +52,7 @@ export const ocnkHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseOcnkUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

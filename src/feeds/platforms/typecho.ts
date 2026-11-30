@@ -1,4 +1,4 @@
-import { typecho } from 'feedintel'
+import { typecho } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'

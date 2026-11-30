@@ -1,4 +1,4 @@
-import { mailArchive } from 'feedintel'
+import { mailArchive } from 'urlatlas'
 import { decodeSegment, getPathSegments, isHostOf } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -35,7 +35,7 @@ export const mailArchiveHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMailArchiveUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

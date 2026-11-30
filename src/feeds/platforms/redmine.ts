@@ -1,4 +1,4 @@
-import { redmine } from 'feedintel'
+import { redmine } from 'urlatlas'
 import { encodePathSegment, isAnyOf, isPresent, parseUrl, resolveUrl } from 'trousse'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'

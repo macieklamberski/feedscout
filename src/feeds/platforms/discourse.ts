@@ -1,4 +1,4 @@
-import { discourse } from 'feedintel'
+import { discourse } from 'urlatlas'
 import { getAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -152,7 +152,7 @@ export const discourseHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDiscoursePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

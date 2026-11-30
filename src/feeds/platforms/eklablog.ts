@@ -1,4 +1,4 @@
-import { eklablog } from 'feedintel'
+import { eklablog } from 'urlatlas'
 import { isHostOf, isHostOrSubdomainOf, resolveUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 
 // Eklablog serves blogs on 20 domains. Only its branded one is listed, and a blog on another one or
 // on a custom domain is known by its marker.
-const domains = eklablog.hosts.tenants
+const domains = eklablog.hosts.tenant
 const connectHosts = ['connect.eklablog.com']
 
 const feeds = withHintLabels(eklablog.feeds)
@@ -57,7 +57,7 @@ export const eklablogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseEklablogUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

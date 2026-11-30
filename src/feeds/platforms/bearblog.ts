@@ -1,4 +1,4 @@
-import { bearblog } from 'feedintel'
+import { bearblog } from 'urlatlas'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type BearblogUrl = { kind: 'discover' } | { kind: 'blog'; blog: string; tag?: string }
 
-const domains = bearblog.hosts.tenants
+const domains = bearblog.hosts.tenant
 const apexHosts = ['bearblog.dev', 'www.bearblog.dev']
 
 const feeds = withHintLabels(bearblog.feeds)
@@ -40,7 +40,7 @@ export const bearblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBearblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

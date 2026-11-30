@@ -1,4 +1,4 @@
-import { smf } from 'feedintel'
+import { smf } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -61,7 +61,7 @@ export const smfHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSmfPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

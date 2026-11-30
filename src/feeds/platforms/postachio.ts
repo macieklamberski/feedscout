@@ -1,4 +1,4 @@
-import { postachio } from 'feedintel'
+import { postachio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PostachioUrl = { kind: 'site'; subdomain: string }
 
-const domains = postachio.hosts.tenants
+const domains = postachio.hosts.tenant
 
 const feeds = withHintLabels(postachio.feeds)
 
@@ -28,7 +28,7 @@ export const postachioHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePostachioUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

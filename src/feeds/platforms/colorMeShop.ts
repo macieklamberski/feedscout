@@ -1,4 +1,4 @@
-import { colorMeShop } from 'feedintel'
+import { colorMeShop } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/util
 
 export type ColorMeShopUrl = { kind: 'shop' }
 
-const domains = colorMeShop.hosts.tenants
+const domains = colorMeShop.hosts.tenant
 
 // Numbered image and access-log hosts, such as img15 and acclog001.
 const numberedHostRegex = /^(acclog|img)\d+$/
@@ -41,7 +41,7 @@ export const colorMeShopHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

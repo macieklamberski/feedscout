@@ -1,4 +1,4 @@
-import { tumblr } from 'feedintel'
+import { tumblr } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 export type TumblrUrl = { kind: 'blog'; blog: string } | { kind: 'tag'; blog: string; tag: string }
 
 const hosts = tumblr.hosts.exact
-export const domains = tumblr.hosts.tenants
+export const domains = tumblr.hosts.tenant
 
 const tagRegex = /^\/tagged\/([^/]+)/i
 
@@ -60,7 +60,7 @@ export const tumblrHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseTumblrUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

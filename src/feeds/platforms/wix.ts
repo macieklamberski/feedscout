@@ -1,4 +1,4 @@
-import { wix } from 'feedintel'
+import { wix } from 'urlatlas'
 import { getPathSegments, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 export type WixUrl = { kind: 'freeSite'; site: string } | { kind: 'site' }
 
-const domains = wix.hosts.tenants
+const domains = wix.hosts.tenant
 const assetHosts = ['static.parastorage.com']
 
 const feeds = withHintLabels(wix.feeds)
@@ -58,7 +58,7 @@ export const wixHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseWixUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

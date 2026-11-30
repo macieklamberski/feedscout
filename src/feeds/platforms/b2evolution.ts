@@ -1,4 +1,4 @@
-import { b2evolution } from 'feedintel'
+import { b2evolution } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -91,7 +91,7 @@ export const b2evolutionHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getB2evolutionPage(content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

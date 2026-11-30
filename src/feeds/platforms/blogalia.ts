@@ -1,4 +1,4 @@
-import { blogalia } from 'feedintel'
+import { blogalia } from 'urlatlas'
 import { getSubdomain } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +9,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type BlogaliaUrl = { kind: 'blog' }
 
-const domains = blogalia.hosts.tenants
+const domains = blogalia.hosts.tenant
 
 const feeds = withHintLabels(blogalia.feeds)
 
@@ -32,7 +32,7 @@ export const blogaliaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBlogaliaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

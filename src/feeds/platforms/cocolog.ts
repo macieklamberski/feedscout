@@ -1,4 +1,4 @@
-import { cocolog } from 'feedintel'
+import { cocolog } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { findElement, getTenantSubdomain } from '../../common/utils.js'
 
 export type CocologPage = { blog: string }
 
-const domains = cocolog.hosts.tenants
+const domains = cocolog.hosts.tenant
 
 // A first segment with a dot is an uploaded file or the `.shared` assets, never a blog.
 const blogRegex = /^\/([^/.]+)(?:\/|$)/
@@ -66,7 +66,7 @@ export const cocologHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getCocologPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

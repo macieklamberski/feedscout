@@ -1,4 +1,4 @@
-import { sapoBlogs } from 'feedintel'
+import { sapoBlogs } from 'urlatlas'
 import { decodeSegment, getQueryParam, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type SapoBlogsUrl =
   | { kind: 'tag'; blog: string; tag: string }
 export type SapoBlogsPage = SapoBlogsUrl
 
-const domains = sapoBlogs.hosts.tenants
+const domains = sapoBlogs.hosts.tenant
 
 const postRegex = /^\/(?:[^/]+-(\d+)|(\d+)\.html)\/?$/i
 const tagRegex = /^\/tag\/(.+?)\/?$/i
@@ -82,7 +82,7 @@ export const sapoBlogsHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSapoBlogsPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

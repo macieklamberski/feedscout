@@ -1,4 +1,4 @@
-import { itchio } from 'feedintel'
+import { itchio } from 'urlatlas'
 import { getAnyOf, isAnyOf, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -21,7 +21,7 @@ export type ItchioUrl =
   | { kind: 'section'; section: string }
   | { kind: 'home' }
 
-const domains = itchio.hosts.tenants
+const domains = itchio.hosts.tenant
 const mainHosts = ['itch.io', 'www.itch.io']
 
 const byUserRegex = /^\/games\/by-([^/]+)/i
@@ -175,7 +175,7 @@ export const itchioHandler: PlatformHandler = {
     // The curated feeds and the devlogs need no value from the page, so every page builds them
     // after its own feeds.
     if (parsed.kind === 'game') {
-      const pageFeeds = feeds.forUrl(url)
+      const pageFeeds = feeds.forSite(url)
 
       if (!pageFeeds) {
         return []

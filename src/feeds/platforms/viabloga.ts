@@ -1,4 +1,4 @@
-import { viabloga } from 'feedintel'
+import { viabloga } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type ViablogaUrl = { kind: 'blog' } | { kind: 'category'; category: string }
 
-const domains = viabloga.hosts.tenants
+const domains = viabloga.hosts.tenant
 
 // A category page is `/{category}.shtml`, and its feed `/{category}.xml`.
 const categoryRegex = /^\/([^/.]+)\.shtml$/i
@@ -38,7 +38,7 @@ export const viablogaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseViablogaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

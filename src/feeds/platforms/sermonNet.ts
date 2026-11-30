@@ -1,4 +1,4 @@
-import { sermonNet } from 'feedintel'
+import { sermonNet } from 'urlatlas'
 import { getPathSegments } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,7 +13,7 @@ export type SermonNetPage =
   | { kind: 'church'; channels: Array<string> }
   | { kind: 'channel'; channel: string }
 
-const domains = sermonNet.hosts.tenants
+const domains = sermonNet.hosts.tenant
 
 // The page links no feed. It embeds the channels and series of its media centre as JSON, and each
 // one the church owns serves a feed.
@@ -75,7 +75,7 @@ export const sermonNetHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSermonNetPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

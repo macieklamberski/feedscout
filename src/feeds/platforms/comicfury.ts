@@ -1,4 +1,4 @@
-import { comicfury } from 'feedintel'
+import { comicfury } from 'urlatlas'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,7 @@ import { alphanumericOrHyphenRegex, getTenantSubdomain } from '../../common/util
 
 export type ComicfuryUrl = { kind: 'comic' | 'profile' | 'reader'; comic: string }
 
-const domains = comicfury.hosts.tenants
+const domains = comicfury.hosts.tenant
 const hosts = comicfury.hosts.exact
 
 const readerPathRegex = /^\/read\/([^/]+)/i
@@ -60,7 +60,7 @@ export const comicfuryHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseComicfuryUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

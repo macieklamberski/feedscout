@@ -1,4 +1,4 @@
-import { peertube } from 'feedintel'
+import { peertube } from 'urlatlas'
 import { decodeSegment, getOrigin, getQueryParam, includesAnyOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -85,7 +85,7 @@ export const peertubeHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const parsed = parsePeertubeUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

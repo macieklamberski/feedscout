@@ -1,4 +1,4 @@
-import { redcircle } from 'feedintel'
+import { redcircle } from 'urlatlas'
 import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

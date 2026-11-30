@@ -1,4 +1,4 @@
-import { captivate } from 'feedintel'
+import { captivate } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -9,7 +9,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type CaptivateUrl = { kind: 'show'; slug: string }
 
-const domains = captivate.hosts.tenants
+const domains = captivate.hosts.tenant
 
 const feeds = withHintLabels(captivate.feeds)
 

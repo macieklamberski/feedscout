@@ -1,4 +1,4 @@
-import { teletype } from 'feedintel'
+import { teletype } from 'urlatlas'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

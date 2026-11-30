@@ -1,4 +1,4 @@
-import { pinterest } from 'feedintel'
+import { pinterest } from 'urlatlas'
 import { getPathSegments, isAnyOf, isHostOf, isRegion, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,7 +13,7 @@ export type PinterestUrl =
   | { kind: 'board'; username: string; board: string }
 
 export const hosts = pinterest.hosts.exact
-const domains = pinterest.hosts.tenants
+const domains = pinterest.hosts.tenant
 
 // Profile tabs of a user, which name the user, not a board.
 const userSubpaths = ['pins', 'boards', '_saved', '_created', 'followers', 'following']

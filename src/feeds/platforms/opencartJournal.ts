@@ -1,4 +1,4 @@
-import { opencartJournal } from 'feedintel'
+import { opencartJournal } from 'urlatlas'
 import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -72,7 +72,7 @@ export const opencartJournalHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getOpencartJournalPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []

@@ -1,4 +1,4 @@
-import { ameblo } from 'feedintel'
+import { ameblo } from 'urlatlas'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'

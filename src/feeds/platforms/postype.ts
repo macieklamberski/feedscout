@@ -1,4 +1,4 @@
-import { postype } from 'feedintel'
+import { postype } from 'urlatlas'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,7 +12,7 @@ export type PostypeUrl =
   | { kind: 'post'; channel: string }
   | { kind: 'subdomain'; channel: string }
 
-const domains = postype.hosts.tenants
+const domains = postype.hosts.tenant
 export const hosts = postype.hosts.exact
 
 const feeds = withHintLabels(postype.feeds)
@@ -61,7 +61,7 @@ export const postypeHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'subdomain') {
-      const page = feeds.forUrl(url)
+      const page = feeds.forSite(url)
 
       if (!page) {
         return []

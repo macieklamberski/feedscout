@@ -1,4 +1,4 @@
-import { castopod } from 'feedintel'
+import { castopod } from 'urlatlas'
 import { decodeSegment, getOrigin, getPathSegments, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
