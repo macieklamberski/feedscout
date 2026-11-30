@@ -117,8 +117,17 @@ describe('withHintLabels', () => {
   describe('getFeedSpellings', () => {
     const spellingFeeds = withHintLabels(
       defineFeedUrls('wordpress', [
-        { key: 'posts', main: '{root}/feed/', aliases: ['{root}/?feed=rss2'] },
-        { key: 'posts', main: '{root}/feed/atom/', format: 'atom', aliases: ['{root}/?feed=atom'] },
+        {
+          key: 'posts',
+          main: '{scheme}://{host}{/base*}/feed/',
+          aliases: ['{scheme}://{host}{/base*}/?feed=rss2'],
+        },
+        {
+          key: 'posts',
+          main: '{scheme}://{host}{/base*}/feed/atom/',
+          format: 'atom',
+          aliases: ['{scheme}://{host}{/base*}/?feed=atom'],
+        },
       ]),
     )
 
@@ -149,6 +158,19 @@ describe('withHintLabels', () => {
       expect(spellingFeeds.getFeedSpellings('posts', value, 'atom')).toEqual(expected)
     })
 
+    it('should split a root with a path into the scheme, host and base', () => {
+      const value = { root: 'https://example.com/my%20blog/' }
+      const expected: DiscoverUriEntry = {
+        uri: ['https://example.com/my%20blog/feed/', 'https://example.com/my%20blog/?feed=rss2'],
+        hint: {
+          key: 'wordpress:posts',
+          label: 'Posts',
+        },
+      }
+
+      expect(spellingFeeds.getFeedSpellings('posts', value)).toEqual(expected)
+    })
+
     it('should return undefined when the values fill no row of the key', () => {
       const value = {}
 
@@ -159,8 +181,12 @@ describe('withHintLabels', () => {
   describe('forSite', () => {
     const pageFeeds = withHintLabels(
       defineFeedUrls('typecho', [
-        { key: 'posts', main: '{root}/feed/', aliases: ['{root}/index.php/feed/'] },
-        { key: 'posts', main: '{root}/feed/atom/', format: 'atom' },
+        {
+          key: 'posts',
+          main: '{scheme}://{host}{/base*}/feed/',
+          aliases: ['{scheme}://{host}{/base*}/index.php/feed/'],
+        },
+        { key: 'posts', main: '{scheme}://{host}{/base*}/feed/atom/', format: 'atom' },
       ]),
     )
 
