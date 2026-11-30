@@ -62,11 +62,11 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?action=history&feed=atom&title=Atom_%28web_standard%29',
+          uri: 'https://example.org/w/index.php?title=Atom_(web_standard)&action=history&feed=atom',
           hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
         },
         {
-          uri: 'https://example.org/w/index.php?feed=atom&title=Special%3ARecentChanges',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -81,7 +81,7 @@ describe('mediawikiHandler', () => {
         <script>RLCONF={"wgCanonicalNamespace":"Help","wgNamespaceNumber":12,"wgPageName":"Help:Contents"};</script>
       `
       const expected: DiscoverUriEntry = {
-        uri: 'https://example.org/index.php?action=history&feed=atom&title=Help%3AContents',
+        uri: 'https://example.org/index.php?title=Help:Contents&action=history&feed=atom',
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
@@ -95,7 +95,7 @@ describe('mediawikiHandler', () => {
         <script>RLCONF={"wgPageName":"AC\\/DC_\\"Live\\""};</script>
       `
       const expected: DiscoverUriEntry = {
-        uri: 'https://example.org/w/index.php?action=history&feed=atom&title=AC%2FDC_%22Live%22',
+        uri: 'https://example.org/w/index.php?title=AC/DC_%22Live%22&action=history&feed=atom',
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
@@ -110,7 +110,7 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?feed=atom&title=Special%3ARecentChanges',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -122,7 +122,7 @@ describe('mediawikiHandler', () => {
       const value = 'https://example.org/wiki/Main_Page'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?feed=atom&title=Special%3ARecentChanges',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -141,7 +141,7 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?feed=atom&title=Special%3ARecentChanges',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
