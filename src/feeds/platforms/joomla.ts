@@ -1,4 +1,4 @@
-import { decodeSegment, getQueryParam, parseUrl } from 'trousse'
+import { getQueryParam, parseUrl } from 'trousse'
 import { joomla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -61,21 +61,15 @@ export const joomlaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsedUrl = parseUrl(url)
+    const view = joomla.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl || !pageFeeds) {
+    if (!parsedUrl || !view || !pageFeeds) {
       return []
     }
 
-    const { origin, pathname, searchParams } = parsedUrl
-    // A view path ending in a slash takes the feed query on itself, any other on its last segment.
-    const directory = pathname.slice(0, pathname.lastIndexOf('/') + 1)
-    const page = pathname.slice(directory.length)
-    const params = {
-      root: `${origin}${directory}`,
-      page: page ? (decodeSegment(page) ?? page) : undefined,
-      ...getRoutingParams(searchParams),
-    }
+    // The table reads the routing parameters in their own case only.
+    const params = { ...view.values, ...getRoutingParams(parsedUrl.searchParams) }
 
     return [
       pageFeeds.getFeedEntry('view', params, 'rss'),
