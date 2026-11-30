@@ -1,9 +1,10 @@
+import { decodeSegment, getPathSegments, isString, parseUrl } from 'trousse'
 import type { DiscoverUriEntry, DiscoverUriHint, UriEntry } from '../../types.js'
-import { parseUrl } from 'trousse'
 import { composeHint } from '../../utils.js'
 
-// A value left undefined is no value, so the row it would fill is skipped.
-export type PlatformFeedParams = Record<string, string | undefined>
+// A value left undefined is no value, so the row it would fill is skipped. A list fills a row's
+// exploded placeholder, such as `{/base*}`.
+export type PlatformFeedParams = Record<string, string | Array<string> | undefined>
 
 // A table's methods take only the keys of its feeds, so a key the table does not hold fails the
 // typecheck.
@@ -81,20 +82,20 @@ const withEntryLabel = (entry: UnlabelledEntry | undefined): DiscoverUriEntry | 
 // string. The handlers still pass the root, so it is split here until each reads its page values
 // from urlatlas, and this goes with the last one.
 const splitRoot = (params: PlatformFeedParams | undefined): PlatformFeedParams | undefined => {
-  const parsedRoot = params?.root ? parseUrl(params.root) : undefined
+  const { root, ...rest } = params ?? {}
+  const parsedRoot = isString(root) ? parseUrl(root) : undefined
 
-  if (!params || !parsedRoot) {
+  if (!parsedRoot) {
     return params
   }
 
-  const { root, ...rest } = params
-  const base = parsedRoot.pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const base = getPathSegments(parsedRoot).map((segment) => decodeSegment(segment) ?? segment)
 
   return {
     ...rest,
     scheme: parsedRoot.protocol.slice(0, -1),
     host: parsedRoot.host,
-    base: base as unknown as string,
+    base,
   }
 }
 
@@ -130,7 +131,11 @@ export const withHintLabels = <Key extends string>(
     forSite: (url) => {
       const pageTable = table.forSite(url)
 
-      return pageTable ? wrap(pageTable) : undefined
+      if (!pageTable) {
+        return
+      }
+
+      return wrap(pageTable)
     },
   }
 }
