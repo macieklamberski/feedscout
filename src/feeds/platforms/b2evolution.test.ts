@@ -135,11 +135,11 @@ const blogFeeds: Array<DiscoverUriEntry> = [
     hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
   },
   {
-    uri: 'https://example.com/?disp=comments&tempskin=_rss2',
+    uri: 'https://example.com/?tempskin=_rss2&disp=comments',
     hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
   },
   {
-    uri: 'https://example.com/?disp=comments&tempskin=_atom',
+    uri: 'https://example.com/?tempskin=_atom&disp=comments',
     hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
   },
 ]
@@ -245,19 +245,19 @@ describe('b2evolutionHandler', () => {
       const value = 'https://example.com/blogs/index.php?blog=3'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_rss2',
+          uri: 'https://example.com/blogs/index.php?tempskin=_rss2&blog=3',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_atom',
+          uri: 'https://example.com/blogs/index.php?tempskin=_atom&blog=3',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&disp=comments&tempskin=_rss2',
+          uri: 'https://example.com/blogs/index.php?tempskin=_rss2&disp=comments&blog=3',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&disp=comments&tempskin=_atom',
+          uri: 'https://example.com/blogs/index.php?tempskin=_atom&disp=comments&blog=3',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
@@ -293,19 +293,19 @@ describe('b2evolutionHandler', () => {
         '<a href="https://example.com/index.php?blog=2&amp;disp=posts&amp;tempskin=_rss2&amp;disp=comments">Comments</a>'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?blog=2&disp=posts&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2&disp=posts',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=posts&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2&disp=posts',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
@@ -318,19 +318,19 @@ describe('b2evolutionHandler', () => {
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;&amp;tempskin=_rss2" />'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?blog=2&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
@@ -343,19 +343,19 @@ describe('b2evolutionHandler', () => {
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;cat=日本&amp;tempskin=_rss2" />'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?blog=2&cat=%E6%97%A5%E6%9C%AC&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2&cat=%E6%97%A5%E6%9C%AC',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&cat=%E6%97%A5%E6%9C%AC&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2&cat=%E6%97%A5%E6%9C%AC',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&cat=%E6%97%A5%E6%9C%AC&disp=comments&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2&cat=%E6%97%A5%E6%9C%AC',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&cat=%E6%97%A5%E6%9C%AC&disp=comments&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2&cat=%E6%97%A5%E6%9C%AC',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
@@ -368,19 +368,19 @@ describe('b2evolutionHandler', () => {
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;tempskin=x&amp;tempskin=_rss2" />'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?blog=2&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_rss2',
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?blog=2&disp=comments&tempskin=_atom',
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
