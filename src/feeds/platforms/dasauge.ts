@@ -1,4 +1,4 @@
-import { dasauge } from 'urlatlas'
+import { dasauge, isPlatformHost } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -10,7 +10,7 @@ export type DasaugeUrl = { kind: 'home' }
 const feeds = withHintLabels(dasauge.feeds)
 
 export const parseDasaugeUrl = (url: string): DasaugeUrl | undefined => {
-  if (!dasauge.pages.readUrl(url)) {
+  if (!isPlatformHost(url, dasauge)) {
     return
   }
 
