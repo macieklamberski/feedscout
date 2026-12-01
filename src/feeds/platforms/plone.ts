@@ -132,14 +132,9 @@ export const ploneHandler: PlatformHandler = {
 
     if (page.kind === 'search') {
       const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+      const query = searchPage?.key === 'search' ? searchPage.values.query : undefined
 
-      if (searchPage?.key !== 'search') {
-        return []
-      }
-
-      return [
-        pageFeeds.getFeedEntry('search', { root: page.portalUrl, query: searchPage.values.query }),
-      ]
+      return [pageFeeds.getFeedEntry('search', { root: page.portalUrl, query })]
     }
 
     if (page.kind === 'site') {

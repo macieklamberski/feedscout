@@ -384,6 +384,17 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, collectionHtml)).toEqual(expected)
     })
 
+    it('should return nothing for a folder whose context URL is not absolute', async () => {
+      const value = 'https://example.org/news/region-news'
+      const content = collectionHtml.replace(
+        'data-base-url="https://example.org/news/region-news"',
+        'data-base-url="news/region-news"',
+      )
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(await ploneHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
