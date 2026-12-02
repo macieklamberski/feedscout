@@ -73,6 +73,7 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 
   const [projectSegments, featureSegments] = splitProjectPath(segments)
   const [first, ...rest] = projectSegments
+  const [feature, branch] = featureSegments
   const namespace = first?.replace(feedSuffixRegex, '')
 
   if (!namespace) {
@@ -86,8 +87,8 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
   const projectPath = [namespace, ...rest].join('/')
 
   // Branch commits or tree page: .../-/(commits|tree)/{branch}.
-  if (isAnyOf(featureSegments[0], legacyFeaturePaths) && featureSegments[1]) {
-    return { kind: 'project', namespace, projectPath, branch: featureSegments[1] }
+  if (isAnyOf(feature, legacyFeaturePaths) && branch) {
+    return { kind: 'project', namespace, projectPath, branch }
   }
 
   return { kind: 'project', namespace, projectPath }

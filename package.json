@@ -59,7 +59,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "workspaces": [
     "check"
@@ -76,16 +76,16 @@
     "http-link-header": "^1.1.4"
   },
   "peerDependencies": {
-    "feedsmith": "^3.0.1"
+    "feedsmith": "^3.1.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.4",
+    "@types/bun": "^1.4.5",
     "@types/http-link-header": "^1.0.7",
     "feedintel": "github:macieklamberski/feedintel#174e101",
-    "feedsmith": "^3.0.1",
-    "kvalita": "^1.41.0",
+    "feedsmith": "^3.1.0",
+    "kvalita": "^1.46.0",
     "ogier": "^1.8.1",
-    "trousse": "^3.16.0",
+    "trousse": "^3.21.0",
     "tsdown": "0.23.7",
     "vitepress": "^2.0.0-alpha.21"
   }

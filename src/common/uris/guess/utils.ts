@@ -1,8 +1,13 @@
 import { Parser } from 'htmlparser2'
-import { getPathSegments, getRegistrableDomain, isPresent, isString, parseUrl } from 'trousse'
+import {
+  getPathSegments,
+  getRegistrableDomain,
+  isIpAddress,
+  isPresent,
+  isString,
+  parseUrl,
+} from 'trousse'
 import type { UriEntry } from '../../types.js'
-
-const ipAddressRegex = /^\d+\.\d+\.\d+\.\d+$/
 
 type ResolveUriFn = (uri: string) => string | undefined
 
@@ -184,11 +189,8 @@ export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): 
 
   const hostname = url.hostname
 
-  // Check if hostname is an IP address (simple check for digits and dots)
-  const isIpAddress = ipAddressRegex.test(hostname)
-
   // Handle edge cases: localhost, IPs
-  if (hostname === 'localhost' || isIpAddress) {
+  if (hostname === 'localhost' || isIpAddress(hostname)) {
     return []
   }
 
