@@ -54,7 +54,7 @@ const feeds = await discoverFeeds('https://example.com')
 
 #### Migration Steps
 1. Replace `require()` calls with `import` statements
-2. In a CommonJS project that cannot switch to ESM, load Feedscout with `await import('feedscout')`, or use a Node.js version that supports `require()` of ES modules (20.19 or 22.12 and later)
+2. In a CommonJS project that cannot switch to ESM, load Feedscout with `await import('feedscout')`, or use a Node.js version that supports `require()` of ES modules (22.12 and later)
 
 ### Feedsmith Is Now a Peer Dependency
 

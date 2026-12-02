@@ -56,13 +56,14 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
 
   const { pathname, searchParams } = parsedUrl
   const pathSegments = getPathSegments(parsedUrl)
+  const [prefix, rawName, rawSection, item] = pathSegments
 
   if (pathSegments.length === 0) {
     return { kind: 'home' }
   }
 
   // Sitewide sort: /hot, /new, /rising, /controversial, /top, /best.
-  const siteSort = pathSegments.length === 1 ? getAnyOf(pathSegments[0], sortOptions) : undefined
+  const siteSort = pathSegments.length === 1 ? getAnyOf(prefix, sortOptions) : undefined
 
   if (siteSort) {
     return { kind: 'siteSort', sort: siteSort, timeframe: getTimeframe(siteSort, searchParams) }
@@ -70,7 +71,7 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
 
   const query = getQueryParam(searchParams, 'q')
 
-  if (isAnyOf(pathSegments[0], 'search') && query) {
+  if (isAnyOf(prefix, 'search') && query) {
     return { kind: 'siteSearch', query }
   }
 
@@ -80,8 +81,6 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
   if (subredditsMatch) {
     return { kind: 'subreddits', sort: getAnyOf(subredditsMatch[1], subredditsSorts) }
   }
-
-  const [prefix, rawName, rawSection, item] = pathSegments
 
   if (isAnyOf(prefix, 'domain') && rawName) {
     return { kind: 'domain', domain: rawName }
