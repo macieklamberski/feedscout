@@ -89,6 +89,12 @@ describe('fluxbbHandler', () => {
       expect(fluxbbHandler.resolve('not-a-url')).toEqual([])
     })
 
+    it('should return empty array for a URL without an origin', () => {
+      const value = 'example://example.org/viewforum.php?id=3'
+
+      expect(fluxbbHandler.resolve(value)).toEqual([])
+    })
+
     it('should return the forum feed for a capitalized viewforum.php segment', () => {
       const value = 'https://example.org/Viewforum.php?id=3'
       const expected: Array<DiscoverUriEntry> = [

@@ -135,6 +135,11 @@ describe('getTextpatternPage', () => {
 
     expect(getTextpatternPage('https://example.com/author/alice/', undefined)).toEqual(expected)
   })
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not a url'
+
+    expect(getTextpatternPage(value, undefined)).toBeUndefined()
+  })
 })
 
 describe('textpatternHandler', () => {
@@ -238,6 +243,12 @@ describe('textpatternHandler', () => {
       ]
 
       expect(textpatternHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return empty array for a url that does not parse', () => {
+      const value = 'not a url'
+
+      expect(textpatternHandler.resolve(value)).toEqual([])
     })
   })
 })

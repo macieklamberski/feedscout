@@ -50,6 +50,11 @@ describe('getPubliiPage', () => {
   it('should return undefined for a media link on another host without the generator meta', () => {
     expect(getPubliiPage('https://example.com/first-post.html', cdnMediaHtml)).toBeUndefined()
   })
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not a url'
+
+    expect(getPubliiPage(value, publiiHtml)).toBeUndefined()
+  })
 
   it('should return the origin for a media link on another host with the generator meta', () => {
     const value = 'https://example.com/first-post.html'

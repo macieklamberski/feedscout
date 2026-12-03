@@ -142,6 +142,12 @@ describe('internetArchiveHandler', () => {
 
       expect(internetArchiveHandler.resolve(value, itemHtml)).toEqual([])
     })
+
+    it('should return an empty array for a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(internetArchiveHandler.resolve(value)).toEqual([])
+    })
   })
 
   describe('getFeedHint', () => {

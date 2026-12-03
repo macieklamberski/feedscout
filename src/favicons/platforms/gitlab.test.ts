@@ -149,6 +149,12 @@ describe('gitlabEnricher', () => {
     expect(await gitlabEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref whose url does not parse', async () => {
+    const value = createRef('http://[', 'alice')
+
+    expect(await gitlabEnricher(value, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array when both users and groups API return empty', async () => {
     const context = createContext({
       'https://gitlab.com/api/v4/users?username=nonexistent': JSON.stringify([]),

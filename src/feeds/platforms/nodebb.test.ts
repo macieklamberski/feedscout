@@ -104,6 +104,12 @@ describe('getNodebbPage', () => {
     expect(getNodebbPage('not-a-url', undefined)).toBeUndefined()
   })
 
+  it('should return undefined for a URL without an origin', () => {
+    const value = 'example://example.com/topic/42/hello-world'
+
+    expect(getNodebbPage(value, undefined)).toBeUndefined()
+  })
+
   it('should return the site url at the origin for an empty relative path', () => {
     const value = 'https://example.com/'
     const content =

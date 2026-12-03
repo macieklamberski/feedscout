@@ -53,6 +53,12 @@ describe('castopodHandler', () => {
       expect(castopodHandler.match('https://example.org/other/@podcast', value)).toBe(false)
     })
 
+    it('should not match a page url without an origin', () => {
+      const value = '<link rel="stylesheet" href="https://example.org/themes/colors">'
+
+      expect(castopodHandler.match('foo://example.org/@podcast', value)).toBe(false)
+    })
+
     it('should not match a remote actor', () => {
       const value = 'https://example.org/@alice@example.com'
 

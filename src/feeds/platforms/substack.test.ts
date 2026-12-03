@@ -92,6 +92,12 @@ describe('getSubstackPage', () => {
   it('should return undefined for another host', () => {
     expect(getSubstackPage('https://example.com/@alice', undefined)).toBeUndefined()
   })
+
+  it('should return undefined for a newsletter url without an origin', () => {
+    const value = 'example://alice.substack.com/p/hello-world'
+
+    expect(getSubstackPage(value, undefined)).toBeUndefined()
+  })
 })
 
 describe('substackHandler', () => {
