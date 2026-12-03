@@ -78,6 +78,10 @@ describe('cocologHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for a url that does not parse', () => {
+      expect(cocologHandler.resolve('not a url')).toEqual([])
+    })
+
     it('should return the posts feeds of the blog in the URL', () => {
       const value = 'https://example.cocolog-nifty.com/consulting/2024/01/post-1a2b.html'
       const expected: Array<DiscoverUriEntry> = [

@@ -221,6 +221,12 @@ describe('bookwyrmEnricher', () => {
     expect(await bookwyrmEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const ref = createRef('not a url', 'reader')
+
+    expect(await bookwyrmEnricher(ref, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array for the default avatar', async () => {
     const context = createContext({
       [actorJsonUrl]: JSON.stringify({

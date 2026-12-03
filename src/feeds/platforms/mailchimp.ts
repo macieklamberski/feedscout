@@ -1,5 +1,5 @@
 import { mailchimp } from 'feedintel'
-import { getQueryParam, isSubdomainOf } from 'trousse'
+import { getQueryParam, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -19,11 +19,17 @@ const listLinkRegex = /campaign-archive\.com\/(?:home\/|feed)\?u=\w+&(?:amp;)?id
 const feeds = withHintLabels(mailchimp.feeds)
 
 export const parseMailchimpUrl = (url: string): MailchimpUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname, searchParams } = new URL(url)
+  if (!isSubdomainOf(parsedUrl, domains)) {
+    return
+  }
+
+  const { pathname, searchParams } = parsedUrl
   const userId = getQueryParam(searchParams, 'u')
   const id = getQueryParam(searchParams, 'id')
 

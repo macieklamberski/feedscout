@@ -1,5 +1,5 @@
 import { snac } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -51,9 +51,15 @@ export const snacHandler: PlatformHandler = {
       return []
     }
 
-    const userUrl = `${new URL(url).origin}${parsed.path}`
-    const root = new URL('./', userUrl).href
-    const user = userUrl.slice(root.length)
+    const origin = getOrigin(url)
+
+    if (!origin) {
+      return []
+    }
+
+    const userIndex = parsed.path.lastIndexOf('/') + 1
+    const root = `${origin}${parsed.path.slice(0, userIndex)}`
+    const user = parsed.path.slice(userIndex)
 
     return [feeds.getFeedEntry('posts', { root, user })]
   },

@@ -146,6 +146,12 @@ describe('sourcehutEnricher', () => {
     expect(await sourcehutEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const ref = createRef('not a url', 'example')
+
+    expect(await sourcehutEnricher(ref, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array when the owner page has no avatar', async () => {
     const context = createContext({ 'https://git.sr.ht/~example/': userPageWithoutAvatar })
     const ref = createRef('https://git.sr.ht/~example/project', 'example')

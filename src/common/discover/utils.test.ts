@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { parseFeed } from 'feedsmith'
-import type { MaybePromise } from 'trousse'
+import { type MaybePromise, parseUrl } from 'trousse'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
@@ -1539,9 +1539,7 @@ describe('defaultResolveUrlFn', () => {
 
 describe('defaultResolveSiteUrlFn', () => {
   const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
-    try {
-      return new URL(url, baseUrl).href
-    } catch {}
+    return parseUrl(url, baseUrl)?.href
   }
 
   it('should return site URL from RSS feed with channel link', () => {
@@ -2009,9 +2007,7 @@ describe('attempt', () => {
 
 describe('normalizeUriEntry', () => {
   const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
-    try {
-      return new URL(url, baseUrl).href
-    } catch {}
+    return parseUrl(url, baseUrl)?.href
   }
 
   it('should normalize string entry', () => {

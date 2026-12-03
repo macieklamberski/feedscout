@@ -126,6 +126,11 @@ describe('funkwhaleHandler', () => {
     it('should return an empty array outside a channel', () => {
       expect(funkwhaleHandler.resolve('https://example.org/library')).toEqual([])
     })
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'not a url'
+
+      expect(funkwhaleHandler.resolve(value)).toEqual([])
+    })
 
     it('should escape a slash in the name of a remote channel', () => {
       const value = 'https://example.org/channels/news%2Fdaily@example.com'

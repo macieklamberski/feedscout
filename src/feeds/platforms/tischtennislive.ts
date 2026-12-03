@@ -32,13 +32,19 @@ export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
 ): TischtennislivePage | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const parsed = parseTischtennisliveUrl(url)
 
   if (!parsed) {
     return
   }
 
-  const { hostname } = new URL(url)
+  const { hostname } = parsedUrl
   const link = findElement(content, (element) => {
     if (element.name !== 'a') {
       return false

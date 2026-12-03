@@ -23,17 +23,16 @@ export const isPeertubeHeaders = (headers: Headers): boolean => {
 
 // The podcast feed takes only the numeric channel id, which the channel page carries in its link
 // to that feed. An instance too old to serve the feed links none.
-const getPodcastChannelId = (url: string, content: string | undefined): string | undefined => {
-  const { origin } = new URL(url)
+const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
     if (element.name !== 'link') {
       return false
     }
 
-    const feedUrl = parseUrl(element.attribs.href, url)
+    const feedUrl = parseUrl(element.attribs.href, parsedUrl)
 
     return (
-      feedUrl?.origin === origin &&
+      feedUrl?.origin === parsedUrl.origin &&
       feedUrl.pathname === podcastFeedPath &&
       getQueryParam(feedUrl.searchParams, 'videoChannelId') !== undefined
     )
@@ -43,7 +42,7 @@ const getPodcastChannelId = (url: string, content: string | undefined): string |
     return
   }
 
-  return getQueryParam(parseUrl(link.attribs.href, url)?.searchParams, 'videoChannelId')
+  return getQueryParam(parseUrl(link.attribs.href, parsedUrl)?.searchParams, 'videoChannelId')
 }
 
 export const parsePeertubeUrl = (url: string): PeertubeUrl | undefined => {
@@ -79,17 +78,18 @@ export const peertubeHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
+    const parsedUrl = parseUrl(url)
     const parsed = parsePeertubeUrl(url)
     const pageFeeds = feeds.forUrl(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!parsedUrl || !parsed || !pageFeeds) {
       return []
     }
 
     if (parsed.kind === 'channel') {
       const params = {
         name: decodeSegment(parsed.name) ?? parsed.name,
-        channelId: getPodcastChannelId(url, content),
+        channelId: getPodcastChannelId(parsedUrl, content),
       }
 
       if (!params.channelId) {

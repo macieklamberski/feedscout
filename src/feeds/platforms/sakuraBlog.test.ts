@@ -28,6 +28,10 @@ describe('parseSakuraBlogUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseSakuraBlogUrl('https://example.com/')).toBeUndefined()
   })
+
+  it('should return undefined for a url that does not parse', () => {
+    expect(parseSakuraBlogUrl('not a url')).toBeUndefined()
+  })
 })
 
 describe('sakuraBlogHandler', () => {

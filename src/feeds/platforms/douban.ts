@@ -1,5 +1,5 @@
 import { douban } from 'feedintel'
-import { isHostOf } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -23,11 +23,17 @@ const subjectRegex = /^\/subject\/(?<subjectId>[^/]+)/i
 const feeds = withHintLabels(douban.feeds)
 
 export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   // User page: /people/{user}/
   const username = pathname.match(userRegex)?.[1]
 

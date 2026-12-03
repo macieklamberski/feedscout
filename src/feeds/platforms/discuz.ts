@@ -92,13 +92,19 @@ export const discuzHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
+    const parsedUrl = parseUrl(url)
+
+    if (!parsedUrl) {
+      return []
+    }
+
     const page = getDiscuzPage(url, content)
 
     if (!page) {
       return []
     }
 
-    const { origin, pathname } = new URL(url)
+    const { origin, pathname } = parsedUrl
 
     // Discuz! pages sit in the install directory, such as `/forum/`, beside `forum.php` or
     // `rss.php`, except the archiver, served from `archiver/` inside it. The table drops one

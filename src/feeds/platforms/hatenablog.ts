@@ -1,4 +1,5 @@
 import { hatenablog } from 'feedintel'
+import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -18,11 +19,17 @@ const authorRegex = /^\/archive\/author\/([^/]+)/i
 const feeds = withHintLabels(hatenablog.feeds)
 
 export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!getTenantSubdomain(parsedUrl, domains)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const category = pathname.match(categoryRegex)?.[1]
 
   if (category) {

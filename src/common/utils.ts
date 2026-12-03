@@ -6,7 +6,7 @@ import {
   isAnyOf,
   isHostname,
   isInteger,
-  isSameText,
+  isLooseMatch,
   isString,
   parseUrl,
   startsWithAnyOf,
@@ -286,7 +286,7 @@ export const isRootOfPage = (rootUrl: string, url: string): boolean => {
 export const getHostOrigin = (host: string): string | undefined => {
   const parsedUrl = parseUrl(`https://${host}`)
 
-  if (!parsedUrl || !isSameText(parsedUrl.hostname, host)) {
+  if (!parsedUrl || !isLooseMatch(parsedUrl.hostname, host)) {
     return
   }
 

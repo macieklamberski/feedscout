@@ -135,6 +135,12 @@ describe('xenforoHandler', () => {
       expect(xenforoHandler.resolve('not-a-url')).toEqual([])
     })
 
+    it('should return empty array for a page url without an origin', () => {
+      const value = 'foo://example.com/forums/news.2/'
+
+      expect(xenforoHandler.resolve(value, '')).toEqual([])
+    })
+
     it('should return the feeds under the sub-path the board is mounted under', () => {
       const value = 'https://forum.example/community/forums/general.2/'
       const expected = [

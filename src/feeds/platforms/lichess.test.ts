@@ -50,6 +50,10 @@ describe('parseLichessUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseLichessUrl('https://example.com/')).toBeUndefined()
   })
+
+  it('should return undefined for a url that does not parse', () => {
+    expect(parseLichessUrl('not a url')).toBeUndefined()
+  })
 })
 
 describe('lichessHandler', () => {

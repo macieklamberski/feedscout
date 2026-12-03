@@ -81,6 +81,12 @@ export const greasyForkHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
+    const parsedUrl = parseUrl(url)
+
+    if (!parsedUrl) {
+      return []
+    }
+
     const page = getGreasyForkPage(url, content)
     const pageFeeds = feeds.forUrl(url)
 
@@ -88,7 +94,7 @@ export const greasyForkHandler: PlatformHandler = {
       return []
     }
 
-    const params = { scheme: 'https', host: `api.${new URL(url).hostname}`, locale: page.locale }
+    const params = { scheme: 'https', host: `api.${parsedUrl.hostname}`, locale: page.locale }
 
     if (page.kind === 'user') {
       return [pageFeeds.getFeedEntry('user', { ...params, userId: page.userId })]
