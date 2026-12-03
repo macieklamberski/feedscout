@@ -12,9 +12,9 @@
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "@types/http-link-header": "^1.0.7",
-        "feedintel": "github:macieklamberski/feedintel#174e101",
+        "feedintel": "github:macieklamberski/urlatlas#174e101",
         "feedsmith": "^3.1.0",
-        "kvalita": "^1.46.0",
+        "kvalita": "^1.46.1",
         "ogier": "^1.8.1",
         "trousse": "^3.21.0",
         "tsdown": "0.23.7",
@@ -554,7 +554,7 @@
 
     "fdir": ["fdir@6.5.0", "", { "peerDependencies": { "picomatch": "^3 || ^4" }, "optionalPeers": ["picomatch"] }, "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg=="],
 
-    "feedintel": ["feedintel@github:macieklamberski/feedintel#174e101", { "hasInstallScript": true }, "macieklamberski-feedintel-174e101", "sha512-Y9i54rHPkYnx/0yuB0V+p87unxwvLL3NzaWlErqh4yiHDMdgzfD8rRIfmFbw4RSYfPcDj8gTBz+OmZr08JdduA=="],
+    "feedintel": ["feedintel@github:macieklamberski/urlatlas#174e101", { "hasInstallScript": true }, "macieklamberski-urlatlas-174e101", "sha512-fu777DYu1q54XuiCnlmHXmZipALvvPbVVZ/gv8Rhlq4sqDcjvokTFfWApdkpUNzOiPkc8roO8zYZo7ybRrUFnw=="],
 
     "feedscout-check": ["feedscout-check@workspace:check"],
 
@@ -682,7 +682,7 @@
 
     "jsonfile": ["jsonfile@6.2.1", "", { "dependencies": { "universalify": "^2.0.0" }, "optionalDependencies": { "graceful-fs": "^4.1.6" } }, "sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q=="],
 
-    "kvalita": ["kvalita@1.46.0", "", { "peerDependencies": { "@biomejs/biome": "^2.6.9", "@commitlint/cli": "^20.0.0 || ^21.0.0", "@commitlint/config-conventional": "^20.0.0 || ^21.0.0", "conventional-changelog-conventionalcommits": "^9.0.0", "lefthook": "^2.2.2", "semantic-release": "^24.0.0 || ^25.0.0", "typescript": "^6.0.0 || ^7.0.0" } }, "sha512-Rt6iwcZiIKDzZ89cuMn7V1IxNUqcXzAyOmzo3b5o1QF0tfZtQnNgHgDmXv9PWExfUhGvpSiM5Pm00qO0UsAKbg=="],
+    "kvalita": ["kvalita@1.46.1", "", { "peerDependencies": { "@biomejs/biome": "^2.6.9", "@commitlint/cli": "^20.0.0 || ^21.0.0", "@commitlint/config-conventional": "^20.0.0 || ^21.0.0", "conventional-changelog-conventionalcommits": "^9.0.0", "lefthook": "^2.2.2", "semantic-release": "^24.0.0 || ^25.0.0", "typescript": "^6.0.0 || ^7.0.0" } }, "sha512-N4JnHkLsFtycd6vwCUv0Ft8rYAf86X8sU33b7eGPc6Sl5CeUtKZtKsux92JX0MW9lplOAcqQLKC/9wAOwMMOaQ=="],
 
     "lefthook": ["lefthook@2.2.2", "", { "optionalDependencies": { "lefthook-android-arm64": "2.2.2", "lefthook-darwin-arm64": "2.2.2", "lefthook-darwin-x64": "2.2.2", "lefthook-freebsd-arm64": "2.2.2", "lefthook-freebsd-x64": "2.2.2", "lefthook-linux-arm64": "2.2.2", "lefthook-linux-x64": "2.2.2", "lefthook-openbsd-arm64": "2.2.2", "lefthook-openbsd-x64": "2.2.2", "lefthook-windows-arm64": "2.2.2", "lefthook-windows-x64": "2.2.2" }, "hasInstallScript": true, "bin": { "lefthook": "bin/index.js" } }, "sha512-37fYHAhL12r1twaEV0PA5TwoIT491eTGGYjhhXxlYNMq3DSkiGZBQ++Jfk5maXj0vq52NRauLtMikBKtbNJs3Q=="],
 
