@@ -1,4 +1,3 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { bitchute } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,22 +7,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type BitchuteUrl = { kind: 'channel'; channel: string }
 
-const hosts = bitchute.hosts.exact
-
 const feeds = withHintLabels(bitchute.feeds)
 
 export const parseBitchuteUrl = (url: string): BitchuteUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = bitchute.pages.readUrl(url)
+
+  if (page?.key !== 'channel') {
     return
   }
 
-  const [section, channel] = getPathSegments(url)
-
-  if (!isAnyOf(section, 'channel') || !channel) {
-    return
-  }
-
-  return { kind: 'channel', channel }
+  return { kind: 'channel', channel: page.values.channel }
 }
 
 export const bitchuteHandler: PlatformHandler = {
@@ -38,7 +31,9 @@ export const bitchuteHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel } })]
+    const rawValues = bitchute.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

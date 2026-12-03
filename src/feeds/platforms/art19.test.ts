@@ -71,6 +71,15 @@ describe('art19Handler', () => {
       expect(art19Handler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a slug as the page writes it', () => {
+      const value = 'https://art19.com/shows/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://rss.art19.com/c+plus', hint: { key: 'art19:show', label: 'Show' } },
+      ]
+
+      expect(art19Handler.resolve(value)).toEqual(expected)
+    })
+
     it('should use the slug from an episode page', () => {
       const value = 'https://art19.com/shows/example-show/episodes/abc123'
       const expected = [

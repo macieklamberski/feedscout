@@ -38,6 +38,17 @@ describe('csdnHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://blog.csdn.net/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rss.csdn.net/c+plus/rss/map',
+        hint: { key: 'csdn:blog', label: 'Blog' },
+      }
+      const [feed] = await csdnHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside the platform', () => {
       expect(csdnHandler.resolve('https://example.com/')).toEqual([])
     })

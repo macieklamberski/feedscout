@@ -96,6 +96,17 @@ describe('sourcehutHandler', () => {
       expect(sourcehutHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a repository as the page writes it', async () => {
+      const value = 'https://git.sr.ht/~alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://git.sr.ht/~alice/c+plus/log/rss.xml',
+        hint: { key: 'sourcehut:commits', label: 'Commits' },
+      }
+      const [commitsFeed] = await sourcehutHandler.resolve(value)
+
+      expect(commitsFeed).toEqual(expected)
+    })
+
     it('should return https feeds for an http repository page', () => {
       const value = 'http://git.sr.ht/~example/project'
       const expected = [

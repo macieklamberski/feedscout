@@ -1,4 +1,3 @@
-import { decodeSegment, getPathSegments } from 'trousse'
 import { bloggerDe } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -24,12 +23,10 @@ export const parseBloggerDeUrl = (url: string): BloggerDeUrl | undefined => {
     return
   }
 
-  // A topic path writes a space as `+`, as `/topics/Best+of+2006/`.
-  const [route, segment] = getPathSegments(url)
-  const topic = route === 'topics' ? decodeSegment(segment?.replaceAll('+', ' ')) : undefined
+  const page = bloggerDe.pages.readUrl(url)
 
-  if (topic) {
-    return { kind: 'topic', blog, topic }
+  if (page?.key === 'topic') {
+    return { kind: 'topic', blog, topic: page.values.topic }
   }
 
   return { kind: 'blog', blog }

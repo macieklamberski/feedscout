@@ -90,6 +90,17 @@ describe('naverBlogHandler', () => {
       expect(naverBlogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a blog id as the page writes it', async () => {
+      const value = 'https://blog.naver.com/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rss.blog.naver.com/alice+bob.xml',
+        hint: { key: 'naver-blog:blog', label: 'Blog', format: 'rss' },
+      }
+      const [blogFeed] = await naverBlogHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+
     it('should return the blog feed URL for a post', () => {
       const value = 'https://blog.naver.com/prologue/223000000000'
       const expected: Array<DiscoverUriEntry> = [

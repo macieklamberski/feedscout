@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import {
   type FriendicaUrl,
   friendicaHandler,
@@ -106,6 +107,17 @@ describe('friendicaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://example.com/profile/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/feed/c+plus',
+        hint: { key: 'friendica:posts', label: 'Posts' },
+      }
+      const [usernameFeed] = await friendicaHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return posts/comments/replies/activity feeds for profile', () => {
       const value = 'https://example.com/profile/admin'
       const expected = [

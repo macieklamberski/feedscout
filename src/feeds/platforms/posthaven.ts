@@ -12,8 +12,6 @@ export type PosthavenUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
 const domains = posthaven.hosts.tenant
 
-const tagRegex = /^\/tag\/([^/]+)/i
-
 const feeds = withHintLabels(posthaven.feeds)
 
 export const parsePosthavenUrl = (url: string): PosthavenUrl | undefined => {
@@ -23,10 +21,10 @@ export const parsePosthavenUrl = (url: string): PosthavenUrl | undefined => {
     return
   }
 
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
+  const page = posthaven.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
   return { kind: 'blog' }
@@ -46,7 +44,13 @@ export const posthavenHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { values: { tag: parsed.tag } }), page.getFeedEntry('posts')]
+      return [
+        page.getFeedEntry('tag', {
+          values: { tag: parsed.tag },
+          rawValues: posthaven.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('posts'),
+      ]
     }
 
     return [page.getFeedEntry('posts')]

@@ -102,6 +102,17 @@ describe('kickstarterHandler', () => {
       expect(kickstarterHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://www.kickstarter.com/projects/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.kickstarter.com/projects/alice/c+plus/posts.atom',
+        hint: { key: 'kickstarter:updates', label: 'Updates' },
+      }
+      const [updatesFeed] = await kickstarterHandler.resolve(value)
+
+      expect(updatesFeed).toEqual(expected)
+    })
+
     it('should return global projects feed for homepage', () => {
       const value = 'https://www.kickstarter.com/'
       const expected = [

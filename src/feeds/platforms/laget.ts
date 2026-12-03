@@ -58,7 +58,9 @@ export const lagetHandler: PlatformHandler = {
 
     if (parsed) {
       // The team page links its feed with the team spelled as the request spelled it.
-      return [feeds.getFeedEntry('news', { values: { team: parsed.team } })]
+      const rawValues = laget.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('news', { values: { team: parsed.team }, rawValues })]
     }
 
     const page = feeds.forSite(url)

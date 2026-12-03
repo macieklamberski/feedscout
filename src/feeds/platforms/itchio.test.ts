@@ -364,6 +364,17 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://itch.io/games/tag-c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://itch.io/games/tag-c+plus.xml',
+        hint: { key: 'itchio:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await itchioHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return tag feed for tag path with a capitalized games segment', () => {
       const value = 'https://itch.io/Games/tag-horror'
       const expected = [

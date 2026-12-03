@@ -1,4 +1,4 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { postype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,18 +25,13 @@ export const parsePostypeUrl = (url: string): PostypeUrl | undefined => {
   }
 
   if (isHostOf(parsedUrl, hosts)) {
-    const [channelHandle, postSlug] = getPathSegments(parsedUrl)
+    const page = postype.pages.readUrl(url)
 
-    // length: keeps a bare @ with no channel after it out
-    if (!channelHandle?.startsWith('@') || channelHandle.length < 2) {
+    if (page?.key !== 'post' && page?.key !== 'channel') {
       return
     }
 
-    if (postSlug) {
-      return { kind: 'post', channel: channelHandle.slice(1) }
-    }
-
-    return { kind: 'channel', channel: channelHandle.slice(1) }
+    return { kind: page.key, channel: page.values.channel }
   }
 
   const subdomain = getTenantSubdomain(parsedUrl, domains)
@@ -70,7 +65,12 @@ export const postypeHandler: PlatformHandler = {
       return [page.getFeedEntry('posts')]
     }
 
-    return [feeds.getFeedEntry('posts', { values: { channel: parsed.channel } })]
+    return [
+      feeds.getFeedEntry('posts', {
+        values: { channel: parsed.channel },
+        rawValues: postype.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

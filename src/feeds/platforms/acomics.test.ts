@@ -79,6 +79,18 @@ describe('acomicsHandler', () => {
       expect(acomicsHandler.resolve('https://www.acomics.ru/~DaveComic/1')).toEqual(expected)
     })
 
+    it('should keep the plus of a comic as the page writes it', () => {
+      const value = 'https://acomics.ru/~C+Plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acomics.ru/~C+Plus/rss',
+          hint: { key: 'acomics:issues', label: 'Issues' },
+        },
+      ]
+
+      expect(acomicsHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the subscriptions feed for a user', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

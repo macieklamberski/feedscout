@@ -215,6 +215,17 @@ describe('discourseHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.com/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/tag/c+plus.rss',
+        hint: { key: 'discourse:tag', label: 'Tag' },
+      }
+      const [feed] = await discourseHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
       expect(discourseHandler.resolve('not-a-url')).toEqual([])
     })

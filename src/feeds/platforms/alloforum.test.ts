@@ -133,6 +133,22 @@ describe('alloforumHandler', () => {
       expect(alloforumHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a category slug as the page writes it', () => {
+      const value = 'https://example.alloforum.com/c+plus-c12-1.html'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.alloforum.com/derniers-sujets-c+plus-c12.xml',
+          hint: { key: 'alloforum:category', label: 'Category' },
+        },
+        {
+          uri: 'https://example.alloforum.com/derniers-sujets.xml',
+          hint: { key: 'alloforum:latest-topics', label: 'Latest topics' },
+        },
+      ]
+
+      expect(alloforumHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should mint lowercase route letters for a subcategory spelled in uppercase', () => {
       const value = 'https://example.alloforum.com/sample-category-C12-sample-board-S34-1.html'
       const expected: Array<DiscoverUriEntry> = [

@@ -21,7 +21,6 @@ const hosts = dailymotion.hosts.exact
 const userRegex = /^\/(?:user\/)?([a-zA-Z0-9_-]{3,})\/?$/i
 const playlistRegex = /^\/playlist\/(?<playlistId>[^/]+)/i
 const channelRegex = /^\/channel\/(?<channel>[^/]+)/i
-const searchRegex = /^\/search\/([^/]+)/i
 const trendingRegex = /^\/(?:trending\/?)?$/i
 
 const feeds = withHintLabels(dailymotion.feeds)
@@ -47,10 +46,10 @@ export const parseDailymotionUrl = (url: string): DailymotionUrl | undefined => 
     return { kind: 'playlist', playlistId }
   }
 
-  const query = pathname.match(searchRegex)?.[1]
+  const searchPage = dailymotion.pages.readUrl(url)
 
-  if (query) {
-    return { kind: 'search', query }
+  if (searchPage?.key === 'search') {
+    return { kind: 'search', query: searchPage.values.query }
   }
 
   const channel = pathname.match(channelRegex)?.groups?.channel
@@ -95,7 +94,10 @@ export const dailymotionHandler: PlatformHandler = {
 
     if (parsed.kind === 'search') {
       return [
-        feeds.getFeedEntry('search', { values: { query: parsed.query } }),
+        feeds.getFeedEntry('search', {
+          values: { query: parsed.query },
+          rawValues: dailymotion.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('trending'),
       ]
     }

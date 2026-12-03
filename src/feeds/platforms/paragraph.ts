@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { paragraph } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,26 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type ParagraphUrl = { kind: 'blog'; username: string }
 
-const hosts = paragraph.hosts.exact
-
-const userRegex = /^\/@([^/]+)/
-
 const feeds = withHintLabels(paragraph.feeds)
 
 export const parseParagraphUrl = (url: string): ParagraphUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = paragraph.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const username = parsedUrl.pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'blog', username }
+  return { kind: 'blog', username: page.values.username }
 }
 
 export const paragraphHandler: PlatformHandler = {
@@ -41,7 +30,12 @@ export const paragraphHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('blog', { values: { username: parsed.username } })]
+    return [
+      feeds.getFeedEntry('blog', {
+        values: { username: parsed.username },
+        rawValues: paragraph.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

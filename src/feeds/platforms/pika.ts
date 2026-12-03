@@ -12,8 +12,6 @@ export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
 const domains = pika.hosts.tenant
 
-const tagRegex = /^\/tag\/([^/]+)/i
-
 const feeds = withHintLabels(pika.feeds)
 
 export const parsePikaUrl = (url: string): PikaUrl | undefined => {
@@ -23,10 +21,10 @@ export const parsePikaUrl = (url: string): PikaUrl | undefined => {
     return
   }
 
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
+  const page = pika.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
   return { kind: 'blog' }
@@ -46,9 +44,12 @@ export const pikaHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'tag') {
+      const values = { tag: parsed.tag }
+      const rawValues = pika.pages.readUrl(url)?.rawValues
+
       return [
-        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'atom' }),
-        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'rss' }),
+        page.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        page.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
         page.getFeedEntry('posts', { format: 'atom' }),
         page.getFeedEntry('posts', { format: 'rss' }),
       ]

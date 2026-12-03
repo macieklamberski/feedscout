@@ -13,9 +13,6 @@ export type GhostUrl =
 
 const domains = ghost.hosts.tenant
 
-const tagRegex = /^\/tag\/([^/]+)/i
-const authorRegex = /^\/author\/([^/]+)/i
-
 const feeds = withHintLabels(ghost.feeds)
 
 export const parseGhostUrl = (url: string): GhostUrl | undefined => {
@@ -29,17 +26,14 @@ export const parseGhostUrl = (url: string): GhostUrl | undefined => {
     return
   }
 
-  const { pathname } = parsedUrl
-  const tag = pathname.match(tagRegex)?.[1]
+  const page = ghost.pages.readUrl(url, { isAnyHost: true })
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  const author = pathname.match(authorRegex)?.[1]
-
-  if (author) {
-    return { kind: 'author', author }
+  if (page?.key === 'author') {
+    return { kind: 'author', author: page.values.author }
   }
 
   return { kind: 'blog' }
@@ -58,13 +52,18 @@ export const ghostHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = ghost.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { values: { tag: parsed.tag } }), page.getFeedEntry('blog')]
+      return [
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
+        page.getFeedEntry('blog'),
+      ]
     }
 
     if (parsed.kind === 'author') {
       return [
-        page.getFeedEntry('author', { values: { author: parsed.author } }),
+        page.getFeedEntry('author', { values: { author: parsed.author }, rawValues }),
         page.getFeedEntry('blog'),
       ]
     }

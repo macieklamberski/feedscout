@@ -73,6 +73,17 @@ describe('doubanHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://www.douban.com/people/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.douban.com/feed/people/c+plus/interests',
+        hint: { key: 'douban:interests', label: 'Interests' },
+      }
+      const [feed] = await doubanHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     const reviewFeeds: Array<DiscoverUriEntry> = [
       {
         uri: 'https://www.douban.com/feed/review/book',

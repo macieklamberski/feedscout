@@ -1,8 +1,6 @@
-import { getPathSegments } from 'trousse'
 import { sermonNet } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: church.
@@ -13,8 +11,6 @@ export type SermonNetPage =
   | { kind: 'church'; channels: Array<string> }
   | { kind: 'channel'; channel: string }
 
-const domains = sermonNet.hosts.tenant
-
 // The page links no feed. It embeds the channels and series of its media centre as JSON, and each
 // one the church owns serves a feed.
 const channelRegex = /"is_series":(?:false|true),"url":"([^"]+)"/g
@@ -22,15 +18,14 @@ const channelRegex = /"is_series":(?:false|true),"url":"([^"]+)"/g
 const feeds = withHintLabels(sermonNet.feeds)
 
 export const parseSermonNetUrl = (url: string): SermonNetUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const page = sermonNet.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  // A channel page and its postings sit at `/{mediaCentre}/{channel}`.
-  const [, channel] = getPathSegments(url)
-
-  if (channel) {
-    return { kind: 'channel', channel }
+  if (page.key === 'channel') {
+    return { kind: 'channel', channel: page.values.channel }
   }
 
   return { kind: 'church' }
@@ -83,11 +78,14 @@ export const sermonNetHandler: PlatformHandler = {
 
     // The church's feed needs no value from the page, so every page builds it after its own feeds.
     if (page.kind === 'channel') {
+      const values = { channel: page.channel }
+      const rawValues = sermonNet.pages.readUrl(url)?.rawValues
+
       return [
-        pageFeeds.getFeedEntry('channel', { values: { channel: page.channel } }),
-        pageFeeds.getFeedEntry('channel-media', { values: { channel: page.channel } }),
-        pageFeeds.getFeedEntry('channel-video', { values: { channel: page.channel } }),
-        pageFeeds.getFeedEntry('channel-audio-pdf', { values: { channel: page.channel } }),
+        pageFeeds.getFeedEntry('channel', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-media', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-video', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-audio-pdf', { values, rawValues }),
         pageFeeds.getFeedEntry('church'),
       ]
     }

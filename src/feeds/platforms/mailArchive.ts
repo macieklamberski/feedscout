@@ -1,4 +1,3 @@
-import { decodeSegment, getPathSegments, isHostOf } from 'trousse'
 import { mailArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,19 +7,13 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type MailArchiveUrl = { kind: 'list'; list: string }
 
-const hosts = mailArchive.hosts.exact
-
 const feeds = withHintLabels(mailArchive.feeds)
 
 export const parseMailArchiveUrl = (url: string): MailArchiveUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [list] = getPathSegments(url)
+  const list = mailArchive.pages.readUrl(url)?.values.list
 
   // A list is archived under its posting address, so the site's own pages carry no `@`.
-  if (!list || !decodeSegment(list)?.includes('@')) {
+  if (!list?.includes('@')) {
     return
   }
 
@@ -40,9 +33,12 @@ export const mailArchiveHandler: PlatformHandler = {
       return []
     }
 
+    const values = { list: parsed.list }
+    const rawValues = mailArchive.pages.readUrl(url)?.rawValues
+
     return [
-      pageFeeds.getFeedEntry('list', { values: { list: parsed.list }, format: 'rss' }),
-      pageFeeds.getFeedEntry('list', { values: { list: parsed.list }, format: 'rdf' }),
+      pageFeeds.getFeedEntry('list', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('list', { values, rawValues, format: 'rdf' }),
     ]
   },
 

@@ -246,6 +246,17 @@ describe('sourceforgeHandler', () => {
       expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a project as the page writes it', async () => {
+      const value = 'https://sourceforge.net/projects/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://sourceforge.net/p/c+plus/activity/feed',
+        hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'rss' },
+      }
+      const [activityFeed] = await sourceforgeHandler.resolve(value)
+
+      expect(activityFeed).toEqual(expected)
+    })
+
     it('should return the thread feeds for a discussion thread page', () => {
       const value = 'https://sourceforge.net/p/example/discussion/12345/thread/abc123/'
       const expected: Array<DiscoverUriEntry> = [

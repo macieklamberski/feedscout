@@ -67,6 +67,8 @@ export const huffdufferHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = huffduffer.pages.readUrl(url)?.rawValues
+
     // The new and popular lists need no value from the page, so every page builds them after its
     // own feeds.
     if (page.kind === 'home') {
@@ -118,9 +120,21 @@ export const huffdufferHandler: PlatformHandler = {
 
     if (page.kind === 'collective') {
       return [
-        feeds.getFeedEntry('collective', { values: { username: page.username }, format: 'rss' }),
-        feeds.getFeedEntry('collective', { values: { username: page.username }, format: 'atom' }),
-        feeds.getFeedEntry('collective', { values: { username: page.username }, format: 'json' }),
+        feeds.getFeedEntry('collective', {
+          values: { username: page.username },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('collective', {
+          values: { username: page.username },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('collective', {
+          values: { username: page.username },
+          rawValues,
+          format: 'json',
+        }),
         feeds.getFeedEntry('new', { format: 'rss' }),
         feeds.getFeedEntry('new', { format: 'atom' }),
         feeds.getFeedEntry('new', { format: 'json' }),
@@ -132,9 +146,21 @@ export const huffdufferHandler: PlatformHandler = {
 
     if (page.kind === 'profile') {
       return [
-        feeds.getFeedEntry('huffduffs', { values: { username: page.username }, format: 'rss' }),
-        feeds.getFeedEntry('huffduffs', { values: { username: page.username }, format: 'atom' }),
-        feeds.getFeedEntry('huffduffs', { values: { username: page.username }, format: 'json' }),
+        feeds.getFeedEntry('huffduffs', {
+          values: { username: page.username },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('huffduffs', {
+          values: { username: page.username },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('huffduffs', {
+          values: { username: page.username },
+          rawValues,
+          format: 'json',
+        }),
         feeds.getFeedEntry('new', { format: 'rss' }),
         feeds.getFeedEntry('new', { format: 'atom' }),
         feeds.getFeedEntry('new', { format: 'json' }),
@@ -148,9 +174,9 @@ export const huffdufferHandler: PlatformHandler = {
 
     if (page.kind === 'related') {
       return [
-        feeds.getFeedEntry('related', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('related', { values: params, format: 'atom' }),
-        feeds.getFeedEntry('related', { values: params, format: 'json' }),
+        feeds.getFeedEntry('related', { values: params, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('related', { values: params, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('related', { values: params, rawValues, format: 'json' }),
         feeds.getFeedEntry('new', { format: 'rss' }),
         feeds.getFeedEntry('new', { format: 'atom' }),
         feeds.getFeedEntry('new', { format: 'json' }),
@@ -161,12 +187,12 @@ export const huffdufferHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('related', { values: params, format: 'rss' }),
-      feeds.getFeedEntry('related', { values: params, format: 'atom' }),
-      feeds.getFeedEntry('related', { values: params, format: 'json' }),
-      feeds.getFeedEntry('huffduffs', { values: params, format: 'rss' }),
-      feeds.getFeedEntry('huffduffs', { values: params, format: 'atom' }),
-      feeds.getFeedEntry('huffduffs', { values: params, format: 'json' }),
+      feeds.getFeedEntry('related', { values: params, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('related', { values: params, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('related', { values: params, rawValues, format: 'json' }),
+      feeds.getFeedEntry('huffduffs', { values: params, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('huffduffs', { values: params, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('huffduffs', { values: params, rawValues, format: 'json' }),
       feeds.getFeedEntry('new', { format: 'rss' }),
       feeds.getFeedEntry('new', { format: 'atom' }),
       feeds.getFeedEntry('new', { format: 'json' }),

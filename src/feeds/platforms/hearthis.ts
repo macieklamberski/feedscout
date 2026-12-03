@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf } from 'trousse'
 import { hearthis } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,22 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type HearthisUrl = { kind: 'profile'; username: string }
 
-const hosts = hearthis.hosts.exact
-
 const feeds = withHintLabels(hearthis.feeds)
 
 export const parseHearthisUrl = (url: string): HearthisUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = hearthis.pages.readUrl(url)
+
+  if (page?.key !== 'profile') {
     return
   }
 
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'profile', username }
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const hearthisHandler: PlatformHandler = {
@@ -37,9 +30,12 @@ export const hearthisHandler: PlatformHandler = {
       return []
     }
 
+    const values = { username: parsed.username }
+    const rawValues = hearthis.pages.readUrl(url)?.rawValues
+
     return [
-      feeds.getFeedEntry('tracks', { values: { username: parsed.username } }),
-      feeds.getFeedEntry('track-list', { values: { username: parsed.username } }),
+      feeds.getFeedEntry('tracks', { values, rawValues }),
+      feeds.getFeedEntry('track-list', { values, rawValues }),
       feeds.getFeedEntry('new-tracks'),
     ]
   },

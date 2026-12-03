@@ -183,7 +183,10 @@ export const hatenaBookmarkHandler: PlatformHandler = {
 
     if (parsed.kind === 'site') {
       return [
-        feeds.getFeedEntry('site', { values: { site: parsed.site, sort: parsed.sort } }),
+        feeds.getFeedEntry('site', {
+          values: { site: parsed.site.split('/'), sort: parsed.sort },
+          rawValues: hatenaBookmark.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]

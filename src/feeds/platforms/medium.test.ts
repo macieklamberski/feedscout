@@ -151,6 +151,17 @@ describe('mediumHandler', () => {
       expect(mediumHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://medium.com/@bob+smith'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://medium.com/@bob+smith/feed',
+        hint: { key: 'medium:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await mediumHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return RSS feed URL for publication', () => {
       const value = 'https://medium.com/towards-data-science'
       const expected = [

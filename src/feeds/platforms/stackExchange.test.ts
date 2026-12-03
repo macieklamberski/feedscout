@@ -355,6 +355,17 @@ describe('stackExchangeHandler', () => {
       expect(stackExchangeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a collective as the page writes it', async () => {
+      const value = 'https://stackoverflow.com/collectives/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://stackoverflow.com/feeds/collectives/c+plus',
+        hint: { key: 'stackexchange:collective', label: 'Collective' },
+      }
+      const [collectiveFeed] = await stackExchangeHandler.resolve(value)
+
+      expect(collectiveFeed).toEqual(expected)
+    })
+
     it('should return collective feed for collectives page with a capitalized collectives segment', () => {
       const value = 'https://stackoverflow.com/Collectives/aws'
       const expected: Array<DiscoverUriEntry> = [

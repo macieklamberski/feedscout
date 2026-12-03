@@ -78,26 +78,33 @@ export const cppblogHandler: PlatformHandler = {
     // ponytail: https://www.cppblog.com fails TLS, so the feeds stay on plain HTTP whatever scheme
     // the page came in on. Drop this once urlatlas has an http-only row for cppblog.
     const params = { scheme: 'http', username: page.username }
+    const rawValues = cppblog.pages.readUrl(url)?.rawValues
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { values: { ...params, categoryId: page.categoryId } }),
-        feeds.getFeedEntry('posts', { values: params }),
-        feeds.getFeedEntry('comments', { values: params }),
+        feeds.getFeedEntry('category', {
+          values: { ...params, categoryId: page.categoryId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
       ]
     }
 
     if (page.kind === 'favorite') {
       return [
-        feeds.getFeedEntry('favorites', { values: { ...params, favoriteId: page.favoriteId } }),
-        feeds.getFeedEntry('posts', { values: params }),
-        feeds.getFeedEntry('comments', { values: params }),
+        feeds.getFeedEntry('favorites', {
+          values: { ...params, favoriteId: page.favoriteId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: params }),
-      feeds.getFeedEntry('comments', { values: params }),
+      feeds.getFeedEntry('posts', { values: params, rawValues }),
+      feeds.getFeedEntry('comments', { values: params, rawValues }),
     ]
   },
 

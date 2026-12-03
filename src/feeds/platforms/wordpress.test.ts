@@ -725,6 +725,22 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.wordpress.com/tag/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://example.wordpress.com/tag/c+plus/feed/',
+          'https://example.wordpress.com/tag/c+plus/?feed=rss',
+          'https://example.wordpress.com/tag/c+plus/feed/rss2/',
+          'https://example.wordpress.com/tag/c+plus/?feed=rss2',
+        ],
+        hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
+      }
+      const [tagFeed] = await wordpressHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should include tag feed when on tag page with a capitalized tag segment', () => {
       const value = 'https://example.wordpress.com/Tag/javascript/'
       const expected: Array<DiscoverUriEntry> = [

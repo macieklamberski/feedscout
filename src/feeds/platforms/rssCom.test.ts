@@ -93,6 +93,17 @@ describe('rssComHandler', () => {
       expect(rssComHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a show as the page writes it', async () => {
+      const value = 'https://rss.com/podcasts/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://media.rss.com/c+plus/feed.xml',
+        hint: { key: 'rss-com:podcast', label: 'Podcast' },
+      }
+      const [podcastFeed] = await rssComHandler.resolve(value)
+
+      expect(podcastFeed).toEqual(expected)
+    })
+
     it('should return empty array for root path', () => {
       const value = 'https://rss.com/'
 

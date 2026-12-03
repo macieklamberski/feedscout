@@ -260,6 +260,17 @@ describe('hatenaBookmarkHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a site path as the page writes it', async () => {
+      const value = 'https://b.hatena.ne.jp/site/example.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://b.hatena.ne.jp/site/example.com/c+plus?mode=rss',
+        hint: { key: 'hatena-bookmark:site', label: 'Site' },
+      }
+      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
+
+      expect(siteFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Hatena Bookmark', () => {
       expect(hatenaBookmarkHandler.resolve('https://example.com/')).toEqual([])
     })

@@ -133,6 +133,17 @@ describe('zennHandler', () => {
       expect(zennHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a topic as the page writes it', async () => {
+      const value = 'https://zenn.dev/topics/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://zenn.dev/topics/c+plus/feed',
+        hint: { key: 'zenn:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await zennHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
+    })
+
     it('should return feed URL for short publication page', () => {
       const value = 'https://zenn.dev/p/team_zenn'
       const expected: Array<DiscoverUriEntry> = [

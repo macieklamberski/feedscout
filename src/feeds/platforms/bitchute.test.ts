@@ -82,6 +82,18 @@ describe('bitchuteHandler', () => {
       expect(bitchuteHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a channel as the page writes it', () => {
+      const value = 'https://www.bitchute.com/channel/c+plus/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://api.bitchute.com/feeds/rss/channel/c+plus/',
+          hint: { key: 'bitchute:channel', label: 'Channel' },
+        },
+      ]
+
+      expect(bitchuteHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return an empty array when the URL names no channel', () => {
       expect(bitchuteHandler.resolve('https://www.bitchute.com/video/abc123/')).toEqual([])
     })

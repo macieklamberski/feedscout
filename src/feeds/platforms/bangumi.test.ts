@@ -86,6 +86,17 @@ describe('bangumiHandler', () => {
       expect(bangumiHandler.resolve('https://bgm.tv/user/sai')).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://bgm.tv/user/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bgm.tv/feed/user/c+plus/interests',
+        hint: { key: 'bangumi:collections', label: 'Collections' },
+      }
+      const [collectionsFeed] = await bangumiHandler.resolve(value)
+
+      expect(collectionsFeed).toEqual(expected)
+    })
+
     it('should return the bgm.tv feeds for a chii.in user page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

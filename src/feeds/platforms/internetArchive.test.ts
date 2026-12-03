@@ -68,6 +68,17 @@ describe('internetArchiveHandler', () => {
       expect(internetArchiveHandler.resolve(value, shellHtml)).toEqual(expected)
     })
 
+    it('should keep the plus of an account as the page writes it', async () => {
+      const value = 'https://archive.org/details/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://archive.org/bookmarks/c+plus?output=rss',
+        hint: { key: 'internet-archive:bookmarks', label: 'Bookmarks' },
+      }
+      const [bookmarksFeed] = await internetArchiveHandler.resolve(value, shellHtml)
+
+      expect(bookmarksFeed).toEqual(expected)
+    })
+
     it('should return the collection feed', () => {
       const value = 'https://archive.org/details/oldtimeradio'
       const expected = [

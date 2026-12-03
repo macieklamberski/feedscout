@@ -177,6 +177,30 @@ describe('githubHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a branch as the page writes it', () => {
+      const value = 'https://github.com/alice/repo/tree/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://github.com/alice/repo/releases.atom',
+          hint: { key: 'github:releases', label: 'Releases' },
+        },
+        {
+          uri: 'https://github.com/alice/repo/commits.atom',
+          hint: { key: 'github:commits', label: 'Commits' },
+        },
+        {
+          uri: 'https://github.com/alice/repo/tags.atom',
+          hint: { key: 'github:tags', label: 'Tags' },
+        },
+        {
+          uri: 'https://github.com/alice/repo/commits/c+plus.atom',
+          hint: { key: 'github:branch-commits', label: 'Branch commits' },
+        },
+      ]
+
+      expect(githubHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the wiki feed for a capitalized wiki segment', () => {
       const value = 'https://github.com/microsoft/vscode/Wiki'
       const expected = [

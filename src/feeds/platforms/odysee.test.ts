@@ -140,6 +140,17 @@ describe('odyseeHandler', () => {
       expect(odyseeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a channel name as the page writes it', async () => {
+      const value = 'https://odysee.com/@alice+bob:3f'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://odysee.com/$/rss/@alice+bob:3f',
+        hint: { key: 'odysee:videos', label: 'Videos' },
+      }
+      const [videosFeed] = await odyseeHandler.resolve(value)
+
+      expect(videosFeed).toEqual(expected)
+    })
+
     it('should return empty array for channel without claim ID', () => {
       const value = 'https://odysee.com/@alice'
 

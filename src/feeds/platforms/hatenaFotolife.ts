@@ -122,24 +122,29 @@ export const hatenaFotolifeHandler: PlatformHandler = {
       return [feeds.getFeedEntry('recent')]
     }
 
+    const rawValues = hatenaFotolife.pages.readUrl(url)?.rawValues
+
     // A listing page links its feed with the value as the page URL spells it.
     if (parsed.kind === 'siteModel') {
       return [
-        feeds.getFeedEntry('site-model', { values: { model: parsed.model } }),
+        feeds.getFeedEntry('site-model', { values: { model: parsed.model }, rawValues }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
     if (parsed.kind === 'focalLength') {
       return [
-        feeds.getFeedEntry('focal-length', { values: { focalLength: parsed.focalLength } }),
+        feeds.getFeedEntry('focal-length', {
+          values: { focalLength: parsed.focalLength },
+          rawValues,
+        }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
     if (parsed.kind === 'color') {
       return [
-        feeds.getFeedEntry('color', { values: { color: parsed.color } }),
+        feeds.getFeedEntry('color', { values: { color: parsed.color }, rawValues }),
         feeds.getFeedEntry('recent'),
       ]
     }

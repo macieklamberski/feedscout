@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { skycms } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,7 +8,6 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 export type SkycmsUrl = { kind: 'page'; pageId: string; slug: string }
 
-const pageRegex = /^\/(\d+)\/([^/]+)\.html$/i
 const rssListRegex = /\/\d+\/lista-kanalow-rss\.html$/i
 const templateRegex = /\/(?:cms\/public|clients\/cms_[^/]+)\/image\/default\/bip(?:_v\d+)?\//i
 
@@ -41,19 +39,13 @@ export const hasSkycmsRssList = (content: string | undefined): boolean => {
 }
 
 export const parseSkycmsUrl = (url: string): SkycmsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = skycms.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (page?.key !== 'page') {
     return
   }
 
-  const match = parsedUrl.pathname.match(pageRegex)
-
-  if (!match?.[1] || !match[2]) {
-    return
-  }
-
-  return { kind: 'page', pageId: match[1], slug: match[2] }
+  return { kind: 'page', pageId: page.values.pageId, slug: page.values.slug }
 }
 
 export const skycmsHandler: PlatformHandler = {
@@ -78,7 +70,8 @@ export const skycmsHandler: PlatformHandler = {
     }
 
     const { pageId, slug } = skycmsUrl
+    const rawValues = skycms.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    return [pageFeeds.getFeedEntry('page', { values: { pageId, slug }, format: 'rss' })]
+    return [pageFeeds.getFeedEntry('page', { values: { pageId, slug }, rawValues, format: 'rss' })]
   },
 }

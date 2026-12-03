@@ -109,6 +109,17 @@ describe('githubGistHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://gist.github.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://gist.github.com/c+plus.atom',
+        hint: { key: 'github-gist:gists', label: 'Gists' },
+      }
+      const [usernameFeed] = await githubGistHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return Atom feed URL for user gists page', () => {
       const value = 'https://gist.github.com/alice'
       const expected: Array<DiscoverUriEntry> = [

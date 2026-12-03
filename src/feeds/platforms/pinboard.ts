@@ -91,6 +91,8 @@ export const pinboardHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinboard.pages.readUrl(url)?.rawValues
+
     // The recent and popular lists need no value from the page, so every page builds them after its
     // own feeds.
     if (parsed.kind === 'userTag') {
@@ -100,6 +102,7 @@ export const pinboardHandler: PlatformHandler = {
             username: parsed.username,
             tags: toTagSegments(parsed.tags),
           },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -114,6 +117,7 @@ export const pinboardHandler: PlatformHandler = {
             tags: toTagSegments(parsed.tags),
             source: parsed.source,
           },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -122,7 +126,7 @@ export const pinboardHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]
@@ -132,7 +136,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) } }),
+        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]

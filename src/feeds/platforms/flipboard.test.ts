@@ -119,6 +119,17 @@ describe('flipboardHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a magazine as the page writes it', async () => {
+      const value = 'https://flipboard.com/@alice/c+plus-123'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://flipboard.com/@alice/c+plus-123.rss',
+        hint: { key: 'flipboard:magazine', label: 'Magazine' },
+      }
+      const [feed] = await flipboardHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return the profile feed for a profile page', () => {
       const value = 'https://flipboard.com/@example'
       const expected = [

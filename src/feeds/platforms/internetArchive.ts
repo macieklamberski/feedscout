@@ -81,7 +81,9 @@ export const internetArchiveHandler: PlatformHandler = {
     }
 
     if (page.kind === 'account') {
-      return [feeds.getFeedEntry('bookmarks', { values: { user: page.user } })]
+      const rawValues = internetArchive.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('bookmarks', { values: { user: page.user }, rawValues })]
     }
 
     return [feeds.getFeedEntry('search', { values: { query: page.query } })]

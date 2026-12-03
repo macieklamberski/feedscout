@@ -159,6 +159,8 @@ export const discourseHandler: PlatformHandler = {
     }
 
     const root = page.siteUrl
+    const pathUrl = stripBasePath(url, getBasePath(content))
+    const rawValues = discourse.pages.readUrl(pathUrl, { isAnyHost: true })?.rawValues
 
     // The latest topics and posts need no value from the page, so every page builds them after its
     // own feeds.
@@ -170,6 +172,7 @@ export const discourseHandler: PlatformHandler = {
             slug: page.slug,
             topicId: page.topicId,
           },
+          rawValues,
         }),
         pageFeeds.getFeedEntry('latest', { values: { root } }),
         pageFeeds.getFeedEntry('posts', { values: { root } }),
@@ -178,7 +181,10 @@ export const discourseHandler: PlatformHandler = {
 
     if (page.kind === 'user') {
       return [
-        pageFeeds.getFeedEntry('activity', { values: { root, username: page.username } }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { root, username: page.username },
+          rawValues,
+        }),
         pageFeeds.getFeedEntry('latest', { values: { root } }),
         pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
@@ -186,7 +192,10 @@ export const discourseHandler: PlatformHandler = {
 
     if (page.kind === 'category') {
       return [
-        pageFeeds.getFeedEntry('category', { values: { root, category: page.category } }),
+        pageFeeds.getFeedEntry('category', {
+          values: { root, category: page.category.split('/') },
+          rawValues,
+        }),
         pageFeeds.getFeedEntry('latest', { values: { root } }),
         pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
@@ -196,7 +205,7 @@ export const discourseHandler: PlatformHandler = {
       const [slug, id] = page.tag.split('/')
 
       return [
-        pageFeeds.getFeedEntry('tag', { values: { root, slug, id } }),
+        pageFeeds.getFeedEntry('tag', { values: { root, slug, id }, rawValues }),
         pageFeeds.getFeedEntry('latest', { values: { root } }),
         pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]

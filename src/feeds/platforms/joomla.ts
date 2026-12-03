@@ -72,8 +72,8 @@ export const joomlaHandler: PlatformHandler = {
     const params = { ...view.values, ...getRoutingParams(parsedUrl.searchParams) }
 
     return [
-      pageFeeds.getFeedEntry('view', { values: params, format: 'rss' }),
-      pageFeeds.getFeedEntry('view', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('view', { values: params, rawValues: view.rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('view', { values: params, rawValues: view.rawValues, format: 'atom' }),
     ]
   },
 }

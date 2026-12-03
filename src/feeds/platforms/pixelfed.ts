@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { pixelfed } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,8 +6,6 @@ import { hasAnyMeta, hasMarker } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type PixelfedUrl = { kind: 'user'; username: string }
-
-const profileRegex = /^\/(?:users\/)?([^/]+)\/?$/i
 
 const metaMarkers: Array<[string, string]> = [
   ['generator', 'pixelfed'],
@@ -22,19 +19,13 @@ export const isPixelfedHtml = (content: string): boolean => {
 }
 
 export const parsePixelfedUrl = (url: string): PixelfedUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pixelfed.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const username = parsedUrl.pathname.match(profileRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'user', username }
+  return { kind: 'user', username: page.values.username }
 }
 
 export const pixelfedHandler: PlatformHandler = {
@@ -54,6 +45,11 @@ export const pixelfedHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } })]
+    return [
+      pageFeeds.getFeedEntry('posts', {
+        values: { username: parsed.username },
+        rawValues: pixelfed.pages.readUrl(url, { isAnyHost: true })?.rawValues,
+      }),
+    ]
   },
 }

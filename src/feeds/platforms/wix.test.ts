@@ -113,6 +113,17 @@ describe('wixHandler', () => {
       expect(wixHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a free site path as the page writes it', async () => {
+      const value = 'https://account.wixsite.com/c+plus/post/hello'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://account.wixsite.com/c+plus/blog-feed.xml',
+        hint: { key: 'wix:blog', label: 'Blog' },
+      }
+      const [blogFeed] = await wixHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+
     it('should return the blog feed under the site path of a Wix Studio free site', () => {
       const value = 'https://account.wixstudio.com/mysite/post/hello'
       const expected: Array<DiscoverUriEntry> = [

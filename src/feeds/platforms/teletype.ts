@@ -1,4 +1,4 @@
-import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { decodeSegment, isString } from 'trousse'
 import { teletype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,27 +8,18 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type TeletypeUrl = { kind: 'blog'; username: string }
 
-const hosts = teletype.hosts.exact
-
-const blogRegex = /^\/@([^/]+)/
-
 const feeds = withHintLabels(teletype.feeds)
 
 export const parseTeletypeUrl = (url: string): TeletypeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = teletype.pages.readUrl(url)
+  const rawUsername = page?.rawValues?.username
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  // A malformed escape, as in `@%E0%A4%A`, names no blog.
+  if (page?.key !== 'blog' || !isString(rawUsername) || !decodeSegment(rawUsername)) {
     return
   }
 
-  const match = parsedUrl.pathname.match(blogRegex)
-  const username = decodeSegment(match?.[1])
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'blog', username }
+  return { kind: 'blog', username: page.values.username }
 }
 
 export const teletypeHandler: PlatformHandler = {
@@ -44,10 +35,11 @@ export const teletypeHandler: PlatformHandler = {
     }
 
     const params = { username: teletypeUrl.username }
+    const rawValues = teletype.pages.readUrl(url)?.rawValues
 
     return [
-      feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
-      feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
     ]
   },
 

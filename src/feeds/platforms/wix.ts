@@ -1,4 +1,4 @@
-import { getPathSegments, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { wix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,6 @@ import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 export type WixUrl = { kind: 'freeSite'; site: string } | { kind: 'site' }
 
-const domains = wix.hosts.tenant
 const assetHosts = ['static.parastorage.com']
 
 const feeds = withHintLabels(wix.feeds)
@@ -32,16 +31,14 @@ export const isWixHeaders = (headers: Headers): boolean => {
 // A free site lives under a path on `{account}.wixsite.com` or `{account}.wixstudio.com`, whose
 // root answers 404.
 export const parseWixUrl = (url: string): WixUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
-  const [site] = getPathSegments(parsedUrl)
+  const page = wix.pages.readUrl(url)
 
-  if (isSubdomainOf(parsedUrl, domains) && site) {
-    return { kind: 'freeSite', site }
+  if (page?.key === 'freeSite') {
+    return { kind: 'freeSite', site: page.values.site }
   }
 
   return { kind: 'site' }
@@ -65,7 +62,12 @@ export const wixHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'freeSite') {
-      return [page.getFeedEntry('blog', { values: { site: parsed.site } })]
+      return [
+        page.getFeedEntry('blog', {
+          values: { site: parsed.site },
+          rawValues: wix.pages.readUrl(url)?.rawValues,
+        }),
+      ]
     }
 
     return [page.getFeedEntry('blog')]

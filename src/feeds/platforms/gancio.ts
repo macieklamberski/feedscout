@@ -83,19 +83,22 @@ export const gancioHandler: PlatformHandler = {
     }
 
     const root = page.rootUrl
+    const rawValues = gancio.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // Gancio 1 ignores `?tags=` and `?places=` on an instance that sets a home collection,
     // and serves that collection in their place.
     if (page.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { values: { root, tag: page.value } })]
+      return [feeds.getFeedEntry('tag', { values: { root, tag: page.value }, rawValues })]
     }
 
     if (page.kind === 'place') {
-      return [feeds.getFeedEntry('place', { values: { root, place: page.value } })]
+      return [feeds.getFeedEntry('place', { values: { root, place: page.value }, rawValues })]
     }
 
     if (page.kind === 'collection') {
-      return [feeds.getFeedEntry('collection', { values: { root, collection: page.value } })]
+      return [
+        feeds.getFeedEntry('collection', { values: { root, collection: page.value }, rawValues }),
+      ]
     }
 
     return [feeds.getFeedEntry('site', { values: { root } })]

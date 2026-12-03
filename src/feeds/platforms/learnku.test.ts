@@ -56,6 +56,17 @@ describe('learnkuHandler', () => {
       expect(learnkuHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a community as the page writes it', async () => {
+      const value = 'https://learnku.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://learnku.com/c+plus/feed',
+        hint: { key: 'learnku:community', label: 'Community' },
+      }
+      const [communityFeed] = await learnkuHandler.resolve(value)
+
+      expect(communityFeed).toEqual(expected)
+    })
+
     it('should return the site feed for the home page', () => {
       const value = 'https://learnku.com/'
       const expected: Array<DiscoverUriEntry> = [

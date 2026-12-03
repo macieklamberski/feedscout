@@ -272,6 +272,17 @@ describe('giteaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a file path as the page writes it', async () => {
+      const value = 'https://codeberg.org/alice/repo/src/branch/main/c+plus.md'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://codeberg.org/alice/repo/atom/branch/main/c+plus.md',
+        hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
+      }
+      const [filePathFeed] = await giteaHandler.resolve(value)
+
+      expect(filePathFeed).toEqual(expected)
+    })
+
     it('should return activity feed for user page', () => {
       const value = 'https://codeberg.org/forgejo'
       const expected: Array<DiscoverUriEntry> = [

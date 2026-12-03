@@ -131,6 +131,18 @@ describe('acastHandler', () => {
       expect(acastHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a slug as the page writes it', () => {
+      const value = 'https://shows.acast.com/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://feeds.acast.com/public/shows/c+plus',
+          hint: { key: 'acast:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(acastHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for play.acast.com/s without slug', () => {
       const value = 'https://play.acast.com/s'
 

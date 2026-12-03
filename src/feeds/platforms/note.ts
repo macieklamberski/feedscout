@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { note } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,51 +15,28 @@ export type NoteUrl =
 
 export const hosts = note.hosts.exact
 
-// A hashtag page redirects to `/tag/{tag}`, and the feed stays under `/hashtag`.
-const hashtagRegex = /^\/(?:hashtag|tag)\/([^/]+)/i
-const magazineRegex = /^\/([^/]+)\/m\/([^/]+)/i
-const noteRegex = /^\/([^/]+)\/n\/[^/]+/i
-
 const feeds = withHintLabels(note.feeds)
 
 export const parseNoteUrl = (url: string): NoteUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = note.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const tag = pathname.match(hashtagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'hashtag', tag }
+  if (page.key === 'hashtag') {
+    return { kind: 'hashtag', tag: page.values.tag }
   }
 
-  const magazineMatch = pathname.match(magazineRegex)
-
-  if (magazineMatch?.[1] && magazineMatch[2]) {
-    return { kind: 'magazine', username: magazineMatch[1], magazine: magazineMatch[2] }
+  if (page.key === 'magazine') {
+    return { kind: 'magazine', username: page.values.username, magazine: page.values.magazine }
   }
 
-  const noteUsername = pathname.match(noteRegex)?.[1]
-
-  if (noteUsername) {
-    return { kind: 'note', username: noteUsername }
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  if (!username) {
+  if (page.key === 'home') {
     return { kind: 'home' }
   }
 
-  // note names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (username.includes('.')) {
-    return
-  }
-
-  return { kind: 'user', username }
+  return { kind: page.key, username: page.values.username }
 }
 
 export const noteHandler: PlatformHandler = {
@@ -75,11 +51,13 @@ export const noteHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = note.pages.readUrl(url)?.rawValues
+
     // The featured notes feed needs no value from the page, so every page builds it after its own
     // feeds.
     if (parsed.kind === 'hashtag') {
       return [
-        feeds.getFeedEntry('hashtag', { values: { tag: parsed.tag } }),
+        feeds.getFeedEntry('hashtag', { values: { tag: parsed.tag }, rawValues }),
         feeds.getFeedEntry('featured'),
       ]
     }
@@ -91,6 +69,7 @@ export const noteHandler: PlatformHandler = {
             username: parsed.username,
             magazine: parsed.magazine,
           },
+          rawValues,
         }),
         feeds.getFeedEntry('featured'),
       ]
@@ -99,7 +78,7 @@ export const noteHandler: PlatformHandler = {
     // A note page leads to its author's blog feed.
     if (parsed.kind === 'note' || parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('blog', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('blog', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('featured'),
       ]
     }

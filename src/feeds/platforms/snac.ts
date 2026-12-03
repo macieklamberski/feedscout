@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { snac } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -45,27 +45,19 @@ export const snacHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const parsed = parseSnacUrl(url)
+    const page = snac.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const origin = getOrigin(url)
+    const { scheme, host, base, user } = page.values
 
-    if (!origin) {
-      return []
-    }
-
-    const userUrl = `${origin}${parsed.path}`
-    const root = parseUrl('./', userUrl)?.href
-
-    if (!root) {
-      return []
-    }
-
-    const user = userUrl.slice(root.length)
-
-    return [feeds.getFeedEntry('posts', { values: { root, user } })]
+    return [
+      feeds.getFeedEntry('posts', {
+        values: { scheme, host, base, user },
+        rawValues: page.rawValues,
+      }),
+    ]
   },
 }

@@ -47,6 +47,17 @@ describe('firesideHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://alice.fireside.fm/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.fireside.fm/tags/c+plus/rss',
+        hint: { key: 'fireside:tag', label: 'Tag' },
+      }
+      const [feed] = await firesideHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Fireside', () => {
       expect(firesideHandler.resolve('https://example.com/')).toEqual([])
     })

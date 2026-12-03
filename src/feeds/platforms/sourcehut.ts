@@ -1,4 +1,4 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { isAnyOf } from 'trousse'
 import { sourcehut } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,37 +12,22 @@ export type SourcehutUrl =
   | { kind: 'project'; owner: string; project: string }
 
 export const hosts = sourcehut.hosts.exact
-const projectHosts = ['sr.ht']
-const userHosts = [...projectHosts, 'todo.sr.ht', ...hosts]
 
 const feeds = withHintLabels(sourcehut.feeds)
 
 export const parseSourcehutUrl = (url: string): SourcehutUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = sourcehut.pages.readUrl(url)
 
-  if (!parsedUrl) {
-    return
+  if (page?.key === 'repo') {
+    return { kind: 'repo', owner: page.values.owner, repo: page.values.repo }
   }
 
-  const [ownerHandle, repo] = getPathSegments(parsedUrl)
-
-  // length: keeps a bare ~ with no owner after it out
-  if (!ownerHandle?.startsWith('~') || ownerHandle.length < 2) {
-    return
+  if (page?.key === 'project') {
+    return { kind: 'project', owner: page.values.owner, project: page.values.project }
   }
 
-  const owner = ownerHandle.slice(1)
-
-  if (repo && isHostOf(parsedUrl, hosts)) {
-    return { kind: 'repo', owner, repo }
-  }
-
-  if (repo && isHostOf(parsedUrl, projectHosts)) {
-    return { kind: 'project', owner, project: repo }
-  }
-
-  if (!repo && isHostOf(parsedUrl, userHosts)) {
-    return { kind: 'user', owner }
+  if (page?.key === 'user') {
+    return { kind: 'user', owner: page.values.owner }
   }
 }
 
@@ -55,10 +40,14 @@ export const sourcehutHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseSourcehutUrl(url)
+    const rawValues = sourcehut.pages.readUrl(url)?.rawValues
 
     if (parsed?.kind === 'project') {
       return [
-        feeds.getFeedEntry('project', { values: { owner: parsed.owner, project: parsed.project } }),
+        feeds.getFeedEntry('project', {
+          values: { owner: parsed.owner, project: parsed.project },
+          rawValues,
+        }),
       ]
     }
 
@@ -69,8 +58,8 @@ export const sourcehutHandler: PlatformHandler = {
     const params = { owner: parsed.owner, repo: parsed.repo }
 
     return [
-      feeds.getFeedEntry('commits', { values: params }),
-      feeds.getFeedEntry('refs', { values: params }),
+      feeds.getFeedEntry('commits', { values: params, rawValues }),
+      feeds.getFeedEntry('refs', { values: params, rawValues }),
     ]
   },
 

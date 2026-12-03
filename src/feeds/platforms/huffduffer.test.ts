@@ -184,6 +184,17 @@ describe('huffdufferHandler', () => {
       expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://huffduffer.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://huffduffer.com/c+plus/rss',
+        hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
+      }
+      const [huffduffsFeed] = await huffdufferHandler.resolve(value)
+
+      expect(huffduffsFeed).toEqual(expected)
+    })
+
     it('should return the huffduffs feeds for a profile', () => {
       const value = 'https://huffduffer.com/alice'
       const expected: Array<DiscoverUriEntry> = [

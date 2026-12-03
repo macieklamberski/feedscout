@@ -74,8 +74,10 @@ export const artstationHandler: PlatformHandler = {
       ]
     }
 
+    const rawValues = artstation.pages.readUrl(url)?.rawValues
+
     return [
-      feeds.getFeedEntry('portfolio', { values: { username: parsed.username } }),
+      feeds.getFeedEntry('portfolio', { values: { username: parsed.username }, rawValues }),
       feeds.getFeedEntry('artwork'),
     ]
   },

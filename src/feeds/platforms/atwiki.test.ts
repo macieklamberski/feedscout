@@ -41,6 +41,17 @@ describe('atwikiHandler', () => {
       expect(atwikiHandler.resolve('https://example.com/')).toEqual([])
     })
 
+    it('should keep the plus of a wiki as the page writes it', async () => {
+      const value = 'https://w.atwiki.jp/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://w.atwiki.jp/c+plus/rss10.xml',
+        hint: { key: 'atwiki:updated-pages', label: 'Updated pages', format: 'rdf' },
+      }
+      const [updatedPagesFeed] = await atwikiHandler.resolve(value)
+
+      expect(updatedPagesFeed).toEqual(expected)
+    })
+
     it('should return wiki feeds for any page of the wiki', () => {
       const value = 'https://w.atwiki.jp/example/pages/1.html'
       const expected: Array<DiscoverUriEntry> = [

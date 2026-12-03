@@ -44,6 +44,8 @@ export const hubzillaHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('channel', { values: { channel: parsed.channel } })]
+    const rawValues = hubzilla.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+    return [page.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
   },
 }

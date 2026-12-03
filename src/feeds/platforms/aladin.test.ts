@@ -104,6 +104,18 @@ describe('aladinHandler', () => {
       expect(aladinHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://blog.aladin.co.kr/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://blog.aladin.co.kr/c+plus/rss',
+          hint: { key: 'aladin:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(aladinHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the category feed before the blog feed for a category page', () => {
       const value = 'https://blog.aladin.co.kr/alice/category/12345678?communitytype=MyList'
       const expected: Array<DiscoverUriEntry> = [

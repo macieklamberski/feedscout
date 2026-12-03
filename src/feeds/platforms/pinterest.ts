@@ -1,4 +1,4 @@
-import { getPathSegments, isAnyOf, isHostOf, isRegion, parseUrl } from 'trousse'
+import { isAnyOf, isHostOf, isRegion, parseUrl } from 'trousse'
 import { pinterest } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -33,16 +33,19 @@ export const parsePinterestUrl = (url: string): PinterestUrl | undefined => {
     return
   }
 
-  const [username, board] = getPathSegments(parsedUrl)
+  const page = pinterest.pages.readUrl(url)
 
-  // Pinterest names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
+  if (!page) {
     return
   }
 
-  if (!board) {
+  const { username } = page.values
+
+  if (page.key === 'user') {
     return { kind: 'user', username }
   }
+
+  const { board } = page.values
 
   if (isAnyOf(board, userSubpaths)) {
     return { kind: 'tab', username }
@@ -63,13 +66,15 @@ export const pinterestHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinterest.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'board') {
       const params = { username: parsed.username, board: parsed.board }
 
-      return [feeds.getFeedEntry('board', { values: params })]
+      return [feeds.getFeedEntry('board', { values: params, rawValues })]
     }
 
-    return [feeds.getFeedEntry('pins', { values: { username: parsed.username } })]
+    return [feeds.getFeedEntry('pins', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -57,6 +57,18 @@ describe('buttondownHandler', () => {
       expect(buttondownHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://buttondown.com/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://buttondown.com/c+plus/rss',
+          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
+        },
+      ]
+
+      expect(buttondownHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://buttondown.com/alice/archive'
       const expected = [

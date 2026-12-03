@@ -90,6 +90,17 @@ describe('nebulaHandler', () => {
       expect(nebulaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a channel slug as the page writes it', async () => {
+      const value = 'https://nebula.tv/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rss.nebula.app/video/channels/alice+bob.rss',
+        hint: { key: 'nebula:videos', label: 'Videos' },
+      }
+      const [videosFeed] = await nebulaHandler.resolve(value)
+
+      expect(videosFeed).toEqual(expected)
+    })
+
     it('should return global feeds for root path', () => {
       const value = 'https://nebula.tv/'
       const expected = [

@@ -65,6 +65,17 @@ describe('rakutenBlogHandler', () => {
       expect(rakutenBlogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://plaza.rakuten.co.jp/alice+bob/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://api.plaza.rakuten.ne.jp/alice+bob/rss/',
+        hint: { key: 'rakuten-blog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await rakutenBlogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Rakuten Blog', () => {
       expect(rakutenBlogHandler.resolve('https://example.com/')).toEqual([])
     })

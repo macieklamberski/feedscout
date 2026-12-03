@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { microblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, posts.
@@ -16,36 +14,20 @@ export type MicroblogUrl =
 
 export const domains = microblog.hosts.tenant
 
-const categoryRegex = /^\/categories\/([^/]+)/i
-const archiveRegex = /^\/archive(?:\/|$)/i
-const photosRegex = /^\/photos(?:\/|$)/i
-
 const feeds = withHintLabels(microblog.feeds)
 
 export const parseMicroblogUrl = (url: string): MicroblogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-  const username = getTenantSubdomain(url, domains)
+  const page = microblog.pages.readUrl(url)
 
-  if (!parsedUrl || !username) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const category = pathname.match(categoryRegex)?.[1]
-
-  if (category) {
-    return { kind: 'category', username, category }
+  if (page.key === 'category') {
+    return { kind: 'category', username: page.values.username, category: page.values.category }
   }
 
-  if (archiveRegex.test(pathname)) {
-    return { kind: 'archive', username }
-  }
-
-  if (photosRegex.test(pathname)) {
-    return { kind: 'photos', username }
-  }
-
-  return { kind: 'blog', username }
+  return { kind: page.key, username: page.values.username }
 }
 
 export const microblogHandler: PlatformHandler = {
@@ -64,11 +46,12 @@ export const microblogHandler: PlatformHandler = {
     // The posts, podcast, archive and photos feeds need no value from the page, so every page
     // builds them after its own feeds.
     if (parsed.kind === 'category') {
-      const params = { category: parsed.category }
+      const values = { category: parsed.category }
+      const rawValues = microblog.pages.readUrl(url)?.rawValues
 
       return [
-        page.getFeedEntry('category', { values: params, format: 'rss' }),
-        page.getFeedEntry('category', { values: params, format: 'json' }),
+        page.getFeedEntry('category', { values, rawValues, format: 'rss' }),
+        page.getFeedEntry('category', { values, rawValues, format: 'json' }),
         page.getFeedEntry('posts', { format: 'rss' }),
         page.getFeedEntry('posts', { format: 'json' }),
         page.getFeedEntry('podcast', { format: 'rss' }),

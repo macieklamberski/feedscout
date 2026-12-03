@@ -131,6 +131,17 @@ describe('misskeyHandler', () => {
       expect(misskeyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://misskey.io/@alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@alice+bob.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+      const [postsFeed] = await misskeyHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return all three formats regardless of subpath', () => {
       const value = 'https://example.com/@ai/notes'
       const expected: Array<DiscoverUriEntry> = [

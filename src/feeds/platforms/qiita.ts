@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { qiita } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,51 +13,28 @@ export type QiitaUrl =
   | { kind: 'officialColumns' }
   | { kind: 'user'; username: string }
 
-const hosts = qiita.hosts.exact
-
-const tagRegex = /^\/tags\/([^/]+)/i
-const organizationRegex = /^\/organizations\/([^/]+)/i
-const popularItemsRegex = /^\/popular-items(\/|$)/i
-const officialColumnsRegex = /^\/official-columns(\/|$)/i
-
 const feeds = withHintLabels(qiita.feeds)
 
 export const parseQiitaUrl = (url: string): QiitaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = qiita.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  const organization = pathname.match(organizationRegex)?.[1]
-
-  if (organization) {
-    return { kind: 'organization', organization }
+  if (page.key === 'organization') {
+    return { kind: 'organization', organization: page.values.organization }
   }
 
-  if (popularItemsRegex.test(pathname)) {
-    return { kind: 'popularItems' }
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
-  // Qiita Zine.
-  if (officialColumnsRegex.test(pathname)) {
-    return { kind: 'officialColumns' }
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'user', username }
+  return { kind: page.key }
 }
 
 export const qiitaHandler: PlatformHandler = {
@@ -73,11 +49,13 @@ export const qiitaHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = qiita.pages.readUrl(url)?.rawValues
+
     // The popular items and Qiita Zine feeds need no value from the page, so every page builds them
     // after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tag: parsed.tag } }),
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
         feeds.getFeedEntry('popular'),
         feeds.getFeedEntry('zine', { format: 'rss' }),
         feeds.getFeedEntry('zine', { format: 'atom' }),
@@ -86,7 +64,10 @@ export const qiitaHandler: PlatformHandler = {
 
     if (parsed.kind === 'organization') {
       return [
-        feeds.getFeedEntry('organization', { values: { organization: parsed.organization } }),
+        feeds.getFeedEntry('organization', {
+          values: { organization: parsed.organization },
+          rawValues,
+        }),
         feeds.getFeedEntry('popular'),
         feeds.getFeedEntry('zine', { format: 'rss' }),
         feeds.getFeedEntry('zine', { format: 'atom' }),
@@ -110,7 +91,7 @@ export const qiitaHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
+      feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues }),
       feeds.getFeedEntry('popular'),
       feeds.getFeedEntry('zine', { format: 'rss' }),
       feeds.getFeedEntry('zine', { format: 'atom' }),

@@ -144,6 +144,17 @@ describe('goopeHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a site as the page writes it', async () => {
+      const value = 'https://r.goope.jp/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://r.goope.jp/c+plus/feed.rss',
+        hint: { key: 'goope:news', label: 'News', format: 'rdf' },
+      }
+      const [siteFeed] = await goopeHandler.resolve(value)
+
+      expect(siteFeed).toEqual(expected)
+    })
+
     it('should return the association news feed for an association page', () => {
       const value = 'https://r.goope.jp/example/shokokai/'
       const expected: Array<DiscoverUriEntry> = [

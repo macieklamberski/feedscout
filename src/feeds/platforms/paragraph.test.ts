@@ -51,6 +51,17 @@ describe('paragraphHandler', () => {
       expect(paragraphHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://paragraph.com/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://paragraph.com/@c+plus/rss.xml',
+        hint: { key: 'paragraph:blog', label: 'Blog' },
+      }
+      const [blogFeed] = await paragraphHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://paragraph.com/@optimism/some-post-slug'
       const expected = [

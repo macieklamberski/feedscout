@@ -120,31 +120,40 @@ export const gitlabHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = gitlab.pages.readUrl(url)?.rawValues
+
     // User or group page: gitlab.com/{namespace}.
     if (parsed.kind === 'namespace') {
-      return [page.getFeedEntry('activity', { values: { path: parsed.namespace } })]
+      return [
+        page.getFeedEntry('activity', {
+          values: { path: parsed.namespace.split('/') },
+          rawValues: { path: rawValues?.group ?? rawValues?.user ?? rawValues?.namespace },
+        }),
+      ]
     }
 
     // Project page: gitlab.com/{group}/{subgroup...}/{project}.
-    const { projectPath: project, branch } = parsed
+    const project = parsed.projectPath.split('/')
+    const { branch } = parsed
+    const projectRawValues = { ...rawValues, path: rawValues?.project }
 
     if (branch) {
       return [
-        page.getFeedEntry('branch-commits', { values: { project, branch } }),
-        page.getFeedEntry('releases', { values: { project } }),
-        page.getFeedEntry('tags', { values: { project } }),
-        page.getFeedEntry('issues', { values: { project } }),
-        page.getFeedEntry('merge-requests', { values: { project } }),
-        page.getFeedEntry('activity', { values: { path: project } }),
+        page.getFeedEntry('branch-commits', { values: { project, branch }, rawValues }),
+        page.getFeedEntry('releases', { values: { project }, rawValues }),
+        page.getFeedEntry('tags', { values: { project }, rawValues }),
+        page.getFeedEntry('issues', { values: { project }, rawValues }),
+        page.getFeedEntry('merge-requests', { values: { project }, rawValues }),
+        page.getFeedEntry('activity', { values: { path: project }, rawValues: projectRawValues }),
       ]
     }
 
     return [
-      page.getFeedEntry('releases', { values: { project } }),
-      page.getFeedEntry('tags', { values: { project } }),
-      page.getFeedEntry('issues', { values: { project } }),
-      page.getFeedEntry('merge-requests', { values: { project } }),
-      page.getFeedEntry('activity', { values: { path: project } }),
+      page.getFeedEntry('releases', { values: { project }, rawValues }),
+      page.getFeedEntry('tags', { values: { project }, rawValues }),
+      page.getFeedEntry('issues', { values: { project }, rawValues }),
+      page.getFeedEntry('merge-requests', { values: { project }, rawValues }),
+      page.getFeedEntry('activity', { values: { path: project }, rawValues: projectRawValues }),
     ]
   },
 

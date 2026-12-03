@@ -170,6 +170,17 @@ describe('blogHuHandler', () => {
       expect(blogHuHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.blog.hu/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.blog.hu/rss/tags/c+plus',
+        hint: { key: 'blog-hu:tag', label: 'Tag', format: 'rss' },
+      }
+      const [tagFeed] = await blogHuHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the user feed for a user profile', () => {
       const value = 'https://blog.hu/user/654321'
       const expected: Array<DiscoverUriEntry> = [

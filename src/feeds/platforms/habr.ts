@@ -86,12 +86,14 @@ export const habrHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = habr.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'hub') {
       const params = { language: parsed.language, hub: parsed.hub }
 
       return [
-        feeds.getFeedEntry('hub', { values: params }),
-        feeds.getFeedEntry('hub-posts', { values: params }),
+        feeds.getFeedEntry('hub', { values: params, rawValues }),
+        feeds.getFeedEntry('hub-posts', { values: params, rawValues }),
         feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
         feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
@@ -101,7 +103,7 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, username: parsed.username }
 
       return [
-        feeds.getFeedEntry('user', { values: params }),
+        feeds.getFeedEntry('user', { values: params, rawValues }),
         feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
         feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
@@ -111,7 +113,7 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, company: parsed.company }
 
       return [
-        feeds.getFeedEntry('company', { values: params }),
+        feeds.getFeedEntry('company', { values: params, rawValues }),
         feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
         feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
@@ -128,6 +130,7 @@ export const habrHandler: PlatformHandler = {
               language: parsed.language,
               company: parsed.company,
             },
+            rawValues,
           }),
           feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
           feeds.getFeedEntry('news', { values: { language: parsed.language } }),
@@ -145,7 +148,7 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, flow: parsed.flow }
 
       return [
-        feeds.getFeedEntry('flow', { values: params }),
+        feeds.getFeedEntry('flow', { values: params, rawValues }),
         feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
         feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]

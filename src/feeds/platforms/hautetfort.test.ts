@@ -60,6 +60,17 @@ describe('hautetfortHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a category as the page writes it', async () => {
+      const value = 'http://alice.hautetfort.com/archives/category/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'http://alice.hautetfort.com/c+plus/index.rss',
+        hint: { key: 'hautetfort:category', label: 'Category' },
+      }
+      const [categoryFeed] = await hautetfortHandler.resolve(value)
+
+      expect(categoryFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside the platform', () => {
       expect(hautetfortHandler.resolve('https://example.com/')).toEqual([])
     })

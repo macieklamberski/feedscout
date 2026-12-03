@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { csdn } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,24 +7,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type CsdnUrl = { kind: 'blog'; username: string }
 
-const hosts = csdn.hosts.exact
-
-const userRegex = /^\/([^/]+)/
-
 const feeds = withHintLabels(csdn.feeds)
 
 export const parseCsdnUrl = (url: string): CsdnUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = csdn.pages.readUrl(url)
+
+  if (page?.key !== 'blog') {
     return
   }
 
-  const username = parseUrl(url)?.pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'blog', username }
+  return { kind: 'blog', username: page.values.username }
 }
 
 export const csdnHandler: PlatformHandler = {
@@ -40,9 +31,9 @@ export const csdnHandler: PlatformHandler = {
       return []
     }
 
-    const { username } = parsed
+    const rawValues = csdn.pages.readUrl(url)?.rawValues
 
-    return [feeds.getFeedEntry('blog', { values: { username } })]
+    return [feeds.getFeedEntry('blog', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

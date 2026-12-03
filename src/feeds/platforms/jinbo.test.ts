@@ -380,6 +380,17 @@ describe('jinboHandler', () => {
       expect(jinboHandler.resolve(value, content)).toEqual(expected)
     })
 
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://blog.jinbo.net/alice/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://blog.jinbo.net/alice/atom/tag/c+plus',
+        hint: { key: 'jinbo:tag', label: 'Tag', format: 'atom' },
+      }
+      const [tagFeed] = await jinboHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the tag feed first for a tag that found no posts', () => {
       const value = 'https://blog.jinbo.net/alice/tag/nosuchtag'
       const content = '<p class="info"><span class="count">0</span>개의 게시물을 찾았습니다.</p>'

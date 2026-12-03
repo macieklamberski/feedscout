@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf } from 'trousse'
 import { rakutenBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,23 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type RakutenBlogUrl = { kind: 'blog'; username: string }
 
-const hosts = rakutenBlog.hosts.exact
-
 const feeds = withHintLabels(rakutenBlog.feeds)
 
 export const parseRakutenBlogUrl = (url: string): RakutenBlogUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = rakutenBlog.pages.readUrl(url)
+
+  if (page?.key !== 'blog') {
     return
   }
 
-  const [username] = getPathSegments(url)
-
-  // Rakuten blog names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
-  }
-
-  return { kind: 'blog', username }
+  return { kind: 'blog', username: page.values.username }
 }
 
 export const rakutenBlogHandler: PlatformHandler = {
@@ -38,7 +30,9 @@ export const rakutenBlogHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
+    const rawValues = rakutenBlog.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

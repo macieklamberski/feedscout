@@ -28,8 +28,8 @@ describe('parseMailArchiveUrl', () => {
     )
   })
 
-  it('should keep a percent-encoded list address as written', () => {
-    const expected: MailArchiveUrl = { kind: 'list', list: 'dnsop%40ietf.org' }
+  it('should decode a percent-encoded list address', () => {
+    const expected: MailArchiveUrl = { kind: 'list', list: 'dnsop@ietf.org' }
 
     expect(parseMailArchiveUrl('https://www.mail-archive.com/dnsop%40ietf.org/')).toEqual(expected)
   })
@@ -85,6 +85,17 @@ describe('mailArchiveHandler', () => {
       ]
 
       expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a list address as the page writes it', async () => {
+      const value = 'https://www.mail-archive.com/c+plus@example.com/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.mail-archive.com/c+plus@example.com/maillist.xml',
+        hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
+      }
+      const [listFeed] = await mailArchiveHandler.resolve(value)
+
+      expect(listFeed).toEqual(expected)
     })
 
     it('should return the list feed for a message page', () => {

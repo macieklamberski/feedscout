@@ -235,6 +235,17 @@ describe('shopifyHandler', () => {
       expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a combined tag as the page writes it', async () => {
+      const value = 'https://example.com/blogs/news/tagged/travel+food'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
+        hint: { key: 'shopify:blog-tag', label: 'Tag' },
+      }
+      const [, tagFeed] = await shopifyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return an empty array for a collection feed', () => {
       expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom')).toEqual([])
     })

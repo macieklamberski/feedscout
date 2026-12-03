@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { isWritefreelyHtml, writefreelyHandler } from './writefreely.js'
 
 const writefreelyHtml = '<meta name="generator" content="WriteFreely">'
@@ -172,6 +173,17 @@ describe('writefreelyHandler', () => {
       ]
 
       expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should keep the + of a blog and a tag as the page writes them', async () => {
+      const value = 'https://example.org/c+plus/tag:c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/c+plus/tag:c+plus/feed/',
+        hint: { key: 'writefreely:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await writefreelyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should build the tag feed of a single-user instance', () => {

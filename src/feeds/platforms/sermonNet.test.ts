@@ -303,6 +303,17 @@ describe('sermonNetHandler', () => {
       expect(sermonNetHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://example.sermon.net/main/youth+family'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.sermon.net/rss/youth+family/audio',
+        hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+      }
+      const [channelFeed] = await sermonNetHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should keep the http scheme of a church page opened over http', () => {
       const value = 'http://example.sermon.net/'
       const expected: Array<DiscoverUriEntry> = [

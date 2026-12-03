@@ -1,4 +1,4 @@
-import { getPathSegments, parseUrl, startsWithAnyOf } from 'trousse'
+import { decodePercent, getPathSegments, parseUrl, startsWithAnyOf } from 'trousse'
 import { writefreely } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,7 +16,6 @@ import {
 
 export type WritefreelyPage = { blogPath: string; tag?: string }
 
-const tagPathRegex = /\/tag:([^/]+)/i
 const rootRouteRegex = /^\/(?:(?:tag|lang):|page\/\d+(?:\/|$)|archive\/?$)/i
 const blogPathRegex = /^\/(?:[^/]+\/)?$/
 
@@ -91,9 +90,15 @@ const getWritefreelyPage = (
     return { blogPath }
   }
 
+  const match = writefreely.pages.readUrl(url, { isAnyHost: true })
+
+  if (match?.key !== 'tag') {
+    return { blogPath: blogPath ?? urlBlogPath }
+  }
+
   return {
     blogPath: blogPath ?? urlBlogPath,
-    tag: parseUrl(url)?.pathname.match(tagPathRegex)?.[1],
+    tag: match.values.tag,
   }
 }
 
@@ -114,31 +119,40 @@ export const writefreelyHandler: PlatformHandler = {
       return []
     }
 
+    // The blog comes off the page path or the blog title's link, both spelled as in a URL.
+    const rawBlog = page.blogPath === '/' ? undefined : page.blogPath.slice(1, -1)
     const params = {
-      blog: page.blogPath === '/' ? undefined : page.blogPath.slice(1, -1),
+      blog: rawBlog === undefined ? undefined : decodePercent(rawBlog),
       tag: page.tag,
+    }
+    const rawValues = {
+      blog: rawBlog,
+      tag: writefreely.pages.readUrl(url, { isAnyHost: true })?.rawValues?.tag,
     }
 
     // The instance reader holds every blog of a multi-user instance.
     if (params.blog && params.tag) {
       return [
-        pageFeeds.getFeedEntry('tag', { values: params }),
-        pageFeeds.getFeedEntry('blog', { values: params }),
+        pageFeeds.getFeedEntry('tag', { values: params, rawValues }),
+        pageFeeds.getFeedEntry('blog', { values: params, rawValues }),
         pageFeeds.getFeedEntry('reader'),
       ]
     }
 
     if (params.blog) {
-      return [pageFeeds.getFeedEntry('blog', { values: params }), pageFeeds.getFeedEntry('reader')]
+      return [
+        pageFeeds.getFeedEntry('blog', { values: params, rawValues }),
+        pageFeeds.getFeedEntry('reader'),
+      ]
     }
 
     if (params.tag) {
       return [
-        pageFeeds.getFeedEntry('tag', { values: params }),
-        pageFeeds.getFeedEntry('blog', { values: params }),
+        pageFeeds.getFeedEntry('tag', { values: params, rawValues }),
+        pageFeeds.getFeedEntry('blog', { values: params, rawValues }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('blog', { values: params })]
+    return [pageFeeds.getFeedEntry('blog', { values: params, rawValues })]
   },
 }

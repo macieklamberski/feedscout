@@ -92,6 +92,17 @@ describe('qiitaHandler', () => {
       expect(qiitaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://qiita.com/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://qiita.com/tags/c+plus/feed',
+        hint: { key: 'qiita:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await qiitaHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://qiita.com/Qiita/items/some-article'
       const expected: Array<DiscoverUriEntry> = [

@@ -146,6 +146,17 @@ describe('observableHandler', () => {
       expect(observableHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a collection as the page writes it', async () => {
+      const value = 'https://observablehq.com/@observablehq/collection/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://api.observablehq.com/collection/@observablehq/c+plus.rss',
+        hint: { key: 'observable:collection', label: 'Collection' },
+      }
+      const [collectionFeed] = await observableHandler.resolve(value)
+
+      expect(collectionFeed).toEqual(expected)
+    })
+
     it('should return recent feed for /public sorted by publish time', () => {
       const value = 'https://observablehq.com/public?sort=publish_time'
       const expected: Array<DiscoverUriEntry> = [

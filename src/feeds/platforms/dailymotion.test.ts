@@ -149,6 +149,17 @@ describe('dailymotionHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a search query as the page writes it', async () => {
+      const value = 'https://www.dailymotion.com/search/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.dailymotion.com/rss/search/c+plus',
+        hint: { key: 'dailymotion:search', label: 'Search' },
+      }
+      const [feed] = await dailymotionHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return RSS feed for user page', () => {
       const value = 'https://www.dailymotion.com/bfmtv'
       const expected: Array<DiscoverUriEntry> = [

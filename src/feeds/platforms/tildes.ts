@@ -1,4 +1,3 @@
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { tildes } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,25 +10,19 @@ export type TildesUrl =
   | { kind: 'group'; group: string; tag?: string }
   | { kind: 'home'; tag?: string }
 
-const hosts = tildes.hosts.exact
-
-const groupRegex = /^\/~([^/]+)/
-
 const feeds = withHintLabels(tildes.feeds)
 
 export const parseTildesUrl = (url: string): TildesUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = tildes.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname, searchParams } = parsedUrl
-  const tag = getQueryParam(searchParams, 'tag')
-  const group = pathname.match(groupRegex)?.[1]
+  const { tag } = page.values
 
-  if (group) {
-    return { kind: 'group', group, tag }
+  if (page.key === 'group') {
+    return { kind: 'group', group: page.values.group, tag }
   }
 
   return { kind: 'home', tag }
@@ -53,19 +46,20 @@ export const tildesHandler: PlatformHandler = {
     // feeds.
     if (parsed.kind === 'group') {
       const { group } = parsed
+      const rawValues = tildes.pages.readUrl(url)?.rawValues
 
       if (tag) {
         return [
-          feeds.getFeedEntry('group-tag', { values: { group, tag }, format: 'rss' }),
-          feeds.getFeedEntry('group-tag', { values: { group, tag }, format: 'atom' }),
+          feeds.getFeedEntry('group-tag', { values: { group, tag }, rawValues, format: 'rss' }),
+          feeds.getFeedEntry('group-tag', { values: { group, tag }, rawValues, format: 'atom' }),
           feeds.getFeedEntry('topics', { format: 'rss' }),
           feeds.getFeedEntry('topics', { format: 'atom' }),
         ]
       }
 
       return [
-        feeds.getFeedEntry('group', { values: { group }, format: 'rss' }),
-        feeds.getFeedEntry('group', { values: { group }, format: 'atom' }),
+        feeds.getFeedEntry('group', { values: { group }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('group', { values: { group }, rawValues, format: 'atom' }),
         feeds.getFeedEntry('topics', { format: 'rss' }),
         feeds.getFeedEntry('topics', { format: 'atom' }),
       ]

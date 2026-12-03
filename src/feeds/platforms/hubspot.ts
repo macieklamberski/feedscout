@@ -157,10 +157,12 @@ export const hubspotHandler: PlatformHandler = {
     }
 
     const root = parsed.blog ? `${origin}/${parsed.blog}` : origin
+    const pageRawValues = hubspot.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const rawValues = { name: pageRawValues?.name, topic: pageRawValues?.topic }
 
     if (parsed.kind === 'author') {
       return [
-        page.getFeedEntry('author', { values: { root, name: parsed.name } }),
+        page.getFeedEntry('author', { values: { root, name: parsed.name }, rawValues }),
         page.getFeedEntry('blog', { values: { root } }),
       ]
     }
@@ -168,14 +170,14 @@ export const hubspotHandler: PlatformHandler = {
     // A topic listing takes its own row, so the name goes under the topic placeholder.
     if (parsed.kind === 'tag' && parsed.route === 'topic') {
       return [
-        page.getFeedEntry('tag', { values: { root, topic: parsed.name } }),
+        page.getFeedEntry('tag', { values: { root, topic: parsed.name }, rawValues }),
         page.getFeedEntry('blog', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { values: { root, name: parsed.name } }),
+        page.getFeedEntry('tag', { values: { root, name: parsed.name }, rawValues }),
         page.getFeedEntry('blog', { values: { root } }),
       ]
     }

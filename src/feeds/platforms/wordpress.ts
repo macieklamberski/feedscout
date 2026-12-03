@@ -1,7 +1,7 @@
-import { getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
+import { decodePercent, getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, findElement, getTenantSubdomain } from '../../common/utils.js'
 
@@ -188,24 +188,34 @@ const getSiteFeeds = (root: string): Array<DiscoverUriEntry | undefined> => {
   ]
 }
 
+// The path's segments as values and as the page wrote them, so a `+` keeps its spelling.
+const getPathOptions = (origin: string, path: string): PlatformFeedOptions => {
+  const rawPath = path.split('/').slice(1)
+
+  return {
+    values: { root: origin, path: rawPath.map(decodePercent) },
+    rawValues: { path: rawPath },
+  }
+}
+
 export const composeWordpressFeeds = (
   origin: string,
   parsed: WordpressUrl,
 ): Array<DiscoverUriEntry | undefined> => {
   if (parsed.kind === 'archive') {
-    const params = { root: origin, path: parsed.path }
+    const options = getPathOptions(origin, parsed.path)
 
     return [
       feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
-        values: params,
+        ...options,
         format: 'rss',
       }),
       feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
-        values: params,
+        ...options,
         format: 'atom',
       }),
       feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
-        values: params,
+        ...options,
         format: 'rdf',
       }),
       ...getSiteFeeds(origin),
@@ -213,11 +223,11 @@ export const composeWordpressFeeds = (
   }
 
   if (parsed.kind === 'post') {
-    const params = { root: origin, path: parsed.path }
+    const options = getPathOptions(origin, parsed.path)
 
     return [
-      feeds.getFeedSpellings('post-comments', { values: params, format: 'rss' }),
-      feeds.getFeedSpellings('post-comments', { values: params, format: 'atom' }),
+      feeds.getFeedSpellings('post-comments', { ...options, format: 'rss' }),
+      feeds.getFeedSpellings('post-comments', { ...options, format: 'atom' }),
       ...getSiteFeeds(origin),
     ]
   }

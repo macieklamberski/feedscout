@@ -22,7 +22,6 @@ const networkHosts = ['stackexchange.com', 'www.stackexchange.com']
 
 const questionRegex = /^\/questions\/(?<questionId>[^/]+)/i
 const userRegex = /^\/users\/(?<userId>[^/]+)/i
-const collectiveRegex = /^\/collectives\/([^/]+)/i
 
 // Sort values accepted by feeds.tag. Documented at api.stackexchange.com.
 const validSorts = ['newest', 'active', 'votes', 'creation', 'hot', 'week', 'month']
@@ -69,10 +68,8 @@ export const parseStackExchangeUrl = (url: string): StackExchangeUrl | undefined
     return { kind: 'user', userId }
   }
 
-  const collective = pathname.match(collectiveRegex)?.[1]
-
-  if (collective) {
-    return { kind: 'collective', collective }
+  if (page?.key === 'collective') {
+    return { kind: 'collective', collective: page.values.collective }
   }
 
   if (pathname === '/') {
@@ -121,7 +118,10 @@ export const stackExchangeHandler: PlatformHandler = {
 
     if (parsed.kind === 'collective') {
       return [
-        page.getFeedEntry('collective', { values: { collective: parsed.collective } }),
+        page.getFeedEntry('collective', {
+          values: { collective: parsed.collective },
+          rawValues: stackExchange.pages.readUrl(url)?.rawValues,
+        }),
         page.getFeedEntry('newest'),
       ]
     }

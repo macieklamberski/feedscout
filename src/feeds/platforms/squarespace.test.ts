@@ -131,6 +131,17 @@ describe('squarespaceHandler', () => {
       expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a collection as the page writes it', async () => {
+      const value = 'https://example.com/news+events'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/news+events?format=rss',
+        hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+      }
+      const [collectionFeed] = await squarespaceHandler.resolve(value)
+
+      expect(collectionFeed).toEqual(expected)
+    })
+
     it('should use the first path segment of a deeper page', () => {
       const value = 'https://example.com/news/a-post'
       const expected: Array<DiscoverUriEntry> = [

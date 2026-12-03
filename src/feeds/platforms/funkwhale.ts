@@ -62,6 +62,8 @@ export const funkwhaleHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = funkwhale.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     // The name comes out of the path decoded, and the table encodes it back into one.
     return [
       feeds.getFeedEntry('channel', {
@@ -69,6 +71,7 @@ export const funkwhaleHandler: PlatformHandler = {
           root: channelOrigin,
           channel: domain ? name : channel,
         },
+        rawValues: { channel: rawValues?.name ?? rawValues?.channel },
       }),
     ]
   },

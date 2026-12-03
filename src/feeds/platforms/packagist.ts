@@ -1,4 +1,4 @@
-import { endsWithAnyOf, isHostOf, parseUrl } from 'trousse'
+import { endsWithAnyOf, parseUrl } from 'trousse'
 import { packagist } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,46 +13,32 @@ export type PackagistUrl =
   | { kind: 'extensions' }
   | { kind: 'home' }
 
-const hosts = packagist.hosts.exact
-
-const packageRegex = /^\/packages\/([^/]+)\/([^/]+)(?:\/|$)/i
-const vendorRegex = /^\/packages\/([^/]+)\/?$/i
-const extensionsRegex = /^\/extensions(?:\/|$)/i
-
 const feeds = withHintLabels(packagist.feeds)
 
 export const parsePackagistUrl = (url: string): PackagistUrl | undefined => {
   const parsedUrl = parseUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-
   // The JSON API sits under the same paths, such as /packages/list.json.
-  if (endsWithAnyOf(pathname, '.json')) {
+  if (!parsedUrl || endsWithAnyOf(parsedUrl.pathname, '.json')) {
     return
   }
 
-  const packageMatch = pathname.match(packageRegex)
+  const page = packagist.pages.readUrl(url)
 
-  if (packageMatch) {
-    return { kind: 'package', vendor: packageMatch[1], name: packageMatch[2] }
+  if (!page) {
+    return
   }
 
-  const vendor = pathname.match(vendorRegex)?.[1]
-
-  if (vendor) {
-    return { kind: 'vendor', vendor }
+  if (page.key === 'package') {
+    return { kind: 'package', vendor: page.values.vendor, name: page.values.name }
   }
 
-  if (extensionsRegex.test(pathname)) {
-    return { kind: 'extensions' }
+  if (page.key === 'vendor') {
+    return { kind: 'vendor', vendor: page.values.vendor }
   }
 
   // Every other page, the home page included, advertises the two site-wide feeds.
-  return { kind: 'home' }
+  return { kind: page.key }
 }
 
 export const packagistHandler: PlatformHandler = {
@@ -67,14 +53,16 @@ export const packagistHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = packagist.pages.readUrl(url)?.rawValues
+
     // Every page gets the site-wide feeds after its own, the extension pages included, which do
     // not link them.
     if (parsed.kind === 'package') {
       const params = { vendor: parsed.vendor, name: parsed.name }
 
       return [
-        feeds.getFeedEntry('releases', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('releases', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('releases', { values: params, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('releases', { values: params, rawValues, format: 'atom' }),
         feeds.getFeedEntry('new-packages', { format: 'rss' }),
         feeds.getFeedEntry('new-packages', { format: 'atom' }),
         feeds.getFeedEntry('new-releases', { format: 'rss' }),
@@ -84,8 +72,16 @@ export const packagistHandler: PlatformHandler = {
 
     if (parsed.kind === 'vendor') {
       return [
-        feeds.getFeedEntry('vendor', { values: { vendor: parsed.vendor }, format: 'rss' }),
-        feeds.getFeedEntry('vendor', { values: { vendor: parsed.vendor }, format: 'atom' }),
+        feeds.getFeedEntry('vendor', {
+          values: { vendor: parsed.vendor },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('vendor', {
+          values: { vendor: parsed.vendor },
+          rawValues,
+          format: 'atom',
+        }),
         feeds.getFeedEntry('new-packages', { format: 'rss' }),
         feeds.getFeedEntry('new-packages', { format: 'atom' }),
         feeds.getFeedEntry('new-releases', { format: 'rss' }),

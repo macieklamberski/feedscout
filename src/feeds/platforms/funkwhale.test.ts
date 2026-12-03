@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import {
   type FunkwhaleUrl,
   funkwhaleHandler,
@@ -69,6 +70,17 @@ describe('funkwhaleHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a remote channel name as the page writes it', async () => {
+      const value = 'https://example.org/channels/@c+plus@remote.example'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://remote.example/api/v1/channels/c+plus/rss',
+        hint: { key: 'funkwhale:channel', label: 'Channel' },
+      }
+      const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value)
+
+      expect(remoteChannelNameFeed).toEqual(expected)
+    })
+
     it('should return the feed of a remote channel written with a leading @', () => {
       const value = 'https://example.org/channels/@alice@remote.example'
       const expected = [

@@ -131,6 +131,17 @@ describe('joomlaHandler', () => {
       expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a page path as the page writes it', async () => {
+      const value = 'https://example.com/c+plus.html'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/c+plus.html?format=feed&type=rss',
+        hint: { key: 'joomla:view', label: 'View', format: 'rss' },
+      }
+      const [viewFeed] = await joomlaHandler.resolve(value)
+
+      expect(viewFeed).toEqual(expected)
+    })
+
     it('should build the feeds of the home page on the site root', () => {
       const value = 'https://example.com/'
       const expected: Array<DiscoverUriEntry> = [

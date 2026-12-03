@@ -134,6 +134,17 @@ describe('noteHandler', () => {
       expect(noteHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a hashtag as the page writes it', async () => {
+      const value = 'https://note.com/hashtag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://note.com/hashtag/c+plus/rss',
+        hint: { key: 'note:hashtag', label: 'Hashtag' },
+      }
+      const [hashtagFeed] = await noteHandler.resolve(value)
+
+      expect(hashtagFeed).toEqual(expected)
+    })
+
     it('should return feed URL for magazine page', () => {
       const value = 'https://note.com/notemag/m/m7244518f06ae'
       const expected: Array<DiscoverUriEntry> = [

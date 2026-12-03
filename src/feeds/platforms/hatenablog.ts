@@ -13,9 +13,6 @@ export type HatenablogUrl =
 
 const domains = hatenablog.hosts.tenant
 
-const categoryRegex = /^\/archive\/category\/([^/]+)/i
-const authorRegex = /^\/archive\/author\/([^/]+)/i
-
 const feeds = withHintLabels(hatenablog.feeds)
 
 export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
@@ -29,17 +26,14 @@ export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
     return
   }
 
-  const { pathname } = parsedUrl
-  const category = pathname.match(categoryRegex)?.[1]
+  const page = hatenablog.pages.readUrl(url)
 
-  if (category) {
-    return { kind: 'category', category }
+  if (page?.key === 'category') {
+    return { kind: 'category', category: page.values.category }
   }
 
-  const author = pathname.match(authorRegex)?.[1]
-
-  if (author) {
-    return { kind: 'author', author }
+  if (page?.key === 'author') {
+    return { kind: 'author', author: page.values.author }
   }
 
   return { kind: 'blog' }
@@ -58,12 +52,14 @@ export const hatenablogHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = hatenablog.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'category') {
       const params = { category: parsed.category }
 
       return [
-        page.getFeedEntry('category', { values: params, format: 'rss' }),
-        page.getFeedEntry('category', { values: params, format: 'atom' }),
+        page.getFeedEntry('category', { values: params, rawValues, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, rawValues, format: 'atom' }),
         page.getFeedEntry('posts', { format: 'rss' }),
         page.getFeedEntry('posts', { format: 'atom' }),
       ]
@@ -73,8 +69,8 @@ export const hatenablogHandler: PlatformHandler = {
       const params = { author: parsed.author }
 
       return [
-        page.getFeedEntry('author', { values: params, format: 'rss' }),
-        page.getFeedEntry('author', { values: params, format: 'atom' }),
+        page.getFeedEntry('author', { values: params, rawValues, format: 'rss' }),
+        page.getFeedEntry('author', { values: params, rawValues, format: 'atom' }),
         page.getFeedEntry('posts', { format: 'rss' }),
         page.getFeedEntry('posts', { format: 'atom' }),
       ]

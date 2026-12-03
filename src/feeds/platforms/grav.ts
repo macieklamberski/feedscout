@@ -80,11 +80,12 @@ export const gravHandler: PlatformHandler = {
       return []
     }
 
-    const path = parsed.kind === 'page' ? parsed.path.slice(1) : undefined
+    const path = parsed.kind === 'page' ? parsed.path.slice(1).split('/') : undefined
+    const rawValues = grav.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     return [
-      page.getFeedEntry('page', { values: { path }, format: 'rss' }),
-      page.getFeedEntry('page', { values: { path }, format: 'atom' }),
+      page.getFeedEntry('page', { values: { path }, rawValues, format: 'rss' }),
+      page.getFeedEntry('page', { values: { path }, rawValues, format: 'atom' }),
     ]
   },
 }

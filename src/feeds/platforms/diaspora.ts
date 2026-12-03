@@ -71,6 +71,8 @@ export const diasporaHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { values: { username: page.username } })]
+    const rawValues = diaspora.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+    return [pageFeeds.getFeedEntry('posts', { values: { username: page.username }, rawValues })]
   },
 }

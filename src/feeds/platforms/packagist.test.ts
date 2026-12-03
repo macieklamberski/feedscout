@@ -87,6 +87,17 @@ describe('packagistHandler', () => {
       expect(packagistHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a package name as the page writes it', async () => {
+      const value = 'https://packagist.org/packages/acme/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://packagist.org/feeds/package.acme/c+plus.rss',
+        hint: { key: 'packagist:releases', label: 'Releases', format: 'rss' },
+      }
+      const [releasesFeed] = await packagistHandler.resolve(value)
+
+      expect(releasesFeed).toEqual(expected)
+    })
+
     it('should return the releases and site-wide feeds for a package subpage', () => {
       const value = 'https://packagist.org/packages/acme/logger/stats'
       const expected: Array<DiscoverUriEntry> = [

@@ -1,4 +1,3 @@
-import { isHostOf, isLocale, parseUrl } from 'trousse'
 import { rssCom } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,27 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type RssComUrl = { kind: 'podcast'; show: string }
 
-const hosts = rssCom.hosts.exact
-
-// An optional locale prefix, e.g. /es/podcasts/, /it/podcasts/.
-const podcastRegex = /^\/(?:([^/]+)\/)?podcasts\/([^/]+)/i
-
 const feeds = withHintLabels(rssCom.feeds)
 
 export const parseRssComUrl = (url: string): RssComUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = rssCom.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (page?.key !== 'podcast') {
     return
   }
 
-  const [, locale, show] = parsedUrl.pathname.match(podcastRegex) ?? []
-
-  if (!show || (locale && !isLocale(locale))) {
-    return
-  }
-
-  return { kind: 'podcast', show }
+  return { kind: 'podcast', show: page.values.show }
 }
 
 export const rssComHandler: PlatformHandler = {
@@ -42,7 +30,9 @@ export const rssComHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { values: { show: parsed.show } })]
+    const rawValues = rssCom.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('podcast', { values: { show: parsed.show }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

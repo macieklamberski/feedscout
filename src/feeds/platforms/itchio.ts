@@ -172,6 +172,8 @@ export const itchioHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = itchio.pages.readUrl(url)?.rawValues
+
     // The curated feeds and the devlogs need no value from the page, so every page builds them
     // after its own feeds.
     if (parsed.kind === 'game') {
@@ -182,7 +184,7 @@ export const itchioHandler: PlatformHandler = {
       }
 
       return [
-        pageFeeds.getFeedEntry('devlog', { values: { game: parsed.game } }),
+        pageFeeds.getFeedEntry('devlog', { values: { game: parsed.game }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -192,7 +194,10 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'creator') {
       return [
-        feeds.getFeedEntry('creator', { values: { creator: parsed.creator, sort: parsed.sort } }),
+        feeds.getFeedEntry('creator', {
+          values: { creator: parsed.creator, sort: parsed.sort },
+          rawValues,
+        }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -202,7 +207,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tag: parsed.tag, sort: parsed.sort } }),
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag, sort: parsed.sort }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -212,7 +217,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'platform') {
       return [
-        feeds.getFeedEntry('platform', { values: { platform: parsed.platform } }),
+        feeds.getFeedEntry('platform', { values: { platform: parsed.platform }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -222,7 +227,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'genre') {
       return [
-        feeds.getFeedEntry('genre', { values: { genre: parsed.genre } }),
+        feeds.getFeedEntry('genre', { values: { genre: parsed.genre }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -232,7 +237,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'madeWith') {
       return [
-        feeds.getFeedEntry('made-with', { values: { engine: parsed.engine } }),
+        feeds.getFeedEntry('made-with', { values: { engine: parsed.engine }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -242,7 +247,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'listing') {
       return [
-        feeds.getFeedEntry('games', { values: { filters: parsed.filters } }),
+        feeds.getFeedEntry('games', { values: { filters: parsed.filters.split('/') }, rawValues }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),

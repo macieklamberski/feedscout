@@ -154,6 +154,17 @@ describe('hatenaFotolifeHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a model as the page writes it', async () => {
+      const value = 'https://f.hatena.ne.jp/model/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://f.hatena.ne.jp/model/c+plus?mode=rss',
+        hint: { key: 'hatena-fotolife:site-model', label: 'Photos by camera model' },
+      }
+      const [modelFeed] = await hatenaFotolifeHandler.resolve(value)
+
+      expect(modelFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Hatena Fotolife', () => {
       expect(hatenaFotolifeHandler.resolve('https://example.com/alice/')).toEqual([])
     })

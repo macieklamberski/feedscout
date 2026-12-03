@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf } from 'trousse'
 import { learnku } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,22 +8,20 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type LearnkuUrl = { kind: 'community'; community: string } | { kind: 'home' }
 
-const hosts = learnku.hosts.exact
-
 const feeds = withHintLabels(learnku.feeds)
 
 export const parseLearnkuUrl = (url: string): LearnkuUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
+  const page = learnku.pages.readUrl(url)
 
-  const [community] = getPathSegments(url)
-
-  if (!community) {
+  if (page?.key === 'home') {
     return { kind: 'home' }
   }
 
-  return { kind: 'community', community }
+  if (page?.key !== 'community') {
+    return
+  }
+
+  return { kind: 'community', community: page.values.community }
 }
 
 export const learnkuHandler: PlatformHandler = {
@@ -41,7 +38,10 @@ export const learnkuHandler: PlatformHandler = {
 
     if (parsed.kind === 'community') {
       return [
-        feeds.getFeedEntry('community', { values: { community: parsed.community } }),
+        feeds.getFeedEntry('community', {
+          values: { community: parsed.community },
+          rawValues: learnku.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('site'),
       ]
     }

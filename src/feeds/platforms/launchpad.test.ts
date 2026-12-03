@@ -261,6 +261,17 @@ describe('launchpadHandler', () => {
       expect(launchpadHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://launchpad.net/libstdc++'
+      const expected: DiscoverUriEntry = {
+        uri: 'http://feeds.launchpad.net/libstdc++/announcements.atom',
+        hint: { key: 'launchpad:project-announcements', label: 'Project announcements' },
+      }
+      const [announcementsFeed] = await launchpadHandler.resolve(value)
+
+      expect(announcementsFeed).toEqual(expected)
+    })
+
     it('should return the latest bugs for a project on the bugs host', () => {
       const value = 'https://bugs.launchpad.net/example'
       const expected: Array<DiscoverUriEntry> = [

@@ -102,6 +102,17 @@ describe('tildesHandler', () => {
       expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://tildes.net/~c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://tildes.net/~c+plus/topics.rss',
+        hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
+      }
+      const [groupFeed] = await tildesHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
+    })
+
     it('should return global topics feeds for root path', () => {
       const value = 'https://tildes.net/'
       const expected: Array<DiscoverUriEntry> = [

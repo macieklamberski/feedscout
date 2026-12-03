@@ -114,15 +114,24 @@ export const lemmyHandler: PlatformHandler = {
     }
 
     const { sort, limit } = page
+    const rawValues = lemmy.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     if (page.kind === 'community') {
       return [
-        pageFeeds.getFeedEntry('community', { values: { community: page.community, sort, limit } }),
+        pageFeeds.getFeedEntry('community', {
+          values: { community: page.community, sort, limit },
+          rawValues,
+        }),
       ]
     }
 
     if (page.kind === 'user') {
-      return [pageFeeds.getFeedEntry('user', { values: { username: page.username, sort, limit } })]
+      return [
+        pageFeeds.getFeedEntry('user', {
+          values: { username: page.username, sort, limit },
+          rawValues,
+        }),
+      ]
     }
 
     return [

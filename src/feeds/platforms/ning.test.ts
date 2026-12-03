@@ -315,6 +315,17 @@ describe('ningHandler', () => {
       expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a topic as the page writes it', async () => {
+      const value = 'https://example.ning.com/forum/topics/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.ning.com/forum/topics/c+plus?feed=yes&xn_auth=no',
+        hint: { key: 'ning:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await ningHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
+    })
+
     it('should return the topic and group forum feeds for a group topic page', () => {
       const value = 'https://example.ning.com/group/hikers/forum/topics/a-trail'
       const expected: Array<DiscoverUriEntry> = [

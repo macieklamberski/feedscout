@@ -62,7 +62,11 @@ export const webnodeHandler: PlatformHandler = {
 
     if (parsed.kind === 'section') {
       return [
-        page.getFeedEntry('section', { values: { section: parsed.section } }),
+        // A section slug holds no escape, so it is its own spelling and keeps a `+` as written.
+        page.getFeedEntry('section', {
+          values: { section: parsed.section },
+          rawValues: { section: parsed.section },
+        }),
         page.getFeedEntry('articles'),
       ]
     }

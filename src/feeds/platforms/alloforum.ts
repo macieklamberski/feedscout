@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { alloforum } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,38 +19,30 @@ export type AlloforumUrl =
 
 const domains = alloforum.hosts.tenant
 
-// The route letters are read in any case and the feed url is minted with them lowercase, because
-// the site answers 404 to an uppercase `C` or `S`.
-const categoryRegex = /^\/([^/]+)-c(\d+)-\d+\.html$/i
-const subcategoryRegex = /^\/([^/]+)-c(\d+)-([^/]+)-s(\d+)-\d+\.html$/i
-
 const feeds = withHintLabels(alloforum.feeds)
 
 export const parseAlloforumUrl = (url: string): AlloforumUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
   // The certificate covers one label, so a dotted subdomain such as www.{forum} names no forum.
   const forum = getTenantSubdomain(url, domains)
 
-  if (!pathname || !forum) {
+  if (!forum) {
     return
   }
 
-  const subcategoryMatch = pathname.match(subcategoryRegex)
+  const page = alloforum.pages.readUrl(url)
 
-  if (subcategoryMatch?.[1] && subcategoryMatch[2] && subcategoryMatch[3] && subcategoryMatch[4]) {
+  if (page?.key === 'subcategory') {
     return {
       kind: 'subcategory',
-      slug: subcategoryMatch[1],
-      categoryId: subcategoryMatch[2],
-      subcategorySlug: subcategoryMatch[3],
-      subcategoryId: subcategoryMatch[4],
+      slug: page.values.slug,
+      categoryId: page.values.categoryId,
+      subcategorySlug: page.values.subcategorySlug,
+      subcategoryId: page.values.subcategoryId,
     }
   }
 
-  const categoryMatch = pathname.match(categoryRegex)
-
-  if (categoryMatch?.[1] && categoryMatch[2]) {
-    return { kind: 'category', slug: categoryMatch[1], categoryId: categoryMatch[2] }
+  if (page?.key === 'category') {
+    return { kind: 'category', slug: page.values.slug, categoryId: page.values.categoryId }
   }
 
   return { kind: 'forum' }
@@ -70,15 +61,20 @@ export const alloforumHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = alloforum.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'subcategory') {
       return [
-        page.getFeedEntry('subcategory', { values: parsed }),
+        page.getFeedEntry('subcategory', { values: parsed, rawValues }),
         page.getFeedEntry('latest-topics'),
       ]
     }
 
     if (parsed.kind === 'category') {
-      return [page.getFeedEntry('category', { values: parsed }), page.getFeedEntry('latest-topics')]
+      return [
+        page.getFeedEntry('category', { values: parsed, rawValues }),
+        page.getFeedEntry('latest-topics'),
+      ]
     }
 
     return [page.getFeedEntry('latest-topics')]

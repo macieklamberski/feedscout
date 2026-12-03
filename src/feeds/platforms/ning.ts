@@ -1,4 +1,4 @@
-import { isPresent, parseUrl } from 'trousse'
+import { isPresent } from 'trousse'
 import { ning } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,10 +13,6 @@ export type NingUrl =
   | { kind: 'group'; group: string }
   | { kind: 'home' }
 
-const topicRegex = /^\/forum\/topics\/([^/]+)\/?$/i
-const groupTopicRegex = /^\/group\/(?<group>[^/]+)\/forum\/topics\/(?<topic>[^/]+)\/?$/i
-const groupRegex = /^\/group\/([^/]+)/i
-
 const feeds = withHintLabels(ning.feeds)
 
 // Ning 3 networks send the same `ning_session` cookie and `x-xn-trace-token` header but serve
@@ -26,29 +22,18 @@ export const isNingHtml = (content: string): boolean => {
 }
 
 export const parseNingUrl = (url: string): NingUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = ning.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const topic = pathname.match(topicRegex)?.[1]
-
-  if (topic) {
-    return { kind: 'topic', topic }
+  if (page.key === 'topic') {
+    return { kind: 'topic', topic: page.values.topic, group: page.values.group }
   }
 
-  const groupTopic = pathname.match(groupTopicRegex)?.groups
-
-  if (groupTopic?.group && groupTopic.topic) {
-    return { kind: 'topic', topic: groupTopic.topic, group: groupTopic.group }
-  }
-
-  const group = pathname.match(groupRegex)?.[1]
-
-  if (group) {
-    return { kind: 'group', group }
+  if (page.key === 'group') {
+    return { kind: 'group', group: page.values.group }
   }
 
   return { kind: 'home' }
@@ -71,12 +56,17 @@ export const ningHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = ning.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     // The featured posts and topics and the member, photo, video, event, group, page and notes
     // lists need no value from the page, so every page builds them after its own feeds.
     if (parsed.kind === 'topic') {
       return [
-        page.getFeedEntry('topic', { values: { topic: parsed.topic, group: parsed.group } }),
-        page.getFeedEntry('forum-group', { values: { group: parsed.group } }),
+        page.getFeedEntry('topic', {
+          values: { topic: parsed.topic, group: parsed.group },
+          rawValues,
+        }),
+        page.getFeedEntry('forum-group', { values: { group: parsed.group }, rawValues }),
         page.getFeedEntry('activity'),
         page.getFeedEntry('blog'),
         page.getFeedEntry('blog-featured'),
@@ -98,7 +88,7 @@ export const ningHandler: PlatformHandler = {
 
     if (parsed.kind === 'group') {
       return [
-        page.getFeedEntry('forum-group', { values: { group: parsed.group } }),
+        page.getFeedEntry('forum-group', { values: { group: parsed.group }, rawValues }),
         page.getFeedEntry('activity'),
         page.getFeedEntry('blog'),
         page.getFeedEntry('blog-featured'),

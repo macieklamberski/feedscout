@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { friendica } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,8 +6,6 @@ import { hasMarker, hasMetaContent } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type FriendicaUrl = { kind: 'profile'; username: string }
-
-const profileRegex = /^\/(?:profile\/|u\/|~)([^/]+)/i
 
 const feeds = withHintLabels(friendica.feeds)
 
@@ -21,13 +18,13 @@ export const isFriendicaHeaders = (headers: Headers): boolean => {
 }
 
 export const parseFriendicaUrl = (url: string): FriendicaUrl | undefined => {
-  const username = parseUrl(url)?.pathname.match(profileRegex)?.[1]
+  const page = friendica.pages.readUrl(url, { isAnyHost: true })
 
-  if (!username) {
+  if (page?.key !== 'profile') {
     return
   }
 
-  return { kind: 'profile', username }
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const friendicaHandler: PlatformHandler = {
@@ -47,13 +44,14 @@ export const friendicaHandler: PlatformHandler = {
       return []
     }
 
-    const { username } = parsed
+    const values = { username: parsed.username }
+    const rawValues = friendica.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     return [
-      page.getFeedEntry('posts', { values: { username } }),
-      page.getFeedEntry('comments', { values: { username } }),
-      page.getFeedEntry('replies', { values: { username } }),
-      page.getFeedEntry('activity', { values: { username } }),
+      page.getFeedEntry('posts', { values, rawValues }),
+      page.getFeedEntry('comments', { values, rawValues }),
+      page.getFeedEntry('replies', { values, rawValues }),
+      page.getFeedEntry('activity', { values, rawValues }),
     ]
   },
 }

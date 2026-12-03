@@ -93,6 +93,17 @@ describe('devtoHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://dev.to/t/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://dev.to/feed/tag/c+plus',
+        hint: { key: 'devto:tag', label: 'Tag' },
+      }
+      const [feed] = await devtoHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return RSS feed URL for user profile', () => {
       const value = 'https://dev.to/thepracticaldev'
       const expected: Array<DiscoverUriEntry> = [

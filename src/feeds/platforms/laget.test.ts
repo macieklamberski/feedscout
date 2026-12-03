@@ -163,6 +163,17 @@ describe('lagetHandler', () => {
       expect(lagetHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a team as the page writes it', async () => {
+      const value = 'https://www.laget.se/ExempelIF+P14'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.laget.se/ExempelIF+P14/Home/NewsRss',
+        hint: { key: 'laget:news', label: 'News' },
+      }
+      const [newsFeed] = await lagetHandler.resolve(value)
+
+      expect(newsFeed).toEqual(expected)
+    })
+
     it('should return the news feed at the root of a club on its own domain', () => {
       const value = 'https://www.example.com/News/1234567/Valkomna-till-traningen'
       const expected: Array<DiscoverUriEntry> = [

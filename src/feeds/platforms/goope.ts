@@ -124,23 +124,24 @@ export const goopeHandler: PlatformHandler = {
     }
 
     const params = { site: parsed.site }
+    const rawValues = goope.pages.readUrl(url)?.rawValues
 
     // A chamber of commerce site collects its members' news under /shokokai/member.
     if (parsed.isMemberPage) {
       return [
-        pageFeeds.getFeedEntry('member-news', { values: params, format: 'rdf' }),
-        pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('member-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
       ]
     }
 
     if (parsed.isAssociationPage) {
       return [
-        pageFeeds.getFeedEntry('association-news', { values: params, format: 'rdf' }),
-        pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('association-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' })]
+    return [pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' })]
   },
 
   getFeedHint: feeds.getFeedHint,

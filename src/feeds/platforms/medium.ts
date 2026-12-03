@@ -17,7 +17,6 @@ export type MediumUrl =
 const domains = medium.hosts.tenant
 export const hosts = medium.hosts.exact
 
-const userRegex = /^\/@([^/]+)/
 const tagRegex = /^\/tag\/([^/]+)/i
 const publicationTagRegex = /^\/([^/@][^/]+)\/tagged\/([^/]+)/i
 const publicationRegex = /^\/([^/@][^/]+)/
@@ -50,10 +49,10 @@ export const parseMediumUrl = (url: string): MediumUrl | undefined => {
     return { kind: 'subdomain', subdomain }
   }
 
-  const username = pathname.match(userRegex)?.[1]
+  const page = medium.pages.readUrl(url)
 
-  if (username) {
-    return { kind: 'user', username }
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
   const tag = pathname.match(tagRegex)?.[1]
@@ -90,7 +89,9 @@ export const mediumHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
+      const rawValues = medium.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
     }
 
     if (parsed.kind === 'tag') {

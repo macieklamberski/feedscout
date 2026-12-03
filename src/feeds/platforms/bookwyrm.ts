@@ -62,6 +62,7 @@ export const bookwyrmHandler: PlatformHandler = {
     }
 
     const { username } = parsed
+    const rawValues = bookwyrm.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // Shelf page: /user/{username}/(shelf|books)/{shelf-id}, so the shelf feed goes first.
     if (parsed.kind === 'shelf') {
@@ -72,19 +73,20 @@ export const bookwyrmHandler: PlatformHandler = {
             section: parsed.section,
             shelf: parsed.shelf,
           },
+          rawValues,
         }),
-        page.getFeedEntry('activity', { values: { username } }),
-        page.getFeedEntry('reviews', { values: { username } }),
-        page.getFeedEntry('quotes', { values: { username } }),
-        page.getFeedEntry('comments', { values: { username } }),
+        page.getFeedEntry('activity', { values: { username }, rawValues }),
+        page.getFeedEntry('reviews', { values: { username }, rawValues }),
+        page.getFeedEntry('quotes', { values: { username }, rawValues }),
+        page.getFeedEntry('comments', { values: { username }, rawValues }),
       ]
     }
 
     return [
-      page.getFeedEntry('activity', { values: { username } }),
-      page.getFeedEntry('reviews', { values: { username } }),
-      page.getFeedEntry('quotes', { values: { username } }),
-      page.getFeedEntry('comments', { values: { username } }),
+      page.getFeedEntry('activity', { values: { username }, rawValues }),
+      page.getFeedEntry('reviews', { values: { username }, rawValues }),
+      page.getFeedEntry('quotes', { values: { username }, rawValues }),
+      page.getFeedEntry('comments', { values: { username }, rawValues }),
     ]
   },
 }

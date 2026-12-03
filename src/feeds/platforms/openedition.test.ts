@@ -104,6 +104,17 @@ describe('openeditionHandler', () => {
       expect(openeditionHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a journal as the page writes it', async () => {
+      const value = 'https://journals.openedition.org/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://journals.openedition.org/c+plus/backend?format=rssdocuments',
+        hint: { key: 'openedition:documents', label: 'Documents' },
+      }
+      const [documentsFeed] = await openeditionHandler.resolve(value)
+
+      expect(documentsFeed).toEqual(expected)
+    })
+
     it('should return https feeds for an http page', () => {
       const value = 'http://journals.openedition.org/example/'
       const expected: Array<DiscoverUriEntry> = [

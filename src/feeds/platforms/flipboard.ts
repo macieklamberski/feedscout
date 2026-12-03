@@ -1,4 +1,3 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { flipboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,44 +11,23 @@ export type FlipboardUrl =
 
 export const hosts = flipboard.hosts.exact
 
-// Flipboard redirects these profile tabs to the profile itself.
-const profileSubpaths = ['followers', 'following', 'magazines']
-
 const feeds = withHintLabels(flipboard.feeds)
 
 export const parseFlipboardUrl = (url: string): FlipboardUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
+  const page = flipboard.pages.readUrl(url)
 
-  const [routeOrHandle, topicOrMagazine, article] = getPathSegments(url)
-
-  // A third segment is an article flipped into a magazine, which has no feed.
-  if (!routeOrHandle || article) {
-    return
-  }
-
-  if (isAnyOf(routeOrHandle, 'topic')) {
-    if (!topicOrMagazine) {
-      return
-    }
-
-    return { kind: 'topic', topic: topicOrMagazine }
-  }
-
-  // Only a leading @ marks a user, so site routes like /explore never read as one.
-  if (!routeOrHandle.startsWith('@') || routeOrHandle.length === 1) {
-    return
-  }
-
-  const username = routeOrHandle.slice(1)
-
-  if (!topicOrMagazine || isAnyOf(topicOrMagazine, profileSubpaths)) {
-    return { kind: 'profile', username }
+  if (page?.key === 'profile') {
+    return { kind: 'profile', username: page.values.username }
   }
 
   // Storyboards share the magazine URL shape and its .rss feed.
-  return { kind: 'magazine', username, magazine: topicOrMagazine }
+  if (page?.key === 'magazine') {
+    return { kind: 'magazine', username: page.values.username, magazine: page.values.magazine }
+  }
+
+  if (page?.key === 'topic') {
+    return { kind: 'topic', topic: page.values.topic }
+  }
 }
 
 export const flipboardHandler: PlatformHandler = {
@@ -64,17 +42,19 @@ export const flipboardHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = flipboard.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'profile') {
-      return [feeds.getFeedEntry('profile', { values: { username: parsed.username } })]
+      return [feeds.getFeedEntry('profile', { values: { username: parsed.username }, rawValues })]
     }
 
     if (parsed.kind === 'magazine') {
       const { username, magazine } = parsed
 
-      return [feeds.getFeedEntry('magazine', { values: { username, magazine } })]
+      return [feeds.getFeedEntry('magazine', { values: { username, magazine }, rawValues })]
     }
 
-    return [feeds.getFeedEntry('topic', { values: { topic: parsed.topic } })]
+    return [feeds.getFeedEntry('topic', { values: { topic: parsed.topic }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { isSnacHtml, parseSnacUrl, type SnacUrl, snacHandler } from './snac.js'
 
 const snacHtml = '<meta name="generator" content="snac/2.95"/>'
@@ -87,6 +88,17 @@ describe('snacHandler', () => {
       ]
 
       expect(snacHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a user as the page writes it', async () => {
+      const value = 'https://example.org/snac/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/snac/alice+bob.rss',
+        hint: { key: 'snac:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await snacHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should drop a trailing slash', () => {

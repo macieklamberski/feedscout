@@ -57,13 +57,13 @@ export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
 
   const forumMatch = parsedUrl.pathname.match(forumPathRegex)
   const route = getAnyOf(forumMatch?.groups?.route, routePrefixes)
-  const forumPath = forumMatch?.groups?.forumPath
+  const page = xenforo.pages.readUrl(url, { isAnyHost: true })
 
   // A board is routinely mounted under a sub-path such as `/community`, in front of the route.
-  if (forumMatch && route && forumPath) {
+  if (forumMatch && route && page?.key === 'forum') {
     const basePath = parsedUrl.pathname.slice(0, forumMatch.index)
 
-    return { kind: 'forum', basePath, route, forumPath }
+    return { kind: 'forum', basePath, route, forumPath: page.values.forumPath }
   }
 
   return { kind: 'board' }
@@ -114,6 +114,7 @@ export const xenforoHandler: PlatformHandler = {
       return [
         feeds.getFeedEntry('forum', {
           values: { root, route: page.route, forumPath: page.forumPath },
+          rawValues: xenforo.pages.readUrl(url, { isAnyHost: true })?.rawValues,
         }),
         feeds.getFeedEntry('site', { values: { root, route: page.route } }),
       ]
