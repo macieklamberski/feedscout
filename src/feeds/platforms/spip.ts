@@ -22,6 +22,8 @@ const notFoundClassRegex = /\bpage_404\b/
 
 const objects = ['article', 'rubrique', 'mot', 'auteur'] as const
 
+const scriptName = 'spip.php'
+
 const feeds = withHintLabels(spip.feeds)
 
 // SPIP sends `Composed-By` on every page it composes, and `X-Spip-Cache` when its page cache is
@@ -97,7 +99,7 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
     return element.name === 'base' && Boolean(element.attribs.href)
   })
   const baseUrl = parseUrl(base?.attribs.href, parsedUrl) ?? parsedUrl
-  const scriptUrl = parseUrl('spip.php', baseUrl)?.href
+  const scriptUrl = parseUrl(scriptName, baseUrl)?.href
 
   if (!scriptUrl) {
     return
@@ -132,11 +134,7 @@ export const spipHandler: PlatformHandler = {
       return []
     }
 
-    const root = parseUrl('./', page.scriptUrl)?.href
-
-    if (!root) {
-      return []
-    }
+    const root = page.scriptUrl.slice(0, -scriptName.length)
 
     // The comments plugin serves this. An install without it answers 404 or 500. The plugin's
     // Atom template is Atom 0.3 with each entry wrapped in an `<item>`, which parses with no

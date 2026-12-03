@@ -57,14 +57,9 @@ export const snacHandler: PlatformHandler = {
       return []
     }
 
-    const userUrl = `${origin}${parsed.path}`
-    const root = parseUrl('./', userUrl)?.href
-
-    if (!root) {
-      return []
-    }
-
-    const user = userUrl.slice(root.length)
+    const userIndex = parsed.path.lastIndexOf('/') + 1
+    const root = `${origin}${parsed.path.slice(0, userIndex)}`
+    const user = parsed.path.slice(userIndex)
 
     return [feeds.getFeedEntry('posts', { root, user })]
   },

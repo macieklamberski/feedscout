@@ -51,17 +51,17 @@ export const getTypechoPage = (
   url: string,
   content: string | undefined,
 ): TypechoPage | undefined => {
-  const asset = findAsset(content)
-  const assetUrl = asset ? parseUrl(getAssetUrl(asset), url) : undefined
-  const rootPath = assetUrl?.pathname.match(assetUrlRegex)?.groups?.rootPath
-
-  if (!content || !assetUrl || rootPath === undefined) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  const asset = findAsset(content)
+  const assetUrl = asset ? parseUrl(getAssetUrl(asset), parsedUrl) : undefined
+  const rootPath = assetUrl?.pathname.match(assetUrlRegex)?.groups?.rootPath
+
+  if (!content || !assetUrl || rootPath === undefined) {
     return
   }
 
