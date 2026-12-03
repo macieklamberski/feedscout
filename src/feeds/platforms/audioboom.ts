@@ -20,13 +20,13 @@ const idRegex = /^(?<id>\d+)(?:-|$)/
 const feeds = withHintLabels(audioboom.feeds)
 
 export const parseAudioboomUrl = (url: string): AudioboomUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

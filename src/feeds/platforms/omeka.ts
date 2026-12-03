@@ -82,16 +82,16 @@ export const isOmekaHtml = (content: string): boolean => {
 }
 
 export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const assetRoot = getAssetRoot(content)
   const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
-    return
-  }
-
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
     return
   }
 

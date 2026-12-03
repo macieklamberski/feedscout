@@ -23,13 +23,13 @@ const subjectRegex = /^\/subject\/(?<subjectId>[^/]+)/i
 const feeds = withHintLabels(douban.feeds)
 
 export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

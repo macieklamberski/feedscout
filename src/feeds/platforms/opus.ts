@@ -77,16 +77,16 @@ export const isOpusHtml = (content: string): boolean => {
 }
 
 export const getOpusPage = (url: string, content: string | undefined): OpusPage | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const assetRoot = content?.match(assetRootRegex)?.[1]
   const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
-    return
-  }
-
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
     return
   }
 

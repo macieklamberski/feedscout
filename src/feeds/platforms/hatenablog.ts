@@ -19,13 +19,13 @@ const authorRegex = /^\/archive\/author\/([^/]+)/i
 const feeds = withHintLabels(hatenablog.feeds)
 
 export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!getTenantSubdomain(parsedUrl, domains)) {
     return
   }
 

@@ -15,13 +15,13 @@ const journalRegex = /^\/(?:toc|journals?|loi|home)\/(\w+)(?:\/|$)/i
 const feeds = withHintLabels(atypon.feeds)
 
 export const parseAtyponUrl = (url: string): AtyponUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

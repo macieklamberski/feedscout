@@ -77,6 +77,10 @@ describe('parseTischtennisliveUrl', () => {
 })
 
 describe('getTischtennislivePage', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(getTischtennislivePage('not a url', groupHtml)).toBeUndefined()
+  })
+
   it('should return the group a match overview links', () => {
     const value =
       'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L3=SpielUebersicht&Gruppe=1234'

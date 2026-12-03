@@ -40,6 +40,12 @@ export const parseWeeblyUrl = (url: string): WeeblyUrl | undefined => {
 }
 
 export const getWeeblyPage = (url: string, content: string | undefined): WeeblyPage | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const parsed = parseWeeblyUrl(url)
 
   if (parsed?.kind !== 'home') {
@@ -50,12 +56,6 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
   // it links is a blog candidate beside the default /blog. Validation drops the pages that are
   // not blogs.
   const pages = new Set(['blog'])
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
   const { hostname } = parsedUrl
   const anchors = content ? findElements(content, (element) => element.name === 'a') : []
 

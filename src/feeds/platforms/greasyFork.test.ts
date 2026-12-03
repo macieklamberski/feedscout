@@ -133,6 +133,10 @@ describe('greasyForkHandler', () => {
       expect(greasyForkHandler.resolve('https://example.com/')).toEqual([])
     })
 
+    it('should return empty array for a url that does not parse', () => {
+      expect(greasyForkHandler.resolve('not a url')).toEqual([])
+    })
+
     it('should return the user scripts feed for a user page', () => {
       const value = 'https://greasyfork.org/zh-CN/users/1076667-schimon'
       const expected: Array<DiscoverUriEntry> = [

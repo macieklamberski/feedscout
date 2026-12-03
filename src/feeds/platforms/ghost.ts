@@ -19,13 +19,13 @@ const authorRegex = /^\/author\/([^/]+)/i
 const feeds = withHintLabels(ghost.feeds)
 
 export const parseGhostUrl = (url: string): GhostUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!getTenantSubdomain(parsedUrl, domains)) {
     return
   }
 

@@ -92,15 +92,15 @@ export const discuzHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
-    const page = getDiscuzPage(url, content)
-
-    if (!page) {
-      return []
-    }
-
     const parsedUrl = parseUrl(url)
 
     if (!parsedUrl) {
+      return []
+    }
+
+    const page = getDiscuzPage(url, content)
+
+    if (!page) {
       return []
     }
 

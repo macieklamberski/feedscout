@@ -71,13 +71,13 @@ export const getJournalTag = (pathname: string, journalRegex?: RegExp): string |
 }
 
 export const parseLivejournalUrl = (url: string): LivejournalUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isSubdomainOf(parsedUrl, domains)) {
     return
   }
 

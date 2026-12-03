@@ -42,13 +42,13 @@ const getRepoSection = (pathname: string): 'wiki' | 'discussions' | undefined =>
 }
 
 export const parseGithubUrl = (url: string): GithubUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 
