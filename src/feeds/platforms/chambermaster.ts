@@ -19,8 +19,8 @@ export const chambermasterHandler: PlatformHandler = {
       return false
     }
 
-    // A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the sign-in
-    // page, so the table reads no page there and the page goes on to the other methods.
+    // A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the
+    // sign-in page, so the table reads no page there and the page goes on to the other methods.
     return chambermaster.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
