@@ -60,13 +60,13 @@ const sorts = [
 const feeds = withHintLabels(itchio.feeds)
 
 export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
-  if (!isHostOf(url, mainHosts) && !isSubdomainOf(url, domains)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, mainHosts) && !isSubdomainOf(parsedUrl, domains)) {
     return
   }
 

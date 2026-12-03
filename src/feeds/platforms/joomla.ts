@@ -60,16 +60,16 @@ export const joomlaHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
+    const parsedUrl = parseUrl(url)
+
+    if (!parsedUrl) {
+      return []
+    }
+
     const parsed = parseJoomlaUrl(url)
     const pageFeeds = feeds.forUrl(url)
 
     if (!parsed || !pageFeeds) {
-      return []
-    }
-
-    const parsedUrl = parseUrl(url)
-
-    if (!parsedUrl) {
       return []
     }
 

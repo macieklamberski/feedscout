@@ -13,17 +13,17 @@ const domains = sakuraBlog.hosts.tenants
 const feeds = withHintLabels(sakuraBlog.feeds)
 
 export const parseSakuraBlogUrl = (url: string): SakuraBlogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const hostname = parseUrl(url)?.hostname
-
-  if (!hostname) {
+  if (!getTenantSubdomain(parsedUrl, domains)) {
     return
   }
 
-  return { kind: 'blog', hostname }
+  return { kind: 'blog', hostname: parsedUrl.hostname }
 }
 
 export const sakuraBlogHandler: PlatformHandler = {

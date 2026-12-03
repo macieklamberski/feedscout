@@ -18,13 +18,13 @@ const communityRegex = /^(?:\/([^/]+))?\/blog\/community\/?$/i
 const feeds = withHintLabels(lichess.feeds)
 
 export const parseLichessUrl = (url: string): LichessUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

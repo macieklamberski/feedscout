@@ -69,6 +69,12 @@ export const getHubspotPage = (
   content: string | undefined,
   headers?: Headers,
 ): HubspotUrl | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const [firstSegment] = getPathSegments(url)
   let blogPath = getBlogPath(url, content)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
@@ -80,12 +86,6 @@ export const getHubspotPage = (
   }
 
   if (blogPath === undefined) {
-    return
-  }
-
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
     return
   }
 

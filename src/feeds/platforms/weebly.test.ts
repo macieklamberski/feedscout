@@ -64,6 +64,10 @@ describe('weeblyHandler', () => {
       expect(weeblyHandler.resolve('https://example.com/')).toEqual([])
     })
 
+    it('should return empty array for a url that does not parse', () => {
+      expect(weeblyHandler.resolve('not a url')).toEqual([])
+    })
+
     it('should return default feed for blog root', () => {
       const value = 'https://example.weebly.com'
       const expected = [

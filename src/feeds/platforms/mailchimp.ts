@@ -19,13 +19,13 @@ const listLinkRegex = /campaign-archive\.com\/(?:home\/|feed)\?u=\w+&(?:amp;)?id
 const feeds = withHintLabels(mailchimp.feeds)
 
 export const parseMailchimpUrl = (url: string): MailchimpUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isSubdomainOf(parsedUrl, domains)) {
     return
   }
 

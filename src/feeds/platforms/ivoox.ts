@@ -19,13 +19,13 @@ const partOfSeriesRegex = /"partOfSeries":\{[^{}]*_sq_f(\d+)_/
 const feeds = withHintLabels(ivoox.feeds)
 
 export const parseIvooxUrl = (url: string): IvooxUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

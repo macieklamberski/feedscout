@@ -17,13 +17,13 @@ const imagePageRegex = /^\/p\/embed\/([^/]+)\/image-[^/]+\.html$/i
 const feeds = withHintLabels(ameblo.feeds)
 
 export const parseAmebloUrl = (url: string): AmebloUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
+    return
+  }
+
+  if (!isHostOf(parsedUrl, hosts)) {
     return
   }
 

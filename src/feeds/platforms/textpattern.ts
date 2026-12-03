@@ -25,26 +25,20 @@ export const isTextpatternHtml = (content: string): boolean => {
 
 // Textpattern serves its feeds at `{site}/rss` and `{site}/atom`, so the feed link a theme prints
 // names the site root. It counts only on the page's own host, under a root that holds the page.
-const getSiteUrl = (url: string, content: string | undefined): string | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
+const getSiteUrl = (parsedUrl: URL, content: string | undefined): string | undefined => {
   const feedLink = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
     }
 
-    return feedPathRegex.test(parseUrl(element.attribs.href, url)?.pathname ?? '')
+    return feedPathRegex.test(parseUrl(element.attribs.href, parsedUrl)?.pathname ?? '')
   })
 
   if (!feedLink) {
     return
   }
 
-  const feedUrl = parseUrl(feedLink.attribs.href, url)
+  const feedUrl = parseUrl(feedLink.attribs.href, parsedUrl)
 
   if (!feedUrl || feedUrl.origin !== parsedUrl.origin) {
     return
@@ -71,7 +65,7 @@ export const getTextpatternPage = (
     return
   }
 
-  const siteUrl = getSiteUrl(url, content) ?? parsedUrl.origin
+  const siteUrl = getSiteUrl(parsedUrl, content) ?? parsedUrl.origin
   const sitePath = parseUrl(siteUrl)?.pathname.replace(trailingSlashRegex, '') ?? ''
   const [route, value] = parsedUrl.pathname.slice(sitePath.length).split('/').filter(Boolean)
   const queryCategory = getQueryParam(parsedUrl, 'c')

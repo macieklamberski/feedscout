@@ -107,6 +107,10 @@ describe('isOpusHtml', () => {
 })
 
 describe('getOpusPage', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(getOpusPage('not a url', opusHtml)).toBeUndefined()
+  })
+
   it('should return a collection page', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
     const expected: OpusPage = {

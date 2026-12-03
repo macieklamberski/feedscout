@@ -70,13 +70,7 @@ const getBreadcrumbForumId = (content: string | undefined): string | undefined =
   return forumId
 }
 
-const getForumId = (url: string, content: string | undefined): string | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
+const getForumId = (parsedUrl: URL, content: string | undefined): string | undefined => {
   const { pathname, searchParams } = parsedUrl
   const queryId = getQueryParam(searchParams, 'fid')
 
@@ -96,13 +90,14 @@ const getForumId = (url: string, content: string | undefined): string | undefine
 }
 
 const getMybbPage = (url: string, content: string | undefined): MybbPage | undefined => {
+  const parsedUrl = parseUrl(url)
   const boardUrl = getBoardUrl(url, content)
 
-  if (!parseUrl(url) || !boardUrl) {
+  if (!parsedUrl || !boardUrl) {
     return
   }
 
-  return { boardUrl, forumId: getForumId(url, content) }
+  return { boardUrl, forumId: getForumId(parsedUrl, content) }
 }
 
 export const mybbHandler: PlatformHandler = {
