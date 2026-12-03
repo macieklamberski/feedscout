@@ -1,4 +1,4 @@
-import { getOrigin, getPathSegments, getQueryParam, parseUrl } from 'trousse'
+import { getPathSegments, getQueryParam, parseUrl } from 'trousse'
 import { pmwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -58,18 +58,15 @@ export const pmwikiHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
+    const parsedUrl = parseUrl(url)
     const parsed = parsePmwikiUrl(url)
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!parsedUrl || !parsed || !pageFeeds) {
       return []
     }
 
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
+    const { origin } = parsedUrl
 
     // The table drops one trailing slash from a root, so a script path ending in one, as `/wiki/`,
     // keeps it.

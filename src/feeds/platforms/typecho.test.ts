@@ -66,6 +66,10 @@ describe('isTypechoHtml', () => {
 })
 
 describe('getTypechoPage', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(getTypechoPage('not a url', themeHtml)).toBeUndefined()
+  })
+
   it('should return the home page for the root', () => {
     const expected: TypechoPage = { kind: 'home', siteUrl: 'https://example.com' }
 
