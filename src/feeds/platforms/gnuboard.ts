@@ -47,7 +47,7 @@ export const getGnuboardPage = (
     return { kind: 'board', root: scriptRoot, board }
   }
 
-  const installUrl = content?.match(installUrlRegex)?.[1]
+  const installUrl = installUrlRegex.exec(content ?? '')?.[1]
 
   if (!installUrl) {
     return

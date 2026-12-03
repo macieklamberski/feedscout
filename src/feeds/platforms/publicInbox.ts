@@ -35,7 +35,7 @@ export const getPublicInboxPage = (url: string, content?: string): PublicInboxPa
   let rootLength: number
 
   if (content && isPublicInboxHtml(content)) {
-    const upLevels = content.match(helpLinkRegex)?.[1] ?? ''
+    const upLevels = helpLinkRegex.exec(content)?.[1] ?? ''
     rootLength = segments.length - upLevels.length / 3
   } else if (isHostOf(url, hosts) && segments.length > 0) {
     rootLength = 1
