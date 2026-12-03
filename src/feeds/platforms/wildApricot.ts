@@ -24,6 +24,18 @@ const getBlogFeed = (blogUrl: string): DiscoverUriEntry | undefined => {
   return feeds.getFeedEntry('blog', { values, rawValues })
 }
 
+// A blog set as the home page has its back link at the site root, so its feed is the site feed,
+// still labelled as the blog.
+const getRootBlogFeed = (blogUrl: string): DiscoverUriEntry | undefined => {
+  const uri = feeds.forSite(blogUrl)?.getFeedUrl('site')
+
+  if (!uri) {
+    return
+  }
+
+  return { uri, hint: composeHint('wild-apricot:blog') }
+}
+
 // Wild Apricot answers every page through its load balancer, on its own hosts and on custom
 // domains alike.
 export const isWildApricotHeaders = (headers: Headers): boolean => {
@@ -122,8 +134,7 @@ export const wildApricotHandler: PlatformHandler = {
         return [blogFeed]
       }
 
-      // A blog set as the home page has its back link at the site root and its feed at `/RSS`.
-      return [{ uri: `${page.blogUrl}/RSS`, hint: composeHint('wild-apricot:blog') }]
+      return [getRootBlogFeed(page.blogUrl)]
     }
 
     if (page.kind === 'blog') {
