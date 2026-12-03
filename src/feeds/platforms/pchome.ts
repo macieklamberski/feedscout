@@ -48,14 +48,16 @@ export const pchomeHandler: PlatformHandler = {
     if (parsed.kind === 'category') {
       return [
         feeds.getFeedEntry('category', {
-          username: parsed.username,
-          category: parsed.category,
+          values: {
+            username: parsed.username,
+            category: parsed.category,
+          },
         }),
-        feeds.getFeedEntry('posts', { username: parsed.username }),
+        feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { username: parsed.username })]
+    return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

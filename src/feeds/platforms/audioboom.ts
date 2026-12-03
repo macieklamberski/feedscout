@@ -61,10 +61,10 @@ export const audioboomHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'playlist') {
-      return [feeds.getFeedEntry('playlist', { playlistId: parsed.playlistId })]
+      return [feeds.getFeedEntry('playlist', { values: { playlistId: parsed.playlistId } })]
     }
 
-    return [feeds.getFeedEntry('podcast', { channelId: parsed.channelId })]
+    return [feeds.getFeedEntry('podcast', { values: { channelId: parsed.channelId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -50,10 +50,10 @@ export const friendicaHandler: PlatformHandler = {
     const { username } = parsed
 
     return [
-      page.getFeedEntry('posts', { username }),
-      page.getFeedEntry('comments', { username }),
-      page.getFeedEntry('replies', { username }),
-      page.getFeedEntry('activity', { username }),
+      page.getFeedEntry('posts', { values: { username } }),
+      page.getFeedEntry('comments', { values: { username } }),
+      page.getFeedEntry('replies', { values: { username } }),
+      page.getFeedEntry('activity', { values: { username } }),
     ]
   },
 }

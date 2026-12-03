@@ -62,7 +62,7 @@ export const webnodeHandler: PlatformHandler = {
 
     if (parsed.kind === 'section') {
       return [
-        page.getFeedEntry('section', { section: parsed.section }),
+        page.getFeedEntry('section', { values: { section: parsed.section } }),
         page.getFeedEntry('articles'),
       ]
     }

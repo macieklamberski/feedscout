@@ -46,7 +46,7 @@ export const pypiHandler: PlatformHandler = {
     // `-`, `_` and `.` in the project name.
     if (parsed.kind === 'project') {
       return [
-        feeds.getFeedEntry('releases', { project: parsed.project }),
+        feeds.getFeedEntry('releases', { values: { project: parsed.project } }),
         feeds.getFeedEntry('new-packages'),
         feeds.getFeedEntry('updates'),
       ]

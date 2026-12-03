@@ -73,7 +73,7 @@ export const ivooxHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { podcastId: page.podcastId })]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: page.podcastId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

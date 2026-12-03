@@ -52,7 +52,7 @@ export const togetterHandler: PlatformHandler = {
     // after its own feeds.
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('curator', { username: parsed.username }),
+        feeds.getFeedEntry('curator', { values: { username: parsed.username } }),
         feeds.getFeedEntry('news'),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('hot'),

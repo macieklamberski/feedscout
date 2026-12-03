@@ -60,12 +60,12 @@ export const dokuwikiHandler: PlatformHandler = {
 
     if (namespace) {
       return [
-        feeds.getFeedEntry('namespace', { root, namespace }),
-        feeds.getFeedEntry('namespace-pages', { root, namespace }),
-        feeds.getFeedEntry('recent-changes', { root }),
+        feeds.getFeedEntry('namespace', { values: { root, namespace } }),
+        feeds.getFeedEntry('namespace-pages', { values: { root, namespace } }),
+        feeds.getFeedEntry('recent-changes', { values: { root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('recent-changes', { root })]
+    return [feeds.getFeedEntry('recent-changes', { values: { root } })]
   },
 }

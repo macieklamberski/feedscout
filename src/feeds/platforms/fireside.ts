@@ -46,16 +46,16 @@ export const firesideHandler: PlatformHandler = {
 
     if (parsed.tag) {
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag }),
-        page.getFeedEntry('podcast', { slug: parsed.slug }, 'rss'),
-        page.getFeedEntry('podcast', { slug: parsed.slug }, 'json'),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag } }),
+        page.getFeedEntry('podcast', { values: { slug: parsed.slug }, format: 'rss' }),
+        page.getFeedEntry('podcast', { values: { slug: parsed.slug }, format: 'json' }),
         page.getFeedEntry('blog'),
       ]
     }
 
     return [
-      page.getFeedEntry('podcast', { slug: parsed.slug }, 'rss'),
-      page.getFeedEntry('podcast', { slug: parsed.slug }, 'json'),
+      page.getFeedEntry('podcast', { values: { slug: parsed.slug }, format: 'rss' }),
+      page.getFeedEntry('podcast', { values: { slug: parsed.slug }, format: 'json' }),
       page.getFeedEntry('blog'),
     ]
   },

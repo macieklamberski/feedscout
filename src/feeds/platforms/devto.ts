@@ -78,14 +78,14 @@ export const devtoHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tag: parsed.tag }),
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag } }),
         feeds.getFeedEntry('community'),
         feeds.getFeedEntry('latest'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { owner: parsed.owner }),
+      feeds.getFeedEntry('posts', { values: { owner: parsed.owner } }),
       feeds.getFeedEntry('community'),
       feeds.getFeedEntry('latest'),
     ]

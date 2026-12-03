@@ -90,7 +90,7 @@ export const lobstersHandler: PlatformHandler = {
     // builds them after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tags: parsed.tags }),
+        feeds.getFeedEntry('tag', { values: { tags: parsed.tags } }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -99,7 +99,7 @@ export const lobstersHandler: PlatformHandler = {
 
     if (parsed.kind === 'domain') {
       return [
-        feeds.getFeedEntry('domain', { domain: parsed.domain }),
+        feeds.getFeedEntry('domain', { values: { domain: parsed.domain } }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -108,7 +108,7 @@ export const lobstersHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('user-stories', { username: parsed.username }),
+        feeds.getFeedEntry('user-stories', { values: { username: parsed.username } }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -118,7 +118,7 @@ export const lobstersHandler: PlatformHandler = {
     // The top page without a period redirects to the one-week page.
     if (parsed.kind === 'top') {
       return [
-        feeds.getFeedEntry('top', { period: parsed.period ?? '1w' }),
+        feeds.getFeedEntry('top', { values: { period: parsed.period ?? '1w' } }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),

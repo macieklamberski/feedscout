@@ -59,7 +59,7 @@ export const wikidotHandler: PlatformHandler = {
 
     if (parsed.kind === 'thread') {
       return [
-        page.getFeedEntry('forum-thread', { threadId: parsed.threadId }),
+        page.getFeedEntry('forum-thread', { values: { threadId: parsed.threadId } }),
         page.getFeedEntry('site-changes'),
         page.getFeedEntry('forum-threads'),
         page.getFeedEntry('forum-posts'),
@@ -70,8 +70,8 @@ export const wikidotHandler: PlatformHandler = {
       const params = { categoryId: parsed.categoryId }
 
       return [
-        page.getFeedEntry('forum-category-threads', params),
-        page.getFeedEntry('forum-category-posts', params),
+        page.getFeedEntry('forum-category-threads', { values: params }),
+        page.getFeedEntry('forum-category-posts', { values: params }),
         page.getFeedEntry('site-changes'),
         page.getFeedEntry('forum-threads'),
         page.getFeedEntry('forum-posts'),

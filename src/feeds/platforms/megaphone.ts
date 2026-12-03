@@ -88,7 +88,7 @@ export const megaphoneHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { showId: page.showId })]
+    return [feeds.getFeedEntry('podcast', { values: { showId: page.showId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

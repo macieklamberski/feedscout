@@ -43,9 +43,9 @@ export const openeditionHandler: PlatformHandler = {
     const params = { journal: parsed.journal }
 
     return [
-      feeds.getFeedEntry('documents', params),
-      feeds.getFeedEntry('issues', params),
-      feeds.getFeedEntry('reviews', params),
+      feeds.getFeedEntry('documents', { values: params }),
+      feeds.getFeedEntry('issues', { values: params }),
+      feeds.getFeedEntry('reviews', { values: params }),
     ]
   },
 

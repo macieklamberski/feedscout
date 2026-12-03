@@ -128,19 +128,19 @@ export const goopeHandler: PlatformHandler = {
     // A chamber of commerce site collects its members' news under /shokokai/member.
     if (parsed.isMemberPage) {
       return [
-        pageFeeds.getFeedEntry('member-news', params, 'rdf'),
-        pageFeeds.getFeedEntry('news', params, 'rdf'),
+        pageFeeds.getFeedEntry('member-news', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' }),
       ]
     }
 
     if (parsed.isAssociationPage) {
       return [
-        pageFeeds.getFeedEntry('association-news', params, 'rdf'),
-        pageFeeds.getFeedEntry('news', params, 'rdf'),
+        pageFeeds.getFeedEntry('association-news', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('news', params, 'rdf')]
+    return [pageFeeds.getFeedEntry('news', { values: params, format: 'rdf' })]
   },
 
   getFeedHint: feeds.getFeedHint,

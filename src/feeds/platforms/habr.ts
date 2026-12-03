@@ -90,10 +90,10 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, hub: parsed.hub }
 
       return [
-        feeds.getFeedEntry('hub', params),
-        feeds.getFeedEntry('hub-posts', params),
-        feeds.getFeedEntry('articles', { language: parsed.language }),
-        feeds.getFeedEntry('news', { language: parsed.language }),
+        feeds.getFeedEntry('hub', { values: params }),
+        feeds.getFeedEntry('hub-posts', { values: params }),
+        feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+        feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
     }
 
@@ -101,9 +101,9 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, username: parsed.username }
 
       return [
-        feeds.getFeedEntry('user', params),
-        feeds.getFeedEntry('articles', { language: parsed.language }),
-        feeds.getFeedEntry('news', { language: parsed.language }),
+        feeds.getFeedEntry('user', { values: params }),
+        feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+        feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
     }
 
@@ -111,9 +111,9 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, company: parsed.company }
 
       return [
-        feeds.getFeedEntry('company', params),
-        feeds.getFeedEntry('articles', { language: parsed.language }),
-        feeds.getFeedEntry('news', { language: parsed.language }),
+        feeds.getFeedEntry('company', { values: params }),
+        feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+        feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
     }
 
@@ -122,20 +122,22 @@ export const habrHandler: PlatformHandler = {
 
       if (parsed.company) {
         return [
-          feeds.getFeedEntry('comments', params),
+          feeds.getFeedEntry('comments', { values: params }),
           feeds.getFeedEntry('company', {
-            language: parsed.language,
-            company: parsed.company,
+            values: {
+              language: parsed.language,
+              company: parsed.company,
+            },
           }),
-          feeds.getFeedEntry('articles', { language: parsed.language }),
-          feeds.getFeedEntry('news', { language: parsed.language }),
+          feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+          feeds.getFeedEntry('news', { values: { language: parsed.language } }),
         ]
       }
 
       return [
-        feeds.getFeedEntry('comments', params),
-        feeds.getFeedEntry('articles', { language: parsed.language }),
-        feeds.getFeedEntry('news', { language: parsed.language }),
+        feeds.getFeedEntry('comments', { values: params }),
+        feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+        feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
     }
 
@@ -143,15 +145,15 @@ export const habrHandler: PlatformHandler = {
       const params = { language: parsed.language, flow: parsed.flow }
 
       return [
-        feeds.getFeedEntry('flow', params),
-        feeds.getFeedEntry('articles', { language: parsed.language }),
-        feeds.getFeedEntry('news', { language: parsed.language }),
+        feeds.getFeedEntry('flow', { values: params }),
+        feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+        feeds.getFeedEntry('news', { values: { language: parsed.language } }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('articles', { language: parsed.language }),
-      feeds.getFeedEntry('news', { language: parsed.language }),
+      feeds.getFeedEntry('articles', { values: { language: parsed.language } }),
+      feeds.getFeedEntry('news', { values: { language: parsed.language } }),
     ]
   },
 

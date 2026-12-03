@@ -110,23 +110,23 @@ export const bubblelifeHandler: PlatformHandler = {
 
     if (page.kind === 'library' && page.alertId) {
       return [
-        pageFeeds.getFeedEntry('library', params),
-        pageFeeds.getFeedEntry('news-alerts', alertParams),
+        pageFeeds.getFeedEntry('library', { values: params }),
+        pageFeeds.getFeedEntry('news-alerts', { values: alertParams }),
       ]
     }
 
     if (page.kind === 'library') {
-      return [pageFeeds.getFeedEntry('library', params)]
+      return [pageFeeds.getFeedEntry('library', { values: params })]
     }
 
     if (page.alertId) {
       return [
-        pageFeeds.getFeedEntry('posts', params),
-        pageFeeds.getFeedEntry('news-alerts', alertParams),
+        pageFeeds.getFeedEntry('posts', { values: params }),
+        pageFeeds.getFeedEntry('news-alerts', { values: alertParams }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('posts', params)]
+    return [pageFeeds.getFeedEntry('posts', { values: params })]
   },
 
   getFeedHint: feeds.getFeedHint,

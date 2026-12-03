@@ -66,6 +66,6 @@ export const drupalHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('site', { root: page.baseUrl })]
+    return [feeds.getFeedEntry('site', { values: { root: page.baseUrl } })]
   },
 }

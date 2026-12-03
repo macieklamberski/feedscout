@@ -81,21 +81,24 @@ export const cppblogHandler: PlatformHandler = {
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { ...params, categoryId: page.categoryId }),
-        feeds.getFeedEntry('posts', params),
-        feeds.getFeedEntry('comments', params),
+        feeds.getFeedEntry('category', { values: { ...params, categoryId: page.categoryId } }),
+        feeds.getFeedEntry('posts', { values: params }),
+        feeds.getFeedEntry('comments', { values: params }),
       ]
     }
 
     if (page.kind === 'favorite') {
       return [
-        feeds.getFeedEntry('favorites', { ...params, favoriteId: page.favoriteId }),
-        feeds.getFeedEntry('posts', params),
-        feeds.getFeedEntry('comments', params),
+        feeds.getFeedEntry('favorites', { values: { ...params, favoriteId: page.favoriteId } }),
+        feeds.getFeedEntry('posts', { values: params }),
+        feeds.getFeedEntry('comments', { values: params }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', params), feeds.getFeedEntry('comments', params)]
+    return [
+      feeds.getFeedEntry('posts', { values: params }),
+      feeds.getFeedEntry('comments', { values: params }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

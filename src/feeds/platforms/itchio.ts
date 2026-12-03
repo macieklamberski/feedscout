@@ -182,7 +182,7 @@ export const itchioHandler: PlatformHandler = {
       }
 
       return [
-        pageFeeds.getFeedEntry('devlog', { game: parsed.game }),
+        pageFeeds.getFeedEntry('devlog', { values: { game: parsed.game } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -192,7 +192,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'creator') {
       return [
-        feeds.getFeedEntry('creator', { creator: parsed.creator, sort: parsed.sort }),
+        feeds.getFeedEntry('creator', { values: { creator: parsed.creator, sort: parsed.sort } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -202,7 +202,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tag: parsed.tag, sort: parsed.sort }),
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag, sort: parsed.sort } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -212,7 +212,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'platform') {
       return [
-        feeds.getFeedEntry('platform', { platform: parsed.platform }),
+        feeds.getFeedEntry('platform', { values: { platform: parsed.platform } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -222,7 +222,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'genre') {
       return [
-        feeds.getFeedEntry('genre', { genre: parsed.genre }),
+        feeds.getFeedEntry('genre', { values: { genre: parsed.genre } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -232,7 +232,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'madeWith') {
       return [
-        feeds.getFeedEntry('made-with', { engine: parsed.engine }),
+        feeds.getFeedEntry('made-with', { values: { engine: parsed.engine } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -242,7 +242,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'listing') {
       return [
-        feeds.getFeedEntry('games', { filters: parsed.filters }),
+        feeds.getFeedEntry('games', { values: { filters: parsed.filters } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -252,7 +252,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'games' && parsed.sort) {
       return [
-        feeds.getFeedEntry('games', { sort: parsed.sort }),
+        feeds.getFeedEntry('games', { values: { sort: parsed.sort } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),
@@ -281,7 +281,7 @@ export const itchioHandler: PlatformHandler = {
 
     if (parsed.kind === 'section') {
       return [
-        feeds.getFeedEntry('section', { section: parsed.section }),
+        feeds.getFeedEntry('section', { values: { section: parsed.section } }),
         feeds.getFeedEntry('featured'),
         feeds.getFeedEntry('new'),
         feeds.getFeedEntry('sales'),

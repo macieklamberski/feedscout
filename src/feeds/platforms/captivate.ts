@@ -36,8 +36,8 @@ export const captivateHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('podcast', { slug: parsed.slug }),
-      feeds.getFeedEntry('latest', { slug: parsed.slug }),
+      feeds.getFeedEntry('podcast', { values: { slug: parsed.slug } }),
+      feeds.getFeedEntry('latest', { values: { slug: parsed.slug } }),
     ]
   },
 

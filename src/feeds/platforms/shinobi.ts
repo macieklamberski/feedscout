@@ -50,9 +50,9 @@ export const shinobiHandler: PlatformHandler = {
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('posts', {}, 'rdf'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
     ]
   },
 

@@ -20,7 +20,6 @@ const domains = stackExchange.hosts.exact
 // profile ids.
 const networkHosts = ['stackexchange.com', 'www.stackexchange.com']
 
-const tagRegex = /^\/questions\/tagged\/(?<tag>[^/]+)/i
 const questionRegex = /^\/questions\/(?<questionId>[^/]+)/i
 const userRegex = /^\/users\/(?<userId>[^/]+)/i
 const collectiveRegex = /^\/collectives\/([^/]+)/i
@@ -52,10 +51,10 @@ export const parseStackExchangeUrl = (url: string): StackExchangeUrl | undefined
 
     return
   }
-  const tag = pathname.match(tagRegex)?.groups?.tag
+  const page = stackExchange.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag, sort: getSort(searchParams) }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag, sort: getSort(searchParams) }
   }
 
   const questionId = pathname.match(questionRegex)?.groups?.questionId
@@ -98,25 +97,31 @@ export const stackExchangeHandler: PlatformHandler = {
     // feeds.
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag, sort: parsed.sort }),
+        page.getFeedEntry('tag', {
+          values: { tag: parsed.tag, sort: parsed.sort },
+          rawValues: stackExchange.pages.readUrl(url)?.rawValues,
+        }),
         page.getFeedEntry('newest'),
       ]
     }
 
     if (parsed.kind === 'question') {
       return [
-        page.getFeedEntry('question', { questionId: parsed.questionId }),
+        page.getFeedEntry('question', { values: { questionId: parsed.questionId } }),
         page.getFeedEntry('newest'),
       ]
     }
 
     if (parsed.kind === 'user') {
-      return [page.getFeedEntry('user', { userId: parsed.userId }), page.getFeedEntry('newest')]
+      return [
+        page.getFeedEntry('user', { values: { userId: parsed.userId } }),
+        page.getFeedEntry('newest'),
+      ]
     }
 
     if (parsed.kind === 'collective') {
       return [
-        page.getFeedEntry('collective', { collective: parsed.collective }),
+        page.getFeedEntry('collective', { values: { collective: parsed.collective } }),
         page.getFeedEntry('newest'),
       ]
     }

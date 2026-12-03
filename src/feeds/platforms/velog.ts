@@ -51,7 +51,7 @@ export const velogHandler: PlatformHandler = {
     // The trending feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('posts', { username: parsed.username }),
+        feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
         feeds.getFeedEntry('trending'),
       ]
     }

@@ -49,7 +49,7 @@ export const letterboxdHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('diary', { username: parsed.username }),
+      feeds.getFeedEntry('diary', { values: { username: parsed.username } }),
       feeds.getFeedEntry('journal'),
     ]
   },

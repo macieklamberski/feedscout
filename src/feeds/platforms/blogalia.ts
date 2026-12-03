@@ -38,7 +38,10 @@ export const blogaliaHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('posts', {}, 'rdf'), page.getFeedEntry('posts', {}, 'rss')]
+    return [
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

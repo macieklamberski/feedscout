@@ -59,8 +59,8 @@ export const shaarliHandler: PlatformHandler = {
     const { baseUrl } = page
 
     return [
-      feeds.getFeedSpellings('posts', { root: baseUrl }, 'rss'),
-      feeds.getFeedEntry('posts', { root: baseUrl }, 'atom'),
+      feeds.getFeedSpellings('posts', { values: { root: baseUrl }, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { root: baseUrl }, format: 'atom' }),
     ]
   },
 }

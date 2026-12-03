@@ -54,6 +54,6 @@ export const pixelfedHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { username: parsed.username })]
+    return [pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } })]
   },
 }

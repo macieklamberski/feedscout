@@ -73,44 +73,44 @@ export const packagistHandler: PlatformHandler = {
       const params = { vendor: parsed.vendor, name: parsed.name }
 
       return [
-        feeds.getFeedEntry('releases', params, 'rss'),
-        feeds.getFeedEntry('releases', params, 'atom'),
-        feeds.getFeedEntry('new-packages', undefined, 'rss'),
-        feeds.getFeedEntry('new-packages', undefined, 'atom'),
-        feeds.getFeedEntry('new-releases', undefined, 'rss'),
-        feeds.getFeedEntry('new-releases', undefined, 'atom'),
+        feeds.getFeedEntry('releases', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('releases', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('new-packages', { format: 'rss' }),
+        feeds.getFeedEntry('new-packages', { format: 'atom' }),
+        feeds.getFeedEntry('new-releases', { format: 'rss' }),
+        feeds.getFeedEntry('new-releases', { format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'vendor') {
       return [
-        feeds.getFeedEntry('vendor', { vendor: parsed.vendor }, 'rss'),
-        feeds.getFeedEntry('vendor', { vendor: parsed.vendor }, 'atom'),
-        feeds.getFeedEntry('new-packages', undefined, 'rss'),
-        feeds.getFeedEntry('new-packages', undefined, 'atom'),
-        feeds.getFeedEntry('new-releases', undefined, 'rss'),
-        feeds.getFeedEntry('new-releases', undefined, 'atom'),
+        feeds.getFeedEntry('vendor', { values: { vendor: parsed.vendor }, format: 'rss' }),
+        feeds.getFeedEntry('vendor', { values: { vendor: parsed.vendor }, format: 'atom' }),
+        feeds.getFeedEntry('new-packages', { format: 'rss' }),
+        feeds.getFeedEntry('new-packages', { format: 'atom' }),
+        feeds.getFeedEntry('new-releases', { format: 'rss' }),
+        feeds.getFeedEntry('new-releases', { format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'extensions') {
       return [
-        feeds.getFeedEntry('new-extensions', undefined, 'rss'),
-        feeds.getFeedEntry('new-extensions', undefined, 'atom'),
-        feeds.getFeedEntry('extension-releases', undefined, 'rss'),
-        feeds.getFeedEntry('extension-releases', undefined, 'atom'),
-        feeds.getFeedEntry('new-packages', undefined, 'rss'),
-        feeds.getFeedEntry('new-packages', undefined, 'atom'),
-        feeds.getFeedEntry('new-releases', undefined, 'rss'),
-        feeds.getFeedEntry('new-releases', undefined, 'atom'),
+        feeds.getFeedEntry('new-extensions', { format: 'rss' }),
+        feeds.getFeedEntry('new-extensions', { format: 'atom' }),
+        feeds.getFeedEntry('extension-releases', { format: 'rss' }),
+        feeds.getFeedEntry('extension-releases', { format: 'atom' }),
+        feeds.getFeedEntry('new-packages', { format: 'rss' }),
+        feeds.getFeedEntry('new-packages', { format: 'atom' }),
+        feeds.getFeedEntry('new-releases', { format: 'rss' }),
+        feeds.getFeedEntry('new-releases', { format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('new-packages', undefined, 'rss'),
-      feeds.getFeedEntry('new-packages', undefined, 'atom'),
-      feeds.getFeedEntry('new-releases', undefined, 'rss'),
-      feeds.getFeedEntry('new-releases', undefined, 'atom'),
+      feeds.getFeedEntry('new-packages', { format: 'rss' }),
+      feeds.getFeedEntry('new-packages', { format: 'atom' }),
+      feeds.getFeedEntry('new-releases', { format: 'rss' }),
+      feeds.getFeedEntry('new-releases', { format: 'atom' }),
     ]
   },
 

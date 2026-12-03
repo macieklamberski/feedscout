@@ -63,19 +63,19 @@ export const noticeableHandler: PlatformHandler = {
       const labelParams = { label: parsed.label }
 
       return [
-        page.getFeedEntry('label', labelParams, 'rss'),
-        page.getFeedEntry('label', labelParams, 'atom'),
-        page.getFeedEntry('label', labelParams, 'json'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'json'),
+        page.getFeedEntry('label', { values: labelParams, format: 'rss' }),
+        page.getFeedEntry('label', { values: labelParams, format: 'atom' }),
+        page.getFeedEntry('label', { values: labelParams, format: 'json' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'json' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('posts', {}, 'json'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'json' }),
     ]
   },
 

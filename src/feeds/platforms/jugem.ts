@@ -96,10 +96,18 @@ export const jugemHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'theme') {
-      return [page.getFeedEntry('theme', { category: parsed.category, theme: parsed.theme }, 'rdf')]
+      return [
+        page.getFeedEntry('theme', {
+          values: { category: parsed.category, theme: parsed.theme },
+          format: 'rdf',
+        }),
+      ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rdf'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

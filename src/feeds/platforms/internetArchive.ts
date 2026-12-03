@@ -75,16 +75,16 @@ export const internetArchiveHandler: PlatformHandler = {
 
     if (page.kind === 'collection') {
       return [
-        feeds.getFeedEntry('collection', { collection: page.collection }),
-        feeds.getFeedEntry('forum', { forum: page.collection }),
+        feeds.getFeedEntry('collection', { values: { collection: page.collection } }),
+        feeds.getFeedEntry('forum', { values: { forum: page.collection } }),
       ]
     }
 
     if (page.kind === 'account') {
-      return [feeds.getFeedEntry('bookmarks', { user: page.user })]
+      return [feeds.getFeedEntry('bookmarks', { values: { user: page.user } })]
     }
 
-    return [feeds.getFeedEntry('search', { query: page.query })]
+    return [feeds.getFeedEntry('search', { values: { query: page.query } })]
   },
 
   getFeedHint: feeds.getFeedHint,

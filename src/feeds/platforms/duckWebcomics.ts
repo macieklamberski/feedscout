@@ -39,7 +39,7 @@ export const duckWebcomicsHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('comic', { comic: page.comic })]
+    return [pageFeeds.getFeedEntry('comic', { values: { comic: page.comic } })]
   },
 
   getFeedHint: feeds.getFeedHint,

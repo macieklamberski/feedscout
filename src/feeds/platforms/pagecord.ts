@@ -43,7 +43,7 @@ export const pagecordHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { tag: parsed.tag }), page.getFeedEntry('blog')]
+      return [page.getFeedEntry('tag', { values: { tag: parsed.tag } }), page.getFeedEntry('blog')]
     }
 
     return [page.getFeedEntry('blog')]

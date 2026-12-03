@@ -62,6 +62,6 @@ export const castopodHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { root: page.rootUrl, handle: page.handle })]
+    return [feeds.getFeedEntry('podcast', { values: { root: page.rootUrl, handle: page.handle } })]
   },
 }

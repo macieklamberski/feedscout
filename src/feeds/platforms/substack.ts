@@ -171,7 +171,7 @@ export const substackHandler: PlatformHandler = {
     if (!record || !publication) {
       return [
         pageFeeds.getFeedEntry('newsletter'),
-        pageFeeds.getFeedEntry('newsletter-section', { section }),
+        pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
       ].filter(isPresent)
     }
 
@@ -182,19 +182,19 @@ export const substackHandler: PlatformHandler = {
     if (hasPodcast) {
       return [
         pageFeeds.getFeedEntry('newsletter'),
-        pageFeeds.getFeedEntry('newsletter-section', { section }),
-        pageFeeds.getFeedEntry('podcast', params),
+        pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
+        pageFeeds.getFeedEntry('podcast', { values: params }),
         ...getPodcastSections(content, publication).map((section) => {
-          return pageFeeds.getFeedEntry('podcast-section', { ...params, section })
+          return pageFeeds.getFeedEntry('podcast-section', { values: { ...params, section } })
         }),
       ].filter(isPresent)
     }
 
     return [
       pageFeeds.getFeedEntry('newsletter'),
-      pageFeeds.getFeedEntry('newsletter-section', { section }),
+      pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
       ...getPodcastSections(content, publication).map((section) => {
-        return pageFeeds.getFeedEntry('podcast-section', { ...params, section })
+        return pageFeeds.getFeedEntry('podcast-section', { values: { ...params, section } })
       }),
     ].filter(isPresent)
   },

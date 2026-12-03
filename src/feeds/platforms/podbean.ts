@@ -39,8 +39,8 @@ export const podbeanHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('podcast', { show: parsed.show }),
-      feeds.getFeedEntry('latest', { show: parsed.show }),
+      feeds.getFeedEntry('podcast', { values: { show: parsed.show } }),
+      feeds.getFeedEntry('latest', { values: { show: parsed.show } }),
     ]
   },
 

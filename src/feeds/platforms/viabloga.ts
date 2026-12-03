@@ -46,21 +46,21 @@ export const viablogaHandler: PlatformHandler = {
 
     if (parsed.kind === 'category') {
       return [
-        page.getFeedEntry('category', { category: parsed.category }, 'rss'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'rdf'),
-        page.getFeedEntry('comments', {}, 'rss'),
-        page.getFeedEntry('wiki', {}, 'rdf'),
+        page.getFeedEntry('category', { values: { category: parsed.category }, format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rdf' }),
+        page.getFeedEntry('comments', { format: 'rss' }),
+        page.getFeedEntry('wiki', { format: 'rdf' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('posts', {}, 'rdf'),
-      page.getFeedEntry('comments', {}, 'rss'),
-      page.getFeedEntry('wiki', {}, 'rdf'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('comments', { format: 'rss' }),
+      page.getFeedEntry('wiki', { format: 'rdf' }),
     ]
   },
 

@@ -73,8 +73,8 @@ export const publiiHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { root: page.siteUrl }, 'atom'),
-      pageFeeds.getFeedEntry('posts', { root: page.siteUrl }, 'json'),
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'json' }),
     ]
   },
 }

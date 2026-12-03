@@ -51,8 +51,8 @@ export const nebulaHandler: PlatformHandler = {
 
       if (category) {
         return [
-          feeds.getFeedEntry('category', { category }),
-          feeds.getFeedEntry('category-plus', { category }),
+          feeds.getFeedEntry('category', { values: { category } }),
+          feeds.getFeedEntry('category-plus', { values: { category } }),
           feeds.getFeedEntry('videos-all'),
           feeds.getFeedEntry('videos-all-plus'),
           feeds.getFeedEntry('originals'),
@@ -70,7 +70,10 @@ export const nebulaHandler: PlatformHandler = {
 
     const { slug } = parsed
 
-    return [feeds.getFeedEntry('videos', { slug }), feeds.getFeedEntry('videos-plus', { slug })]
+    return [
+      feeds.getFeedEntry('videos', { values: { slug } }),
+      feeds.getFeedEntry('videos-plus', { values: { slug } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

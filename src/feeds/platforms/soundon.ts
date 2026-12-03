@@ -47,7 +47,7 @@ export const soundonHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { podcastId: parsed.podcastId })]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

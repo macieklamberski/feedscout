@@ -58,7 +58,7 @@ export const ocnkHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('products', {}, 'rdf')]
+    return [page.getFeedEntry('products', { format: 'rdf' })]
   },
 
   getFeedHint: feeds.getFeedHint,

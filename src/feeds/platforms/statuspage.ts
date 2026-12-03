@@ -28,7 +28,10 @@ export const statuspageHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('history', {}, 'rss'), page.getFeedEntry('history', {}, 'atom')]
+    return [
+      page.getFeedEntry('history', { format: 'rss' }),
+      page.getFeedEntry('history', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

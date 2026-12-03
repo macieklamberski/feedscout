@@ -42,7 +42,7 @@ export const art19Handler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('show', { slug: parsed.slug })]
+    return [feeds.getFeedEntry('show', { values: { slug: parsed.slug } })]
   },
 
   getFeedHint: feeds.getFeedHint,

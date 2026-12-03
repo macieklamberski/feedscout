@@ -81,6 +81,6 @@ export const pukiwikiHandler: PlatformHandler = {
 
     const script = page.scriptUrl.slice(directoryUrl.length) || undefined
 
-    return [pageFeeds.getFeedEntry('recent-changes', { root: directoryUrl, script })]
+    return [pageFeeds.getFeedEntry('recent-changes', { values: { root: directoryUrl, script } })]
   },
 }

@@ -50,14 +50,17 @@ export const exblogHandler: PlatformHandler = {
       const params = { category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('category', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('category', { values: params, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rss'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

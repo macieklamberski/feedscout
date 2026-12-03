@@ -41,8 +41,8 @@ export const mailArchiveHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('list', { list: parsed.list }, 'rss'),
-      pageFeeds.getFeedEntry('list', { list: parsed.list }, 'rdf'),
+      pageFeeds.getFeedEntry('list', { values: { list: parsed.list }, format: 'rss' }),
+      pageFeeds.getFeedEntry('list', { values: { list: parsed.list }, format: 'rdf' }),
     ]
   },
 

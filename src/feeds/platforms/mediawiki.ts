@@ -92,12 +92,12 @@ export const mediawikiHandler: PlatformHandler = {
     const params = { root: page.scriptRoot, title: page.pageName }
 
     if (!page.pageName) {
-      return [pageFeeds.getFeedEntry('recent-changes', params, 'atom')]
+      return [pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' })]
     }
 
     return [
-      pageFeeds.getFeedEntry('history', params, 'atom'),
-      pageFeeds.getFeedEntry('recent-changes', params, 'atom'),
+      pageFeeds.getFeedEntry('history', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' }),
     ]
   },
 }

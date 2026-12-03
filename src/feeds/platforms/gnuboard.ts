@@ -86,6 +86,6 @@ export const gnuboardHandler: PlatformHandler = {
 
     const root = `${origin}${page.root}`
 
-    return [feeds.getFeedEntry('board', { root, board: page.board })]
+    return [feeds.getFeedEntry('board', { values: { root, board: page.board } })]
   },
 }

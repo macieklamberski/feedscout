@@ -84,12 +84,12 @@ export const publicInboxHandler: PlatformHandler = {
       const params = { root, messageId: page.messageId }
 
       return [
-        pageFeeds.getFeedEntry('thread', params),
-        pageFeeds.getFeedEntry('messages', { root }),
+        pageFeeds.getFeedEntry('thread', { values: params }),
+        pageFeeds.getFeedEntry('messages', { values: { root } }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('messages', { root })]
+    return [pageFeeds.getFeedEntry('messages', { values: { root } })]
   },
 
   getFeedHint: feeds.getFeedHint,

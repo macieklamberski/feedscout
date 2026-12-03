@@ -66,6 +66,6 @@ export const snacHandler: PlatformHandler = {
 
     const user = userUrl.slice(root.length)
 
-    return [feeds.getFeedEntry('posts', { root, user })]
+    return [feeds.getFeedEntry('posts', { values: { root, user } })]
   },
 }

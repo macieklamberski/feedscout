@@ -71,11 +71,14 @@ export const alloforumHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'subcategory') {
-      return [page.getFeedEntry('subcategory', parsed), page.getFeedEntry('latest-topics')]
+      return [
+        page.getFeedEntry('subcategory', { values: parsed }),
+        page.getFeedEntry('latest-topics'),
+      ]
     }
 
     if (parsed.kind === 'category') {
-      return [page.getFeedEntry('category', parsed), page.getFeedEntry('latest-topics')]
+      return [page.getFeedEntry('category', { values: parsed }), page.getFeedEntry('latest-topics')]
     }
 
     return [page.getFeedEntry('latest-topics')]

@@ -79,7 +79,7 @@ export const blogHuHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('user', { userId: parsed.userId })]
+      return [feeds.getFeedEntry('user', { values: { userId: parsed.userId } })]
     }
 
     const page = feeds.forSite(url)
@@ -90,31 +90,31 @@ export const blogHuHandler: PlatformHandler = {
 
     if (parsed.post) {
       return [
-        page.getFeedEntry('post-comments', parsed.post, 'rss'),
-        page.getFeedEntry('post-comments', parsed.post, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('comments', {}, 'rss'),
-        page.getFeedEntry('comments', {}, 'atom'),
+        page.getFeedEntry('post-comments', { values: parsed.post, format: 'rss' }),
+        page.getFeedEntry('post-comments', { values: parsed.post, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('comments', { format: 'rss' }),
+        page.getFeedEntry('comments', { format: 'atom' }),
       ]
     }
 
     if (parsed.tag) {
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'rss'),
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('comments', {}, 'rss'),
-        page.getFeedEntry('comments', {}, 'atom'),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'rss' }),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('comments', { format: 'rss' }),
+        page.getFeedEntry('comments', { format: 'atom' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('comments', {}, 'rss'),
-      page.getFeedEntry('comments', {}, 'atom'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('comments', { format: 'rss' }),
+      page.getFeedEntry('comments', { format: 'atom' }),
     ]
   },
 

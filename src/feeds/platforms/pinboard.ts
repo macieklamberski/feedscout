@@ -96,8 +96,10 @@ export const pinboardHandler: PlatformHandler = {
     if (parsed.kind === 'userTag') {
       return [
         feeds.getFeedEntry('user-tag', {
-          username: parsed.username,
-          tags: toTagSegments(parsed.tags),
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+          },
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -107,9 +109,11 @@ export const pinboardHandler: PlatformHandler = {
     if (parsed.kind === 'userSource') {
       return [
         feeds.getFeedEntry('source', {
-          username: parsed.username,
-          tags: toTagSegments(parsed.tags),
-          source: parsed.source,
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+            source: parsed.source,
+          },
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -118,7 +122,7 @@ export const pinboardHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('bookmarks', { username: parsed.username }),
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username } }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]
@@ -128,7 +132,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tags: toTagSegments(parsed.tags) }),
+        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) } }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]

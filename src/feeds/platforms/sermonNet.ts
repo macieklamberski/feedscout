@@ -84,10 +84,10 @@ export const sermonNetHandler: PlatformHandler = {
     // The church's feed needs no value from the page, so every page builds it after its own feeds.
     if (page.kind === 'channel') {
       return [
-        pageFeeds.getFeedEntry('channel', { channel: page.channel }),
-        pageFeeds.getFeedEntry('channel-media', { channel: page.channel }),
-        pageFeeds.getFeedEntry('channel-video', { channel: page.channel }),
-        pageFeeds.getFeedEntry('channel-audio-pdf', { channel: page.channel }),
+        pageFeeds.getFeedEntry('channel', { values: { channel: page.channel } }),
+        pageFeeds.getFeedEntry('channel-media', { values: { channel: page.channel } }),
+        pageFeeds.getFeedEntry('channel-video', { values: { channel: page.channel } }),
+        pageFeeds.getFeedEntry('channel-audio-pdf', { values: { channel: page.channel } }),
         pageFeeds.getFeedEntry('church'),
       ]
     }
@@ -96,10 +96,10 @@ export const sermonNetHandler: PlatformHandler = {
     return [
       ...page.channels.flatMap((channel) => {
         return [
-          pageFeeds.getFeedEntry('channel', { channel }),
-          pageFeeds.getFeedEntry('channel-media', { channel }),
-          pageFeeds.getFeedEntry('channel-video', { channel }),
-          pageFeeds.getFeedEntry('channel-audio-pdf', { channel }),
+          pageFeeds.getFeedEntry('channel', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-media', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-video', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-audio-pdf', { values: { channel } }),
         ]
       }),
       pageFeeds.getFeedEntry('church'),

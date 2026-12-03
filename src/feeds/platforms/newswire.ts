@@ -65,7 +65,7 @@ export const newswireHandler: PlatformHandler = {
     // validation drops.
     if (parsed.kind === 'beat') {
       return [
-        page.getFeedEntry('beat', { beat: parsed.beat }),
+        page.getFeedEntry('beat', { values: { beat: parsed.beat } }),
         page.getFeedEntry('newsroom'),
         page.getFeedEntry('news'),
         page.getFeedEntry('press-releases'),

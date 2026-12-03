@@ -97,10 +97,13 @@ export const greasyForkHandler: PlatformHandler = {
     const params = { scheme: 'https', host: `api.${hostname}`, locale: page.locale }
 
     if (page.kind === 'user') {
-      return [pageFeeds.getFeedEntry('user', { ...params, userId: page.userId })]
+      return [pageFeeds.getFeedEntry('user', { values: { ...params, userId: page.userId } })]
     }
 
-    return [pageFeeds.getFeedEntry('new', params), pageFeeds.getFeedEntry('updated', params)]
+    return [
+      pageFeeds.getFeedEntry('new', { values: params }),
+      pageFeeds.getFeedEntry('updated', { values: params }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

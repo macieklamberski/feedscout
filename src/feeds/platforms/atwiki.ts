@@ -41,9 +41,9 @@ export const atwikiHandler: PlatformHandler = {
     const { wiki } = parsed
 
     return [
-      feeds.getFeedEntry('updated-pages', { wiki }, 'rdf'),
-      feeds.getFeedEntry('updated-pages', { wiki }, 'atom'),
-      feeds.getFeedEntry('new-pages', { wiki }, 'rdf'),
+      feeds.getFeedEntry('updated-pages', { values: { wiki }, format: 'rdf' }),
+      feeds.getFeedEntry('updated-pages', { values: { wiki }, format: 'atom' }),
+      feeds.getFeedEntry('new-pages', { values: { wiki }, format: 'rdf' }),
     ]
   },
 

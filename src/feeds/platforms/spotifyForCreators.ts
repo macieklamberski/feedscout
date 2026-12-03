@@ -54,7 +54,7 @@ export const spotifyForCreatorsHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { stationId: page.stationId })]
+    return [feeds.getFeedEntry('podcast', { values: { stationId: page.stationId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -106,29 +106,31 @@ export const mastodonHandler: PlatformHandler = {
 
     if (parsed.kind === 'replies') {
       return [
-        pageFeeds.getFeedEntry('replies', { username: parsed.username }),
-        pageFeeds.getFeedEntry('posts', { username: parsed.username }),
+        pageFeeds.getFeedEntry('replies', { values: { username: parsed.username } }),
+        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       ]
     }
 
     if (parsed.kind === 'media') {
       return [
-        pageFeeds.getFeedEntry('media', { username: parsed.username }),
-        pageFeeds.getFeedEntry('posts', { username: parsed.username }),
+        pageFeeds.getFeedEntry('media', { values: { username: parsed.username } }),
+        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       ]
     }
 
     if (parsed.kind === 'tagged') {
       return [
-        pageFeeds.getFeedEntry('tagged', { username: parsed.username, tag: parsed.tag }),
-        pageFeeds.getFeedEntry('posts', { username: parsed.username }),
+        pageFeeds.getFeedEntry('tagged', {
+          values: { username: parsed.username, tag: parsed.tag },
+        }),
+        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       ]
     }
 
     if (parsed.kind === 'profile') {
-      return [pageFeeds.getFeedEntry('posts', { username: parsed.username })]
+      return [pageFeeds.getFeedEntry('posts', { values: { username: parsed.username } })]
     }
 
-    return [pageFeeds.getFeedEntry('tag', { tag: parsed.tag })]
+    return [pageFeeds.getFeedEntry('tag', { values: { tag: parsed.tag } })]
   },
 }

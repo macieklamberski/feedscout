@@ -42,7 +42,7 @@ export const royalroadHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('fiction', { fictionId: parsed.fictionId })]
+    return [feeds.getFeedEntry('fiction', { values: { fictionId: parsed.fictionId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

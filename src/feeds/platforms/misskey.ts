@@ -55,9 +55,9 @@ export const misskeyHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'atom'),
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'rss'),
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'json'),
+      pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, format: 'json' }),
     ]
   },
 }

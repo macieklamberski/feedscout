@@ -40,11 +40,11 @@ export const promodjHandler: PlatformHandler = {
     const params = { username: parsed.username }
 
     return [
-      feeds.getFeedEntry('podcast', params),
-      feeds.getFeedEntry('content', params),
-      feeds.getFeedEntry('blog', params),
-      feeds.getFeedEntry('favorites', params),
-      feeds.getFeedEntry('events', params),
+      feeds.getFeedEntry('podcast', { values: params }),
+      feeds.getFeedEntry('content', { values: params }),
+      feeds.getFeedEntry('blog', { values: params }),
+      feeds.getFeedEntry('favorites', { values: params }),
+      feeds.getFeedEntry('events', { values: params }),
     ]
   },
 

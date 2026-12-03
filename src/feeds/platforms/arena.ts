@@ -72,11 +72,11 @@ export const arenaHandler: PlatformHandler = {
     if (parsed.kind === 'channel') {
       const params = { username: parsed.username, channel: parsed.channel }
 
-      return [feeds.getFeedEntry('channel', params), feeds.getFeedEntry('editorial')]
+      return [feeds.getFeedEntry('channel', { values: params }), feeds.getFeedEntry('editorial')]
     }
 
     return [
-      feeds.getFeedEntry('profile', { username: parsed.username }),
+      feeds.getFeedEntry('profile', { values: { username: parsed.username } }),
       feeds.getFeedEntry('editorial'),
     ]
   },

@@ -66,19 +66,19 @@ export const isProgrammerHandler: PlatformHandler = {
 
     if (parsed.kind === 'post') {
       return [
-        page.getFeedEntry('post-comments', { ...params, postId: parsed.postId }),
-        page.getFeedEntry('posts', params),
-        page.getFeedEntry('comments', params),
-        page.getFeedEntry('messages', params),
-        page.getFeedEntry('site', params),
+        page.getFeedEntry('post-comments', { values: { ...params, postId: parsed.postId } }),
+        page.getFeedEntry('posts', { values: params }),
+        page.getFeedEntry('comments', { values: params }),
+        page.getFeedEntry('messages', { values: params }),
+        page.getFeedEntry('site', { values: params }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', params),
-      page.getFeedEntry('comments', params),
-      page.getFeedEntry('messages', params),
-      page.getFeedEntry('site', params),
+      page.getFeedEntry('posts', { values: params }),
+      page.getFeedEntry('comments', { values: params }),
+      page.getFeedEntry('messages', { values: params }),
+      page.getFeedEntry('site', { values: params }),
     ]
   },
 

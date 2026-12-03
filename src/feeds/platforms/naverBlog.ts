@@ -56,9 +56,9 @@ export const naverBlogHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rss'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rdf'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'atom'),
+      feeds.getFeedEntry('blog', { values: { blogId: parsed.blogId }, format: 'rss' }),
+      feeds.getFeedEntry('blog', { values: { blogId: parsed.blogId }, format: 'rdf' }),
+      feeds.getFeedEntry('blog', { values: { blogId: parsed.blogId }, format: 'atom' }),
     ]
   },
 

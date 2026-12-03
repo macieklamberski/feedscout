@@ -77,8 +77,11 @@ export const squarespaceHandler: PlatformHandler = {
       const params = { collection: parsed.collection, category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('collection', { collection: parsed.collection }, 'rss'),
+        page.getFeedEntry('category', { values: params, format: 'rss' }),
+        page.getFeedEntry('collection', {
+          values: { collection: parsed.collection },
+          format: 'rss',
+        }),
       ]
     }
 
@@ -86,12 +89,17 @@ export const squarespaceHandler: PlatformHandler = {
       const params = { collection: parsed.collection, tag: parsed.tag }
 
       return [
-        page.getFeedEntry('tag', params),
-        page.getFeedEntry('collection', { collection: parsed.collection }, 'rss'),
+        page.getFeedEntry('tag', { values: params }),
+        page.getFeedEntry('collection', {
+          values: { collection: parsed.collection },
+          format: 'rss',
+        }),
       ]
     }
 
-    return [page.getFeedEntry('collection', { collection: parsed.collection }, 'rss')]
+    return [
+      page.getFeedEntry('collection', { values: { collection: parsed.collection }, format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

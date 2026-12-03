@@ -67,22 +67,24 @@ export const bookwyrmHandler: PlatformHandler = {
     if (parsed.kind === 'shelf') {
       return [
         page.getFeedEntry('shelf', {
-          username,
-          section: parsed.section,
-          shelf: parsed.shelf,
+          values: {
+            username,
+            section: parsed.section,
+            shelf: parsed.shelf,
+          },
         }),
-        page.getFeedEntry('activity', { username }),
-        page.getFeedEntry('reviews', { username }),
-        page.getFeedEntry('quotes', { username }),
-        page.getFeedEntry('comments', { username }),
+        page.getFeedEntry('activity', { values: { username } }),
+        page.getFeedEntry('reviews', { values: { username } }),
+        page.getFeedEntry('quotes', { values: { username } }),
+        page.getFeedEntry('comments', { values: { username } }),
       ]
     }
 
     return [
-      page.getFeedEntry('activity', { username }),
-      page.getFeedEntry('reviews', { username }),
-      page.getFeedEntry('quotes', { username }),
-      page.getFeedEntry('comments', { username }),
+      page.getFeedEntry('activity', { values: { username } }),
+      page.getFeedEntry('reviews', { values: { username } }),
+      page.getFeedEntry('quotes', { values: { username } }),
+      page.getFeedEntry('comments', { values: { username } }),
     ]
   },
 }

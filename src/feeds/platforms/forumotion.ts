@@ -95,16 +95,16 @@ export const forumotionHandler: PlatformHandler = {
       const params = { forumId: page.forumId }
 
       return [
-        pageFeeds.getFeedEntry('forum', params, 'rss'),
-        pageFeeds.getFeedEntry('forum', params, 'atom'),
-        pageFeeds.getFeedEntry('latest-topics', {}, 'rss'),
-        pageFeeds.getFeedEntry('latest-topics', {}, 'atom'),
+        pageFeeds.getFeedEntry('forum', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('forum', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('latest-topics', { format: 'rss' }),
+        pageFeeds.getFeedEntry('latest-topics', { format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('latest-topics', {}, 'rss'),
-      pageFeeds.getFeedEntry('latest-topics', {}, 'atom'),
+      pageFeeds.getFeedEntry('latest-topics', { format: 'rss' }),
+      pageFeeds.getFeedEntry('latest-topics', { format: 'atom' }),
     ]
   },
 

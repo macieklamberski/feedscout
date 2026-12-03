@@ -100,20 +100,23 @@ export const jiraHandler: PlatformHandler = {
     const root = tenant ? undefined : baseUrl
     if (issueNumber) {
       return [
-        page.getFeedEntry('issue', { root, key: projectKey, number: issueNumber }, 'rss'),
-        page.getFeedEntry('project', { root, key: projectKey }),
-        page.getFeedEntry('site', { root }),
+        page.getFeedEntry('issue', {
+          values: { root, key: projectKey, number: issueNumber },
+          format: 'rss',
+        }),
+        page.getFeedEntry('project', { values: { root, key: projectKey } }),
+        page.getFeedEntry('site', { values: { root } }),
       ]
     }
 
     if (projectKey) {
       return [
-        page.getFeedEntry('project', { root, key: projectKey }),
-        page.getFeedEntry('site', { root }),
+        page.getFeedEntry('project', { values: { root, key: projectKey } }),
+        page.getFeedEntry('site', { values: { root } }),
       ]
     }
 
-    return [page.getFeedEntry('site', { root })]
+    return [page.getFeedEntry('site', { values: { root } })]
   },
 
   getFeedHint: feeds.getFeedHint,

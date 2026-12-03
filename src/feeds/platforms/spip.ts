@@ -143,32 +143,32 @@ export const spipHandler: PlatformHandler = {
     // entries, so only the RSS one is emitted.
     if (page.kind === 'article') {
       return [
-        feeds.getFeedEntry('article-comments', { root, id: page.id }),
-        feeds.getFeedEntry('articles', { root }),
+        feeds.getFeedEntry('article-comments', { values: { root, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: { root } }),
       ]
     }
 
     if (page.kind === 'rubrique') {
       return [
-        feeds.getFeedEntry('section', { root, id: page.id }),
-        feeds.getFeedEntry('articles', { root }),
+        feeds.getFeedEntry('section', { values: { root, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: { root } }),
       ]
     }
 
     if (page.kind === 'mot') {
       return [
-        feeds.getFeedEntry('keyword', { root, id: page.id }),
-        feeds.getFeedEntry('articles', { root }),
+        feeds.getFeedEntry('keyword', { values: { root, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: { root } }),
       ]
     }
 
     if (page.kind === 'auteur') {
       return [
-        feeds.getFeedEntry('author', { root, id: page.id }),
-        feeds.getFeedEntry('articles', { root }),
+        feeds.getFeedEntry('author', { values: { root, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: { root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('articles', { root })]
+    return [feeds.getFeedEntry('articles', { values: { root } })]
   },
 }

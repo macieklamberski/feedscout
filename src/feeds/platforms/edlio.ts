@@ -65,7 +65,7 @@ export const edlioHandler: PlatformHandler = {
     // The school's news needs no value from the page, so every page builds it after its own feeds.
     if (page.kind === 'class') {
       return [
-        pageFeeds.getFeedEntry('assignments', { classId: page.classId }),
+        pageFeeds.getFeedEntry('assignments', { values: { classId: page.classId } }),
         pageFeeds.getFeedEntry('news'),
       ]
     }
@@ -75,7 +75,7 @@ export const edlioHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('news-category', { categoryId: page.categoryId }),
+      pageFeeds.getFeedEntry('news-category', { values: { categoryId: page.categoryId } }),
       pageFeeds.getFeedEntry('news'),
     ]
   },

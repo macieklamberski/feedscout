@@ -66,12 +66,12 @@ export const zenfolioHandler: PlatformHandler = {
     }
 
     return [
-      page.getFeedEntry('recent', {}, 'rss'),
-      page.getFeedEntry('recent', {}, 'atom'),
-      page.getFeedEntry('featured', {}, 'rss'),
-      page.getFeedEntry('featured', {}, 'atom'),
-      page.getFeedEntry('blog', {}, 'rss'),
-      page.getFeedEntry('blog', {}, 'atom'),
+      page.getFeedEntry('recent', { format: 'rss' }),
+      page.getFeedEntry('recent', { format: 'atom' }),
+      page.getFeedEntry('featured', { format: 'rss' }),
+      page.getFeedEntry('featured', { format: 'atom' }),
+      page.getFeedEntry('blog', { format: 'rss' }),
+      page.getFeedEntry('blog', { format: 'atom' }),
     ]
   },
 

@@ -86,13 +86,15 @@ export const hatenaAntennaHandler: PlatformHandler = {
     if (page.kind === 'group') {
       return [
         feeds.getFeedEntry('group', {
-          username: page.username,
-          groupId: page.groupId,
+          values: {
+            username: page.username,
+            groupId: page.groupId,
+          },
         }),
       ]
     }
 
-    return [feeds.getFeedEntry('antenna', { username: page.username })]
+    return [feeds.getFeedEntry('antenna', { values: { username: page.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

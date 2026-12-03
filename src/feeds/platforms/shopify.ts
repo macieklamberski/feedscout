@@ -53,12 +53,12 @@ export const shopifyHandler: PlatformHandler = {
 
     if (parsed.tag) {
       return [
-        page.getFeedEntry('blog', { handle: parsed.handle }),
-        page.getFeedEntry('blog-tag', { handle: parsed.handle, tag: parsed.tag }),
+        page.getFeedEntry('blog', { values: { handle: parsed.handle } }),
+        page.getFeedEntry('blog-tag', { values: { handle: parsed.handle, tag: parsed.tag } }),
       ]
     }
 
-    return [page.getFeedEntry('blog', { handle: parsed.handle })]
+    return [page.getFeedEntry('blog', { values: { handle: parsed.handle } })]
   },
 
   getFeedHint: feeds.getFeedHint,

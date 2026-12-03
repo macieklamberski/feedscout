@@ -82,7 +82,7 @@ export const sportadminHandler: PlatformHandler = {
 
     if (page.kind === 'team') {
       return [
-        pageFeeds.getFeedEntry('team', { sectionId: page.sectionId }),
+        pageFeeds.getFeedEntry('team', { values: { sectionId: page.sectionId } }),
         pageFeeds.getFeedEntry('news'),
       ]
     }

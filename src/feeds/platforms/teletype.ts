@@ -45,7 +45,10 @@ export const teletypeHandler: PlatformHandler = {
 
     const params = { username: teletypeUrl.username }
 
-    return [feeds.getFeedEntry('posts', params, 'rss'), feeds.getFeedEntry('posts', params, 'atom')]
+    return [
+      feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

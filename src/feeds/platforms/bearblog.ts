@@ -47,21 +47,27 @@ export const bearblogHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'discover') {
-      return [page.getFeedEntry('discover', {}, 'atom'), page.getFeedEntry('discover', {}, 'rss')]
+      return [
+        page.getFeedEntry('discover', { format: 'atom' }),
+        page.getFeedEntry('discover', { format: 'rss' }),
+      ]
     }
 
     if (parsed.tag) {
       const params = { tag: parsed.tag }
 
       return [
-        page.getFeedEntry('tag', params, 'atom'),
-        page.getFeedEntry('tag', params, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
+        page.getFeedEntry('tag', { values: params, format: 'atom' }),
+        page.getFeedEntry('tag', { values: params, format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'atom'), page.getFeedEntry('posts', {}, 'rss')]
+    return [
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

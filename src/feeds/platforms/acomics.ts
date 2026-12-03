@@ -49,10 +49,10 @@ export const acomicsHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'comic') {
-      return [feeds.getFeedEntry('issues', { comic: parsed.comic })]
+      return [feeds.getFeedEntry('issues', { values: { comic: parsed.comic } })]
     }
 
-    return [feeds.getFeedEntry('subscriptions', { username: parsed.username })]
+    return [feeds.getFeedEntry('subscriptions', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

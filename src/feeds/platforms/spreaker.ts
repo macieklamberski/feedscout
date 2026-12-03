@@ -44,7 +44,7 @@ export const spreakerHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { showId: parsed.showId })]
+    return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

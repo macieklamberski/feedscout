@@ -65,7 +65,7 @@ export const wixHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'freeSite') {
-      return [page.getFeedEntry('blog', { site: parsed.site })]
+      return [page.getFeedEntry('blog', { values: { site: parsed.site } })]
     }
 
     return [page.getFeedEntry('blog')]

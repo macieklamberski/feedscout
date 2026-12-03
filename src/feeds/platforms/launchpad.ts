@@ -142,7 +142,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'bug') {
       return [
-        feeds.getFeedEntry('bug', parsed),
+        feeds.getFeedEntry('bug', { values: parsed }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -150,7 +150,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'branch') {
       return [
-        feeds.getFeedEntry('branch', parsed),
+        feeds.getFeedEntry('branch', { values: parsed }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -158,7 +158,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'sourcePackage') {
       return [
-        feeds.getFeedEntry('package-bugs', parsed),
+        feeds.getFeedEntry('package-bugs', { values: parsed }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -169,7 +169,7 @@ export const launchpadHandler: PlatformHandler = {
 
       if (application === 'bugs') {
         return [
-          feeds.getFeedEntry('project-bugs', { project }),
+          feeds.getFeedEntry('project-bugs', { values: { project } }),
           feeds.getFeedEntry('announcements'),
           feeds.getFeedEntry('bugs'),
         ]
@@ -177,18 +177,18 @@ export const launchpadHandler: PlatformHandler = {
 
       if (application === 'code') {
         return [
-          feeds.getFeedEntry('project-branches', { project }),
-          feeds.getFeedEntry('project-revisions', { project }),
+          feeds.getFeedEntry('project-branches', { values: { project } }),
+          feeds.getFeedEntry('project-revisions', { values: { project } }),
           feeds.getFeedEntry('announcements'),
           feeds.getFeedEntry('bugs'),
         ]
       }
 
       return [
-        feeds.getFeedEntry('project-announcements', { project }),
-        feeds.getFeedEntry('project-bugs', { project }),
-        feeds.getFeedEntry('project-branches', { project }),
-        feeds.getFeedEntry('project-revisions', { project }),
+        feeds.getFeedEntry('project-announcements', { values: { project } }),
+        feeds.getFeedEntry('project-bugs', { values: { project } }),
+        feeds.getFeedEntry('project-branches', { values: { project } }),
+        feeds.getFeedEntry('project-revisions', { values: { project } }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -198,7 +198,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (application === 'bugs') {
       return [
-        feeds.getFeedEntry('person-bugs', { username }),
+        feeds.getFeedEntry('person-bugs', { values: { username } }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -206,17 +206,17 @@ export const launchpadHandler: PlatformHandler = {
 
     if (application === 'code') {
       return [
-        feeds.getFeedEntry('person-branches', { username }),
-        feeds.getFeedEntry('person-revisions', { username }),
+        feeds.getFeedEntry('person-branches', { values: { username } }),
+        feeds.getFeedEntry('person-revisions', { values: { username } }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('person-bugs', { username }),
-      feeds.getFeedEntry('person-branches', { username }),
-      feeds.getFeedEntry('person-revisions', { username }),
+      feeds.getFeedEntry('person-bugs', { values: { username } }),
+      feeds.getFeedEntry('person-branches', { values: { username } }),
+      feeds.getFeedEntry('person-revisions', { values: { username } }),
       feeds.getFeedEntry('announcements'),
       feeds.getFeedEntry('bugs'),
     ]

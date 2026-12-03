@@ -63,7 +63,7 @@ export const libsynHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'feed' || parsed.kind === 'site') {
-      return [feeds.getFeedEntry('podcast', { showId: parsed.showId })]
+      return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId } })]
     }
 
     const page = feeds.forSite(url)

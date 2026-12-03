@@ -88,24 +88,27 @@ export const dailymotionHandler: PlatformHandler = {
 
     if (parsed.kind === 'playlist') {
       return [
-        feeds.getFeedEntry('playlist', { id: parsed.playlistId }),
+        feeds.getFeedEntry('playlist', { values: { id: parsed.playlistId } }),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     if (parsed.kind === 'search') {
-      return [feeds.getFeedEntry('search', { query: parsed.query }), feeds.getFeedEntry('trending')]
+      return [
+        feeds.getFeedEntry('search', { values: { query: parsed.query } }),
+        feeds.getFeedEntry('trending'),
+      ]
     }
 
     if (parsed.kind === 'channel') {
       return [
-        feeds.getFeedEntry('channel', { channel: parsed.channel }),
+        feeds.getFeedEntry('channel', { values: { channel: parsed.channel } }),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('videos', { username: parsed.username }),
+      feeds.getFeedEntry('videos', { values: { username: parsed.username } }),
       feeds.getFeedEntry('trending'),
     ]
   },

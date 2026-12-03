@@ -66,7 +66,7 @@ export const bloggoHandler: PlatformHandler = {
 
     if (page.kind === 'post') {
       return [
-        pageFeeds.getFeedEntry('post-comments', { slug: page.slug }),
+        pageFeeds.getFeedEntry('post-comments', { values: { slug: page.slug } }),
         pageFeeds.getFeedEntry('posts'),
       ]
     }

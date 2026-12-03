@@ -84,14 +84,14 @@ export const observableHandler: PlatformHandler = {
       const params = { owner: parsed.owner, collection: parsed.collection }
 
       return [
-        feeds.getFeedEntry('collection', params),
+        feeds.getFeedEntry('collection', { values: params }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('notebooks', { owner: parsed.owner }),
+      feeds.getFeedEntry('notebooks', { values: { owner: parsed.owner } }),
       feeds.getFeedEntry('recent'),
       feeds.getFeedEntry('trending'),
     ]

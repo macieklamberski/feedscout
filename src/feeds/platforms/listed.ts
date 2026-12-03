@@ -39,7 +39,7 @@ export const listedHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('blog', { username: parsed.username })]
+    return [feeds.getFeedEntry('blog', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

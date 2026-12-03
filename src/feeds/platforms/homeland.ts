@@ -56,7 +56,10 @@ export const homelandHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'node') {
-      return [page.getFeedEntry('node', { node: parsed.node }), page.getFeedEntry('topics')]
+      return [
+        page.getFeedEntry('node', { values: { node: parsed.node } }),
+        page.getFeedEntry('topics'),
+      ]
     }
 
     return [page.getFeedEntry('topics')]

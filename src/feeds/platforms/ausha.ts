@@ -53,7 +53,7 @@ export const aushaHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { feedId: page.feedId })]
+    return [feeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

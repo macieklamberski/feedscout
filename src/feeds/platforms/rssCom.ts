@@ -42,7 +42,7 @@ export const rssComHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { show: parsed.show })]
+    return [feeds.getFeedEntry('podcast', { values: { show: parsed.show } })]
   },
 
   getFeedHint: feeds.getFeedHint,

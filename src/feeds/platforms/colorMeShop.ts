@@ -47,7 +47,10 @@ export const colorMeShopHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('products', {}, 'rdf'), page.getFeedEntry('products', {}, 'atom')]
+    return [
+      page.getFeedEntry('products', { format: 'rdf' }),
+      page.getFeedEntry('products', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

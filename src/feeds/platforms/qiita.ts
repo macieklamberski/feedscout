@@ -77,43 +77,43 @@ export const qiitaHandler: PlatformHandler = {
     // after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tag: parsed.tag }),
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag } }),
         feeds.getFeedEntry('popular'),
-        feeds.getFeedEntry('zine', {}, 'rss'),
-        feeds.getFeedEntry('zine', {}, 'atom'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'organization') {
       return [
-        feeds.getFeedEntry('organization', { organization: parsed.organization }),
+        feeds.getFeedEntry('organization', { values: { organization: parsed.organization } }),
         feeds.getFeedEntry('popular'),
-        feeds.getFeedEntry('zine', {}, 'rss'),
-        feeds.getFeedEntry('zine', {}, 'atom'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'popularItems') {
       return [
         feeds.getFeedEntry('popular'),
-        feeds.getFeedEntry('zine', {}, 'rss'),
-        feeds.getFeedEntry('zine', {}, 'atom'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'officialColumns') {
       return [
-        feeds.getFeedEntry('zine', {}, 'rss'),
-        feeds.getFeedEntry('zine', {}, 'atom'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
         feeds.getFeedEntry('popular'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { username: parsed.username }),
+      feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       feeds.getFeedEntry('popular'),
-      feeds.getFeedEntry('zine', {}, 'rss'),
-      feeds.getFeedEntry('zine', {}, 'atom'),
+      feeds.getFeedEntry('zine', { format: 'rss' }),
+      feeds.getFeedEntry('zine', { format: 'atom' }),
     ]
   },
 

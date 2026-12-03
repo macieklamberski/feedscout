@@ -40,8 +40,8 @@ export const canpanHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('posts', { blog: parsed.blog }, 'rss'),
-      feeds.getFeedEntry('posts', { blog: parsed.blog }, 'rdf'),
+      feeds.getFeedEntry('posts', { values: { blog: parsed.blog }, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { blog: parsed.blog }, format: 'rdf' }),
     ]
   },
 

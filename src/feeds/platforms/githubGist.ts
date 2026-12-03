@@ -73,20 +73,20 @@ export const githubGistHandler: PlatformHandler = {
 
     if (parsed.kind === 'starred') {
       return [
-        feeds.getFeedEntry('starred', { username: parsed.username }),
+        feeds.getFeedEntry('starred', { values: { username: parsed.username } }),
         feeds.getFeedEntry('discover'),
       ]
     }
 
     if (parsed.kind === 'forks') {
       return [
-        feeds.getFeedEntry('forks', { username: parsed.username }),
+        feeds.getFeedEntry('forks', { values: { username: parsed.username } }),
         feeds.getFeedEntry('discover'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('gists', { username: parsed.username }),
+      feeds.getFeedEntry('gists', { values: { username: parsed.username } }),
       feeds.getFeedEntry('discover'),
     ]
   },

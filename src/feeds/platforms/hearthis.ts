@@ -38,8 +38,8 @@ export const hearthisHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('tracks', { username: parsed.username }),
-      feeds.getFeedEntry('track-list', { username: parsed.username }),
+      feeds.getFeedEntry('tracks', { values: { username: parsed.username } }),
+      feeds.getFeedEntry('track-list', { values: { username: parsed.username } }),
       feeds.getFeedEntry('new-tracks'),
     ]
   },

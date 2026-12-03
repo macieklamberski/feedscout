@@ -63,7 +63,7 @@ export const webtoonsHandler: PlatformHandler = {
     // 500 unless its genre and name match the series.
     const genre = isAnyOf(parsed.genre, canvasGenres) ? 'challenge' : parsed.genre
 
-    return [feeds.getFeedEntry('series', { ...parsed, genre })]
+    return [feeds.getFeedEntry('series', { values: { ...parsed, genre } })]
   },
 
   getFeedHint: feeds.getFeedHint,

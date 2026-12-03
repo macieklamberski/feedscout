@@ -81,9 +81,16 @@ export const opencartJournalHandler: PlatformHandler = {
     const root = page.storeUrl
 
     if (page.version === 'journal2') {
-      return [pageFeeds.getFeedEntry('blog', { root, version: page.version }, 'rss')]
+      return [
+        pageFeeds.getFeedEntry('blog', { values: { root, version: page.version }, format: 'rss' }),
+      ]
     }
 
-    return [pageFeeds.getFeedSpellings('blog', { root, version: page.version }, 'rss')]
+    return [
+      pageFeeds.getFeedSpellings('blog', {
+        values: { root, version: page.version },
+        format: 'rss',
+      }),
+    ]
   },
 }

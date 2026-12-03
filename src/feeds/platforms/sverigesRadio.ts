@@ -53,10 +53,10 @@ export const sverigesRadioHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'legacyProgram') {
-      return [feeds.getFeedEntry('program', { programId: parsed.programId })]
+      return [feeds.getFeedEntry('program', { values: { programId: parsed.programId } })]
     }
 
-    return [feeds.getFeedEntry('program', { slug: parsed.slug })]
+    return [feeds.getFeedEntry('program', { values: { slug: parsed.slug } })]
   },
 
   getFeedHint: feeds.getFeedHint,

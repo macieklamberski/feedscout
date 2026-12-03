@@ -50,7 +50,7 @@ export const transistorHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { slug: page.slug })]
+    return [feeds.getFeedEntry('podcast', { values: { slug: page.slug } })]
   },
 
   getFeedHint: feeds.getFeedHint,

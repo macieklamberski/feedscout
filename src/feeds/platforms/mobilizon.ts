@@ -54,7 +54,7 @@ export const mobilizonHandler: PlatformHandler = {
 
     if (parsed.kind === 'group') {
       return [
-        pageFeeds.getFeedEntry('group', { group: parsed.group }),
+        pageFeeds.getFeedEntry('group', { values: { group: parsed.group } }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }

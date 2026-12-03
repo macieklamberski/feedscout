@@ -115,21 +115,21 @@ export const discuzHandler: PlatformHandler = {
     if (page.isLegacy) {
       if (page.kind === 'board') {
         return [
-          legacyFeeds.getFeedEntry('board', { root, boardId: page.boardId }),
-          legacyFeeds.getFeedEntry('site', { root }),
+          legacyFeeds.getFeedEntry('board', { values: { root, boardId: page.boardId } }),
+          legacyFeeds.getFeedEntry('site', { values: { root } }),
         ]
       }
 
-      return [legacyFeeds.getFeedEntry('site', { root })]
+      return [legacyFeeds.getFeedEntry('site', { values: { root } })]
     }
 
     if (page.kind === 'board') {
       return [
-        feeds.getFeedEntry('board', { root, boardId: page.boardId }),
-        feeds.getFeedEntry('site', { root }),
+        feeds.getFeedEntry('board', { values: { root, boardId: page.boardId } }),
+        feeds.getFeedEntry('site', { values: { root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('site', { root })]
+    return [feeds.getFeedEntry('site', { values: { root } })]
   },
 }

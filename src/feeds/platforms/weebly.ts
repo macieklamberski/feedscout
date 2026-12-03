@@ -91,7 +91,7 @@ export const weeblyHandler: PlatformHandler = {
 
     const slugs = page.kind === 'home' ? page.pages : [page.page ?? 'blog']
 
-    return slugs.map((slug) => pageFeeds.getFeedEntry('blog', { page: slug }))
+    return slugs.map((slug) => pageFeeds.getFeedEntry('blog', { values: { page: slug } }))
   },
 
   getFeedHint: feeds.getFeedHint,

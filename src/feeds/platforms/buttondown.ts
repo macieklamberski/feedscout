@@ -37,7 +37,7 @@ export const buttondownHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('newsletter', { username: parsed.username })]
+    return [feeds.getFeedEntry('newsletter', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

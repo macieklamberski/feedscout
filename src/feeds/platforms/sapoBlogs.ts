@@ -92,26 +92,26 @@ export const sapoBlogsHandler: PlatformHandler = {
 
     if (page.kind === 'post') {
       return [
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }),
-        pageFeeds.getFeedEntry('posts', {}, 'rss'),
-        pageFeeds.getFeedEntry('posts', {}, 'atom'),
-        pageFeeds.getFeedEntry('comments', { blog }),
+        pageFeeds.getFeedEntry('post-comments', { values: { blog, postId: page.postId } }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
       ]
     }
 
     if (page.kind === 'tag') {
       return [
-        pageFeeds.getFeedEntry('tag', { tag: page.tag }),
-        pageFeeds.getFeedEntry('posts', {}, 'rss'),
-        pageFeeds.getFeedEntry('posts', {}, 'atom'),
-        pageFeeds.getFeedEntry('comments', { blog }),
+        pageFeeds.getFeedEntry('tag', { values: { tag: page.tag } }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', {}, 'rss'),
-      pageFeeds.getFeedEntry('posts', {}, 'atom'),
-      pageFeeds.getFeedEntry('comments', { blog }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: { blog } }),
     ]
   },
 

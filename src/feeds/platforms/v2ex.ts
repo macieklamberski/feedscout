@@ -61,18 +61,24 @@ export const v2exHandler: PlatformHandler = {
 
     // The index feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'node') {
-      return [feeds.getFeedEntry('node', { node: parsed.node }), feeds.getFeedEntry('index')]
+      return [
+        feeds.getFeedEntry('node', { values: { node: parsed.node } }),
+        feeds.getFeedEntry('index'),
+      ]
     }
 
     if (parsed.kind === 'member') {
       return [
-        feeds.getFeedEntry('member', { username: parsed.username }),
+        feeds.getFeedEntry('member', { values: { username: parsed.username } }),
         feeds.getFeedEntry('index'),
       ]
     }
 
     if (parsed.kind === 'tab') {
-      return [feeds.getFeedEntry('tab', { tab: parsed.tab }), feeds.getFeedEntry('index')]
+      return [
+        feeds.getFeedEntry('tab', { values: { tab: parsed.tab } }),
+        feeds.getFeedEntry('index'),
+      ]
     }
 
     return [feeds.getFeedEntry('index')]

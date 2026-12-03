@@ -79,18 +79,18 @@ export const dreamwidthHandler: PlatformHandler = {
       const tag = decodeSegment(parsed.tag) ?? parsed.tag
 
       return [
-        page.getFeedEntry('posts-tag', { host, tag }, 'rss'),
-        page.getFeedEntry('posts-tag', { host, tag }, 'atom'),
-        page.getFeedEntry('posts', { host }, 'rss'),
-        page.getFeedEntry('posts', { host }, 'atom'),
-        page.getFeedEntry('userpics', { host }, 'atom'),
+        page.getFeedEntry('posts-tag', { values: { host, tag }, format: 'rss' }),
+        page.getFeedEntry('posts-tag', { values: { host, tag }, format: 'atom' }),
+        page.getFeedEntry('posts', { values: { host }, format: 'rss' }),
+        page.getFeedEntry('posts', { values: { host }, format: 'atom' }),
+        page.getFeedEntry('userpics', { values: { host }, format: 'atom' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { host }, 'rss'),
-      page.getFeedEntry('posts', { host }, 'atom'),
-      page.getFeedEntry('userpics', { host }, 'atom'),
+      page.getFeedEntry('posts', { values: { host }, format: 'rss' }),
+      page.getFeedEntry('posts', { values: { host }, format: 'atom' }),
+      page.getFeedEntry('userpics', { values: { host }, format: 'atom' }),
     ]
   },
 

@@ -118,18 +118,18 @@ export const b2evolutionHandler: PlatformHandler = {
     if (page.kind === 'post') {
       return [
         { uri: page.postCommentsUrl, hint: composeHint('b2evolution:post-comments') },
-        pageFeeds.getFeedEntry('posts', feedValues, 'rss'),
-        pageFeeds.getFeedEntry('posts', feedValues, 'atom'),
-        pageFeeds.getFeedEntry('comments', commentsValues, 'rss'),
-        pageFeeds.getFeedEntry('comments', commentsValues, 'atom'),
+        pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', feedValues, 'rss'),
-      pageFeeds.getFeedEntry('posts', feedValues, 'atom'),
-      pageFeeds.getFeedEntry('comments', commentsValues, 'rss'),
-      pageFeeds.getFeedEntry('comments', commentsValues, 'atom'),
+      pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
     ]
   },
 }

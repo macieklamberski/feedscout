@@ -53,10 +53,10 @@ export const plurkHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'post') {
-      return [feeds.getFeedEntry('responses', { postId: parsed.postId })]
+      return [feeds.getFeedEntry('responses', { values: { postId: parsed.postId } })]
     }
 
-    return [feeds.getFeedEntry('plurks', { username: parsed.username })]
+    return [feeds.getFeedEntry('plurks', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

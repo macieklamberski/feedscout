@@ -65,13 +65,16 @@ export const hautetfortHandler: PlatformHandler = {
 
     if (parsed.kind === 'category') {
       return [
-        page.getFeedEntry('category', { ...params, category: parsed.category }),
-        page.getFeedEntry('posts', params, 'atom'),
-        page.getFeedEntry('posts', params, 'rss'),
+        page.getFeedEntry('category', { values: { ...params, category: parsed.category } }),
+        page.getFeedEntry('posts', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { values: params, format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', params, 'atom'), page.getFeedEntry('posts', params, 'rss')]
+    return [
+      page.getFeedEntry('posts', { values: params, format: 'atom' }),
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

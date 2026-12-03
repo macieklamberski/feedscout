@@ -56,31 +56,34 @@ export const tildesHandler: PlatformHandler = {
 
       if (tag) {
         return [
-          feeds.getFeedEntry('group-tag', { group, tag }, 'rss'),
-          feeds.getFeedEntry('group-tag', { group, tag }, 'atom'),
-          feeds.getFeedEntry('topics', {}, 'rss'),
-          feeds.getFeedEntry('topics', {}, 'atom'),
+          feeds.getFeedEntry('group-tag', { values: { group, tag }, format: 'rss' }),
+          feeds.getFeedEntry('group-tag', { values: { group, tag }, format: 'atom' }),
+          feeds.getFeedEntry('topics', { format: 'rss' }),
+          feeds.getFeedEntry('topics', { format: 'atom' }),
         ]
       }
 
       return [
-        feeds.getFeedEntry('group', { group }, 'rss'),
-        feeds.getFeedEntry('group', { group }, 'atom'),
-        feeds.getFeedEntry('topics', {}, 'rss'),
-        feeds.getFeedEntry('topics', {}, 'atom'),
+        feeds.getFeedEntry('group', { values: { group }, format: 'rss' }),
+        feeds.getFeedEntry('group', { values: { group }, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
       ]
     }
 
     if (tag) {
       return [
-        feeds.getFeedEntry('tag', { tag }, 'rss'),
-        feeds.getFeedEntry('tag', { tag }, 'atom'),
-        feeds.getFeedEntry('topics', {}, 'rss'),
-        feeds.getFeedEntry('topics', {}, 'atom'),
+        feeds.getFeedEntry('tag', { values: { tag }, format: 'rss' }),
+        feeds.getFeedEntry('tag', { values: { tag }, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
       ]
     }
 
-    return [feeds.getFeedEntry('topics', {}, 'rss'), feeds.getFeedEntry('topics', {}, 'atom')]
+    return [
+      feeds.getFeedEntry('topics', { format: 'rss' }),
+      feeds.getFeedEntry('topics', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

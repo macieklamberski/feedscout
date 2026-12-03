@@ -65,8 +65,10 @@ export const funkwhaleHandler: PlatformHandler = {
     // The name comes out of the path decoded, and the table encodes it back into one.
     return [
       feeds.getFeedEntry('channel', {
-        root: channelOrigin,
-        channel: domain ? name : channel,
+        values: {
+          root: channelOrigin,
+          channel: domain ? name : channel,
+        },
       }),
     ]
   },

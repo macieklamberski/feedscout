@@ -51,12 +51,14 @@ export const omnystudioHandler: PlatformHandler = {
     // Playlist page: omny.fm/shows/{show}/playlists/{playlist}.
     if (parsed.kind === 'playlist') {
       return [
-        feeds.getFeedEntry('playlist', { show: parsed.show, playlist: parsed.playlist }),
-        feeds.getFeedEntry('show', { show: parsed.show }),
+        feeds.getFeedEntry('playlist', {
+          values: { show: parsed.show, playlist: parsed.playlist },
+        }),
+        feeds.getFeedEntry('show', { values: { show: parsed.show } }),
       ]
     }
 
-    return [feeds.getFeedEntry('show', { show: parsed.show })]
+    return [feeds.getFeedEntry('show', { values: { show: parsed.show } })]
   },
 
   getFeedHint: feeds.getFeedHint,

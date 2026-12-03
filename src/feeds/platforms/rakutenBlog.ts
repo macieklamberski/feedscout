@@ -38,7 +38,7 @@ export const rakutenBlogHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('posts', { username: parsed.username })]
+    return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

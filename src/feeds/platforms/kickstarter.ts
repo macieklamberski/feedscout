@@ -53,15 +53,20 @@ export const kickstarterHandler: PlatformHandler = {
     if (parsed.kind === 'project') {
       return [
         feeds.getFeedEntry('updates', {
-          creator: parsed.creator,
-          project: parsed.project,
+          values: {
+            creator: parsed.creator,
+            project: parsed.project,
+          },
         }),
         feeds.getFeedEntry('projects'),
       ]
     }
 
     if (parsed.kind === 'page') {
-      return [feeds.getFeedEntry('page', { name: parsed.name }), feeds.getFeedEntry('projects')]
+      return [
+        feeds.getFeedEntry('page', { values: { name: parsed.name } }),
+        feeds.getFeedEntry('projects'),
+      ]
     }
 
     // Homepage or discover pages - return global new projects feed.

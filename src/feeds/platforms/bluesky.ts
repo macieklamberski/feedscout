@@ -37,7 +37,7 @@ export const blueskyHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('posts', { handle: parsed.handle })]
+    return [feeds.getFeedEntry('posts', { values: { handle: parsed.handle } })]
   },
 
   getFeedHint: feeds.getFeedHint,

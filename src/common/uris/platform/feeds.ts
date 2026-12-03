@@ -9,27 +9,22 @@ export type PlatformFeedParams = Record<
   string | Array<string> | Record<string, string | Array<string>> | undefined
 >
 
+// A build names its values apart from the format and variant, since a template can name a value
+// `format`.
+export type PlatformFeedOptions = {
+  values?: PlatformFeedParams
+  // Each value as the page URL wrote it, keyed as in `values`, so a `+` or `%2B` keeps its spelling.
+  rawValues?: PlatformFeedParams
+  format?: DiscoverUriHint['format']
+  variant?: string
+}
+
 // A table's methods take only the keys of its feeds, so a key the table does not hold fails the
 // typecheck.
 export type PlatformFeedTable<Key extends string = string> = {
-  getFeedUrl: (
-    key: Key,
-    params?: PlatformFeedParams,
-    format?: DiscoverUriHint['format'],
-    variant?: string,
-  ) => string | undefined
-  getFeedEntry: (
-    key: Key,
-    params?: PlatformFeedParams,
-    format?: DiscoverUriHint['format'],
-    variant?: string,
-  ) => DiscoverUriEntry | undefined
-  getFeedSpellings: (
-    key: Key,
-    params?: PlatformFeedParams,
-    format?: DiscoverUriHint['format'],
-    variant?: string,
-  ) => DiscoverUriEntry | undefined
+  getFeedUrl: (key: Key, options?: PlatformFeedOptions) => string | undefined
+  getFeedEntry: (key: Key, options?: PlatformFeedOptions) => DiscoverUriEntry | undefined
+  getFeedSpellings: (key: Key, options?: PlatformFeedOptions) => DiscoverUriEntry | undefined
   getFeedHint: (url: string) => DiscoverUriHint | undefined
   forSite: (
     url: string,
@@ -49,18 +44,8 @@ type UnlabelledFeedTable<Key extends string> = {
   platform: string
   rows: Array<{ key: string }>
   getFeedUrl: PlatformFeedTable<Key>['getFeedUrl']
-  getFeedEntry: (
-    key: Key,
-    params?: PlatformFeedParams,
-    format?: DiscoverUriHint['format'],
-    variant?: string,
-  ) => UnlabelledEntry | undefined
-  getFeedSpellings: (
-    key: Key,
-    params?: PlatformFeedParams,
-    format?: DiscoverUriHint['format'],
-    variant?: string,
-  ) => UnlabelledEntry | undefined
+  getFeedEntry: (key: Key, options?: PlatformFeedOptions) => UnlabelledEntry | undefined
+  getFeedSpellings: (key: Key, options?: PlatformFeedOptions) => UnlabelledEntry | undefined
   getFeedHint: (url: string) => UnlabelledHint | undefined
   forSite: (
     url: string,
@@ -89,21 +74,21 @@ const withEntryLabel = (entry: UnlabelledEntry | undefined): DiscoverUriEntry | 
 // ponytail: urlatlas tables take a site as scheme, host and base, where feedintel took one root
 // string. The handlers still pass the root, so it is split here until each reads its page values
 // from urlatlas, and this goes with the last one.
-const splitRoot = (params: PlatformFeedParams | undefined): PlatformFeedParams | undefined => {
-  const { root, ...rest } = params ?? {}
+const splitRoot = (options: PlatformFeedOptions | undefined): PlatformFeedOptions | undefined => {
+  const { root, ...rest } = options?.values ?? {}
   const parsedRoot = isString(root) ? parseUrl(root) : undefined
 
   if (!parsedRoot) {
-    return params
+    return options
   }
 
-  const base = getPathSegments(parsedRoot).map((segment) => decodeSegment(segment) ?? segment)
+  const rawBase = getPathSegments(parsedRoot)
+  const base = rawBase.map((segment) => decodeSegment(segment) ?? segment)
 
   return {
-    ...rest,
-    scheme: parsedRoot.protocol.slice(0, -1),
-    host: parsedRoot.host,
-    base,
+    ...options,
+    values: { ...rest, scheme: parsedRoot.protocol.slice(0, -1), host: parsedRoot.host, base },
+    rawValues: { base: rawBase, ...options?.rawValues },
   }
 }
 
@@ -121,14 +106,14 @@ export const withHintLabels = <Key extends string>(
     source: Pick<UnlabelledFeedTable<Key>, 'getFeedUrl' | 'getFeedEntry' | 'getFeedSpellings'>,
   ): Pick<PlatformFeedTable<Key>, 'getFeedUrl' | 'getFeedEntry' | 'getFeedSpellings'> => {
     return {
-      getFeedUrl: (key, params, format, variant) => {
-        return source.getFeedUrl(key, splitRoot(params), format, variant)
+      getFeedUrl: (key, options) => {
+        return source.getFeedUrl(key, splitRoot(options))
       },
-      getFeedEntry: (key, params, format, variant) => {
-        return withEntryLabel(source.getFeedEntry(key, splitRoot(params), format, variant))
+      getFeedEntry: (key, options) => {
+        return withEntryLabel(source.getFeedEntry(key, splitRoot(options)))
       },
-      getFeedSpellings: (key, params, format, variant) => {
-        return withEntryLabel(source.getFeedSpellings(key, splitRoot(params), format, variant))
+      getFeedSpellings: (key, options) => {
+        return withEntryLabel(source.getFeedSpellings(key, splitRoot(options)))
       },
     }
   }

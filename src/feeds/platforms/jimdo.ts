@@ -29,7 +29,7 @@ export const jimdoHandler: PlatformHandler = {
     const tag = getQueryParam(parseUrl(url), 'tag')
 
     if (tag) {
-      return [page.getFeedEntry('blog'), page.getFeedEntry('blog-tag', { tag })]
+      return [page.getFeedEntry('blog'), page.getFeedEntry('blog-tag', { values: { tag } })]
     }
 
     return [page.getFeedEntry('blog')]

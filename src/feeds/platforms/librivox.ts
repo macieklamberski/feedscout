@@ -44,7 +44,7 @@ export const librivoxHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('audiobook', { audiobookId: page.audiobookId }),
+      feeds.getFeedEntry('audiobook', { values: { audiobookId: page.audiobookId } }),
       feeds.getFeedEntry('latest'),
     ]
   },

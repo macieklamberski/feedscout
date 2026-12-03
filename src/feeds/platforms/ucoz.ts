@@ -94,7 +94,7 @@ export const ucozHandler: PlatformHandler = {
     // home page lists its news.
     if (parsed.kind === 'forumSection') {
       return [
-        pageFeeds.getFeedEntry('forum-section', { sectionId: parsed.sectionId }),
+        pageFeeds.getFeedEntry('forum-section', { values: { sectionId: parsed.sectionId } }),
         pageFeeds.getFeedEntry('forum'),
         pageFeeds.getFeedEntry('news'),
       ]

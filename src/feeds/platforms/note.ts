@@ -78,14 +78,19 @@ export const noteHandler: PlatformHandler = {
     // The featured notes feed needs no value from the page, so every page builds it after its own
     // feeds.
     if (parsed.kind === 'hashtag') {
-      return [feeds.getFeedEntry('hashtag', { tag: parsed.tag }), feeds.getFeedEntry('featured')]
+      return [
+        feeds.getFeedEntry('hashtag', { values: { tag: parsed.tag } }),
+        feeds.getFeedEntry('featured'),
+      ]
     }
 
     if (parsed.kind === 'magazine') {
       return [
         feeds.getFeedEntry('magazine', {
-          username: parsed.username,
-          magazine: parsed.magazine,
+          values: {
+            username: parsed.username,
+            magazine: parsed.magazine,
+          },
         }),
         feeds.getFeedEntry('featured'),
       ]
@@ -94,7 +99,7 @@ export const noteHandler: PlatformHandler = {
     // A note page leads to its author's blog feed.
     if (parsed.kind === 'note' || parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('blog', { username: parsed.username }),
+        feeds.getFeedEntry('blog', { values: { username: parsed.username } }),
         feeds.getFeedEntry('featured'),
       ]
     }

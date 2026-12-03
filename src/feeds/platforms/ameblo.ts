@@ -58,9 +58,9 @@ export const amebloHandler: PlatformHandler = {
     const params = { username: parsed.username }
 
     return [
-      feeds.getFeedEntry('posts', params, 'rss'),
-      feeds.getFeedEntry('posts', params, 'atom'),
-      feeds.getFeedEntry('posts', params, 'rdf'),
+      feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('posts', { values: params, format: 'rdf' }),
     ]
   },
 

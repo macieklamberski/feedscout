@@ -51,14 +51,16 @@ export const aladinHandler: PlatformHandler = {
       // Only the blog's subscribe page links a category feed, as an http url that redirects here.
       return [
         feeds.getFeedEntry('category', {
-          username: page.username,
-          categoryId: page.categoryId,
+          values: {
+            username: page.username,
+            categoryId: page.categoryId,
+          },
         }),
-        feeds.getFeedEntry('posts', { username: page.username }),
+        feeds.getFeedEntry('posts', { values: { username: page.username } }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { username: page.username })]
+    return [feeds.getFeedEntry('posts', { values: { username: page.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

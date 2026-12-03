@@ -157,11 +157,11 @@ export const vbulletinHandler: PlatformHandler = {
 
     if (page.forumId) {
       return [
-        feeds.getFeedEntry('forum', { root: page.root, forumId: page.forumId }),
-        feeds.getFeedEntry('site', { root: page.root }),
+        feeds.getFeedEntry('forum', { values: { root: page.root, forumId: page.forumId } }),
+        feeds.getFeedEntry('site', { values: { root: page.root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('site', { root: page.root })]
+    return [feeds.getFeedEntry('site', { values: { root: page.root } })]
   },
 }

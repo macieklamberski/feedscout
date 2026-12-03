@@ -90,21 +90,21 @@ export const mediumHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('posts', { username: parsed.username })]
+      return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
     }
 
     if (parsed.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { tag: parsed.tag })]
+      return [feeds.getFeedEntry('tag', { values: { tag: parsed.tag } })]
     }
 
     if (parsed.kind === 'publication' && parsed.tag) {
       const params = { publication: parsed.publication, tag: parsed.tag }
 
-      return [feeds.getFeedEntry('tagged', params)]
+      return [feeds.getFeedEntry('tagged', { values: params })]
     }
 
     if (parsed.kind === 'publication') {
-      return [feeds.getFeedEntry('publication', { publication: parsed.publication })]
+      return [feeds.getFeedEntry('publication', { values: { publication: parsed.publication } })]
     }
 
     const page = feeds.forSite(url)
@@ -114,7 +114,7 @@ export const mediumHandler: PlatformHandler = {
     }
 
     if (parsed.tag) {
-      return [page.getFeedEntry('tagged', { tag: parsed.tag })]
+      return [page.getFeedEntry('tagged', { values: { tag: parsed.tag } })]
     }
 
     return [page.getFeedEntry('publication')]

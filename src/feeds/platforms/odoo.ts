@@ -53,7 +53,7 @@ export const odooHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('blog', { blog: odooUrl.blog }, 'atom')]
+    return [page.getFeedEntry('blog', { values: { blog: odooUrl.blog }, format: 'atom' })]
   },
 
   getFeedHint: feeds.getFeedHint,

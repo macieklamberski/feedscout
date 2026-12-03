@@ -1,4 +1,4 @@
-import { decodeSegment, getAnyOf, getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { getAnyOf, getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { hatenaBookmark } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -18,7 +18,7 @@ export type HatenaBookmarkUrl =
 const hosts = hatenaBookmark.hosts.exact
 
 const listRegex = /^\/(hotentry|entrylist)(?:\/([a-z]+))?\/?$/i
-const queryRegex = /^\/q(?:\/(.*))?$/i
+const queryRegex = /^\/q(?:\/|$)/i
 const searchRegex = /^\/search\/(tag|text|title)\/?$/i
 const siteRegex = /^\/site\/([^/].*?)\/*$/i
 
@@ -81,15 +81,15 @@ export const parseHatenaBookmarkUrl = (url: string): HatenaBookmarkUrl | undefin
     return list === 'hotentry' ? { kind: 'hotentry', category } : { kind: 'entrylist', category }
   }
 
-  const queryMatch = pathname.match(queryRegex)
-
   // The search route without a query lands on the home page.
-  if (queryMatch) {
-    const query = decodeSegment(queryMatch[1])
+  if (queryRegex.test(pathname)) {
+    const page = hatenaBookmark.pages.readUrl(url)
 
-    if (!query) {
+    if (page?.key !== 'search' || !page.values.query?.length) {
       return { kind: 'home' }
     }
+
+    const query = page.values.query.join('/')
 
     return { kind: 'search', query, params: copySearchFilters(searchParams, {}) }
   }
@@ -149,7 +149,7 @@ export const hatenaBookmarkHandler: PlatformHandler = {
       }
 
       return [
-        feeds.getFeedEntry('hot-category', { category }),
+        feeds.getFeedEntry('hot-category', { values: { category } }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]
@@ -163,7 +163,7 @@ export const hatenaBookmarkHandler: PlatformHandler = {
       }
 
       return [
-        feeds.getFeedEntry('new-category', { category }),
+        feeds.getFeedEntry('new-category', { values: { category } }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]
@@ -172,7 +172,10 @@ export const hatenaBookmarkHandler: PlatformHandler = {
     // Search and per-site listings answer with RSS when `mode=rss` is set.
     if (parsed.kind === 'search') {
       return [
-        feeds.getFeedEntry('search', { ...parsed.params, query: parsed.query }),
+        feeds.getFeedEntry('search', {
+          values: { ...parsed.params, query: parsed.query },
+          rawValues: hatenaBookmark.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]
@@ -180,7 +183,7 @@ export const hatenaBookmarkHandler: PlatformHandler = {
 
     if (parsed.kind === 'site') {
       return [
-        feeds.getFeedEntry('site', { site: parsed.site, sort: parsed.sort }),
+        feeds.getFeedEntry('site', { values: { site: parsed.site, sort: parsed.sort } }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]
@@ -192,14 +195,14 @@ export const hatenaBookmarkHandler: PlatformHandler = {
 
       if (tag) {
         return [
-          feeds.getFeedEntry('user-tag', { username, tag }),
+          feeds.getFeedEntry('user-tag', { values: { username, tag } }),
           feeds.getFeedEntry('hot'),
           feeds.getFeedEntry('new'),
         ]
       }
 
       return [
-        feeds.getFeedEntry('bookmarks', { username }),
+        feeds.getFeedEntry('bookmarks', { values: { username } }),
         feeds.getFeedEntry('hot'),
         feeds.getFeedEntry('new'),
       ]

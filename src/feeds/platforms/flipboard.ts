@@ -65,16 +65,16 @@ export const flipboardHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'profile') {
-      return [feeds.getFeedEntry('profile', { username: parsed.username })]
+      return [feeds.getFeedEntry('profile', { values: { username: parsed.username } })]
     }
 
     if (parsed.kind === 'magazine') {
       const { username, magazine } = parsed
 
-      return [feeds.getFeedEntry('magazine', { username, magazine })]
+      return [feeds.getFeedEntry('magazine', { values: { username, magazine } })]
     }
 
-    return [feeds.getFeedEntry('topic', { topic: parsed.topic })]
+    return [feeds.getFeedEntry('topic', { values: { topic: parsed.topic } })]
   },
 
   getFeedHint: feeds.getFeedHint,

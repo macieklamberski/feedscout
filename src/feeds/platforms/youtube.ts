@@ -102,7 +102,7 @@ const getPlaylistKey = (playlistId: string | undefined): YoutubeFeedKey => {
 // The table reads each kind of playlist under its own key, so a list is built under the key it
 // reads as.
 const getPlaylistUrl = (playlistId: string | undefined): string | undefined => {
-  return feeds.getFeedUrl(getPlaylistKey(playlistId), { playlistId })
+  return feeds.getFeedUrl(getPlaylistKey(playlistId), { values: { playlistId } })
 }
 
 const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> => {
@@ -111,13 +111,13 @@ const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> 
   return [
     {
       uri: [
-        feeds.getFeedUrl('all', { channelId }),
+        feeds.getFeedUrl('all', { values: { channelId } }),
         getPlaylistUrl(toUploadsPlaylistId('UU', channelId)),
       ].filter(isPresent),
       hint: composeHint('youtube:all'),
     },
     ...Object.values(uploadsPlaylistKeys).map((key) => {
-      return feeds.getFeedEntry(key, { channel })
+      return feeds.getFeedEntry(key, { values: { channel } })
     }),
   ]
 }
@@ -243,13 +243,13 @@ export const youtubeHandler: PlatformHandler = {
     if (page.channelId) {
       return [
         ...getChannelUris(page.channelId),
-        feeds.getFeedEntry('all', { user: page.username }),
+        feeds.getFeedEntry('all', { values: { user: page.username } }),
         getPlaylistEntry(page.playlistId),
       ].filter(isPresent)
     }
 
     return [
-      feeds.getFeedEntry('all', { user: page.username }),
+      feeds.getFeedEntry('all', { values: { user: page.username } }),
       getPlaylistEntry(page.playlistId),
     ].filter(isPresent)
   },

@@ -98,12 +98,15 @@ export const peertubeHandler: PlatformHandler = {
       }
 
       if (!params.channelId) {
-        return [pageFeeds.getFeedEntry('channel', params), pageFeeds.getFeedEntry('instance')]
+        return [
+          pageFeeds.getFeedEntry('channel', { values: params }),
+          pageFeeds.getFeedEntry('instance'),
+        ]
       }
 
       return [
-        pageFeeds.getFeedEntry('channel', params),
-        pageFeeds.getFeedEntry('channel-podcast', params),
+        pageFeeds.getFeedEntry('channel', { values: params }),
+        pageFeeds.getFeedEntry('channel-podcast', { values: params }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }
@@ -111,7 +114,9 @@ export const peertubeHandler: PlatformHandler = {
     if (parsed.kind === 'account') {
       return [
         pageFeeds.getFeedEntry('account', {
-          name: decodeSegment(parsed.name) ?? parsed.name,
+          values: {
+            name: decodeSegment(parsed.name) ?? parsed.name,
+          },
         }),
         pageFeeds.getFeedEntry('instance'),
       ]

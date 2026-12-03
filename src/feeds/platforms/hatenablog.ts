@@ -62,10 +62,10 @@ export const hatenablogHandler: PlatformHandler = {
       const params = { category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('category', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('category', { values: params, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
@@ -73,14 +73,17 @@ export const hatenablogHandler: PlatformHandler = {
       const params = { author: parsed.author }
 
       return [
-        page.getFeedEntry('author', params, 'rss'),
-        page.getFeedEntry('author', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('author', { values: params, format: 'rss' }),
+        page.getFeedEntry('author', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rss'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -53,8 +53,8 @@ export const instatusHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('history', {}, 'rss'),
-      pageFeeds.getFeedEntry('history', {}, 'atom'),
+      pageFeeds.getFeedEntry('history', { format: 'rss' }),
+      pageFeeds.getFeedEntry('history', { format: 'atom' }),
     ]
   },
 

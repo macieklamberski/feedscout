@@ -180,11 +180,11 @@ export const getWordpressFeedHint = (url: string): DiscoverUriHint | undefined =
 // The site-wide feeds, which every page gets after its own.
 const getSiteFeeds = (root: string): Array<DiscoverUriEntry | undefined> => {
   return [
-    feeds.getFeedSpellings('posts', { root }, 'rss'),
-    feeds.getFeedSpellings('posts', { root }, 'atom'),
-    feeds.getFeedSpellings('posts', { root }, 'rdf'),
-    feeds.getFeedSpellings('comments', { root }, 'rss'),
-    feeds.getFeedSpellings('comments', { root }, 'atom'),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'rss' }),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'atom' }),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'rdf' }),
+    feeds.getFeedSpellings('comments', { values: { root }, format: 'rss' }),
+    feeds.getFeedSpellings('comments', { values: { root }, format: 'atom' }),
   ]
 }
 
@@ -196,9 +196,18 @@ export const composeWordpressFeeds = (
     const params = { root: origin, path: parsed.path }
 
     return [
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'rss'),
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'atom'),
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'rdf'),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        values: params,
+        format: 'rss',
+      }),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        values: params,
+        format: 'atom',
+      }),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        values: params,
+        format: 'rdf',
+      }),
       ...getSiteFeeds(origin),
     ]
   }
@@ -207,8 +216,8 @@ export const composeWordpressFeeds = (
     const params = { root: origin, path: parsed.path }
 
     return [
-      feeds.getFeedSpellings('post-comments', params, 'rss'),
-      feeds.getFeedSpellings('post-comments', params, 'atom'),
+      feeds.getFeedSpellings('post-comments', { values: params, format: 'rss' }),
+      feeds.getFeedSpellings('post-comments', { values: params, format: 'atom' }),
       ...getSiteFeeds(origin),
     ]
   }

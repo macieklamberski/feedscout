@@ -70,9 +70,9 @@ export const purotHandler: PlatformHandler = {
       const params = { page: page.page }
 
       return [
-        pageFeeds.getFeedEntry('page-changes', params),
-        pageFeeds.getFeedEntry('page-discussions', params),
-        pageFeeds.getFeedEntry('page-activity', params),
+        pageFeeds.getFeedEntry('page-changes', { values: params }),
+        pageFeeds.getFeedEntry('page-discussions', { values: params }),
+        pageFeeds.getFeedEntry('page-activity', { values: params }),
         pageFeeds.getFeedEntry('recent-changes'),
         pageFeeds.getFeedEntry('recent-page-changes'),
         pageFeeds.getFeedEntry('recent-discussions'),

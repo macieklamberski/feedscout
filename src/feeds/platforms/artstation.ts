@@ -68,11 +68,14 @@ export const artstationHandler: PlatformHandler = {
 
     // The artwork feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'artwork') {
-      return [feeds.getFeedEntry('artwork'), feeds.getFeedEntry('artwork', { sorting: 'latest' })]
+      return [
+        feeds.getFeedEntry('artwork'),
+        feeds.getFeedEntry('artwork', { values: { sorting: 'latest' } }),
+      ]
     }
 
     return [
-      feeds.getFeedEntry('portfolio', { username: parsed.username }),
+      feeds.getFeedEntry('portfolio', { values: { username: parsed.username } }),
       feeds.getFeedEntry('artwork'),
     ]
   },

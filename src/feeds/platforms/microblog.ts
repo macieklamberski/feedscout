@@ -67,12 +67,12 @@ export const microblogHandler: PlatformHandler = {
       const params = { category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('category', params, 'json'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'json'),
-        page.getFeedEntry('podcast', {}, 'rss'),
-        page.getFeedEntry('podcast', {}, 'json'),
+        page.getFeedEntry('category', { values: params, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, format: 'json' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'json' }),
+        page.getFeedEntry('podcast', { format: 'rss' }),
+        page.getFeedEntry('podcast', { format: 'json' }),
         page.getFeedEntry('archive'),
         page.getFeedEntry('photos'),
       ]
@@ -81,10 +81,10 @@ export const microblogHandler: PlatformHandler = {
     if (parsed.kind === 'archive') {
       return [
         page.getFeedEntry('archive'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'json'),
-        page.getFeedEntry('podcast', {}, 'rss'),
-        page.getFeedEntry('podcast', {}, 'json'),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'json' }),
+        page.getFeedEntry('podcast', { format: 'rss' }),
+        page.getFeedEntry('podcast', { format: 'json' }),
         page.getFeedEntry('photos'),
       ]
     }
@@ -92,19 +92,19 @@ export const microblogHandler: PlatformHandler = {
     if (parsed.kind === 'photos') {
       return [
         page.getFeedEntry('photos'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'json'),
-        page.getFeedEntry('podcast', {}, 'rss'),
-        page.getFeedEntry('podcast', {}, 'json'),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'json' }),
+        page.getFeedEntry('podcast', { format: 'rss' }),
+        page.getFeedEntry('podcast', { format: 'json' }),
         page.getFeedEntry('archive'),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'json'),
-      page.getFeedEntry('podcast', {}, 'rss'),
-      page.getFeedEntry('podcast', {}, 'json'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'json' }),
+      page.getFeedEntry('podcast', { format: 'rss' }),
+      page.getFeedEntry('podcast', { format: 'json' }),
       page.getFeedEntry('archive'),
       page.getFeedEntry('photos'),
     ]

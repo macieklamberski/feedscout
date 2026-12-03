@@ -164,42 +164,44 @@ export const redditHandler: PlatformHandler = {
     if (parsed.kind === 'siteSort') {
       const { sort, timeframe } = parsed
 
-      return [feeds.getFeedEntry('posts', { sort, timeframe })]
+      return [feeds.getFeedEntry('posts', { values: { sort, timeframe } })]
     }
 
     if (parsed.kind === 'siteSearch') {
-      return [feeds.getFeedEntry('search', { query: parsed.query })]
+      return [feeds.getFeedEntry('search', { values: { query: parsed.query } })]
     }
 
     if (parsed.kind === 'subreddits') {
-      return [feeds.getFeedEntry('subreddits', { sort: parsed.sort })]
+      return [feeds.getFeedEntry('subreddits', { values: { sort: parsed.sort } })]
     }
 
     if (parsed.kind === 'search' && parsed.query) {
       return [
         feeds.getFeedEntry('subreddit-search', {
-          subreddit: parsed.subreddit,
-          query: parsed.query,
+          values: {
+            subreddit: parsed.subreddit,
+            query: parsed.query,
+          },
         }),
       ]
     }
 
     if (parsed.kind === 'wiki') {
-      return [feeds.getFeedEntry('wiki', { subreddit: parsed.subreddit })]
+      return [feeds.getFeedEntry('wiki', { values: { subreddit: parsed.subreddit } })]
     }
 
     if (parsed.kind === 'post') {
       const { subreddit, postId } = parsed
 
-      return [feeds.getFeedEntry('post-comments', { subreddit, postId })]
+      return [feeds.getFeedEntry('post-comments', { values: { subreddit, postId } })]
     }
 
     if (parsed.kind === 'subreddit') {
       const { subreddit, sort, timeframe } = parsed
 
       return [
-        feeds.getFeedEntry('subreddit', { subreddit, sort, timeframe }),
-        feeds.getFeedEntry('comments', { subreddit }),
+        feeds.getFeedEntry('subreddit', { values: { subreddit, sort, timeframe } }),
+        feeds.getFeedEntry('comments', { values: { subreddit } }),
       ]
     }
 
@@ -208,46 +210,46 @@ export const redditHandler: PlatformHandler = {
       const { subreddit } = parsed
 
       return [
-        feeds.getFeedEntry('subreddit', { subreddit }),
-        feeds.getFeedEntry('comments', { subreddit }),
+        feeds.getFeedEntry('subreddit', { values: { subreddit } }),
+        feeds.getFeedEntry('comments', { values: { subreddit } }),
       ]
     }
 
     if (parsed.kind === 'multireddit') {
       const { username, multireddit } = parsed
 
-      return [feeds.getFeedEntry('multireddit', { username, multireddit })]
+      return [feeds.getFeedEntry('multireddit', { values: { username, multireddit } })]
     }
 
     if (parsed.kind === 'submitted') {
       const { username } = parsed
 
       return [
-        feeds.getFeedEntry('user-submitted', { username }),
-        feeds.getFeedEntry('user', { username }),
+        feeds.getFeedEntry('user-submitted', { values: { username } }),
+        feeds.getFeedEntry('user', { values: { username } }),
       ]
     }
 
     if (parsed.kind === 'userPost') {
       const { username, postId } = parsed
 
-      return [feeds.getFeedEntry('post-comments', { username, postId })]
+      return [feeds.getFeedEntry('post-comments', { values: { username, postId } })]
     }
 
     if (parsed.kind === 'comments') {
       const { username } = parsed
 
       return [
-        feeds.getFeedEntry('user-comments', { username }),
-        feeds.getFeedEntry('user', { username }),
+        feeds.getFeedEntry('user-comments', { values: { username } }),
+        feeds.getFeedEntry('user', { values: { username } }),
       ]
     }
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('user', { username: parsed.username })]
+      return [feeds.getFeedEntry('user', { values: { username: parsed.username } })]
     }
 
-    return [feeds.getFeedEntry('domain', { domain: parsed.domain })]
+    return [feeds.getFeedEntry('domain', { values: { domain: parsed.domain } })]
   },
 
   getFeedHint: feeds.getFeedHint,

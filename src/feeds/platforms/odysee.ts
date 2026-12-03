@@ -52,7 +52,9 @@ export const odyseeHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('videos', { name: parsed.name, claimId: parsed.claimId })]
+    return [
+      feeds.getFeedEntry('videos', { values: { name: parsed.name, claimId: parsed.claimId } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

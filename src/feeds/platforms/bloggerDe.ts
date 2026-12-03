@@ -50,7 +50,7 @@ export const bloggerDeHandler: PlatformHandler = {
 
     if (parsed.kind === 'topic') {
       return [
-        page.getFeedEntry('topic', { topic: parsed.topic }),
+        page.getFeedEntry('topic', { values: { topic: parsed.topic } }),
         page.getFeedEntry('posts'),
         page.getFeedEntry('posts-comments'),
       ]

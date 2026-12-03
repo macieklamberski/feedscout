@@ -48,7 +48,7 @@ export const acastHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { slug: parsed.slug })]
+    return [feeds.getFeedEntry('podcast', { values: { slug: parsed.slug } })]
   },
 
   getFeedHint: feeds.getFeedHint,

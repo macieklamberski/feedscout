@@ -35,9 +35,9 @@ export const weblogLolHandler: PlatformHandler = {
     const params = { scheme: 'https' }
 
     return [
-      page.getFeedEntry('posts', params, 'rss'),
-      page.getFeedEntry('posts', params, 'atom'),
-      page.getFeedEntry('posts', params, 'json'),
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+      page.getFeedEntry('posts', { values: params, format: 'atom' }),
+      page.getFeedEntry('posts', { values: params, format: 'json' }),
     ]
   },
 

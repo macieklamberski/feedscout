@@ -1,4 +1,4 @@
-import { decodeSegment, isHostOrSubdomainOf, parseUrl, startsWithAnyOf } from 'trousse'
+import { isHostOrSubdomainOf, parseUrl, startsWithAnyOf } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -108,21 +108,13 @@ export const tenderHandler: PlatformHandler = {
 
     if (page.kind === 'discussion') {
       const { siteUrl, category, discussion } = page
-      const discussionId = decodeSegment(discussion) ?? discussion
 
-      return [
-        feeds.getFeedEntry('discussion', {
-          root: siteUrl,
-          category,
-          discussion,
-          discussionId,
-        }),
-      ]
+      return [feeds.getFeedEntry('discussion', { values: { root: siteUrl, category, discussion } })]
     }
 
     return [
-      feeds.getFeedEntry('discussions', { root: page.siteUrl }),
-      feeds.getFeedEntry('comments', { root: page.siteUrl }),
+      feeds.getFeedEntry('discussions', { values: { root: page.siteUrl } }),
+      feeds.getFeedEntry('comments', { values: { root: page.siteUrl } }),
     ]
   },
 

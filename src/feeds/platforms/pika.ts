@@ -47,14 +47,17 @@ export const pikaHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'atom'),
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'atom' }),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'atom'), page.getFeedEntry('posts', {}, 'rss')]
+    return [
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

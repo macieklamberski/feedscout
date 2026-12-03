@@ -37,7 +37,10 @@ export const parsiblogHandler: PlatformHandler = {
     // Every page, on either domain, links its feeds on {blog}.ParsiBlog.com.
     const params = { blog: parsed.blog }
 
-    return [page.getFeedEntry('posts', params, 'rss'), page.getFeedEntry('posts', params, 'atom')]
+    return [
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+      page.getFeedEntry('posts', { values: params, format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

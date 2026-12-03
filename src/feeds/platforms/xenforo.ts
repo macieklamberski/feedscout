@@ -112,11 +112,13 @@ export const xenforoHandler: PlatformHandler = {
 
     if (page.kind === 'forum') {
       return [
-        feeds.getFeedEntry('forum', { root, route: page.route, forumPath: page.forumPath }),
-        feeds.getFeedEntry('site', { root, route: page.route }),
+        feeds.getFeedEntry('forum', {
+          values: { root, route: page.route, forumPath: page.forumPath },
+        }),
+        feeds.getFeedEntry('site', { values: { root, route: page.route } }),
       ]
     }
 
-    return [feeds.getFeedSpellings('site', { root })]
+    return [feeds.getFeedSpellings('site', { values: { root } })]
   },
 }

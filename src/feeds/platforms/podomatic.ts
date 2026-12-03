@@ -60,7 +60,7 @@ export const podomaticHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('show', { host })]
+    return [page.getFeedEntry('show', { values: { host } })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -77,16 +77,22 @@ export const pmwikiHandler: PlatformHandler = {
 
     if (parsed.kind === 'page') {
       return [
-        pageFeeds.getFeedEntry('group-changes', { root, group: parsed.group }, 'rss'),
-        pageFeeds.getFeedEntry('group-changes', { root, group: parsed.group }, 'atom'),
-        pageFeeds.getFeedEntry('site-changes', { root }, 'rss'),
-        pageFeeds.getFeedEntry('site-changes', { root }, 'atom'),
+        pageFeeds.getFeedEntry('group-changes', {
+          values: { root, group: parsed.group },
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('group-changes', {
+          values: { root, group: parsed.group },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('site-changes', { root }, 'rss'),
-      pageFeeds.getFeedEntry('site-changes', { root }, 'atom'),
+      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
+      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
     ]
   },
 }

@@ -55,10 +55,10 @@ export const bingHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'news') {
-      return [pageFeeds.getFeedEntry('news', { query: parsed.query })]
+      return [pageFeeds.getFeedEntry('news', { values: { query: parsed.query } })]
     }
 
-    return [pageFeeds.getFeedEntry('search', { query: parsed.query })]
+    return [pageFeeds.getFeedEntry('search', { values: { query: parsed.query } })]
   },
 
   getFeedHint: feeds.getFeedHint,

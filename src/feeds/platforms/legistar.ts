@@ -135,7 +135,7 @@ export const getLegistarPage = (
   const { id, guid } = parsed
 
   if (parsed.kind === 'legislation') {
-    const feedUrl = pageFeeds.getFeedUrl('legislation', { id, guid })
+    const feedUrl = pageFeeds.getFeedUrl('legislation', { values: { id, guid } })
 
     if (!feedUrl) {
       return
@@ -144,7 +144,7 @@ export const getLegistarPage = (
     return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl) }
   }
 
-  const feedUrl = pageFeeds.getFeedUrl('meeting', { id, guid })
+  const feedUrl = pageFeeds.getFeedUrl('meeting', { values: { id, guid } })
 
   if (!feedUrl) {
     return

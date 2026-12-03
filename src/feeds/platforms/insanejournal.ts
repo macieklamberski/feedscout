@@ -98,20 +98,20 @@ const getFeeds = (
 ): Array<DiscoverUriEntry | undefined> => {
   if (!tag) {
     return [
-      table.getFeedEntry('posts', params, 'rss'),
-      table.getFeedEntry('posts', params, 'atom'),
-      table.getFeedEntry('userpics', params, 'atom'),
+      table.getFeedEntry('posts', { values: params, format: 'rss' }),
+      table.getFeedEntry('posts', { values: params, format: 'atom' }),
+      table.getFeedEntry('userpics', { values: params, format: 'atom' }),
     ]
   }
 
   const tagParams = { ...params, tag: decodeSegment(tag) ?? tag }
 
   return [
-    table.getFeedEntry('posts-tag', tagParams, 'rss'),
-    table.getFeedEntry('posts-tag', tagParams, 'atom'),
-    table.getFeedEntry('posts', params, 'rss'),
-    table.getFeedEntry('posts', params, 'atom'),
-    table.getFeedEntry('userpics', params, 'atom'),
+    table.getFeedEntry('posts-tag', { values: tagParams, format: 'rss' }),
+    table.getFeedEntry('posts-tag', { values: tagParams, format: 'atom' }),
+    table.getFeedEntry('posts', { values: params, format: 'rss' }),
+    table.getFeedEntry('posts', { values: params, format: 'atom' }),
+    table.getFeedEntry('userpics', { values: params, format: 'atom' }),
   ]
 }
 

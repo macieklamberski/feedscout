@@ -48,8 +48,8 @@ export const openstatusHandler: PlatformHandler = {
     }
 
     return [
-      pageFeeds.getFeedEntry('updates', {}, 'rss'),
-      pageFeeds.getFeedEntry('updates', {}, 'atom'),
+      pageFeeds.getFeedEntry('updates', { format: 'rss' }),
+      pageFeeds.getFeedEntry('updates', { format: 'atom' }),
     ]
   },
 

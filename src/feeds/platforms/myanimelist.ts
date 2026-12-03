@@ -79,11 +79,11 @@ export const myanimelistHandler: PlatformHandler = {
     const username = decodeSegment(parsed.username) ?? parsed.username
 
     return [
-      feeds.getFeedEntry('anime', { username }),
-      feeds.getFeedEntry('manga', { username }),
-      feeds.getFeedEntry('recently-watched', { username }),
-      feeds.getFeedEntry('recently-read', { username }),
-      feeds.getFeedEntry('blog', { username }),
+      feeds.getFeedEntry('anime', { values: { username } }),
+      feeds.getFeedEntry('manga', { values: { username } }),
+      feeds.getFeedEntry('recently-watched', { values: { username } }),
+      feeds.getFeedEntry('recently-read', { values: { username } }),
+      feeds.getFeedEntry('blog', { values: { username } }),
       feeds.getFeedEntry('news'),
       feeds.getFeedEntry('featured'),
     ]

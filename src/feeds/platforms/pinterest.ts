@@ -66,10 +66,10 @@ export const pinterestHandler: PlatformHandler = {
     if (parsed.kind === 'board') {
       const params = { username: parsed.username, board: parsed.board }
 
-      return [feeds.getFeedEntry('board', params)]
+      return [feeds.getFeedEntry('board', { values: params })]
     }
 
-    return [feeds.getFeedEntry('pins', { username: parsed.username })]
+    return [feeds.getFeedEntry('pins', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

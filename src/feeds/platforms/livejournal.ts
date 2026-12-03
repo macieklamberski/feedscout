@@ -35,18 +35,18 @@ const getJournalEntries = (
     const params = { root, tag: decodeSegment(tag) ?? tag }
 
     return [
-      table.getFeedEntry('posts-tag', params, 'rss'),
-      table.getFeedEntry('posts-tag', params, 'atom'),
-      table.getFeedEntry('posts', params, 'rss'),
-      table.getFeedEntry('posts', params, 'atom'),
-      table.getFeedEntry('userpics', params, 'atom'),
+      table.getFeedEntry('posts-tag', { values: params, format: 'rss' }),
+      table.getFeedEntry('posts-tag', { values: params, format: 'atom' }),
+      table.getFeedEntry('posts', { values: params, format: 'rss' }),
+      table.getFeedEntry('posts', { values: params, format: 'atom' }),
+      table.getFeedEntry('userpics', { values: params, format: 'atom' }),
     ]
   }
 
   return [
-    table.getFeedEntry('posts', { root }, 'rss'),
-    table.getFeedEntry('posts', { root }, 'atom'),
-    table.getFeedEntry('userpics', { root }, 'atom'),
+    table.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+    table.getFeedEntry('posts', { values: { root }, format: 'atom' }),
+    table.getFeedEntry('userpics', { values: { root }, format: 'atom' }),
   ]
 }
 

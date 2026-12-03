@@ -36,12 +36,12 @@ export const sakuraBlogHandler: PlatformHandler = {
 
     // A blog on the classic engine serves index20.rdf and a redesigned one rss.xml, and the page
     // does not say which.
-    const classicUrl = page.getFeedUrl('posts', {}, 'rss') ?? []
-    const redesignUrl = page.getFeedUrl('posts', {}, 'rss', 'redesign') ?? []
+    const classicUrl = page.getFeedUrl('posts', { format: 'rss' }) ?? []
+    const redesignUrl = page.getFeedUrl('posts', { format: 'rss', variant: 'redesign' }) ?? []
 
     return [
-      { ...page.getFeedEntry('posts', {}, 'rss'), uri: [classicUrl, redesignUrl].flat() },
-      page.getFeedEntry('posts', {}, 'rdf'),
+      { ...page.getFeedEntry('posts', { format: 'rss' }), uri: [classicUrl, redesignUrl].flat() },
+      page.getFeedEntry('posts', { format: 'rdf' }),
     ]
   },
 

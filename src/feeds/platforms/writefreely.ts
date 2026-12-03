@@ -122,20 +122,23 @@ export const writefreelyHandler: PlatformHandler = {
     // The instance reader holds every blog of a multi-user instance.
     if (params.blog && params.tag) {
       return [
-        pageFeeds.getFeedEntry('tag', params),
-        pageFeeds.getFeedEntry('blog', params),
+        pageFeeds.getFeedEntry('tag', { values: params }),
+        pageFeeds.getFeedEntry('blog', { values: params }),
         pageFeeds.getFeedEntry('reader'),
       ]
     }
 
     if (params.blog) {
-      return [pageFeeds.getFeedEntry('blog', params), pageFeeds.getFeedEntry('reader')]
+      return [pageFeeds.getFeedEntry('blog', { values: params }), pageFeeds.getFeedEntry('reader')]
     }
 
     if (params.tag) {
-      return [pageFeeds.getFeedEntry('tag', params), pageFeeds.getFeedEntry('blog', params)]
+      return [
+        pageFeeds.getFeedEntry('tag', { values: params }),
+        pageFeeds.getFeedEntry('blog', { values: params }),
+      ]
     }
 
-    return [pageFeeds.getFeedEntry('blog', params)]
+    return [pageFeeds.getFeedEntry('blog', { values: params })]
   },
 }

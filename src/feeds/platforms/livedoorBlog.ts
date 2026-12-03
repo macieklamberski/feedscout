@@ -48,13 +48,16 @@ export const livedoorBlogHandler: PlatformHandler = {
 
     if (parsed.kind === 'category') {
       return [
-        page.getFeedEntry('category', { category: parsed.category }, 'rdf'),
-        page.getFeedEntry('posts', {}, 'rdf'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('category', { values: { category: parsed.category }, format: 'rdf' }),
+        page.getFeedEntry('posts', { format: 'rdf' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rdf'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

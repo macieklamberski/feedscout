@@ -122,7 +122,7 @@ export const gitlabHandler: PlatformHandler = {
 
     // User or group page: gitlab.com/{namespace}.
     if (parsed.kind === 'namespace') {
-      return [page.getFeedEntry('activity', { path: parsed.namespace })]
+      return [page.getFeedEntry('activity', { values: { path: parsed.namespace } })]
     }
 
     // Project page: gitlab.com/{group}/{subgroup...}/{project}.
@@ -130,21 +130,21 @@ export const gitlabHandler: PlatformHandler = {
 
     if (branch) {
       return [
-        page.getFeedEntry('branch-commits', { project, branch }),
-        page.getFeedEntry('releases', { project }),
-        page.getFeedEntry('tags', { project }),
-        page.getFeedEntry('issues', { project }),
-        page.getFeedEntry('merge-requests', { project }),
-        page.getFeedEntry('activity', { path: project }),
+        page.getFeedEntry('branch-commits', { values: { project, branch } }),
+        page.getFeedEntry('releases', { values: { project } }),
+        page.getFeedEntry('tags', { values: { project } }),
+        page.getFeedEntry('issues', { values: { project } }),
+        page.getFeedEntry('merge-requests', { values: { project } }),
+        page.getFeedEntry('activity', { values: { path: project } }),
       ]
     }
 
     return [
-      page.getFeedEntry('releases', { project }),
-      page.getFeedEntry('tags', { project }),
-      page.getFeedEntry('issues', { project }),
-      page.getFeedEntry('merge-requests', { project }),
-      page.getFeedEntry('activity', { path: project }),
+      page.getFeedEntry('releases', { values: { project } }),
+      page.getFeedEntry('tags', { values: { project } }),
+      page.getFeedEntry('issues', { values: { project } }),
+      page.getFeedEntry('merge-requests', { values: { project } }),
+      page.getFeedEntry('activity', { values: { path: project } }),
     ]
   },
 

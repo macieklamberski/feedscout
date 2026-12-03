@@ -70,7 +70,7 @@ export const postypeHandler: PlatformHandler = {
       return [page.getFeedEntry('posts')]
     }
 
-    return [feeds.getFeedEntry('posts', { channel: parsed.channel })]
+    return [feeds.getFeedEntry('posts', { values: { channel: parsed.channel } })]
   },
 
   getFeedHint: feeds.getFeedHint,

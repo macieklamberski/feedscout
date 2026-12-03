@@ -57,7 +57,9 @@ export const sourcehutHandler: PlatformHandler = {
     const parsed = parseSourcehutUrl(url)
 
     if (parsed?.kind === 'project') {
-      return [feeds.getFeedEntry('project', { owner: parsed.owner, project: parsed.project })]
+      return [
+        feeds.getFeedEntry('project', { values: { owner: parsed.owner, project: parsed.project } }),
+      ]
     }
 
     if (parsed?.kind !== 'repo') {
@@ -66,7 +68,10 @@ export const sourcehutHandler: PlatformHandler = {
 
     const params = { owner: parsed.owner, repo: parsed.repo }
 
-    return [feeds.getFeedEntry('commits', params), feeds.getFeedEntry('refs', params)]
+    return [
+      feeds.getFeedEntry('commits', { values: params }),
+      feeds.getFeedEntry('refs', { values: params }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

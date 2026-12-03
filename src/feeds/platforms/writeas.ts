@@ -53,12 +53,12 @@ export const writeasHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { username: parsed.username, tag: parsed.tag }),
-        feeds.getFeedEntry('blog', { username: parsed.username }),
+        feeds.getFeedEntry('tag', { values: { username: parsed.username, tag: parsed.tag } }),
+        feeds.getFeedEntry('blog', { values: { username: parsed.username } }),
       ]
     }
 
-    return [feeds.getFeedEntry('blog', { username: parsed.username })]
+    return [feeds.getFeedEntry('blog', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

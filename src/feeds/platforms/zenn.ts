@@ -68,20 +68,23 @@ export const zennHandler: PlatformHandler = {
 
     // The trending feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'topic') {
-      return [feeds.getFeedEntry('topic', { topic: parsed.topic }), feeds.getFeedEntry('trending')]
+      return [
+        feeds.getFeedEntry('topic', { values: { topic: parsed.topic } }),
+        feeds.getFeedEntry('trending'),
+      ]
     }
 
     if (parsed.kind === 'publication') {
       return [
-        feeds.getFeedEntry('publication', { publication: parsed.publication }),
+        feeds.getFeedEntry('publication', { values: { publication: parsed.publication } }),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     if (parsed.kind === 'user' || parsed.kind === 'post') {
       return [
-        feeds.getFeedEntry('posts', { username: parsed.username }),
-        feeds.getFeedEntry('all-posts', { username: parsed.username }),
+        feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('all-posts', { values: { username: parsed.username } }),
         feeds.getFeedEntry('trending'),
       ]
     }

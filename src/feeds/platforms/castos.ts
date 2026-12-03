@@ -48,7 +48,7 @@ export const castosHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('podcast', { feedId: page.feedId })]
+    return [pageFeeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

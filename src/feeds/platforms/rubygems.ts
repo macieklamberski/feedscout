@@ -49,7 +49,7 @@ export const rubygemsHandler: PlatformHandler = {
     // 404s.
     if (parsed.kind === 'gem') {
       return [
-        feeds.getFeedEntry('versions', { gem: parsed.gem }),
+        feeds.getFeedEntry('versions', { values: { gem: parsed.gem } }),
         feeds.getFeedEntry('latest-gems'),
       ]
     }

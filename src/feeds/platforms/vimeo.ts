@@ -74,25 +74,25 @@ export const vimeoHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'channel') {
-      return [feeds.getFeedEntry('channel', { channel: parsed.channel })]
+      return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel } })]
     }
 
     if (parsed.kind === 'group') {
-      return [feeds.getFeedEntry('group', { group: parsed.group })]
+      return [feeds.getFeedEntry('group', { values: { group: parsed.group } })]
     }
 
     if (parsed.kind === 'album') {
-      return [feeds.getFeedEntry('album', { albumId: parsed.albumId })]
+      return [feeds.getFeedEntry('album', { values: { albumId: parsed.albumId } })]
     }
 
     if (parsed.kind === 'likes') {
       return [
-        feeds.getFeedEntry('likes', { username: parsed.username }),
-        feeds.getFeedEntry('videos', { username: parsed.username }),
+        feeds.getFeedEntry('likes', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('videos', { values: { username: parsed.username } }),
       ]
     }
 
-    return [feeds.getFeedEntry('videos', { username: parsed.username })]
+    return [feeds.getFeedEntry('videos', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

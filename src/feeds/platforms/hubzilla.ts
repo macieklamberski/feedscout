@@ -44,6 +44,6 @@ export const hubzillaHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('channel', { channel: parsed.channel })]
+    return [page.getFeedEntry('channel', { values: { channel: parsed.channel } })]
   },
 }

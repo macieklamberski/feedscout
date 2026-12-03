@@ -67,7 +67,7 @@ export const bloggangHandler: PlatformHandler = {
     }
 
     // A page on www names the blog in its query, so the feed host is built from the username.
-    return [page.getFeedEntry('posts', { host: `${parsed.username}.bloggang.com` })]
+    return [page.getFeedEntry('posts', { values: { host: `${parsed.username}.bloggang.com` } })]
   },
 
   getFeedHint: feeds.getFeedHint,

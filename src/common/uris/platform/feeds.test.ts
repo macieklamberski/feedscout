@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { defineFeedUrls } from 'urlatlas'
+import { atwiki, plurk, typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../types.js'
 import { hintKeys, withHintLabel, withHintLabels } from './feeds.js'
 
@@ -23,13 +23,9 @@ describe('withHintLabel', () => {
 
 describe('hintKeys', () => {
   it('should hold the hint key of every feed of a defined table', () => {
-    const value = [
-      { key: 'plurks', main: 'https://www.example.com/{username}.xml' },
-      { key: 'responses', main: 'https://www.example.com/{username}/responses.xml' },
-    ]
     const expected = ['plurk:plurks', 'plurk:responses']
 
-    withHintLabels(defineFeedUrls('plurk', value))
+    withHintLabels(plurk.feeds)
 
     expect([...hintKeys]).toEqual(expect.arrayContaining(expected))
   })
@@ -37,158 +33,146 @@ describe('hintKeys', () => {
 
 describe('withHintLabels', () => {
   describe('getFeedHint', () => {
-    const hintFeeds = withHintLabels(
-      defineFeedUrls('youtube', [
-        { key: 'shorts', main: 'https://example.com/{shop}/products.rdf', format: 'rdf' },
-        { key: 'videos', main: 'https://example.com/{username}/videos.xml' },
-      ]),
-    )
+    const atwikiFeeds = withHintLabels(atwiki.feeds)
+    const plurkFeeds = withHintLabels(plurk.feeds)
 
     it('should return the labelled hint of a feed whose row names a format', () => {
-      const value = 'https://example.com/alice/products.rdf'
+      const value = 'https://w.atwiki.jp/alice/feed.atom'
       const expected: DiscoverUriHint = {
-        key: 'youtube:shorts',
-        label: 'Shorts',
-        format: 'rdf',
+        key: 'atwiki:updated-pages',
+        label: 'Updated pages',
+        format: 'atom',
       }
 
-      expect(hintFeeds.getFeedHint(value)).toEqual(expected)
+      expect(atwikiFeeds.getFeedHint(value)).toEqual(expected)
     })
 
     it('should return the labelled hint of a feed whose row names no format', () => {
-      const value = 'https://example.com/alice/videos.xml'
+      const value = 'https://www.plurk.com/alice.xml'
       const expected: DiscoverUriHint = {
-        key: 'youtube:videos',
-        label: 'Videos',
+        key: 'plurk:plurks',
+        label: 'Plurks',
       }
 
-      expect(hintFeeds.getFeedHint(value)).toEqual(expected)
+      expect(plurkFeeds.getFeedHint(value)).toEqual(expected)
     })
 
     it('should return undefined for a URL no row reads', () => {
-      const value = 'https://example.com/alice'
+      const value = 'https://www.plurk.com/alice'
 
-      expect(hintFeeds.getFeedHint(value)).toBeUndefined()
+      expect(plurkFeeds.getFeedHint(value)).toBeUndefined()
     })
   })
 
   describe('getFeedEntry', () => {
-    const entryFeeds = withHintLabels(
-      defineFeedUrls('plurk', [
-        { key: 'plurks', main: 'https://www.example.com/{username}.xml' },
-        { key: 'plurks', main: 'https://www.example.com/{username}.atom', format: 'atom' },
-      ]),
-    )
+    const plurkFeeds = withHintLabels(plurk.feeds)
+    const typechoFeeds = withHintLabels(typecho.feeds)
 
     it('should return the feed with its labelled hint', () => {
       const value = { username: 'alice' }
       const expected: DiscoverUriEntry = {
-        uri: 'https://www.example.com/alice.xml',
+        uri: 'https://www.plurk.com/alice.xml',
         hint: {
           key: 'plurk:plurks',
           label: 'Plurks',
         },
       }
 
-      expect(entryFeeds.getFeedEntry('plurks', value)).toEqual(expected)
+      expect(plurkFeeds.getFeedEntry('plurks', { values: value })).toEqual(expected)
     })
 
     it('should return the feed of the format with the format in its labelled hint', () => {
-      const value = { username: 'alice' }
+      const value = { root: 'https://example.com' }
       const expected: DiscoverUriEntry = {
-        uri: 'https://www.example.com/alice.atom',
+        uri: 'https://example.com/feed/atom/',
         hint: {
-          key: 'plurk:plurks',
-          label: 'Plurks',
+          key: 'typecho:posts',
+          label: 'Posts',
           format: 'atom',
         },
       }
+      const entry = typechoFeeds.getFeedEntry('posts', { values: value, format: 'atom' })
 
-      expect(entryFeeds.getFeedEntry('plurks', value, 'atom')).toEqual(expected)
+      expect(entry).toEqual(expected)
     })
 
     it('should return undefined for a placeholder with no value', () => {
       const value = {}
 
-      expect(entryFeeds.getFeedEntry('plurks', value)).toBeUndefined()
+      expect(plurkFeeds.getFeedEntry('plurks', { values: value })).toBeUndefined()
     })
   })
 
   describe('getFeedSpellings', () => {
-    const spellingFeeds = withHintLabels(
-      defineFeedUrls('wordpress', [
-        {
-          key: 'posts',
-          main: '{scheme}://{host}{/base*}/feed/',
-          aliases: ['{scheme}://{host}{/base*}/?feed=rss2'],
-        },
-        {
-          key: 'posts',
-          main: '{scheme}://{host}{/base*}/feed/atom/',
-          format: 'atom',
-          aliases: ['{scheme}://{host}{/base*}/?feed=atom'],
-        },
-      ]),
-    )
+    const spellingFeeds = withHintLabels(typecho.feeds)
 
     it('should return every spelling of the feed with its labelled hint', () => {
       const value = { root: 'https://example.com' }
       const expected: DiscoverUriEntry = {
-        uri: ['https://example.com/feed/', 'https://example.com/?feed=rss2'],
+        uri: ['https://example.com/feed/', 'https://example.com/index.php/feed/'],
         hint: {
-          key: 'wordpress:posts',
+          key: 'typecho:posts',
           label: 'Posts',
         },
       }
 
-      expect(spellingFeeds.getFeedSpellings('posts', value)).toEqual(expected)
+      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toEqual(expected)
     })
 
     it('should return the spellings of the format with the format in its labelled hint', () => {
       const value = { root: 'https://example.com' }
       const expected: DiscoverUriEntry = {
-        uri: ['https://example.com/feed/atom/', 'https://example.com/?feed=atom'],
+        uri: ['https://example.com/feed/atom/', 'https://example.com/index.php/feed/atom/'],
         hint: {
-          key: 'wordpress:posts',
+          key: 'typecho:posts',
           label: 'Posts',
           format: 'atom',
         },
       }
 
-      expect(spellingFeeds.getFeedSpellings('posts', value, 'atom')).toEqual(expected)
+      const spellings = spellingFeeds.getFeedSpellings('posts', { values: value, format: 'atom' })
+
+      expect(spellings).toEqual(expected)
     })
 
     it('should split a root with a path into the scheme, host and base', () => {
       const value = { root: 'https://example.com/my%20blog/' }
       const expected: DiscoverUriEntry = {
-        uri: ['https://example.com/my%20blog/feed/', 'https://example.com/my%20blog/?feed=rss2'],
+        uri: [
+          'https://example.com/my%20blog/feed/',
+          'https://example.com/my%20blog/index.php/feed/',
+        ],
         hint: {
-          key: 'wordpress:posts',
+          key: 'typecho:posts',
           label: 'Posts',
         },
       }
 
-      expect(spellingFeeds.getFeedSpellings('posts', value)).toEqual(expected)
+      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toEqual(expected)
+    })
+
+    it('should keep the plus of a root path as the root writes it', () => {
+      const value = { root: 'https://example.com/r+d/' }
+      const expected: DiscoverUriEntry = {
+        uri: ['https://example.com/r+d/feed/', 'https://example.com/r+d/index.php/feed/'],
+        hint: {
+          key: 'typecho:posts',
+          label: 'Posts',
+        },
+      }
+
+      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toEqual(expected)
     })
 
     it('should return undefined when the values fill no row of the key', () => {
       const value = {}
 
-      expect(spellingFeeds.getFeedSpellings('posts', value)).toBeUndefined()
+      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toBeUndefined()
     })
   })
 
   describe('forSite', () => {
-    const pageFeeds = withHintLabels(
-      defineFeedUrls('typecho', [
-        {
-          key: 'posts',
-          main: '{scheme}://{host}{/base*}/feed/',
-          aliases: ['{scheme}://{host}{/base*}/index.php/feed/'],
-        },
-        { key: 'posts', main: '{scheme}://{host}{/base*}/feed/atom/', format: 'atom' },
-      ]),
-    )
+    const pageFeeds = withHintLabels(typecho.feeds)
 
     it('should return the feed of a page with its labelled hint', () => {
       const value = 'https://example.com/archives/13/'
@@ -202,7 +186,7 @@ describe('withHintLabels', () => {
       }
       const page = pageFeeds.forSite(value)
 
-      expect(page?.getFeedEntry('posts', {}, 'atom')).toEqual(expected)
+      expect(page?.getFeedEntry('posts', { format: 'atom' })).toEqual(expected)
     })
 
     it('should return every spelling of the feed of a page with its labelled hint', () => {

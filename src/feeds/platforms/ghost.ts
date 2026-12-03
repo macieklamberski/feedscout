@@ -59,11 +59,14 @@ export const ghostHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { tag: parsed.tag }), page.getFeedEntry('blog')]
+      return [page.getFeedEntry('tag', { values: { tag: parsed.tag } }), page.getFeedEntry('blog')]
     }
 
     if (parsed.kind === 'author') {
-      return [page.getFeedEntry('author', { author: parsed.author }), page.getFeedEntry('blog')]
+      return [
+        page.getFeedEntry('author', { values: { author: parsed.author } }),
+        page.getFeedEntry('blog'),
+      ]
     }
 
     return [page.getFeedEntry('blog')]

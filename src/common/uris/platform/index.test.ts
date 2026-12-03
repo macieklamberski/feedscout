@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { defineFeedUrls } from 'urlatlas'
+import { plurk } from 'urlatlas'
 import type {
   DiscoverEnrichFn,
   DiscoverErrorContext,
@@ -25,26 +25,21 @@ const samePageUrls = [
   'https://example.com/p%61ge?a=1&b=2',
 ]
 
-const claimedFeeds = withHintLabels(
-  defineFeedUrls('youtube', [
-    { key: 'shorts', main: 'https://example.com/{shop}/products.rdf', format: 'rdf' },
-    { key: 'videos', main: 'https://example.com/{username}/videos.xml' },
-  ]),
-)
+const claimedFeeds = withHintLabels(plurk.feeds)
 
 const claimedFeedCases: Array<[string, DiscoverUriEntry]> = [
   [
-    'https://example.com/alice/products.rdf',
+    'https://www.plurk.com/alice.xml',
     {
-      uri: 'https://example.com/alice/products.rdf',
-      hint: { key: 'youtube:shorts', label: 'Shorts', format: 'rdf' },
+      uri: 'https://www.plurk.com/alice.xml',
+      hint: { key: 'plurk:plurks', label: 'Plurks' },
     },
   ],
   [
-    'https://example.com/alice/videos.xml',
+    'https://www.plurk.com/p/3a7f2k.xml',
     {
-      uri: 'https://example.com/alice/videos.xml',
-      hint: { key: 'youtube:videos', label: 'Videos' },
+      uri: 'https://www.plurk.com/p/3a7f2k.xml',
+      hint: { key: 'plurk:responses', label: 'Responses' },
     },
   ],
 ]

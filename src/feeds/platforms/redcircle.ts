@@ -74,7 +74,7 @@ export const redcircleHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('show', { showUuid: page.showUuid })]
+    return [feeds.getFeedEntry('show', { values: { showUuid: page.showUuid } })]
   },
 
   getFeedHint: feeds.getFeedHint,

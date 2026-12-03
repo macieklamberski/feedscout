@@ -134,16 +134,16 @@ export const ploneHandler: PlatformHandler = {
       const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
       const query = searchPage?.key === 'search' ? searchPage.values.query : undefined
 
-      return [pageFeeds.getFeedEntry('search', { root: page.portalUrl, query })]
+      return [pageFeeds.getFeedEntry('search', { values: { root: page.portalUrl, query } })]
     }
 
     if (page.kind === 'site') {
       const params = { root: page.portalUrl }
 
       return [
-        pageFeeds.getFeedEntry('site', params, 'rdf'),
-        pageFeeds.getFeedEntry('site', params, 'rss'),
-        pageFeeds.getFeedEntry('site', params, 'atom'),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'atom' }),
       ]
     }
 
@@ -153,15 +153,17 @@ export const ploneHandler: PlatformHandler = {
       return []
     }
 
+    const rawPath = getPathSegments(folderUrl)
     const params = {
       root: folderUrl.origin,
-      path: getPathSegments(folderUrl).map((segment) => decodeSegment(segment) ?? segment),
+      path: rawPath.map((segment) => decodeSegment(segment) ?? segment),
     }
+    const rawValues = { path: rawPath }
 
     return [
-      pageFeeds.getFeedEntry('folder', params, 'rdf'),
-      pageFeeds.getFeedEntry('folder', params, 'rss'),
-      pageFeeds.getFeedEntry('folder', params, 'atom'),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'atom' }),
     ]
   },
 }

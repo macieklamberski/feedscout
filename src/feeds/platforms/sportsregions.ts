@@ -79,7 +79,7 @@ export const sportsregionsHandler: PlatformHandler = {
 
     if (filters) {
       return [
-        page.getFeedEntry('filtered-events', filters),
+        page.getFeedEntry('filtered-events', { values: filters }),
         page.getFeedEntry('news'),
         page.getFeedEntry('events'),
       ]

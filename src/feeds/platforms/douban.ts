@@ -71,9 +71,9 @@ export const doubanHandler: PlatformHandler = {
       const params = { username: parsed.username }
 
       return [
-        feeds.getFeedEntry('interests', params),
-        feeds.getFeedEntry('reviews', params),
-        feeds.getFeedEntry('notes', params),
+        feeds.getFeedEntry('interests', { values: params }),
+        feeds.getFeedEntry('reviews', { values: params }),
+        feeds.getFeedEntry('notes', { values: params }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),
@@ -85,7 +85,7 @@ export const doubanHandler: PlatformHandler = {
 
     if (parsed.kind === 'subject') {
       return [
-        feeds.getFeedEntry('subject-reviews', { subjectId: parsed.subjectId }),
+        feeds.getFeedEntry('subject-reviews', { values: { subjectId: parsed.subjectId } }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),

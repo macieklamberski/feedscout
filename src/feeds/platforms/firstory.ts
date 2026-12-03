@@ -45,7 +45,7 @@ export const firstoryHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { cuid: page.cuid })]
+    return [feeds.getFeedEntry('podcast', { values: { cuid: page.cuid } })]
   },
 
   getFeedHint: feeds.getFeedHint,

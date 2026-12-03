@@ -71,6 +71,6 @@ export const diasporaHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { username: page.username })]
+    return [pageFeeds.getFeedEntry('posts', { values: { username: page.username } })]
   },
 }

@@ -45,8 +45,8 @@ export const syosetuHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('author', { writerId: parsed.writerId }),
-      feeds.getFeedEntry('activity', { writerId: parsed.writerId }),
+      feeds.getFeedEntry('author', { values: { writerId: parsed.writerId } }),
+      feeds.getFeedEntry('activity', { values: { writerId: parsed.writerId } }),
       feeds.getFeedEntry('all-novels'),
     ]
   },

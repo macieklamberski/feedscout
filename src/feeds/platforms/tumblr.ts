@@ -78,17 +78,17 @@ export const tumblrHandler: PlatformHandler = {
     // them after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { blog, tag: parsed.tag }),
-        page.getFeedEntry('posts', { blog }),
-        page.getFeedEntry('theme-posts', { blog }),
-        page.getFeedEntry('podcast', { blog }),
+        page.getFeedEntry('tag', { values: { blog, tag: parsed.tag } }),
+        page.getFeedEntry('posts', { values: { blog } }),
+        page.getFeedEntry('theme-posts', { values: { blog } }),
+        page.getFeedEntry('podcast', { values: { blog } }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { blog }),
-      page.getFeedEntry('theme-posts', { blog }),
-      page.getFeedEntry('podcast', { blog }),
+      page.getFeedEntry('posts', { values: { blog } }),
+      page.getFeedEntry('theme-posts', { values: { blog } }),
+      page.getFeedEntry('podcast', { values: { blog } }),
     ]
   },
 

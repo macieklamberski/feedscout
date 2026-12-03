@@ -87,17 +87,17 @@ export const gancioHandler: PlatformHandler = {
     // Gancio 1 ignores `?tags=` and `?places=` on an instance that sets a home collection,
     // and serves that collection in their place.
     if (page.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { root, tag: page.value })]
+      return [feeds.getFeedEntry('tag', { values: { root, tag: page.value } })]
     }
 
     if (page.kind === 'place') {
-      return [feeds.getFeedEntry('place', { root, place: page.value })]
+      return [feeds.getFeedEntry('place', { values: { root, place: page.value } })]
     }
 
     if (page.kind === 'collection') {
-      return [feeds.getFeedEntry('collection', { root, collection: page.value })]
+      return [feeds.getFeedEntry('collection', { values: { root, collection: page.value } })]
     }
 
-    return [feeds.getFeedEntry('site', { root })]
+    return [feeds.getFeedEntry('site', { values: { root } })]
   },
 }

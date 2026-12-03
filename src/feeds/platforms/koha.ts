@@ -103,22 +103,25 @@ export const kohaHandler: PlatformHandler = {
           uri: [`${searchUrl}&format=rss`, `${searchUrl}&format=rss2`],
           hint: composeHint('koha:search'),
         },
-        page.getFeedEntry('news', { root }),
+        page.getFeedEntry('news', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'list') {
       return [
-        page.getFeedEntry('list', { root, shelfNumber: parsed.shelfNumber }),
-        page.getFeedEntry('news', { root }),
+        page.getFeedEntry('list', { values: { root, shelfNumber: parsed.shelfNumber } }),
+        page.getFeedEntry('news', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'comments') {
-      return [page.getFeedEntry('comments', { root }), page.getFeedEntry('news', { root })]
+      return [
+        page.getFeedEntry('comments', { values: { root } }),
+        page.getFeedEntry('news', { values: { root } }),
+      ]
     }
 
-    return [page.getFeedEntry('news', { root })]
+    return [page.getFeedEntry('news', { values: { root } })]
   },
 
   getFeedHint: ownFeeds.getFeedHint,

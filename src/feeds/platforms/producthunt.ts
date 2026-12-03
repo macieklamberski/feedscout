@@ -54,7 +54,7 @@ export const producthuntHandler: PlatformHandler = {
 
     if (parsed.kind === 'topic') {
       return [
-        feeds.getFeedEntry('category', { category: parsed.topic }),
+        feeds.getFeedEntry('category', { values: { category: parsed.topic } }),
         feeds.getFeedEntry('products'),
       ]
     }

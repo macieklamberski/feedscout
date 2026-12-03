@@ -66,7 +66,7 @@ export const prlogHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('press-releases', { pressroomId: page.pressroomId })]
+    return [feeds.getFeedEntry('press-releases', { values: { pressroomId: page.pressroomId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

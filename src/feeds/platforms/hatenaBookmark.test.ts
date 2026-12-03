@@ -349,7 +349,7 @@ describe('hatenaBookmarkHandler', () => {
     it('should return a search feed for a query page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: `${base}/q/c++%20web?mode=rss&target=title`,
+          uri: `${base}/q/c%2B%2B%20web?mode=rss&target=title`,
           hint: { key: 'hatena-bookmark:search', label: 'Search' },
         },
         hotEntry,
@@ -359,6 +359,19 @@ describe('hatenaBookmarkHandler', () => {
       expect(hatenaBookmarkHandler.resolve(`${base}/q/c%2B%2B%20web?target=title`)).toEqual(
         expected,
       )
+    })
+
+    it('should keep a plus in the query as the page writes it', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/q/c++?mode=rss`,
+          hint: { key: 'hatena-bookmark:search', label: 'Search' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/c++`)).toEqual(expected)
     })
 
     it('should write a colon in the query as is', () => {

@@ -105,9 +105,9 @@ export const yeswikiHandler: PlatformHandler = {
     const root = `${origin}${installPath}`
 
     return [
-      ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { root, formId })),
-      feeds.getFeedEntry('entries', { root }),
-      feeds.getFeedEntry('recent-changes', { root }),
+      ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { values: { root, formId } })),
+      feeds.getFeedEntry('entries', { values: { root } }),
+      feeds.getFeedEntry('recent-changes', { values: { root } }),
     ]
   },
 }

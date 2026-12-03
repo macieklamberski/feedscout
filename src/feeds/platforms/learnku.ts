@@ -41,7 +41,7 @@ export const learnkuHandler: PlatformHandler = {
 
     if (parsed.kind === 'community') {
       return [
-        feeds.getFeedEntry('community', { community: parsed.community }),
+        feeds.getFeedEntry('community', { values: { community: parsed.community } }),
         feeds.getFeedEntry('site'),
       ]
     }

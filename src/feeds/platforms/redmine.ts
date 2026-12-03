@@ -237,7 +237,7 @@ export const redmineHandler: PlatformHandler = {
       key: RedmineFeedKey,
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
-      const uri = feeds.getFeedUrl(key, { ...params, ...values })
+      const uri = feeds.getFeedUrl(key, { values: { ...params, ...values } })
 
       if (!uri) {
         return

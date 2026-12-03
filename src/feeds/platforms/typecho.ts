@@ -101,7 +101,7 @@ const getFeedEntries = (
   params?: PlatformFeedParams,
 ): Array<DiscoverUriEntry | undefined> => {
   return formats.map((format) => {
-    return feeds.getFeedSpellings(key, { ...params, root: siteUrl }, format)
+    return feeds.getFeedSpellings(key, { values: { ...params, root: siteUrl }, format })
   })
 }
 

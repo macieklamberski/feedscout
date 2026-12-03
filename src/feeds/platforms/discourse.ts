@@ -165,28 +165,30 @@ export const discourseHandler: PlatformHandler = {
     if (page.kind === 'topic') {
       return [
         pageFeeds.getFeedEntry('topic', {
-          root,
-          slug: page.slug,
-          topicId: page.topicId,
+          values: {
+            root,
+            slug: page.slug,
+            topicId: page.topicId,
+          },
         }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'user') {
       return [
-        pageFeeds.getFeedEntry('activity', { root, username: page.username }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('activity', { values: { root, username: page.username } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'category') {
       return [
-        pageFeeds.getFeedEntry('category', { root, category: page.category }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('category', { values: { root, category: page.category } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
@@ -194,21 +196,24 @@ export const discourseHandler: PlatformHandler = {
       const [slug, id] = page.tag.split('/')
 
       return [
-        pageFeeds.getFeedEntry('tag', { root, slug, id }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('tag', { values: { root, slug, id } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'top') {
       return [
-        pageFeeds.getFeedEntry('top', { root, period: page.period }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('top', { values: { root, period: page.period } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('latest', { root }), pageFeeds.getFeedEntry('posts', { root })]
+    return [
+      pageFeeds.getFeedEntry('latest', { values: { root } }),
+      pageFeeds.getFeedEntry('posts', { values: { root } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

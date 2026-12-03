@@ -63,8 +63,8 @@ export const pleromaHandler: PlatformHandler = {
     const params = { username: parsed.username }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
     ]
   },
 }

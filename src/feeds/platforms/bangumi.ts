@@ -49,8 +49,8 @@ export const bangumiHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        pageFeeds.getFeedEntry('collections', { username: parsed.username }),
-        pageFeeds.getFeedEntry('timeline', { username: parsed.username }),
+        pageFeeds.getFeedEntry('collections', { values: { username: parsed.username } }),
+        pageFeeds.getFeedEntry('timeline', { values: { username: parsed.username } }),
       ]
     }
 

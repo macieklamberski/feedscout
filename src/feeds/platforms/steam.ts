@@ -84,8 +84,8 @@ export const steamHandler: PlatformHandler = {
     // builds them after its own feeds. A community page is another site.
     if (parsed.kind === 'app') {
       return [
-        feeds.getFeedEntry('news', { appId: parsed.appId }),
-        feeds.getFeedEntry('community-news', { game: parsed.appId }),
+        feeds.getFeedEntry('news', { values: { appId: parsed.appId } }),
+        feeds.getFeedEntry('community-news', { values: { game: parsed.appId } }),
         ...(isHostOf(url, storeHosts)
           ? [
               feeds.getFeedEntry('daily-deals'),
@@ -97,12 +97,12 @@ export const steamHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'group') {
-      return [feeds.getFeedEntry('group', { group: parsed.group })]
+      return [feeds.getFeedEntry('group', { values: { group: parsed.group } })]
     }
 
     if (parsed.kind === 'groupNews') {
       return [
-        feeds.getFeedEntry('group-news', { clanId: parsed.clanId }),
+        feeds.getFeedEntry('group-news', { values: { clanId: parsed.clanId } }),
         feeds.getFeedEntry('daily-deals'),
         feeds.getFeedEntry('new-releases'),
         feeds.getFeedEntry('weekly-top-sellers'),
@@ -111,7 +111,7 @@ export const steamHandler: PlatformHandler = {
 
     if (parsed.kind === 'collection') {
       return [
-        feeds.getFeedEntry('news-collection', { collection: parsed.collection }),
+        feeds.getFeedEntry('news-collection', { values: { collection: parsed.collection } }),
         feeds.getFeedEntry('daily-deals'),
         feeds.getFeedEntry('new-releases'),
         feeds.getFeedEntry('weekly-top-sellers'),

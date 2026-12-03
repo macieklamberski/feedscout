@@ -74,10 +74,10 @@ export const comicfuryHandler: PlatformHandler = {
       // Every comic answers on thecomicseries.com, whichever of the domains it picked.
       const params = { host: `${parsed.comic}.thecomicseries.com` }
 
-      return [page.getFeedEntry('comic', params)]
+      return [page.getFeedEntry('comic', { values: params })]
     }
 
-    return [page.getFeedEntry('reader', { comic: parsed.comic })]
+    return [page.getFeedEntry('reader', { values: { comic: parsed.comic } })]
   },
 
   getFeedHint: feeds.getFeedHint,

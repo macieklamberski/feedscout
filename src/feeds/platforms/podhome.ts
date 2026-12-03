@@ -60,7 +60,7 @@ export const podhomeHandler: PlatformHandler = {
     }
 
     return page.feedIds.map((feedId) => {
-      return feeds.getFeedEntry('podcast', { feedId })
+      return feeds.getFeedEntry('podcast', { values: { feedId } })
     })
   },
 

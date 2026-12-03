@@ -54,7 +54,7 @@ export const cratesIoHandler: PlatformHandler = {
     // any other spelling answers 403, while the page URL accepts both.
     if (parsed.kind === 'crate') {
       return [
-        feeds.getFeedEntry('releases', { crate: parsed.crate }),
+        feeds.getFeedEntry('releases', { values: { crate: parsed.crate } }),
         feeds.getFeedEntry('new-crates'),
         feeds.getFeedEntry('updates'),
       ]

@@ -73,16 +73,16 @@ export const smfHandler: PlatformHandler = {
       const params = { root, board: page.boardId }
 
       return [
-        pageFeeds.getFeedEntry('board', params, 'rss'),
-        pageFeeds.getFeedEntry('board', params, 'atom'),
-        pageFeeds.getFeedEntry('posts', { root }, 'rss'),
-        pageFeeds.getFeedEntry('posts', { root }, 'atom'),
+        pageFeeds.getFeedEntry('board', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('board', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { root }, 'rss'),
-      pageFeeds.getFeedEntry('posts', { root }, 'atom'),
+      pageFeeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
     ]
   },
 }

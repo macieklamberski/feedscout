@@ -75,11 +75,11 @@ export const cocologHandler: PlatformHandler = {
     const params = { blog: page.blog }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rdf'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
-      pageFeeds.getFeedEntry('comments', params, 'rdf'),
-      pageFeeds.getFeedEntry('comments', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rdf' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'rdf' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
     ]
   },
 

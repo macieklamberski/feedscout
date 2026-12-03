@@ -86,7 +86,7 @@ export const mailchimpHandler: PlatformHandler = {
       listId: page.listId,
     }
 
-    return [pageFeeds.getFeedEntry('archive', params)]
+    return [pageFeeds.getFeedEntry('archive', { values: params })]
   },
 
   getFeedHint: feeds.getFeedHint,

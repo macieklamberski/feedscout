@@ -75,8 +75,8 @@ export const ningHandler: PlatformHandler = {
     // lists need no value from the page, so every page builds them after its own feeds.
     if (parsed.kind === 'topic') {
       return [
-        page.getFeedEntry('topic', { topic: parsed.topic, group: parsed.group }),
-        page.getFeedEntry('forum-group', { group: parsed.group }),
+        page.getFeedEntry('topic', { values: { topic: parsed.topic, group: parsed.group } }),
+        page.getFeedEntry('forum-group', { values: { group: parsed.group } }),
         page.getFeedEntry('activity'),
         page.getFeedEntry('blog'),
         page.getFeedEntry('blog-featured'),
@@ -98,7 +98,7 @@ export const ningHandler: PlatformHandler = {
 
     if (parsed.kind === 'group') {
       return [
-        page.getFeedEntry('forum-group', { group: parsed.group }),
+        page.getFeedEntry('forum-group', { values: { group: parsed.group } }),
         page.getFeedEntry('activity'),
         page.getFeedEntry('blog'),
         page.getFeedEntry('blog-featured'),

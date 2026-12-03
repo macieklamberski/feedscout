@@ -37,9 +37,9 @@ export const seesaaHandler: PlatformHandler = {
     const params = { scheme: domain === 'stablo.jp' ? 'http' : 'https' }
 
     return [
-      page.getFeedEntry('posts', params, 'rss'),
-      page.getFeedEntry('posts', params, 'rdf'),
-      page.getFeedEntry('podcast', params, 'rss'),
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+      page.getFeedEntry('posts', { values: params, format: 'rdf' }),
+      page.getFeedEntry('podcast', { values: params, format: 'rss' }),
     ]
   },
 

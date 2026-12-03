@@ -72,7 +72,7 @@ export const geoblogHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('trip', { tripId: page.tripId })]
+    return [pageFeeds.getFeedEntry('trip', { values: { tripId: page.tripId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

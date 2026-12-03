@@ -64,6 +64,6 @@ export const powerpressHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('podcast', { root: page.homeUrl })]
+    return [pageFeeds.getFeedEntry('podcast', { values: { root: page.homeUrl } })]
   },
 }

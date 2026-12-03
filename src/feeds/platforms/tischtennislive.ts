@@ -95,8 +95,8 @@ export const tischtennisliveHandler: PlatformHandler = {
     // every page builds them after its own feeds.
     if (page.kind === 'group') {
       return [
-        pageFeeds.getFeedEntry('group-results', { group: page.group }),
-        pageFeeds.getFeedEntry('group-fixtures', { group: page.group }),
+        pageFeeds.getFeedEntry('group-results', { values: { group: page.group } }),
+        pageFeeds.getFeedEntry('group-fixtures', { values: { group: page.group } }),
         pageFeeds.getFeedEntry('news'),
         pageFeeds.getFeedEntry('dates'),
         pageFeeds.getFeedEntry('documents'),
@@ -106,8 +106,8 @@ export const tischtennisliveHandler: PlatformHandler = {
 
     if (page.kind === 'league') {
       return [
-        pageFeeds.getFeedEntry('league-results', { league: page.league }),
-        pageFeeds.getFeedEntry('league-fixtures', { league: page.league }),
+        pageFeeds.getFeedEntry('league-results', { values: { league: page.league } }),
+        pageFeeds.getFeedEntry('league-fixtures', { values: { league: page.league } }),
         pageFeeds.getFeedEntry('news'),
         pageFeeds.getFeedEntry('dates'),
         pageFeeds.getFeedEntry('documents'),

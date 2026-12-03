@@ -19,7 +19,7 @@ describe('parseTwodayUrl', () => {
     ],
     [
       'https://alice.twoday.net/topics/kreative+einsatzm%C3%B6glichkeiten',
-      { kind: 'topic', blog: 'alice', topic: 'kreative+einsatzm%C3%B6glichkeiten' },
+      { kind: 'topic', blog: 'alice', topic: 'kreative+einsatzmöglichkeiten' },
     ],
     [
       'https://alice.twoday.net/topics/.Der+Rest/?start=10',
@@ -162,6 +162,17 @@ describe('twodayHandler', () => {
       ]
 
       expect(twodayHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the %2B and the escapes of a topic as the page writes them', async () => {
+      const value = 'https://alice.twoday.net/topics/Wo%2Bder+H%C3%A4se/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.twoday.net/topics/Wo%2Bder+H%C3%A4se/index.rdf',
+        hint: { key: 'twoday:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await twodayHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
     })
   })
 
