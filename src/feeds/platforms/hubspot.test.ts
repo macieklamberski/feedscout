@@ -206,6 +206,12 @@ describe('hubspotHandler', () => {
       expect(hubspotHandler.resolve('https://example.com/')).toEqual([])
     })
 
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'http://['
+
+      expect(hubspotHandler.resolve(value)).toEqual([])
+    })
+
     it('should build the feeds from the blog root the feed link names', () => {
       const value = 'https://example.com/en/blog/author/jane'
       const content = '<link rel="alternate" href="https://example.com/en/blog/rss.xml">'

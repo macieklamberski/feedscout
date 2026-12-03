@@ -117,6 +117,12 @@ describe('jiraHandler', () => {
     it('should not match a Data Center path without content', () => {
       expect(jiraHandler.match('https://jira.example.org/browse/ABC-1')).toBe(false)
     })
+
+    it('should not match a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(jiraHandler.match(value, jiraHtml)).toBe(false)
+    })
   })
 
   describe('resolve', () => {
@@ -247,6 +253,12 @@ describe('jiraHandler', () => {
 
     it('should return an empty array for a Confluence path', () => {
       expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toEqual([])
+    })
+
+    it('should return an empty array for a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(jiraHandler.resolve(value)).toEqual([])
     })
   })
 

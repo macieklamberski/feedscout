@@ -137,5 +137,10 @@ describe('snacHandler', () => {
     it('should return an empty array for the origin root', () => {
       expect(snacHandler.resolve('https://example.org/')).toEqual([])
     })
+    it('should return an empty array for a url without an origin', () => {
+      const value = 'web+snac://example.org/alice'
+
+      expect(snacHandler.resolve(value)).toEqual([])
+    })
   })
 })

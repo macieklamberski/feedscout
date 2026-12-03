@@ -154,6 +154,16 @@ describe('pixelfedEnricher', () => {
     expect(await pixelfedEnricher(otherRef, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const value: DiscoverRef = {
+      platform: 'pixelfed',
+      id: 'alice',
+      url: 'http://[',
+    }
+
+    expect(await pixelfedEnricher(value, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array for default jpg avatar', async () => {
     const context = createContext({
       [lookupUrl]: JSON.stringify({ avatar: 'https://example.com/storage/avatars/default.jpg' }),

@@ -166,6 +166,12 @@ describe('diasporaHandler', () => {
       expect(diasporaHandler.resolve('https://example.org/')).toEqual([])
     })
 
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'http://['
+
+      expect(diasporaHandler.resolve(value, diasporaHtml)).toEqual([])
+    })
+
     it('should escape a slash in the username of a people path', () => {
       const value = 'https://example.org/people/a6d160218ed02ee7'
       const content = `${diasporaHtml}<script>{"diaspora_id":"../alice@example.org"}</script>`

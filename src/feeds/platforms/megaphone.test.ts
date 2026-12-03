@@ -34,6 +34,11 @@ describe('parseMegaphoneUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseMegaphoneUrl('https://example.com/?p=ADL1234567890')).toBeUndefined()
   })
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not a url'
+
+    expect(parseMegaphoneUrl(value)).toBeUndefined()
+  })
 })
 
 describe('getMegaphonePage', () => {

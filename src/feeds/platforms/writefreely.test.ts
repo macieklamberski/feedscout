@@ -56,6 +56,11 @@ describe('writefreelyHandler', () => {
     it('should not match without content', () => {
       expect(writefreelyHandler.match('https://example.org/alice')).toBe(false)
     })
+    it('should not match a url that does not parse', () => {
+      const value = 'not a url'
+
+      expect(writefreelyHandler.match(value, writefreelyHtml)).toBe(false)
+    })
   })
 
   describe('resolve', () => {
