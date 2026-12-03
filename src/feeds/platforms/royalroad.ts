@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { royalroad } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,27 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type RoyalroadUrl = { kind: 'fiction'; fictionId: string }
 
-const hosts = royalroad.hosts.exact
-
-// A chapter URL sits under its fiction, so it carries the fiction id too.
-const fictionIdRegex = /^\/fiction\/(\d+)(?:\/|$)/i
-
 const feeds = withHintLabels(royalroad.feeds)
 
 export const parseRoyalroadUrl = (url: string): RoyalroadUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = royalroad.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const fictionId = parsedUrl.pathname.match(fictionIdRegex)?.[1]
-
-  if (!fictionId) {
-    return
-  }
-
-  return { kind: 'fiction', fictionId }
+  return { kind: 'fiction', fictionId: page.values.fictionId }
 }
 
 export const royalroadHandler: PlatformHandler = {
@@ -42,7 +30,9 @@ export const royalroadHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('fiction', { values: { fictionId: parsed.fictionId } })]
+    const rawValues = royalroad.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('fiction', { values: { fictionId: parsed.fictionId }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

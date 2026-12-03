@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { atypon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,32 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type AtyponUrl = { kind: 'journal'; code: string; isWiley: boolean }
 
-const hosts = atypon.hosts.exact
-const mostCitedHosts = ['onlinelibrary.wiley.com']
-
-const journalRegex = /^\/(?:toc|journals?|loi|home)\/(\w+)(?:\/|$)/i
-
 const feeds = withHintLabels(atypon.feeds)
 
 export const parseAtyponUrl = (url: string): AtyponUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = atypon.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const code = pathname.match(journalRegex)?.[1]
-
-  if (!code) {
-    return
-  }
-
-  return { kind: 'journal', code, isWiley: isHostOf(url, mostCitedHosts) }
+  return { kind: 'journal', code: page.values.code, isWiley: page.key === 'wiley-journal' }
 }
 
 export const atyponHandler: PlatformHandler = {
@@ -48,17 +31,31 @@ export const atyponHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = atypon.pages.readUrl(url)?.rawValues
+
     if (parsed.isWiley) {
       return [
-        page.getFeedEntry('journal', { values: { code: parsed.code }, format: 'rss' }),
-        page.getFeedEntry('ahead-of-print', { values: { code: parsed.code }, format: 'rdf' }),
-        page.getFeedEntry('most-cited', { values: { code: parsed.code }, format: 'rss' }),
+        page.getFeedEntry('journal', { values: { code: parsed.code }, rawValues, format: 'rss' }),
+        page.getFeedEntry('ahead-of-print', {
+          values: { code: parsed.code },
+          rawValues,
+          format: 'rdf',
+        }),
+        page.getFeedEntry('most-cited', {
+          values: { code: parsed.code },
+          rawValues,
+          format: 'rss',
+        }),
       ]
     }
 
     return [
-      page.getFeedEntry('journal', { values: { code: parsed.code }, format: 'rdf' }),
-      page.getFeedEntry('ahead-of-print', { values: { code: parsed.code }, format: 'rdf' }),
+      page.getFeedEntry('journal', { values: { code: parsed.code }, rawValues, format: 'rdf' }),
+      page.getFeedEntry('ahead-of-print', {
+        values: { code: parsed.code },
+        rawValues,
+        format: 'rdf',
+      }),
     ]
   },
 

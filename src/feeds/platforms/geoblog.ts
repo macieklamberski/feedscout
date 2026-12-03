@@ -1,8 +1,7 @@
-import { getPathSegments, isAnyOf } from 'trousse'
 import { geoblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: trip.
@@ -11,30 +10,18 @@ export type GeoblogUrl = { kind: 'trip' } | { kind: 'entry' }
 
 export type GeoblogPage = GeoblogUrl & { tripId: string }
 
-const domains = geoblog.hosts.tenant
-
 const tripPathRegex = /^\/podroz\/(\d+)(?:\/|$)/i
 
 const feeds = withHintLabels(geoblog.feeds)
 
 export const parseGeoblogUrl = (url: string): GeoblogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const page = geoblog.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const [section, id] = getPathSegments(url)
-
-  if (!id || !digitsRegex.test(id)) {
-    return
-  }
-
-  if (isAnyOf(section, 'podroz')) {
-    return { kind: 'trip' }
-  }
-
-  if (isAnyOf(section, 'wpis')) {
-    return { kind: 'entry' }
-  }
+  return { kind: page.key }
 }
 
 // A trip feed answers on any user's host, under that user's name, so the trip comes from the page.

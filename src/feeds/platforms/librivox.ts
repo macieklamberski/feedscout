@@ -1,7 +1,8 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { isHostOf } from 'trousse'
 import { librivox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: audiobook.
@@ -9,26 +10,29 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 const hosts = librivox.hosts.exact
 
-const audiobookRegex = /^\/[^/]+\/?$/
-// An audiobook page links its feed by numeric id, which the slug does not carry.
-const feedIdRegex = /href="(?:https?|itpc):\/\/librivox\.org\/rss\/(\d+)"/i
-
 const feeds = withHintLabels(librivox.feeds)
 
 export type LibrivoxPage = { audiobookId: string }
 
 const getLibrivoxPage = (url: string, content: string | undefined): LibrivoxPage | undefined => {
-  if (!audiobookRegex.test(parseUrl(url)?.pathname ?? '')) {
+  if (librivox.pages.readUrl(url)?.key !== 'audiobook') {
     return
   }
 
-  const audiobookId = content?.match(feedIdRegex)?.[1]
+  // An audiobook page links its feed by numeric id, which the slug does not carry.
+  const feedLink = findElement(content, (element) => {
+    return (
+      element.name === 'a' &&
+      librivox.feeds.readUrl(element.attribs.href ?? '')?.key === 'audiobook'
+    )
+  })
+  const feed = librivox.feeds.readUrl(feedLink?.attribs.href ?? '')
 
-  if (!audiobookId) {
+  if (feed?.key !== 'audiobook') {
     return
   }
 
-  return { audiobookId }
+  return { audiobookId: feed.values.audiobookId }
 }
 
 export const librivoxHandler: PlatformHandler = {

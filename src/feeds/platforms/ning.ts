@@ -41,7 +41,7 @@ export const parseNingUrl = (url: string): NingUrl | undefined => {
 
 export const ningHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNingHtml })) {
+    if (!hasMarker(content, headers, { html: isNingHtml }, url)) {
       return false
     }
 

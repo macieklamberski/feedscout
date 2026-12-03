@@ -1,18 +1,15 @@
 import { tistory } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type TistoryUrl = { kind: 'blog' }
 
-const domains = tistory.hosts.tenant
-
 const feeds = withHintLabels(tistory.feeds)
 
 export const parseTistoryUrl = (url: string): TistoryUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (!tistory.pages.readUrl(url)) {
     return
   }
 

@@ -28,7 +28,7 @@ export const parseOdooUrl = (url: string): OdooUrl | undefined => {
 
 export const odooHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isOdooHeaders })) {
+    if (!hasMarker(content, headers, { headers: isOdooHeaders }, url)) {
       return false
     }
 

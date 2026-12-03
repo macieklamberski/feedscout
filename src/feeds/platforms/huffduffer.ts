@@ -1,8 +1,6 @@
-import { getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { huffduffer } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: huffduffs.
@@ -17,42 +15,28 @@ export type HuffdufferUrl =
   | { kind: 'popular' }
   | { kind: 'search'; query?: string }
 
-const hosts = huffduffer.hosts.exact
-
 const feeds = withHintLabels(huffduffer.feeds)
 
 export const parseHuffdufferUrl = (url: string): HuffdufferUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = huffduffer.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const [username, section, subsection] = getPathSegments(url)
-
-  if (!username) {
-    return { kind: 'home' }
+  if (page.key === 'home' || page.key === 'popular') {
+    return { kind: page.key }
   }
 
-  if (isAnyOf(username, 'popular')) {
-    return { kind: 'popular' }
+  if (page.key === 'search') {
+    return { kind: 'search', query: page.values.query }
   }
 
-  if (isAnyOf(username, 'search')) {
-    return { kind: 'search', query: getQueryParam(parseUrl(url), 'q') }
+  if (page.key === 'related' || page.key === 'huffduff') {
+    return { kind: page.key, username: page.values.username, id: page.values.id }
   }
 
-  if (isAnyOf(section, 'collective')) {
-    return { kind: 'collective', username }
-  }
-
-  if (section && digitsRegex.test(section) && isAnyOf(subsection, 'related')) {
-    return { kind: 'related', username, id: section }
-  }
-
-  if (section && digitsRegex.test(section)) {
-    return { kind: 'huffduff', username, id: section }
-  }
-
-  return { kind: 'profile', username }
+  return { kind: page.key, username: page.values.username }
 }
 
 export const huffdufferHandler: PlatformHandler = {

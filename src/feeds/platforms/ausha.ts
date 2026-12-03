@@ -1,4 +1,3 @@
-import { getPathSegments, isHostOf } from 'trousse'
 import { ausha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,21 +8,13 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 export type AushaUrl = { kind: 'show' }
 export type AushaPage = { kind: 'show'; feedId: string }
 
-const hosts = ausha.hosts.exact
-
 // The feed id is opaque: show and episode pages carry it only in the markup.
 const feedIdRegex = /feed\.ausha\.co\/(\w+)/i
 
 const feeds = withHintLabels(ausha.feeds)
 
 export const parseAushaUrl = (url: string): AushaUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [slug] = getPathSegments(url)
-
-  if (!slug) {
+  if (ausha.pages.readUrl(url)?.key !== 'show') {
     return
   }
 

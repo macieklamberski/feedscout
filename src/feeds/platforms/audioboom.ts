@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { audioboom } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,43 +8,20 @@ export type AudioboomUrl =
   | { kind: 'channel'; channelId: string }
   | { kind: 'playlist'; playlistId: string }
 
-const hosts = audioboom.hosts.exact
-
-const channelRegex = /^\/channels\/(?<segment>[^/]+)/i
-const playlistRegex = /^\/playlists\/(?<segment>[^/]+)/i
-// The page answers at /channels/{id} and at its canonical /channels/{id}-{slug}, and a playlist
-// the same way.
-const idRegex = /^(?<id>\d+)(?:-|$)/
-
 const feeds = withHintLabels(audioboom.feeds)
 
 export const parseAudioboomUrl = (url: string): AudioboomUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = audioboom.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!isHostOf(parsedUrl, hosts)) {
-    return
+  if (page.key === 'playlist') {
+    return { kind: 'playlist', playlistId: page.values.playlistId }
   }
 
-  const { pathname } = parsedUrl
-  const playlistSegment = pathname.match(playlistRegex)?.groups?.segment
-  const playlistId = playlistSegment?.match(idRegex)?.groups?.id
-
-  if (playlistId) {
-    return { kind: 'playlist', playlistId }
-  }
-
-  const segment = pathname.match(channelRegex)?.groups?.segment
-  const channelId = segment?.match(idRegex)?.groups?.id
-
-  if (!channelId) {
-    return
-  }
-
-  return { kind: 'channel', channelId }
+  return { kind: 'channel', channelId: page.values.channelId }
 }
 
 export const audioboomHandler: PlatformHandler = {
@@ -60,11 +36,15 @@ export const audioboomHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = audioboom.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'playlist') {
-      return [feeds.getFeedEntry('playlist', { values: { playlistId: parsed.playlistId } })]
+      return [
+        feeds.getFeedEntry('playlist', { values: { playlistId: parsed.playlistId }, rawValues }),
+      ]
     }
 
-    return [feeds.getFeedEntry('podcast', { values: { channelId: parsed.channelId } })]
+    return [feeds.getFeedEntry('podcast', { values: { channelId: parsed.channelId }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

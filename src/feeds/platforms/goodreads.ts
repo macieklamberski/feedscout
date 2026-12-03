@@ -1,4 +1,3 @@
-import { getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { goodreads } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,34 +8,21 @@ export type GoodreadsUrl =
   | { kind: 'user'; userId: string }
   | { kind: 'reviews'; userId: string; shelf?: string }
 
-const hosts = goodreads.hosts.exact
-
 const feeds = withHintLabels(goodreads.feeds)
 
 // A user page is /user/show/{id}-{slug} and their review list /review/list/{id}-{slug}.
 export const parseGoodreadsUrl = (url: string): GoodreadsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = goodreads.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [section, action, segment] = getPathSegments(url)
-  const userId = Number.parseInt(segment ?? '', 10)
-
-  if (!userId) {
-    return
+  if (page.key === 'user') {
+    return { kind: 'user', userId: page.values.userId }
   }
 
-  if (isAnyOf(section, 'user') && isAnyOf(action, 'show')) {
-    return { kind: 'user', userId: String(userId) }
-  }
-
-  if (isAnyOf(section, 'review') && isAnyOf(action, 'list')) {
-    const shelf = getQueryParam(parsedUrl.searchParams, 'shelf')
-
-    return { kind: 'reviews', userId: String(userId), shelf }
-  }
+  return { kind: 'reviews', userId: page.values.userId, shelf: page.values.shelf }
 }
 
 export const goodreadsHandler: PlatformHandler = {
@@ -52,6 +38,7 @@ export const goodreadsHandler: PlatformHandler = {
     }
 
     const { userId } = parsed
+    const rawValues = goodreads.pages.readUrl(url)?.rawValues
 
     if (parsed.kind === 'user') {
       return [
@@ -62,7 +49,7 @@ export const goodreadsHandler: PlatformHandler = {
 
     if (parsed.shelf) {
       return [
-        feeds.getFeedEntry('shelf', { values: { userId, shelf: parsed.shelf } }),
+        feeds.getFeedEntry('shelf', { values: { userId, shelf: parsed.shelf }, rawValues }),
         feeds.getFeedEntry('reviews', { values: { userId } }),
         feeds.getFeedEntry('updates', { values: { userId } }),
       ]

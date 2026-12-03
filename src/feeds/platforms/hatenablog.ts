@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { hatenablog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,28 +9,20 @@ export type HatenablogUrl =
   | { kind: 'author'; author: string }
   | { kind: 'blog' }
 
-const domains = hatenablog.hosts.tenant
-
 const feeds = withHintLabels(hatenablog.feeds)
 
 export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  if (!getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
   const page = hatenablog.pages.readUrl(url)
 
-  if (page?.key === 'category') {
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'category') {
     return { kind: 'category', category: page.values.category }
   }
 
-  if (page?.key === 'author') {
+  if (page.key === 'author') {
     return { kind: 'author', author: page.values.author }
   }
 

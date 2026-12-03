@@ -1,4 +1,3 @@
-import { isSubdomainOf } from 'trousse'
 import { noticeable } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,8 +8,6 @@ import { hasMarker } from '../../common/utils.js'
 // Handler needed for: label.
 
 export type NoticeableUrl = { kind: 'newspage' } | { kind: 'label'; label: string }
-
-const domains = noticeable.hosts.tenant
 
 const feeds = withHintLabels(noticeable.feeds)
 
@@ -41,7 +38,10 @@ export const parseNoticeableUrl = (url: string): NoticeableUrl | undefined => {
 
 export const noticeableHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isSubdomainOf(url, domains) && !hasMarker(content, headers, { html: isNoticeableHtml })) {
+    if (
+      !noticeable.isOwnHost(url) &&
+      !hasMarker(content, headers, { html: isNoticeableHtml }, url)
+    ) {
       return false
     }
 

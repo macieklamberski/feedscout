@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { cratesIo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,33 +7,20 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type CratesIoUrl = { kind: 'crate'; crate: string } | { kind: 'home' }
 
-const hosts = cratesIo.hosts.exact
-
-const crateRegex = /^\/crates\/([\w-]+)(?:\/|$)/i
-
 const feeds = withHintLabels(cratesIo.feeds)
 
 export const parseCratesIoUrl = (url: string): CratesIoUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = cratesIo.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!isHostOf(parsedUrl, hosts)) {
-    return
+  if (page.key === 'crate') {
+    return { kind: 'crate', crate: page.values.crate }
   }
 
-  const { pathname } = parsedUrl
-  const crate = pathname.match(crateRegex)?.[1]
-
-  if (crate) {
-    return { kind: 'crate', crate }
-  }
-
-  if (pathname === '/') {
-    return { kind: 'home' }
-  }
+  return { kind: 'home' }
 }
 
 export const cratesIoHandler: PlatformHandler = {
@@ -53,8 +39,10 @@ export const cratesIoHandler: PlatformHandler = {
     // its own feeds. The feed path takes the crate name in its canonical case and separator, and
     // any other spelling answers 403, while the page URL accepts both.
     if (parsed.kind === 'crate') {
+      const rawValues = cratesIo.pages.readUrl(url)?.rawValues
+
       return [
-        feeds.getFeedEntry('releases', { values: { crate: parsed.crate } }),
+        feeds.getFeedEntry('releases', { values: { crate: parsed.crate }, rawValues }),
         feeds.getFeedEntry('new-crates'),
         feeds.getFeedEntry('updates'),
       ]

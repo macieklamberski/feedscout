@@ -11,6 +11,13 @@ describe('parsePinboardUrl', () => {
     expect(parsePinboardUrl('https://pinboard.in/u:example/')).toEqual(expected)
   })
 
+  it('should decode percent-encoded user tags', () => {
+    const value = 'https://pinboard.in/u:example/t:caf%C3%A9/'
+    const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['café'] }
+
+    expect(parsePinboardUrl(value)).toEqual(expected)
+  })
+
   it('should return the user tags for a user tag page', () => {
     const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['rss', 'atom'] }
 

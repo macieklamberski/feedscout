@@ -1,29 +1,24 @@
 import { bloggo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type BloggoUrl = { kind: 'blog' } | { kind: 'post'; slug: string }
 export type BloggoPage = BloggoUrl
 
-const domains = bloggo.hosts.tenant
-
 const postBodyRegex = /<body[^<>]*\bpost-id-\d+/
 
 const feeds = withHintLabels(bloggo.feeds)
 
 export const parseBloggoUrl = (url: string): BloggoUrl | undefined => {
-  const subdomain = getTenantSubdomain(url, domains)
+  const page = bloggo.pages.readUrl(url)
 
-  if (!subdomain) {
+  if (!page) {
     return
   }
 
-  const page = bloggo.pages.readUrl(url)
-
-  if (page?.key === 'post') {
+  if (page.key === 'post') {
     return { kind: 'post', slug: page.values.slug }
   }
 

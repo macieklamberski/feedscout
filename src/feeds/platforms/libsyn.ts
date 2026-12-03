@@ -1,8 +1,6 @@
-import { getPathSegments, isHostOf } from 'trousse'
 import { libsyn } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,43 +9,20 @@ export type LibsynUrl =
   | { kind: 'site'; showId: string }
   | { kind: 'podcast'; slug: string }
 
-const domains = libsyn.hosts.tenant
-const feedHosts = ['feeds.libsyn.com']
-// The sites host serves every show's site by its show id, as sites.libsyn.com/{showId}.
-const siteHosts = ['sites.libsyn.com']
-
 const feeds = withHintLabels(libsyn.feeds)
 
 export const parseLibsynUrl = (url: string): LibsynUrl | undefined => {
-  const slug = getTenantSubdomain(url, domains)
+  const page = libsyn.pages.readUrl(url)
 
-  if (!slug) {
+  if (!page) {
     return
   }
 
-  if (isHostOf(url, feedHosts)) {
-    const [showId] = getPathSegments(url)
-
-    // feeds.libsyn.com without a numeric show ID has no useful feed
-    // (apex /rss returns 404).
-    if (!showId || !digitsRegex.test(showId)) {
-      return
-    }
-
-    return { kind: 'feed', showId }
+  if (page.key === 'podcast') {
+    return { kind: 'podcast', slug: page.values.slug }
   }
 
-  if (isHostOf(url, siteHosts)) {
-    const [showId] = getPathSegments(url)
-
-    if (!showId || !digitsRegex.test(showId)) {
-      return
-    }
-
-    return { kind: 'site', showId }
-  }
-
-  return { kind: 'podcast', slug }
+  return { kind: page.key, showId: page.values.showId }
 }
 
 export const libsynHandler: PlatformHandler = {
@@ -63,7 +38,9 @@ export const libsynHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'feed' || parsed.kind === 'site') {
-      return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId } })]
+      const rawValues = libsyn.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId }, rawValues })]
     }
 
     const page = feeds.forSite(url)

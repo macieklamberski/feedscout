@@ -95,7 +95,9 @@ const getB2evolutionPage = (
 
 export const b2evolutionHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders })) {
+    if (
+      !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
+    ) {
       return false
     }
 

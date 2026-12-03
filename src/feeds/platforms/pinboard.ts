@@ -1,4 +1,4 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { decodePercent, getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { pinboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -37,10 +37,11 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
   }
 
   const [first, ...rest] = getPathSegments(parsedUrl)
-  const username = first?.match(userRegex)?.[1]
+  const rawUsername = first?.match(userRegex)?.[1]
 
   // User bookmarks, narrowed by one or more tags: /u:{user}/t:{tag}/t:{tag}/.
-  if (username) {
+  if (rawUsername) {
+    const username = decodePercent(rawUsername)
     const tags: Array<string> = []
     let source: string | undefined
 
@@ -48,10 +49,14 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
       const tag = tagRegex.exec(segment)?.[1]
 
       if (tag) {
-        tags.push(tag)
+        tags.push(decodePercent(tag))
       }
 
-      source = sourceRegex.exec(segment)?.[1] ?? source
+      const segmentSource = sourceRegex.exec(segment)?.[1]
+
+      if (segmentSource) {
+        source = decodePercent(segmentSource)
+      }
     }
 
     if (source) {
@@ -69,7 +74,7 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
   const siteTags = [first, ...rest].map((segment) => segment?.match(tagRegex)?.[1])
 
   if (siteTags.length > 0 && siteTags.every(Boolean)) {
-    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined) }
+    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined).map(decodePercent) }
   }
 
   if (recentRegex.test(parsedUrl.pathname)) {

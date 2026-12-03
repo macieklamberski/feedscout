@@ -1,29 +1,23 @@
-import { getQueryParam, parseUrl } from 'trousse'
 import { pagecord } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type PagecordUrl = { kind: 'blog' } | { kind: 'tag'; tag: string }
 
-const domains = pagecord.hosts.tenant
-
 const feeds = withHintLabels(pagecord.feeds)
 
 export const parsePagecordUrl = (url: string): PagecordUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pagecord.pages.readUrl(url)
 
-  if (!parsedUrl || !getTenantSubdomain(parsedUrl, domains)) {
+  if (!page) {
     return
   }
 
   // A page filtered by `?tag=` links the feed under the same filter.
-  const tag = getQueryParam(parsedUrl.searchParams, 'tag')
-
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
   return { kind: 'blog' }
@@ -43,7 +37,12 @@ export const pagecordHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { values: { tag: parsed.tag } }), page.getFeedEntry('blog')]
+      const rawValues = pagecord.pages.readUrl(url)?.rawValues
+
+      return [
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
+        page.getFeedEntry('blog'),
+      ]
     }
 
     return [page.getFeedEntry('blog')]

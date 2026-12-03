@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { pika } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts, tag.
@@ -10,20 +8,16 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
-const domains = pika.hosts.tenant
-
 const feeds = withHintLabels(pika.feeds)
 
 export const parsePikaUrl = (url: string): PikaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pika.pages.readUrl(url)
 
-  if (!parsedUrl || !getTenantSubdomain(parsedUrl, domains)) {
+  if (!page) {
     return
   }
 
-  const page = pika.pages.readUrl(url)
-
-  if (page?.key === 'tag') {
+  if (page.key === 'tag') {
     return { kind: 'tag', tag: page.values.tag }
   }
 

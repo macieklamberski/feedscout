@@ -28,7 +28,7 @@ export const parseShopifyUrl = (url: string): ShopifyUrl | undefined => {
 
 export const shopifyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isShopifyHeaders })) {
+    if (!hasMarker(content, headers, { headers: isShopifyHeaders }, url)) {
       return false
     }
 

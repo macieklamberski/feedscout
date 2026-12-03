@@ -1,11 +1,9 @@
-import { encodePathSegment, isAnyOf, isPresent, parseUrl, resolveUrl } from 'trousse'
+import { encodePathSegment, isAnyOf, isPresent, isString, parseUrl, resolveUrl } from 'trousse'
 import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  composeHint,
-  digitsRegex,
   findDescendant,
   findElement,
   findElements,
@@ -39,18 +37,15 @@ const projectClassRegex = /(?:^|\s)project-(\S+)/
 const repositoryRevisionsRegex = /\/repository\/([^/"?#]+)\/revisions\b/i
 const schemeRegex = /^https?:/
 const trailingSlashRegex = /\/$/
-// The issue list parameters that lay the list out or turn its filters on, so an issues feed
-// with only these holds the same issues. Any other one, such as query_id, filters it.
-const issueListParams = [
-  'sort',
-  'per_page',
-  'page',
-  'c',
-  'group_by',
-  't',
-  'utf8',
-  'set_filter',
-  'key',
+// The pages of a project, which an anonymous reader sees only for a public project.
+const projectKeys = [
+  'project',
+  'project-issues',
+  'project-news',
+  'project-activity',
+  'board',
+  'repository',
+  'issue',
 ]
 
 const feeds = withHintLabels(redmine.feeds)
@@ -137,66 +132,57 @@ export const getRedminePage = (
   const rootPath = getRootPath(url, content)
   const root = `${parsedUrl.origin}${rootPath}`
   const alternateHrefs = getAlternateHrefs(url, content)
-  const isUnderRoot =
-    parsedUrl.pathname === rootPath || parsedUrl.pathname.startsWith(`${rootPath}/`)
-  const pathname = isUnderRoot ? parsedUrl.pathname.slice(rootPath.length) : parsedUrl.pathname
-  const [first, second, third, fourth] = pathname.split('/').filter(Boolean)
+  const read = redmine.pages.readUrl(url, { isAnyHost: true, base: rootPath })
 
-  if (isAnyOf(first, 'projects') && second) {
-    if (!project) {
-      return
-    }
-
-    if (isAnyOf(third, 'issues') && !fourth) {
-      return { kind: 'issues', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'news') && !fourth) {
-      return { kind: 'news', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'activity') && !fourth) {
-      return { kind: 'activity', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'boards') && fourth && digitsRegex.test(fourth)) {
-      return { kind: 'board', root, alternateHrefs, project, boardId: fourth }
-    }
-
-    // The bare repository page names its default repository only in its own feed links.
-    const linkedRepository = content?.match(repositoryRevisionsRegex)?.[1]
-    const repository = linkedRepository ? encodePathSegment(linkedRepository) : undefined
-
-    if (isAnyOf(third, 'repository') && repository) {
-      return { kind: 'repository', root, alternateHrefs, project, repository }
-    }
+  if (!project && isAnyOf(read?.key, projectKeys)) {
+    return
   }
 
-  if (isAnyOf(first, 'issues') && second && digitsRegex.test(second)) {
-    if (!project) {
-      return
-    }
-
-    return { kind: 'issue', root, alternateHrefs, issueId: second }
+  if (read?.key === 'project-issues') {
+    return { kind: 'issues', root, alternateHrefs, project }
   }
 
-  if (isAnyOf(first, 'users') && second && digitsRegex.test(second) && !third) {
-    return { kind: 'user', root, alternateHrefs, userId: second }
+  if (read?.key === 'project-news') {
+    return { kind: 'news', root, alternateHrefs, project }
   }
 
-  if (!second && isAnyOf(first, 'projects')) {
+  if (read?.key === 'project-activity') {
+    return { kind: 'activity', root, alternateHrefs, project }
+  }
+
+  if (read?.key === 'board' && project) {
+    return { kind: 'board', root, alternateHrefs, project, boardId: read.values.boardId }
+  }
+
+  // The bare repository page names its default repository only in its own feed links.
+  const linkedRepository = content?.match(repositoryRevisionsRegex)?.[1]
+  const repository = linkedRepository ? encodePathSegment(linkedRepository) : undefined
+
+  if (read?.key === 'repository' && project && repository) {
+    return { kind: 'repository', root, alternateHrefs, project, repository }
+  }
+
+  if (read?.key === 'issue') {
+    return { kind: 'issue', root, alternateHrefs, issueId: read.values.issueId }
+  }
+
+  if (read?.key === 'user') {
+    return { kind: 'user', root, alternateHrefs, userId: read.values.userId }
+  }
+
+  if (read?.key === 'projects') {
     return { kind: 'projects', root, alternateHrefs }
   }
 
-  if (!second && isAnyOf(first, 'issues')) {
+  if (read?.key === 'issues') {
     return { kind: 'issues', root, alternateHrefs }
   }
 
-  if (!second && isAnyOf(first, 'news')) {
+  if (read?.key === 'news') {
     return { kind: 'news', root, alternateHrefs }
   }
 
-  if (!second && isAnyOf(first, 'activity')) {
+  if (read?.key === 'activity') {
     return { kind: 'activity', root, alternateHrefs }
   }
 
@@ -216,7 +202,7 @@ export const getRedminePage = (
 
 export const redmineHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders })) {
+    if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders }, url)) {
       return false
     }
 
@@ -237,16 +223,13 @@ export const redmineHandler: PlatformHandler = {
       key: RedmineFeedKey,
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
-      const uri = feeds.getFeedUrl(key, { values: { ...params, ...values } })
+      const entry = feeds.getFeedEntry(key, { values: { ...params, ...values } })
 
-      if (!uri) {
-        return
+      if (!entry || !isString(entry.uri)) {
+        return entry
       }
 
-      return {
-        uri: getAlternateSpelling(uri, page.alternateHrefs),
-        hint: composeHint(`redmine:${key}`),
-      }
+      return { ...entry, uri: getAlternateSpelling(entry.uri, page.alternateHrefs) }
     }
 
     // The site news, activity, projects and issues need no value from the page, so every page
@@ -407,25 +390,5 @@ export const redmineHandler: PlatformHandler = {
     ]
   },
 
-  getFeedHint: (url) => {
-    const hint = feeds.getFeedHint(url)
-    const parsedUrl = parseUrl(url)
-
-    if (!hint || !parsedUrl || !isAnyOf(hint.key, ['redmine:issues', 'redmine:project-issues'])) {
-      return hint
-    }
-
-    // A parameter name such as `f[]` or `op[status_id]` is read without its brackets.
-    const names = [...parsedUrl.searchParams.keys()].map((name) => name.split('[')[0])
-
-    if (names.every((name) => isAnyOf(name, issueListParams))) {
-      return hint
-    }
-
-    if (hint.key === 'redmine:project-issues') {
-      return composeHint('redmine:project-filtered-issues')
-    }
-
-    return composeHint('redmine:filtered-issues')
-  },
+  getFeedHint: feeds.getFeedHint,
 }

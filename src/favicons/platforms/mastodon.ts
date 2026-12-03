@@ -19,7 +19,7 @@ export const mastodonHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders })
+    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders }, url)
   },
 
   resolve: (url) => {

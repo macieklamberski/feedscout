@@ -31,7 +31,7 @@ export const parseMisskeyUrl = (url: string): MisskeyUrl | undefined => {
 
 export const misskeyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isMisskeyHtml })) {
+    if (!hasMarker(content, headers, { html: isMisskeyHtml }, url)) {
       return false
     }
 

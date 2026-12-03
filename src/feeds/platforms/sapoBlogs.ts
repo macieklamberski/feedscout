@@ -1,8 +1,6 @@
-import { decodeSegment, getQueryParam, parseUrl } from 'trousse'
 import { sapoBlogs } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -14,42 +12,23 @@ export type SapoBlogsUrl =
   | { kind: 'tag'; blog: string; tag: string }
 export type SapoBlogsPage = SapoBlogsUrl
 
-const domains = sapoBlogs.hosts.tenant
-
-const postRegex = /^\/(?:[^/]+-(\d+)|(\d+)\.html)\/?$/i
-const tagRegex = /^\/tag\/(.+?)\/?$/i
-
 const feeds = withHintLabels(sapoBlogs.feeds)
 
 export const parseSapoBlogsUrl = (url: string): SapoBlogsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-  const blog = getTenantSubdomain(url, domains)
+  const page = sapoBlogs.pages.readUrl(url)
 
-  if (!parsedUrl || !blog) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
+  const { blog } = page.values
 
-  const postMatch = pathname.match(postRegex)
-  const postId = postMatch?.[1] ?? postMatch?.[2]
-
-  if (postId) {
-    return { kind: 'post', blog, postId }
+  if (page.key === 'post') {
+    return { kind: 'post', blog, postId: page.values.postId }
   }
 
-  // Tag paths spell a space as a plus.
-  const tag = decodeSegment(pathname.match(tagRegex)?.[1]?.replaceAll('+', ' '))
-
-  if (tag) {
-    return { kind: 'tag', blog, tag }
-  }
-
-  // The next pages of a tag listing name the tag in the query: /?skip=20&tag={tag}.
-  const queryTag = pathname === '/' ? getQueryParam(parsedUrl.searchParams, 'tag') : undefined
-
-  if (queryTag) {
-    return { kind: 'tag', blog, tag: queryTag }
+  if (page.key === 'tag' && page.values.tag) {
+    return { kind: 'tag', blog, tag: page.values.tag }
   }
 
   return { kind: 'blog', blog }
@@ -89,10 +68,14 @@ export const sapoBlogsHandler: PlatformHandler = {
     }
 
     const { blog } = page
+    const rawValues = sapoBlogs.pages.readUrl(url)?.rawValues
 
     if (page.kind === 'post') {
       return [
-        pageFeeds.getFeedEntry('post-comments', { values: { blog, postId: page.postId } }),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          rawValues,
+        }),
         pageFeeds.getFeedEntry('posts', { format: 'rss' }),
         pageFeeds.getFeedEntry('posts', { format: 'atom' }),
         pageFeeds.getFeedEntry('comments', { values: { blog } }),
@@ -101,7 +84,7 @@ export const sapoBlogsHandler: PlatformHandler = {
 
     if (page.kind === 'tag') {
       return [
-        pageFeeds.getFeedEntry('tag', { values: { tag: page.tag } }),
+        pageFeeds.getFeedEntry('tag', { values: { tag: page.tag }, rawValues }),
         pageFeeds.getFeedEntry('posts', { format: 'rss' }),
         pageFeeds.getFeedEntry('posts', { format: 'atom' }),
         pageFeeds.getFeedEntry('comments', { values: { blog } }),

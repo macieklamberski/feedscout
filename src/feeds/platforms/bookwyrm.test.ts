@@ -13,6 +13,18 @@ describe('parseBookwyrmUrl', () => {
     expect(parseBookwyrmUrl('https://books.example.com/user/mouse')).toEqual(expected)
   })
 
+  it('should decode the shelf for a percent-encoded shelf page', () => {
+    const value = 'https://books.example.com/user/mouse/books/to%20read'
+    const expected: BookwyrmUrl = {
+      kind: 'shelf',
+      username: 'mouse',
+      section: 'books',
+      shelf: 'to read',
+    }
+
+    expect(parseBookwyrmUrl(value)).toEqual(expected)
+  })
+
   it('should return the profile for a profile page with a capitalized user segment', () => {
     const expected: BookwyrmUrl = { kind: 'profile', username: 'mouse' }
 

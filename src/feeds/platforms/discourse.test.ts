@@ -24,6 +24,13 @@ describe('parseDiscourseUrl', () => {
     expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123')).toEqual(expected)
   })
 
+  it('should decode the tag for a percent-encoded tag page', () => {
+    const value = 'https://forum.example.com/tag/caf%C3%A9'
+    const expected: DiscourseUrl = { kind: 'tag', tag: ['café'] }
+
+    expect(parseDiscourseUrl(value)).toEqual(expected)
+  })
+
   it('should return the topic for each format the topic answers in', () => {
     const expected: DiscourseUrl = { kind: 'topic', slug: 'some-topic', topicId: '123' }
 
@@ -52,28 +59,28 @@ describe('parseDiscourseUrl', () => {
   })
 
   it('should return the category without its list tail', () => {
-    const expected: DiscourseUrl = { kind: 'category', category: 'dev/5' }
+    const expected: DiscourseUrl = { kind: 'category', category: ['dev', '5'] }
 
     expect(parseDiscourseUrl('https://forum.example.com/c/dev/5/l/latest')).toEqual(expected)
   })
 
   it('should return the tag of a tag page with its id', () => {
     const value = 'https://forum.example.com/tag/news/11'
-    const expected: DiscourseUrl = { kind: 'tag', tag: 'news/11' }
+    const expected: DiscourseUrl = { kind: 'tag', tag: ['news', '11'] }
 
     expect(parseDiscourseUrl(value)).toEqual(expected)
   })
 
   it('should return the tag of a tag feed URL', () => {
     const value = 'https://forum.example.com/tag/news/11.rss'
-    const expected: DiscourseUrl = { kind: 'tag', tag: 'news/11' }
+    const expected: DiscourseUrl = { kind: 'tag', tag: ['news', '11'] }
 
     expect(parseDiscourseUrl(value)).toEqual(expected)
   })
 
   it('should return the tag without its list tail', () => {
     const value = 'https://forum.example.com/tag/news/l/top'
-    const expected: DiscourseUrl = { kind: 'tag', tag: 'news' }
+    const expected: DiscourseUrl = { kind: 'tag', tag: ['news'] }
 
     expect(parseDiscourseUrl(value)).toEqual(expected)
   })
@@ -316,6 +323,26 @@ describe('discourseHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/tag/news.rss',
+          hint: { key: 'discourse:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep an encoded slash inside the tag', () => {
+      const value = 'https://forum.example.com/tag/news%2Fweekly'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/tag/news%2Fweekly.rss',
           hint: { key: 'discourse:tag', label: 'Tag' },
         },
         {

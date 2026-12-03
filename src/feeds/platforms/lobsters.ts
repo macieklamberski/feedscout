@@ -1,8 +1,6 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { wordOrHyphenRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: domain, stories, tag, top.
@@ -17,61 +15,34 @@ export type LobstersUrl =
   | { kind: 'comments' }
   | { kind: 'home' }
 
-const hosts = lobsters.hosts.exact
-
-const tagRegex = /^\/t\/(?<tags>[^/]+)/i
-const domainRegex = /^\/domains\/([^/]+)/i
-const userRegex = /^\/~(?<username>[^/]+)/
-const topRegex = /^\/top(?:\/(?<period>\d+[dwmy]))?\/?$/i
-const newestRegex = /^\/newest\/?$/i
-const commentsRegex = /^\/comments\/?$/i
-const tagsValueRegex = /^[\w,-]+$/
-
 const feeds = withHintLabels(lobsters.feeds)
 
 export const parseLobstersUrl = (url: string): LobstersUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = lobsters.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
   // A comma joins several tags: /t/{tag1},{tag2}.
-  const tags = pathname.match(tagRegex)?.groups?.tags
-
-  if (tags && tagsValueRegex.test(tags)) {
-    return { kind: 'tag', tags }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tags: page.values.tags }
   }
 
-  const domain = pathname.match(domainRegex)?.[1]
-
-  if (domain) {
-    return { kind: 'domain', domain }
+  if (page.key === 'domain') {
+    return { kind: 'domain', domain: page.values.domain }
   }
 
-  const username = pathname.match(userRegex)?.groups?.username
-
-  if (username && wordOrHyphenRegex.test(username)) {
-    return { kind: 'user', username }
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
-
-  const topMatch = pathname.match(topRegex)
 
   // Top page, for a period or without one: /top/{period} or /top.
-  if (topMatch) {
-    return { kind: 'top', period: topMatch.groups?.period }
+  if (page.key === 'top') {
+    return { kind: 'top', period: page.values.period }
   }
 
-  if (newestRegex.test(pathname)) {
-    return { kind: 'newest' }
-  }
-
-  if (commentsRegex.test(pathname)) {
-    return { kind: 'comments' }
-  }
-
-  return { kind: 'home' }
+  return { kind: page.key }
 }
 
 export const lobstersHandler: PlatformHandler = {
@@ -86,11 +57,13 @@ export const lobstersHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = lobsters.pages.readUrl(url)?.rawValues
+
     // The site-wide stories, newest and comments feeds need no value from the page, so every page
     // builds them after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tags: parsed.tags } }),
+        feeds.getFeedEntry('tag', { values: { tags: parsed.tags }, rawValues }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -99,7 +72,7 @@ export const lobstersHandler: PlatformHandler = {
 
     if (parsed.kind === 'domain') {
       return [
-        feeds.getFeedEntry('domain', { values: { domain: parsed.domain } }),
+        feeds.getFeedEntry('domain', { values: { domain: parsed.domain }, rawValues }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -108,7 +81,7 @@ export const lobstersHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('user-stories', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('user-stories', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -118,7 +91,7 @@ export const lobstersHandler: PlatformHandler = {
     // The top page without a period redirects to the one-week page.
     if (parsed.kind === 'top') {
       return [
-        feeds.getFeedEntry('top', { values: { period: parsed.period ?? '1w' } }),
+        feeds.getFeedEntry('top', { values: { period: parsed.period ?? '1w' }, rawValues }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),

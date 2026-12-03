@@ -1,8 +1,8 @@
-import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
+import { getOrigin, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getNumericId, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, topic.
@@ -14,8 +14,6 @@ export type NodebbUrl =
   | { kind: 'forum' }
 export type NodebbPage = NodebbUrl & { siteUrl: string }
 
-const categoryRegex = /\/category\/(?<id>[^/]+)/i
-const topicRegex = /\/topic\/(?<id>[^/]+)/i
 // The page config prints the install's sub-path, such as `/forum`, and an empty one at the root.
 const relativePathRegex = /"relative_path":"(?<relativePath>\/[^"]*)"/
 
@@ -26,22 +24,18 @@ export const isNodebbHeaders = (headers: Headers): boolean => {
 }
 
 export const parseNodebbUrl = (url: string): NodebbUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = nodebb.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const categoryId = getNumericId(pathname, categoryRegex)
-  const topicId = getNumericId(pathname, topicRegex)
-
-  if (topicId) {
-    return { kind: 'topic', topicId, categoryId }
+  if (page.key === 'topic') {
+    return { kind: 'topic', topicId: page.values.topicId, categoryId: page.values.categoryId }
   }
 
-  if (categoryId) {
-    return { kind: 'category', categoryId }
+  if (page.key === 'category') {
+    return { kind: 'category', categoryId: page.values.categoryId }
   }
 
   return { kind: 'forum' }
@@ -67,7 +61,7 @@ export const getNodebbPage = (url: string, content: string | undefined): NodebbP
 
 export const nodebbHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isNodebbHeaders })) {
+    if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
       return false
     }
 

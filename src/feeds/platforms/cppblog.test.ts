@@ -11,6 +11,13 @@ describe('parseCppblogUrl', () => {
     expect(parseCppblogUrl('http://www.cppblog.com/alice/')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded username', () => {
+    const value = 'http://www.cppblog.com/j%C3%B6rg/'
+    const expected: CppblogUrl = { kind: 'blog', username: 'jörg' }
+
+    expect(parseCppblogUrl(value)).toEqual(expected)
+  })
+
   it('should return the blog for a post page', () => {
     const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
 

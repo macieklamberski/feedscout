@@ -1,7 +1,6 @@
 import { alloforum } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: category, latest-topics, subcategory.
@@ -17,21 +16,16 @@ export type AlloforumUrl =
       subcategoryId: string
     }
 
-const domains = alloforum.hosts.tenant
-
 const feeds = withHintLabels(alloforum.feeds)
 
 export const parseAlloforumUrl = (url: string): AlloforumUrl | undefined => {
-  // The certificate covers one label, so a dotted subdomain such as www.{forum} names no forum.
-  const forum = getTenantSubdomain(url, domains)
+  const page = alloforum.pages.readUrl(url)
 
-  if (!forum) {
+  if (!page) {
     return
   }
 
-  const page = alloforum.pages.readUrl(url)
-
-  if (page?.key === 'subcategory') {
+  if (page.key === 'subcategory') {
     return {
       kind: 'subcategory',
       slug: page.values.slug,
@@ -41,7 +35,7 @@ export const parseAlloforumUrl = (url: string): AlloforumUrl | undefined => {
     }
   }
 
-  if (page?.key === 'category') {
+  if (page.key === 'category') {
     return { kind: 'category', slug: page.values.slug, categoryId: page.values.categoryId }
   }
 

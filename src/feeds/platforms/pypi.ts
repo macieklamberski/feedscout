@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { pypi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,24 +6,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type PypiUrl = { kind: 'project'; project: string } | { kind: 'home' }
 
-const hosts = pypi.hosts.exact
-
-const projectRegex = /^\/project\/([\w.-]+)(?:\/|$)/i
-
 const feeds = withHintLabels(pypi.feeds)
 
 export const parsePypiUrl = (url: string): PypiUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pypi.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const project = pathname.match(projectRegex)?.[1]
-
-  if (project) {
-    return { kind: 'project', project }
+  if (page.key === 'project') {
+    return { kind: 'project', project: page.values.project }
   }
 
   return { kind: 'home' }
@@ -45,8 +37,10 @@ export const pypiHandler: PlatformHandler = {
     // Every page links the two site-wide feeds. The feed path answers for any case and any of
     // `-`, `_` and `.` in the project name.
     if (parsed.kind === 'project') {
+      const rawValues = pypi.pages.readUrl(url)?.rawValues
+
       return [
-        feeds.getFeedEntry('releases', { values: { project: parsed.project } }),
+        feeds.getFeedEntry('releases', { values: { project: parsed.project }, rawValues }),
         feeds.getFeedEntry('new-packages'),
         feeds.getFeedEntry('updates'),
       ]

@@ -1,4 +1,3 @@
-import { decodeSegment, isHostOf, parseUrl } from 'trousse'
 import { deviantart } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,57 +13,28 @@ export type DeviantartUrl =
   | { kind: 'profile'; username: string }
   | { kind: 'dailyDeviations' }
 
-const hosts = deviantart.hosts.exact
-
-const tagRegex = /^\/tag\/([^/]+)/i
-const userRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/i
-const favouritesRegex = /^\/[^/]+\/favourites\/?$/i
-const folderRegex = /^\/[^/]+\/gallery\/(\d+)(?:\/|$)/i
-const journalRegex = /^\/[^/]+\/journal(?:\/|$)/i
-const dailyDeviationsRegex = /^\/daily-deviations\/?$/i
-
 const feeds = withHintLabels(deviantart.feeds)
 
 export const parseDeviantartUrl = (url: string): DeviantartUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = deviantart.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-
-  if (dailyDeviationsRegex.test(pathname)) {
+  if (page.key === 'dailyDeviations') {
     return { kind: 'dailyDeviations' }
   }
 
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag: decodeSegment(tag) ?? tag }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return
+  if (page.key === 'folder') {
+    return { kind: 'folder', username: page.values.username, folderId: page.values.folderId }
   }
 
-  if (favouritesRegex.test(pathname)) {
-    return { kind: 'favourites', username }
-  }
-
-  const folderId = pathname.match(folderRegex)?.[1]
-
-  if (folderId) {
-    return { kind: 'folder', username, folderId }
-  }
-
-  if (journalRegex.test(pathname)) {
-    return { kind: 'journal', username }
-  }
-
-  return { kind: 'profile', username }
+  return { kind: page.key, username: page.values.username }
 }
 
 export const deviantartHandler: PlatformHandler = {
@@ -83,21 +53,23 @@ export const deviantartHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = deviantart.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'favourites') {
-      return [feeds.getFeedEntry('favorites', { values: { username: parsed.username } })]
+      return [feeds.getFeedEntry('favorites', { values: { username: parsed.username }, rawValues })]
     }
 
     if (parsed.kind === 'folder') {
       const params = { username: parsed.username, folderId: parsed.folderId }
 
-      return [feeds.getFeedEntry('gallery', { values: params })]
+      return [feeds.getFeedEntry('gallery', { values: params, rawValues })]
     }
 
     if (parsed.kind === 'journal') {
-      return [feeds.getFeedEntry('journal', { values: { username: parsed.username } })]
+      return [feeds.getFeedEntry('journal', { values: { username: parsed.username }, rawValues })]
     }
 
-    return [feeds.getFeedEntry('deviations', { values: { username: parsed.username } })]
+    return [feeds.getFeedEntry('deviations', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

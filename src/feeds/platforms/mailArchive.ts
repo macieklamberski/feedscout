@@ -10,14 +10,13 @@ export type MailArchiveUrl = { kind: 'list'; list: string }
 const feeds = withHintLabels(mailArchive.feeds)
 
 export const parseMailArchiveUrl = (url: string): MailArchiveUrl | undefined => {
-  const list = mailArchive.pages.readUrl(url)?.values.list
+  const page = mailArchive.pages.readUrl(url)
 
-  // A list is archived under its posting address, so the site's own pages carry no `@`.
-  if (!list?.includes('@')) {
+  if (!page) {
     return
   }
 
-  return { kind: 'list', list }
+  return { kind: 'list', list: page.values.list }
 }
 
 export const mailArchiveHandler: PlatformHandler = {

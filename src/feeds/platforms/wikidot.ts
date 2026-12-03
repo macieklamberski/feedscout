@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { wikidot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,9 +11,6 @@ export type WikidotUrl =
   | { kind: 'category'; categoryId: string }
   | { kind: 'site' }
 
-const threadPathRegex = /^\/forum\/t-(\d+)(?:\/|$)/i
-const categoryPathRegex = /^\/forum\/c-(\d+)(?:\/|$)/i
-
 const feeds = withHintLabels(wikidot.feeds)
 
 export const isWikidotHtml = (content: string): boolean => {
@@ -23,30 +19,24 @@ export const isWikidotHtml = (content: string): boolean => {
 
 // A thread page names its thread and a forum category page its category, after any title slug.
 export const parseWikidotUrl = (url: string): WikidotUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = wikidot.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
-    return
+  if (page?.key === 'thread') {
+    return { kind: 'thread', threadId: page.values.threadId }
   }
 
-  const threadId = parsedUrl.pathname.match(threadPathRegex)?.[1]
-
-  if (threadId) {
-    return { kind: 'thread', threadId }
+  if (page?.key === 'category') {
+    return { kind: 'category', categoryId: page.values.categoryId }
   }
 
-  const categoryId = parsedUrl.pathname.match(categoryPathRegex)?.[1]
-
-  if (categoryId) {
-    return { kind: 'category', categoryId }
+  if (page?.key === 'site') {
+    return { kind: 'site' }
   }
-
-  return { kind: 'site' }
 }
 
 export const wikidotHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isWikidotHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isWikidotHtml }, url)
   },
 
   resolve: (url) => {

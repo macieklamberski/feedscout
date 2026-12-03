@@ -61,8 +61,8 @@ export const getPukiwikiPage = (
 }
 
 export const pukiwikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isPukiwikiHtml, headers: isPukiwikiHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isPukiwikiHtml, headers: isPukiwikiHeaders }, url)
   },
 
   resolve: (url, content) => {

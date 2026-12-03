@@ -1,8 +1,6 @@
-import { getAnyOf, parseUrl } from 'trousse'
 import { newswire } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: newsroom.
@@ -13,38 +11,31 @@ export type NewswireUrl =
   | { kind: 'beat'; newsroom: string; beat: string }
   | { kind: 'contentType'; newsroom: string; contentType: NewswireContentType }
 
-type NewswireContentType = (typeof contentTypes)[number]
-
-const domains = newswire.hosts.tenant
-
-const beatPathRegex = /^\/browse\/beat\/([a-z0-9-]+)\/?$/i
-const contentTypePathRegex = /^\/browse\/([^/]+)\/?$/i
-
-const contentTypes = ['news', 'pr', 'social', 'image', 'video', 'audio', 'event'] as const
+type NewswireContentType = Exclude<
+  NonNullable<ReturnType<typeof newswire.pages.readUrl>>['key'],
+  'beat' | 'newsroom'
+>
 
 const feeds = withHintLabels(newswire.feeds)
 
 export const parseNewswireUrl = (url: string): NewswireUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-  const newsroom = getTenantSubdomain(url, domains)
+  const page = newswire.pages.readUrl(url)
 
-  if (!pathname || !newsroom) {
+  if (!page) {
     return
   }
 
-  const beat = pathname.match(beatPathRegex)?.[1]
+  const { newsroom } = page.values
 
-  if (beat) {
-    return { kind: 'beat', newsroom, beat }
+  if (page.key === 'beat') {
+    return { kind: 'beat', newsroom, beat: page.values.beat }
   }
 
-  const contentType = getAnyOf(pathname.match(contentTypePathRegex)?.[1], contentTypes)
-
-  if (contentType) {
-    return { kind: 'contentType', newsroom, contentType }
+  if (page.key === 'newsroom') {
+    return { kind: 'newsroom', newsroom }
   }
 
-  return { kind: 'newsroom', newsroom }
+  return { kind: 'contentType', newsroom, contentType: page.key }
 }
 
 export const newswireHandler: PlatformHandler = {
@@ -65,7 +56,10 @@ export const newswireHandler: PlatformHandler = {
     // validation drops.
     if (parsed.kind === 'beat') {
       return [
-        page.getFeedEntry('beat', { values: { beat: parsed.beat } }),
+        page.getFeedEntry('beat', {
+          values: { beat: parsed.beat },
+          rawValues: newswire.pages.readUrl(url)?.rawValues,
+        }),
         page.getFeedEntry('newsroom'),
         page.getFeedEntry('news'),
         page.getFeedEntry('press-releases'),

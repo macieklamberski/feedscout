@@ -13,6 +13,13 @@ describe('parsePleromaUrl', () => {
     expect(parsePleromaUrl('https://pleroma.example/users/alice')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded username', () => {
+    const value = 'https://pleroma.example/users/j%C3%B6rg'
+    const expected: PleromaUrl = { kind: 'profile', username: 'jörg' }
+
+    expect(parsePleromaUrl(value)).toEqual(expected)
+  })
+
   it('should return the profile for a capitalized users segment', () => {
     const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
 

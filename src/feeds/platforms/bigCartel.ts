@@ -2,7 +2,7 @@ import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
 import { bigCartel } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: products.
@@ -33,7 +33,7 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
 }
 
 export const parseBigCartelUrl = (url: string): BigCartelUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (bigCartel.pages.readUrl(url)?.key !== 'store') {
     return
   }
 
@@ -46,7 +46,7 @@ export const bigCartelHandler: PlatformHandler = {
       return parseBigCartelUrl(url) !== undefined
     }
 
-    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders })
+    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders }, url)
   },
 
   resolve: (url) => {

@@ -12,6 +12,13 @@ describe('parseMediumUrl', () => {
     expect(parseMediumUrl('https://medium.com/@bob')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded tag', () => {
+    const value = 'https://medium.com/tag/caf%C3%A9'
+    const expected: MediumUrl = { kind: 'tag', tag: 'café' }
+
+    expect(parseMediumUrl(value)).toEqual(expected)
+  })
+
   it('should return the user for a profile article', () => {
     const expected: MediumUrl = { kind: 'user', username: 'bob' }
 

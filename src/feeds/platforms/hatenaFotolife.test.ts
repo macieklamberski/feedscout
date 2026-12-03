@@ -107,9 +107,9 @@ describe('parseHatenaFotolifeUrl', () => {
     expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/userlist')).toEqual(expected)
   })
 
-  it('should return the camera model as the URL spells it for a site-wide camera model page', () => {
+  it('should return the decoded camera model for a site-wide camera model page', () => {
     const value = 'https://f.hatena.ne.jp/model/Example%20Camera'
-    const expected: HatenaFotolifeUrl = { kind: 'siteModel', model: 'Example%20Camera' }
+    const expected: HatenaFotolifeUrl = { kind: 'siteModel', model: 'Example Camera' }
 
     expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
   })

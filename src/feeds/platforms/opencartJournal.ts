@@ -66,8 +66,8 @@ export const getOpencartJournalPage = (
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isOpencartJournalHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
   },
 
   resolve: (url, content) => {

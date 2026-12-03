@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { isPresent, parseUrl } from 'trousse'
 import { wildApricot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -94,7 +94,7 @@ export const getWildApricotPage = (
 
 export const wildApricotHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isWildApricotHeaders })) {
+    if (!hasMarker(content, headers, { headers: isWildApricotHeaders }, url)) {
       return false
     }
 
@@ -109,6 +109,16 @@ export const wildApricotHandler: PlatformHandler = {
     }
 
     if (page.kind === 'post') {
+      const { values, rawValues } =
+        wildApricot.pages.readUrl(page.blogUrl, { isAnyHost: true }) ?? {}
+
+      const blogFeed = feeds.getFeedEntry('blog', { values, rawValues })
+
+      if (blogFeed) {
+        return [blogFeed]
+      }
+
+      // A blog set as the home page has its back link at the site root and its feed at `/RSS`.
       return [{ uri: `${page.blogUrl}/RSS`, hint: composeHint('wild-apricot:blog') }]
     }
 
@@ -116,7 +126,10 @@ export const wildApricotHandler: PlatformHandler = {
       return [{ uri: page.feedUrl, hint: composeHint('wild-apricot:blog') }]
     }
 
-    return [{ uri: `${page.eventsUrl}/RSS`, hint: composeHint('wild-apricot:events') }]
+    const { values, rawValues } =
+      wildApricot.pages.readUrl(page.eventsUrl, { isAnyHost: true }) ?? {}
+
+    return [feeds.getFeedEntry('events', { values, rawValues })].filter(isPresent)
   },
 
   getFeedHint: feeds.getFeedHint,

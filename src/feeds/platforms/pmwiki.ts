@@ -1,4 +1,3 @@
-import { getPathSegments, getQueryParam, parseUrl } from 'trousse'
 import { pmwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,10 +10,6 @@ export type PmwikiUrl =
   | { kind: 'page'; scriptPath: string; group: string }
   | { kind: 'home'; scriptPath: string }
 
-// PmWiki names a group with a leading capital, so the first such segment ends the script path.
-const groupRegex = /^\p{Lu}[\p{L}\d_]*(?:-[\p{L}\d_]+)*$/u
-const pageNameSeparatorRegex = /[./]/
-
 const feeds = withHintLabels(pmwiki.feeds)
 
 // Every skin template carries the directive comment, and PmWiki prints it into the page.
@@ -23,34 +18,24 @@ export const isPmwikiHtml = (content: string): boolean => {
 }
 
 export const parsePmwikiUrl = (url: string): PmwikiUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pmwiki.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const pageName = getQueryParam(parsedUrl.searchParams, 'n')
-  const [nameGroup] = pageName?.split(pageNameSeparatorRegex) ?? []
+  const scriptPath = `/${page.values.base?.join('/') ?? ''}`
 
-  if (nameGroup) {
-    return { kind: 'page', scriptPath: parsedUrl.pathname, group: nameGroup }
+  if (page.key === 'page') {
+    return { kind: 'page', scriptPath, group: page.values.group }
   }
 
-  const segments = getPathSegments(url)
-  const group = segments.find((segment) => groupRegex.test(segment))
-
-  if (!group) {
-    return { kind: 'home', scriptPath: parsedUrl.pathname }
-  }
-
-  const scriptPath = `/${segments.slice(0, segments.indexOf(group)).join('/')}`
-
-  return { kind: 'page', scriptPath, group }
+  return { kind: 'home', scriptPath }
 }
 
 export const pmwikiHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPmwikiHtml })) {
+    if (!hasMarker(content, headers, { html: isPmwikiHtml }, url)) {
       return false
     }
 
@@ -58,38 +43,26 @@ export const pmwikiHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const parsedUrl = parseUrl(url)
-    const parsed = parsePmwikiUrl(url)
-    const pageFeeds = feeds.forSite(url)
+    const page = pmwiki.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsedUrl || !parsed || !pageFeeds) {
+    if (!page) {
       return []
     }
 
-    const { origin } = parsedUrl
+    const { values, rawValues } = page
 
-    // The table drops one trailing slash from a root, so a script path ending in one, as `/wiki/`,
-    // keeps it.
-    const root = `${origin}${parsed.scriptPath}/`
-
-    if (parsed.kind === 'page') {
+    if (page.key === 'page') {
       return [
-        pageFeeds.getFeedEntry('group-changes', {
-          values: { root, group: parsed.group },
-          format: 'rss',
-        }),
-        pageFeeds.getFeedEntry('group-changes', {
-          values: { root, group: parsed.group },
-          format: 'atom',
-        }),
-        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
-        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
+        feeds.getFeedEntry('group-changes', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('group-changes', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('site-changes', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('site-changes', { values, rawValues, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
-      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
+      feeds.getFeedEntry('site-changes', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('site-changes', { values, rawValues, format: 'atom' }),
     ]
   },
 }

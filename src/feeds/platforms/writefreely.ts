@@ -104,7 +104,7 @@ const getWritefreelyPage = (
 
 export const writefreelyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isWritefreelyHtml })) {
+    if (!hasMarker(content, headers, { html: isWritefreelyHtml }, url)) {
       return false
     }
 
