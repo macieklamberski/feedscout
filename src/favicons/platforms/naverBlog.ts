@@ -1,7 +1,7 @@
 import { isHostOf } from 'trousse'
+import { naverBlog } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import { parseNaverBlogUrl } from '../../feeds/platforms/naverBlog.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
@@ -9,37 +9,34 @@ const platform = 'naverBlog'
 
 // The desktop blog.naver.com page is a frameset without og:image.
 const mobileHosts = ['m.blog.naver.com']
-const mobileUrl = 'https://m.blog.naver.com'
-
-// A blog that does not exist carries the generic ssl.pstatic.net/static/blog/icon/og_270x270.png.
-const profileImageHosts = ['blogpfthumb-phinf.pstatic.net']
 
 const getProfileImage = (content: string): string | undefined => {
   const image = getMetaContent(content, 'og:image')
 
-  if (!image || !isHostOf(image, profileImageHosts)) {
+  // A blog that does not exist carries a generic image.
+  if (!image || naverBlog.favicons.readUrl(image)?.key === 'placeholder') {
     return
   }
 
-  return image
+  return naverBlog.favicons.getMainFaviconUrl(image) ?? image
 }
 
 export const naverBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseNaverBlogUrl(url) !== undefined
+    return naverBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const parsed = parseNaverBlogUrl(url)
+    const page = naverBlog.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // A post page, /{blogId}/{logNo} or /PostView.naver, carries the post image, not the profile
     // image.
-    if (parsed.kind !== 'blog' || !isHostOf(url, mobileHosts)) {
-      return [{ platform, id: parsed.blogId, url }]
+    if (page.key !== 'blog' || !isHostOf(url, mobileHosts)) {
+      return [{ platform, id: page.values.blogId, url }]
     }
 
     if (!content) {
@@ -61,7 +58,15 @@ export const naverBlogEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`${mobileUrl}/${ref.id}`)
+  const [mobileHost] = mobileHosts
+  const values = { scheme: 'https', host: mobileHost, blogId: ref.id }
+  const mobileUrl = naverBlog.pages.buildUrl('blog', values)
+
+  if (!mobileUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(mobileUrl)
   const image = getProfileImage(getResponseText(response))
 
   if (image) {

@@ -158,6 +158,10 @@ describe('steamEnricher', () => {
     expect(await steamEnricher(createRef('620'), context)).toEqual(expected)
   })
 
+  it('should return empty array for a ref with no app id', async () => {
+    expect(await steamEnricher(createRef(''), createContext({}))).toEqual([])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = {
       platform: 'mastodon',

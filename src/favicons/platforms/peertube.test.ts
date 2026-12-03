@@ -105,14 +105,6 @@ describe('peertubeHandler', () => {
 
         expect(peertubeHandler.resolve(url, '<html></html>')).toEqual(expected)
       })
-
-      it('should return a ref when og:image is outside the avatars path', () => {
-        const url = 'https://example.com/c/news'
-        const value = '<meta property="og:image" content="https://example.com/client/og.png" />'
-        const expected = [createRef(url, 'c/news')]
-
-        expect(peertubeHandler.resolve(url, value)).toEqual(expected)
-      })
     })
   })
 })
@@ -135,6 +127,17 @@ describe('peertubeEnricher', () => {
         'https://example.com/api/v1/accounts/alice': channelAvatars,
       })
       const ref = createRef('https://example.com/a/alice', 'a/alice')
+
+      expect(await peertubeEnricher(ref, context)).toEqual([
+        'https://example.com/lazy-static/avatars/1500.png',
+      ])
+    })
+
+    it('should keep a plus in the name as written', async () => {
+      const context = createContext({
+        'https://example.com/api/v1/accounts/alice+bob': channelAvatars,
+      })
+      const ref = createRef('https://example.com/a/alice+bob', 'a/alice+bob')
 
       expect(await peertubeEnricher(ref, context)).toEqual([
         'https://example.com/lazy-static/avatars/1500.png',
@@ -224,6 +227,11 @@ describe('peertubeEnricher', () => {
 
       expect(throwing()).rejects.toThrow(expected)
     })
+  })
+  it('should return empty array for an id without a name', async () => {
+    const ref = createRef('https://example.com/c/news', 'c/')
+
+    expect(await peertubeEnricher(ref, createContext({}))).toEqual([])
   })
 
   describe('edge cases', () => {

@@ -151,6 +151,11 @@ describe('naverBlogEnricher', () => {
 
     expect(await naverBlogEnricher(otherRef, createContext({}))).toBeUndefined()
   })
+  it('should return empty array for a ref without a blog id', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await naverBlogEnricher(value, createContext({}))).toEqual([])
+  })
 
   it('should return empty array for placeholder image', async () => {
     const context = createContext({ 'https://m.blog.naver.com/alice': placeholderPage })

@@ -84,6 +84,12 @@ describe('blueskyEnricher', () => {
     expect(await blueskyEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref with no handle', async () => {
+    const ref: DiscoverRef = { platform: 'bluesky', id: '', url: 'https://bsky.app/profile/' }
+
+    expect(await blueskyEnricher(ref, createContext({}))).toEqual([])
+  })
+
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({ [userApiUrl]: JSON.stringify({ avatar: '' }) })
 

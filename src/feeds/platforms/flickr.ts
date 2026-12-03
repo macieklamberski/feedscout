@@ -6,18 +6,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: faves, group-discuss, group-geo, group-pool, photos.
 // Handler needed for: forum, group-photos, recent, recent-geo, tag.
 
-export type FlickrUrl =
-  | { kind: 'tag'; tag: string }
-  | { kind: 'photostream'; userId: string }
-  | { kind: 'favorites'; userId: string }
-  | { kind: 'albums'; userId: string }
-  | { kind: 'galleries'; userId: string }
-  | { kind: 'album'; userId: string; set: string }
-  | { kind: 'userTag'; userId: string; tag: string }
-  | { kind: 'subpage'; userId: string }
-  | { kind: 'group'; group: string; section?: string }
-  | { kind: 'forum' }
-
 const feeds = withHintLabels(flickr.feeds)
 
 // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias the
@@ -26,66 +14,34 @@ const isNsid = (userId: string): boolean => {
   return feeds.getFeedUrl('photos', { values: { id: userId } }) !== undefined
 }
 
-export const parseFlickrUrl = (url: string): FlickrUrl | undefined => {
-  const page = flickr.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  switch (page.key) {
-    case 'forum':
-      return { kind: 'forum' }
-    case 'tag':
-      return { kind: 'tag', tag: page.values.tags }
-    case 'tags':
-      return
-    case 'photostream':
-    case 'favorites':
-    case 'albums':
-    case 'galleries':
-    case 'subpage':
-      return { kind: page.key, userId: page.values.userId }
-    case 'album':
-      return { kind: 'album', userId: page.values.userId, set: page.values.set }
-    case 'userTag':
-      return { kind: 'userTag', userId: page.values.userId, tag: page.values.tags }
-    case 'group-pool':
-      return { kind: 'group', group: page.values.id, section: 'pool' }
-    case 'group-discuss':
-      return { kind: 'group', group: page.values.id, section: 'discuss' }
-    case 'group':
-      return { kind: 'group', group: page.values.id }
-  }
-}
-
 export const flickrHandler: PlatformHandler = {
   match: (url) => {
-    const parsed = parseFlickrUrl(url)
+    const page = flickr.pages.readUrl(url)
 
-    if (!parsed) {
+    // The bare tag index lists tags and has no feed of its own.
+    if (!page || page.key === 'tags') {
       return false
     }
 
-    if ('userId' in parsed) {
-      return isNsid(parsed.userId)
+    if ('userId' in page.values) {
+      return isNsid(page.values.userId)
     }
 
     return true
   },
 
   resolve: (url) => {
-    const parsed = parseFlickrUrl(url)
+    const page = flickr.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page || page.key === 'tags') {
       return []
     }
 
-    const rawValues = flickr.pages.readUrl(url)?.rawValues
+    const { rawValues } = page
 
     // The forum and the uploads from everyone, with or without a location, need no value from the
     // page, so every page builds them after its own feeds. Each feed comes in Atom and then in RSS.
-    if (parsed.kind === 'forum') {
+    if (page.key === 'forum') {
       return [
         feeds.getFeedEntry('forum', { format: 'atom' }),
         feeds.getFeedEntry('forum', { format: 'rss' }),
@@ -97,8 +53,8 @@ export const flickrHandler: PlatformHandler = {
     }
 
     // Tag page: /photos/tags/{tag}
-    if (parsed.kind === 'tag') {
-      const values = { tags: parsed.tag }
+    if (page.key === 'tag') {
+      const values = { tags: page.values.tags }
 
       return [
         feeds.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
@@ -113,38 +69,42 @@ export const flickrHandler: PlatformHandler = {
     }
 
     // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss
-    if (parsed.kind === 'group') {
-      const params = { id: parsed.group }
+    if (page.key === 'group-discuss') {
+      const params = { id: page.values.id }
 
-      if (parsed.section === 'discuss') {
-        return [
-          feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
-          feeds.getFeedEntry('group-discuss', { values: params, format: 'rss' }),
-          feeds.getFeedEntry('forum', { format: 'atom' }),
-          feeds.getFeedEntry('forum', { format: 'rss' }),
-          feeds.getFeedEntry('recent', { format: 'atom' }),
-          feeds.getFeedEntry('recent', { format: 'rss' }),
-          feeds.getFeedEntry('recent-geo', { format: 'atom' }),
-          feeds.getFeedEntry('recent-geo', { format: 'rss' }),
-        ]
-      }
+      return [
+        feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-discuss', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
+      ]
+    }
 
-      if (parsed.section === 'pool') {
-        return [
-          feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
-          feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
-          feeds.getFeedEntry('group-photos', { values: params, format: 'atom' }),
-          feeds.getFeedEntry('group-photos', { values: params, format: 'rss' }),
-          feeds.getFeedEntry('group-geo', { values: params, format: 'atom' }),
-          feeds.getFeedEntry('group-geo', { values: params, format: 'rss' }),
-          feeds.getFeedEntry('forum', { format: 'atom' }),
-          feeds.getFeedEntry('forum', { format: 'rss' }),
-          feeds.getFeedEntry('recent', { format: 'atom' }),
-          feeds.getFeedEntry('recent', { format: 'rss' }),
-          feeds.getFeedEntry('recent-geo', { format: 'atom' }),
-          feeds.getFeedEntry('recent-geo', { format: 'rss' }),
-        ]
-      }
+    if (page.key === 'group-pool') {
+      const params = { id: page.values.id }
+
+      return [
+        feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('group-photos', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-photos', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('group-geo', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-geo', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
+      ]
+    }
+
+    if (page.key === 'group') {
+      const params = { id: page.values.id }
 
       return [
         feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
@@ -164,16 +124,22 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
-    if (!isNsid(parsed.userId)) {
+    if (!isNsid(page.values.userId)) {
       return []
     }
 
-    const params = { id: parsed.userId }
+    const params = { id: page.values.userId }
 
-    if (parsed.kind === 'album') {
+    if (page.key === 'album') {
       return [
-        feeds.getFeedEntry('photoset', { values: { ...params, set: parsed.set }, format: 'atom' }),
-        feeds.getFeedEntry('photoset', { values: { ...params, set: parsed.set }, format: 'rss' }),
+        feeds.getFeedEntry('photoset', {
+          values: { ...params, set: page.values.set },
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('photoset', {
+          values: { ...params, set: page.values.set },
+          format: 'rss',
+        }),
         feeds.getFeedEntry('photos', { values: params, format: 'atom' }),
         feeds.getFeedEntry('photos', { values: params, format: 'rss' }),
         feeds.getFeedEntry('forum', { format: 'atom' }),
@@ -185,8 +151,8 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'userTag') {
-      const values = { ...params, tags: parsed.tag }
+    if (page.key === 'userTag') {
+      const values = { ...params, tags: page.values.tags }
 
       return [
         feeds.getFeedEntry('photos-tag', { values, rawValues, format: 'atom' }),
@@ -202,7 +168,7 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'favorites') {
+    if (page.key === 'favorites') {
       return [
         feeds.getFeedEntry('faves', { values: params, format: 'atom' }),
         feeds.getFeedEntry('faves', { values: params, format: 'rss' }),

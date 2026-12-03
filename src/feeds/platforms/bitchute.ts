@@ -5,35 +5,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: channel.
 
-export type BitchuteUrl = { kind: 'channel'; channel: string }
-
 const feeds = withHintLabels(bitchute.feeds)
-
-export const parseBitchuteUrl = (url: string): BitchuteUrl | undefined => {
-  const page = bitchute.pages.readUrl(url)
-
-  if (page?.key !== 'channel') {
-    return
-  }
-
-  return { kind: 'channel', channel: page.values.channel }
-}
 
 export const bitchuteHandler: PlatformHandler = {
   match: (url) => {
-    return parseBitchuteUrl(url) !== undefined
+    return bitchute.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBitchuteUrl(url)
+    const page = bitchute.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = bitchute.pages.readUrl(url)?.rawValues
-
-    return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
+    return [feeds.getFeedEntry('channel', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,
