@@ -6,54 +6,27 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: interests, subject-reviews.
 // Handler needed for: book-reviews, drama-reviews, movie-reviews, music-reviews, new-movie-reviews, notes, popular-reviews, reviews.
 
-export type DoubanUrl =
-  | { kind: 'user'; username: string }
-  | { kind: 'subject'; subjectId: string }
-  | { kind: 'home' }
-
 const feeds = withHintLabels(douban.feeds)
-
-export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
-  const page = douban.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'user') {
-    return { kind: 'user', username: page.values.username }
-  }
-
-  if (page.key === 'subject') {
-    return { kind: 'subject', subjectId: page.values.subjectId }
-  }
-
-  return { kind: 'home' }
-}
 
 export const doubanHandler: PlatformHandler = {
   match: (url) => {
-    return parseDoubanUrl(url) !== undefined
+    return douban.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDoubanUrl(url)
+    const page = douban.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // The category review feeds need no value from the page, so every page builds them after its
     // own feeds.
-    const rawValues = douban.pages.readUrl(url)?.rawValues
-
-    if (parsed.kind === 'user') {
-      const values = { username: parsed.username }
-
+    if (page.key === 'user') {
       return [
-        feeds.getFeedEntry('interests', { values, rawValues }),
-        feeds.getFeedEntry('reviews', { values, rawValues }),
-        feeds.getFeedEntry('notes', { values, rawValues }),
+        feeds.getFeedEntry('interests', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('reviews', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('notes', { values: page.values, rawValues: page.rawValues }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),
@@ -63,12 +36,9 @@ export const doubanHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'subject') {
+    if (page.key === 'subject') {
       return [
-        feeds.getFeedEntry('subject-reviews', {
-          values: { subjectId: parsed.subjectId },
-          rawValues,
-        }),
+        feeds.getFeedEntry('subject-reviews', { values: page.values, rawValues: page.rawValues }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),

@@ -2,12 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  isSportsregionsHtml,
-  parseSportsregionsUrl,
-  type SportsregionsUrl,
-  sportsregionsHandler,
-} from './sportsregions.js'
+import { isSportsregionsHtml, sportsregionsHandler } from './sportsregions.js'
 
 const clubHtml = `
   <nav id="cookies">
@@ -39,37 +34,6 @@ describe('isSportsregionsHtml', () => {
   })
 })
 
-describe('parseSportsregionsUrl', () => {
-  it('should return the club for a club subdomain', () => {
-    const expected: SportsregionsUrl = { kind: 'club' }
-
-    expect(parseSportsregionsUrl('https://example-club.sportsregions.fr/')).toEqual(expected)
-  })
-
-  it('should return the club for a club article', () => {
-    const value = 'https://example-club.sportsregions.fr/saison-2026-2027/actualites-du-club/a-1'
-    const expected: SportsregionsUrl = { kind: 'club' }
-
-    expect(parseSportsregionsUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseSportsregionsUrl('https://www.sportsregions.fr/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSportsregionsUrl('https://sportsregions.fr/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseSportsregionsUrl('https://www.example.sportsregions.fr/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSportsregionsUrl('https://example.com/')).toBeUndefined()
-  })
-})
-
 describe('sportsregionsHandler', () => {
   describe('match', () => {
     it('should return true for a club subdomain without content', () => {
@@ -84,6 +48,14 @@ describe('sportsregionsHandler', () => {
       const value = 'https://www.sportsregions.fr/'
 
       expect(sportsregionsHandler.match(value, clubHtml)).toBe(false)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(sportsregionsHandler.match('https://sportsregions.fr/')).toBe(false)
+    })
+
+    it('should return false for a nested subdomain', () => {
+      expect(sportsregionsHandler.match('https://www.example.sportsregions.fr/')).toBe(false)
     })
 
     it('should return false for a custom domain without the footer link', () => {

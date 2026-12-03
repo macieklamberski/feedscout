@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HackernewsUrl, hackernewsHandler, parseHackernewsUrl } from './hackernews.js'
-
-describe('parseHackernewsUrl', () => {
-  it('should return the show page', () => {
-    const expected: HackernewsUrl = { kind: 'show' }
-
-    expect(parseHackernewsUrl('https://news.ycombinator.com/show')).toEqual(expected)
-  })
-
-  it('should return the home page for any other page', () => {
-    const expected: HackernewsUrl = { kind: 'home' }
-
-    expect(parseHackernewsUrl('https://news.ycombinator.com/item?id=1')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHackernewsUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { hackernewsHandler } from './hackernews.js'
 
 describe('hackernewsHandler', () => {
   describe('match', () => {
@@ -30,6 +12,7 @@ describe('hackernewsHandler', () => {
       [true, 'https://news.ycombinator.com/item?id=12345'],
       [false, 'https://ycombinator.com'],
       [false, 'https://example.com'],
+      [true, 'https://news.ycombinator.com/item?id=1'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

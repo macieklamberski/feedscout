@@ -5,10 +5,9 @@ import { findDescendant, findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HatenaAntennaUrl =
+export type HatenaAntennaPage =
   | { kind: 'antenna'; username: string }
   | { kind: 'group'; username: string; groupId: string }
-export type HatenaAntennaPage = HatenaAntennaUrl
 
 const feeds = withHintLabels(hatenaAntenna.feeds)
 
@@ -25,43 +24,31 @@ const hasSelectedGroup = (content: string): boolean => {
   return findDescendant(pager, (element) => element.name === 'b') !== undefined
 }
 
-export const parseHatenaAntennaUrl = (url: string): HatenaAntennaUrl | undefined => {
+export const getHatenaAntennaPage = (
+  url: string,
+  content: string | undefined,
+): HatenaAntennaPage | undefined => {
   const page = hatenaAntenna.pages.readUrl(url)
 
   if (!page) {
     return
   }
 
-  if (page.key === 'group') {
-    return { kind: 'group', username: page.values.username, groupId: page.values.groupId }
-  }
-
-  // The simple view, the feed, the OPML and paged views belong to the whole antenna.
-  return { kind: 'antenna', username: page.values.username }
-}
-
-export const getHatenaAntennaPage = (
-  url: string,
-  content: string | undefined,
-): HatenaAntennaPage | undefined => {
-  const parsed = parseHatenaAntennaUrl(url)
-
-  if (!parsed) {
-    return
-  }
+  const { username } = page.values
 
   // Hatena bolds the group the page shows in its group nav. A made-up group id leaves every group
   // a link and serves an empty feed, so the page falls back to the whole antenna.
-  if (parsed.kind === 'group' && content !== undefined && !hasSelectedGroup(content)) {
-    return { kind: 'antenna', username: parsed.username }
+  if (page.key === 'group' && (content === undefined || hasSelectedGroup(content))) {
+    return { kind: 'group', username, groupId: page.values.groupId }
   }
 
-  return parsed
+  // The simple view, the feed, the OPML and paged views belong to the whole antenna.
+  return { kind: 'antenna', username }
 }
 
 export const hatenaAntennaHandler: PlatformHandler = {
   match: (url) => {
-    return parseHatenaAntennaUrl(url) !== undefined
+    return hatenaAntenna.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

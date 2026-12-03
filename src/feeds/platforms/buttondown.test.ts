@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type ButtondownUrl, buttondownHandler, parseButtondownUrl } from './buttondown.js'
-
-describe('parseButtondownUrl', () => {
-  it('should return the newsletter for a newsletter page', () => {
-    const expected: ButtondownUrl = { kind: 'newsletter', username: 'alice' }
-
-    expect(parseButtondownUrl('https://buttondown.com/alice')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseButtondownUrl('https://buttondown.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseButtondownUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { buttondownHandler } from './buttondown.js'
 
 describe('buttondownHandler', () => {
   describe('match', () => {

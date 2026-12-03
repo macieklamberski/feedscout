@@ -2,51 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseReformalUrl, type ReformalUrl, reformalHandler } from './reformal.js'
-
-describe('parseReformalUrl', () => {
-  it('should return the project for a reformal.ru subdomain', () => {
-    const expected: ReformalUrl = { kind: 'project' }
-
-    expect(parseReformalUrl('https://example.reformal.ru/')).toEqual(expected)
-  })
-
-  it('should return the project for an idea.informer.com subdomain', () => {
-    const expected: ReformalUrl = { kind: 'project' }
-
-    expect(parseReformalUrl('https://example.idea.informer.com/')).toEqual(expected)
-  })
-
-  it('should return the project for a page inside the project', () => {
-    const expected: ReformalUrl = { kind: 'project' }
-
-    expect(parseReformalUrl('https://example.reformal.ru/proj/?ia=123456')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseReformalUrl('https://reformal.ru/')).toBeUndefined()
-  })
-
-  it('should return undefined for the idea.informer.com host', () => {
-    expect(parseReformalUrl('https://idea.informer.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host of idea.informer.com', () => {
-    expect(parseReformalUrl('https://www.idea.informer.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseReformalUrl('https://ideas.example.reformal.ru/')).toBeUndefined()
-  })
-
-  it('should return undefined for another informer.com host', () => {
-    expect(parseReformalUrl('https://example.informer.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseReformalUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { reformalHandler } from './reformal.js'
 
 describe('reformalHandler', () => {
   describe('match', () => {
@@ -56,6 +12,30 @@ describe('reformalHandler', () => {
 
     it('should not match the www host', () => {
       expect(reformalHandler.match('https://www.reformal.ru/')).toBe(false)
+    })
+
+    it('should not match the apex domain', () => {
+      expect(reformalHandler.match('https://reformal.ru/')).toBe(false)
+    })
+
+    it('should not match the idea.informer.com host', () => {
+      expect(reformalHandler.match('https://idea.informer.com/')).toBe(false)
+    })
+
+    it('should not match the www host of idea.informer.com', () => {
+      expect(reformalHandler.match('https://www.idea.informer.com/')).toBe(false)
+    })
+
+    it('should not match a nested subdomain', () => {
+      expect(reformalHandler.match('https://ideas.example.reformal.ru/')).toBe(false)
+    })
+
+    it('should not match another informer.com host', () => {
+      expect(reformalHandler.match('https://example.informer.com/')).toBe(false)
+    })
+
+    it('should not match another host', () => {
+      expect(reformalHandler.match('https://example.com/')).toBe(false)
     })
   })
 

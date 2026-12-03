@@ -6,42 +6,23 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: site.
 // Handler needed for: community.
 
-export type LearnkuUrl = { kind: 'community'; community: string } | { kind: 'home' }
-
 const feeds = withHintLabels(learnku.feeds)
-
-export const parseLearnkuUrl = (url: string): LearnkuUrl | undefined => {
-  const page = learnku.pages.readUrl(url)
-
-  if (page?.key === 'home') {
-    return { kind: 'home' }
-  }
-
-  if (page?.key !== 'community') {
-    return
-  }
-
-  return { kind: 'community', community: page.values.community }
-}
 
 export const learnkuHandler: PlatformHandler = {
   match: (url) => {
-    return parseLearnkuUrl(url) !== undefined
+    return learnku.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLearnkuUrl(url)
+    const page = learnku.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'community') {
+    if (page.key === 'community') {
       return [
-        feeds.getFeedEntry('community', {
-          values: { community: parsed.community },
-          rawValues: learnku.pages.readUrl(url)?.rawValues,
-        }),
+        feeds.getFeedEntry('community', { values: page.values, rawValues: page.rawValues }),
         feeds.getFeedEntry('site'),
       ]
     }

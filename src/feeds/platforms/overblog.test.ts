@@ -2,55 +2,43 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type OverblogUrl, overblogHandler, parseOverblogUrl } from './overblog.js'
-
-describe('parseOverblogUrl', () => {
-  const blogUrls: Array<string> = [
-    'https://alice.over-blog.com/',
-    'https://alice.over-blog.com/2014/02/meuble-cuisine.html',
-    'https://alice.over-blog.ch/',
-    'https://alice.over-blog.de/',
-    'https://alice.over-blog.es/',
-    'https://alice.over-blog.fr/',
-    'https://alice.over-blog.info/',
-    'https://alice.over-blog.it/',
-    'https://alice.over-blog.net/',
-    'https://alice.over-blog.org/',
-    'https://alice.over.blog/',
-    'https://alice.overblog.com/',
-    'https://alice.overblog.fr/',
-    'https://admin.over-blog.fr/',
-  ]
-
-  it.each(blogUrls)('should return the blog for %s', (url) => {
-    const expected: OverblogUrl = { kind: 'blog' }
-
-    expect(parseOverblogUrl(url)).toEqual(expected)
-  })
-
-  const otherUrls: Array<string> = [
-    'https://over-blog.com/',
-    'https://www.over-blog.com/',
-    'https://www.over-blog.fr/',
-    'https://www.alice.over-blog.com/',
-    'https://alice.kazeo.com/',
-    'https://alice.eklablog.com/',
-    'https://example.com/',
-  ]
-
-  it.each(otherUrls)('should return undefined for %s', (url) => {
-    expect(parseOverblogUrl(url)).toBeUndefined()
-  })
-})
+import { overblogHandler } from './overblog.js'
 
 describe('overblogHandler', () => {
   describe('match', () => {
-    it('should return true for a blog', () => {
-      expect(overblogHandler.match('https://alice.over-blog.com/')).toBe(true)
+    const blogUrls: Array<string> = [
+      'https://alice.over-blog.com/',
+      'https://alice.over-blog.com/2014/02/meuble-cuisine.html',
+      'https://alice.over-blog.ch/',
+      'https://alice.over-blog.de/',
+      'https://alice.over-blog.es/',
+      'https://alice.over-blog.fr/',
+      'https://alice.over-blog.info/',
+      'https://alice.over-blog.it/',
+      'https://alice.over-blog.net/',
+      'https://alice.over-blog.org/',
+      'https://alice.over.blog/',
+      'https://alice.overblog.com/',
+      'https://alice.overblog.fr/',
+      'https://admin.over-blog.fr/',
+    ]
+
+    it.each(blogUrls)('should return true for %s', (url) => {
+      expect(overblogHandler.match(url)).toBe(true)
     })
 
-    it('should return false for another host', () => {
-      expect(overblogHandler.match('https://example.com/')).toBe(false)
+    const otherUrls: Array<string> = [
+      'https://over-blog.com/',
+      'https://www.over-blog.com/',
+      'https://www.over-blog.fr/',
+      'https://www.alice.over-blog.com/',
+      'https://alice.kazeo.com/',
+      'https://alice.eklablog.com/',
+      'https://example.com/',
+    ]
+
+    it.each(otherUrls)('should return false for %s', (url) => {
+      expect(overblogHandler.match(url)).toBe(false)
     })
   })
 

@@ -7,8 +7,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: news.
 
-export type LagetUrl = { kind: 'team'; team: string }
-
 const domains = laget.hosts.tenant
 
 const assetTags = ['link', 'script']
@@ -31,42 +29,30 @@ export const isLagetHtml = (content: string): boolean => {
   return asset !== undefined
 }
 
-export const parseLagetUrl = (url: string): LagetUrl | undefined => {
-  const page = laget.pages.readUrl(url)
-
-  if (page?.key !== 'team') {
-    return
-  }
-
-  return { kind: 'team', team: page.values.team }
-}
-
 export const lagetHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseLagetUrl(url) !== undefined
+      return laget.pages.readUrl(url)?.key === 'team'
     }
 
     return hasMarker(content, headers, { html: isLagetHtml }, url)
   },
 
   resolve: (url) => {
-    const parsed = parseLagetUrl(url)
+    const page = laget.pages.readUrl(url)
 
-    if (parsed) {
+    if (page?.key === 'team') {
       // The team page links its feed with the team spelled as the request spelled it.
-      const rawValues = laget.pages.readUrl(url)?.rawValues
-
-      return [feeds.getFeedEntry('news', { values: { team: parsed.team }, rawValues })]
+      return [feeds.getFeedEntry('news', { values: page.values, rawValues: page.rawValues })]
     }
 
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (isHostOrSubdomainOf(url, domains) || !page) {
+    if (isHostOrSubdomainOf(url, domains) || !pageFeeds) {
       return []
     }
 
-    return [page.getFeedEntry('news')]
+    return [pageFeeds.getFeedEntry('news')]
   },
 
   getFeedHint: feeds.getFeedHint,

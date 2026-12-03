@@ -2,55 +2,9 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  getSubstackPage,
-  parseSubstackUrl,
-  type SubstackPage,
-  type SubstackUrl,
-  substackHandler,
-} from './substack.js'
+import { getSubstackPage, type SubstackPage, substackHandler } from './substack.js'
 
 const podcastHint: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
-
-describe('parseSubstackUrl', () => {
-  it('should return the newsletter for a publication subdomain', () => {
-    const expected: SubstackUrl = { kind: 'newsletter' }
-
-    expect(parseSubstackUrl('https://example.substack.com/p/post')).toEqual(expected)
-  })
-
-  it('should return the profile for a profile page', () => {
-    const expected: SubstackUrl = { kind: 'profile', username: 'example' }
-
-    expect(parseSubstackUrl('https://substack.com/@example')).toEqual(expected)
-  })
-
-  it('should return a one-letter username whole', () => {
-    const expected: SubstackUrl = { kind: 'profile', username: 'a' }
-
-    expect(parseSubstackUrl('https://substack.com/@a')).toEqual(expected)
-  })
-
-  it('should return undefined for a username with a dot', () => {
-    expect(parseSubstackUrl('https://substack.com/@carol.old')).toBeUndefined()
-  })
-
-  it('should return undefined for an apex page without a profile path', () => {
-    expect(parseSubstackUrl('https://substack.com/home')).toBeUndefined()
-  })
-
-  it('should return undefined for the app host', () => {
-    expect(parseSubstackUrl('https://open.substack.com/pub/myname/p/post-slug')).toBeUndefined()
-  })
-
-  it('should return undefined for the API host', () => {
-    expect(parseSubstackUrl('https://api.substack.com/feed/podcast/12345.rss')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSubstackUrl('https://example.com/@example')).toBeUndefined()
-  })
-})
 
 describe('getSubstackPage', () => {
   it('should return the origin of a newsletter page', () => {
@@ -110,6 +64,9 @@ describe('substackHandler', () => {
       [true, 'https://substack.com/@alice'],
       [true, 'https://substack.com/@bob'],
       [true, 'https://substack.com/@user-name'],
+      [true, 'https://substack.com/@a'],
+      [false, 'https://substack.com/@carol.old'],
+      [false, 'https://open.substack.com/pub/myname/p/post-slug'],
       [false, 'https://substack.com/home'],
       [false, 'https://substack.com'],
       [false, 'https://www.substack.com'],

@@ -4,55 +4,37 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LivedoorBlogUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'category'; blog: string; category: string }
-
 const feeds = withHintLabels(livedoorBlog.feeds)
 
-export const parseLivedoorBlogUrl = (url: string): LivedoorBlogUrl | undefined => {
-  // A nested subdomain answers with a self-signed certificate and is no blog.
-  const page = livedoorBlog.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'category') {
-    return { kind: 'category', blog: page.values.blog, category: page.values.category }
-  }
-
-  return { kind: 'blog', blog: page.values.blog }
-}
-
 export const livedoorBlogHandler: PlatformHandler = {
+  // A nested subdomain answers with a self-signed certificate and is no blog.
   match: (url) => {
-    return parseLivedoorBlogUrl(url) !== undefined
+    return livedoorBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLivedoorBlogUrl(url)
-    const page = feeds.forSite(url)
+    const page = livedoorBlog.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'category') {
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', {
-          values: { category: parsed.category },
-          rawValues: livedoorBlog.pages.readUrl(url)?.rawValues,
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
           format: 'rdf',
         }),
-        page.getFeedEntry('posts', { format: 'rdf' }),
-        page.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { format: 'rdf' }),
-      page.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
     ]
   },
 

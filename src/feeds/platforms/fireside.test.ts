@@ -2,30 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type FiresideUrl, firesideHandler, parseFiresideUrl } from './fireside.js'
-
-describe('parseFiresideUrl', () => {
-  it('should return the podcast for a show subdomain', () => {
-    const expected: FiresideUrl = { kind: 'podcast', slug: 'myshow' }
-
-    expect(parseFiresideUrl('https://myshow.fireside.fm/')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const value = 'https://alice.fireside.fm/tags/example%20tag'
-    const expected: FiresideUrl = { kind: 'podcast', slug: 'alice', tag: 'example tag' }
-
-    expect(parseFiresideUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseFiresideUrl('https://www.fireside.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseFiresideUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { firesideHandler } from './fireside.js'
 
 describe('firesideHandler', () => {
   describe('match', () => {

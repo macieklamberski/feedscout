@@ -7,8 +7,6 @@ import { hasMarker } from '../../common/utils.js'
 // Generic finds: posts.
 // Handler needed for: label.
 
-export type NoticeableUrl = { kind: 'newspage' } | { kind: 'label'; label: string }
-
 const feeds = withHintLabels(noticeable.feeds)
 
 // Every newspage template loads its styles from the Noticeable asset host, custom domains too.
@@ -22,20 +20,6 @@ const readNoticeablePage = (url: string) => {
   return noticeable.pages.readUrl(url) ?? noticeable.pages.readUrl(url, { isAnyHost: true })
 }
 
-export const parseNoticeableUrl = (url: string): NoticeableUrl | undefined => {
-  const page = readNoticeablePage(url)
-
-  if (!page || page.key === 'platform') {
-    return
-  }
-
-  if (page.key === 'label') {
-    return { kind: 'label', label: page.values.label }
-  }
-
-  return { kind: 'newspage' }
-}
-
 export const noticeableHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
@@ -45,35 +29,36 @@ export const noticeableHandler: PlatformHandler = {
       return false
     }
 
-    return parseNoticeableUrl(url) !== undefined
+    const page = readNoticeablePage(url)
+
+    return page !== undefined && page.key !== 'platform'
   },
 
   resolve: (url) => {
-    const parsed = parseNoticeableUrl(url)
-    const page = feeds.forSite(url)
+    const page = readNoticeablePage(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || page.key === 'platform' || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'label') {
-      const values = { label: parsed.label }
-      const rawValues = readNoticeablePage(url)?.rawValues
+    if (page.key === 'label') {
+      const { values, rawValues } = page
 
       return [
-        page.getFeedEntry('label', { values, rawValues, format: 'rss' }),
-        page.getFeedEntry('label', { values, rawValues, format: 'atom' }),
-        page.getFeedEntry('label', { values, rawValues, format: 'json' }),
-        page.getFeedEntry('posts', { format: 'rss' }),
-        page.getFeedEntry('posts', { format: 'atom' }),
-        page.getFeedEntry('posts', { format: 'json' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'json' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { format: 'rss' }),
-      page.getFeedEntry('posts', { format: 'atom' }),
-      page.getFeedEntry('posts', { format: 'json' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'json' }),
     ]
   },
 

@@ -7,8 +7,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: products.
 
-export type BigCartelUrl = { kind: 'store' }
-
 const domains = bigCartel.hosts.tenant
 
 const frameOptionsRegex = /https:\/\/my\.bigcartel\.com/i
@@ -32,18 +30,10 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
   return frameOptionsRegex.test(headers.get('x-frame-options') ?? '')
 }
 
-export const parseBigCartelUrl = (url: string): BigCartelUrl | undefined => {
-  if (bigCartel.pages.readUrl(url)?.key !== 'store') {
-    return
-  }
-
-  return { kind: 'store' }
-}
-
 export const bigCartelHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseBigCartelUrl(url) !== undefined
+      return bigCartel.pages.readUrl(url)?.key === 'store'
     }
 
     return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders }, url)

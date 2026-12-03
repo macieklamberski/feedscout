@@ -4,35 +4,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HeyWorldUrl = { kind: 'blog'; username: string }
-
 const feeds = withHintLabels(heyWorld.feeds)
-
-export const parseHeyWorldUrl = (url: string): HeyWorldUrl | undefined => {
-  const page = heyWorld.pages.readUrl(url)
-
-  if (page?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog', username: page.values.username }
-}
 
 export const heyWorldHandler: PlatformHandler = {
   match: (url) => {
-    return parseHeyWorldUrl(url) !== undefined
+    return heyWorld.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHeyWorldUrl(url)
+    const page = heyWorld.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = heyWorld.pages.readUrl(url)?.rawValues
-
-    return [feeds.getFeedEntry('blog', { values: { username: parsed.username }, rawValues })]
+    return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

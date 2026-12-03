@@ -2,43 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseWeeblyUrl, type WeeblyUrl, weeblyHandler } from './weebly.js'
-
-describe('parseWeeblyUrl', () => {
-  it('should return the page without its html suffix', () => {
-    const expected: WeeblyUrl = { kind: 'blog', page: 'about' }
-
-    expect(parseWeeblyUrl('https://mysite.weebly.com/about.html')).toEqual(expected)
-  })
-
-  it('should return the page without any other format extension', () => {
-    const expected: WeeblyUrl = { kind: 'blog', page: 'about' }
-
-    expect(parseWeeblyUrl('https://mysite.weebly.com/about.php')).toEqual(expected)
-  })
-
-  it('should return the blog with its page for a custom blog page', () => {
-    const expected: WeeblyUrl = { kind: 'blog', page: 'articles' }
-
-    expect(parseWeeblyUrl('https://example.weebly.com/articles')).toEqual(expected)
-  })
-
-  it('should return the blog for the blog page', () => {
-    const expected: WeeblyUrl = { kind: 'blog' }
-
-    expect(parseWeeblyUrl('https://example.weebly.com/blog')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: WeeblyUrl = { kind: 'home' }
-
-    expect(parseWeeblyUrl('https://example.weebly.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWeeblyUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { weeblyHandler } from './weebly.js'
 
 describe('weeblyHandler', () => {
   describe('match', () => {
@@ -172,6 +136,25 @@ describe('weeblyHandler', () => {
 
       expect(weeblyHandler.resolve(value)).toEqual(expected)
     })
+
+    const pageUrls: Array<string> = [
+      'https://mysite.weebly.com/about.html',
+      'https://mysite.weebly.com/about.php',
+    ]
+
+    it.each(pageUrls)(
+      'should return the feed of the page without its extension for %s',
+      (value) => {
+        const expected = [
+          {
+            uri: 'https://mysite.weebly.com/about/feed',
+            hint: { key: 'weebly:blog', label: 'Blog' },
+          },
+        ]
+
+        expect(weeblyHandler.resolve(value)).toEqual(expected)
+      },
+    )
 
     it('should return the blog id feed for a numeric segment', () => {
       const value = 'https://example.weebly.com/1/feed'

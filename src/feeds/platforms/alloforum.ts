@@ -5,73 +5,36 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: category, latest-topics, subcategory.
 
-export type AlloforumUrl =
-  | { kind: 'forum' }
-  | { kind: 'category'; slug: string; categoryId: string }
-  | {
-      kind: 'subcategory'
-      slug: string
-      categoryId: string
-      subcategorySlug: string
-      subcategoryId: string
-    }
-
 const feeds = withHintLabels(alloforum.feeds)
-
-export const parseAlloforumUrl = (url: string): AlloforumUrl | undefined => {
-  const page = alloforum.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'subcategory') {
-    return {
-      kind: 'subcategory',
-      slug: page.values.slug,
-      categoryId: page.values.categoryId,
-      subcategorySlug: page.values.subcategorySlug,
-      subcategoryId: page.values.subcategoryId,
-    }
-  }
-
-  if (page.key === 'category') {
-    return { kind: 'category', slug: page.values.slug, categoryId: page.values.categoryId }
-  }
-
-  return { kind: 'forum' }
-}
 
 export const alloforumHandler: PlatformHandler = {
   match: (url) => {
-    return parseAlloforumUrl(url) !== undefined
+    return alloforum.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAlloforumUrl(url)
-    const page = feeds.forSite(url)
+    const page = alloforum.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const rawValues = alloforum.pages.readUrl(url)?.rawValues
-
-    if (parsed.kind === 'subcategory') {
+    if (page.key === 'subcategory') {
       return [
-        page.getFeedEntry('subcategory', { values: parsed, rawValues }),
-        page.getFeedEntry('latest-topics'),
+        pageFeeds.getFeedEntry('subcategory', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('latest-topics'),
       ]
     }
 
-    if (parsed.kind === 'category') {
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', { values: parsed, rawValues }),
-        page.getFeedEntry('latest-topics'),
+        pageFeeds.getFeedEntry('category', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('latest-topics'),
       ]
     }
 
-    return [page.getFeedEntry('latest-topics')]
+    return [pageFeeds.getFeedEntry('latest-topics')]
   },
 
   getFeedHint: feeds.getFeedHint,

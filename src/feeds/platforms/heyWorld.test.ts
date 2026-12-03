@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HeyWorldUrl, heyWorldHandler, parseHeyWorldUrl } from './heyWorld.js'
-
-describe('parseHeyWorldUrl', () => {
-  it('should return the blog for a user page', () => {
-    const expected: HeyWorldUrl = { kind: 'blog', username: 'bob' }
-
-    expect(parseHeyWorldUrl('https://world.hey.com/bob')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseHeyWorldUrl('https://world.hey.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHeyWorldUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { heyWorldHandler } from './heyWorld.js'
 
 describe('heyWorldHandler', () => {
   describe('match', () => {

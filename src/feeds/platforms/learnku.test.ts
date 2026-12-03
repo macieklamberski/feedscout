@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type LearnkuUrl, learnkuHandler, parseLearnkuUrl } from './learnku.js'
-
-describe('parseLearnkuUrl', () => {
-  it('should return the community for a community page', () => {
-    const expected: LearnkuUrl = { kind: 'community', community: 'laravel' }
-
-    expect(parseLearnkuUrl('https://learnku.com/laravel')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: LearnkuUrl = { kind: 'home' }
-
-    expect(parseLearnkuUrl('https://learnku.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLearnkuUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { learnkuHandler } from './learnku.js'
 
 describe('learnkuHandler', () => {
   describe('match', () => {

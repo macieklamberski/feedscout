@@ -4,56 +4,38 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HautetfortUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'category'; blog: string; category: string }
-
 const feeds = withHintLabels(hautetfort.feeds)
-
-export const parseHautetfortUrl = (url: string): HautetfortUrl | undefined => {
-  const page = hautetfort.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'category') {
-    return { kind: 'category', blog: page.values.blog, category: page.values.category }
-  }
-
-  return { kind: 'blog', blog: page.values.blog }
-}
 
 export const hautetfortHandler: PlatformHandler = {
   match: (url) => {
-    return parseHautetfortUrl(url) !== undefined
+    return hautetfort.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHautetfortUrl(url)
-    const page = feeds.forSite(url)
+    const page = hautetfort.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     // Blog subdomains serve no certificate for their own name, so the feeds stay on http.
     const params = { scheme: 'http' }
 
-    if (parsed.kind === 'category') {
-      const values = { ...params, category: parsed.category }
-      const rawValues = hautetfort.pages.readUrl(url)?.rawValues
-
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', { values, rawValues }),
-        page.getFeedEntry('posts', { values: params, format: 'atom' }),
-        page.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('category', {
+          values: { ...page.values, ...params },
+          rawValues: page.rawValues,
+        }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { values: params, format: 'atom' }),
-      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
     ]
   },
 

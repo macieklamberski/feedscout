@@ -6,27 +6,11 @@ import { hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: featured-events, featured-members, new-coupons, new-events, new-jobs, new-m2m-deals, new-market-items, new-members, news-releases, upcoming-events.
 
-export type ChambermasterUrl = {
-  kind: 'events' | 'directory' | 'jobs' | 'hotDeals' | 'marketSpace' | 'news' | 'memberToMember'
-}
-
 const feeds = withHintLabels(chambermaster.feeds)
 
 // The value names the server, as in `cmdotnetJYPM06`, so only the prefix is fixed.
 export const isChambermasterHeaders = (headers: Headers): boolean => {
   return (headers.get('x-source') ?? '').startsWith('cmdotnet')
-}
-
-// A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the sign-in
-// page, so the table reads no page there and the page goes on to the other methods.
-export const parseChambermasterUrl = (url: string): ChambermasterUrl | undefined => {
-  const page = chambermaster.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  return { kind: page.key }
 }
 
 export const chambermasterHandler: PlatformHandler = {
@@ -35,20 +19,22 @@ export const chambermasterHandler: PlatformHandler = {
       return false
     }
 
-    return parseChambermasterUrl(url) !== undefined
+    // A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the sign-in
+    // page, so the table reads no page there and the page goes on to the other methods.
+    return chambermaster.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseChambermasterUrl(url)
+    const page = chambermaster.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     // The chamber's lists need no value from the page, so every page builds them after its own
     // feeds.
-    if (parsed.kind === 'events') {
+    if (page.key === 'events') {
       return [
         pageFeeds.getFeedEntry('upcoming-events'),
         pageFeeds.getFeedEntry('new-events'),
@@ -63,7 +49,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'directory') {
+    if (page.key === 'directory') {
       return [
         pageFeeds.getFeedEntry('new-members'),
         pageFeeds.getFeedEntry('featured-members'),
@@ -78,7 +64,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'jobs') {
+    if (page.key === 'jobs') {
       return [
         pageFeeds.getFeedEntry('new-jobs'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -93,7 +79,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'hotDeals') {
+    if (page.key === 'hotDeals') {
       return [
         pageFeeds.getFeedEntry('new-coupons'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -108,7 +94,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'marketSpace') {
+    if (page.key === 'marketSpace') {
       return [
         pageFeeds.getFeedEntry('new-market-items'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -123,7 +109,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'news') {
+    if (page.key === 'news') {
       return [
         pageFeeds.getFeedEntry('news-releases'),
         pageFeeds.getFeedEntry('upcoming-events'),

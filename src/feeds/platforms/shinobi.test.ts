@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isShinobiHtml, parseShinobiUrl, type ShinobiUrl, shinobiHandler } from './shinobi.js'
+import { isShinobiHtml, shinobiHandler } from './shinobi.js'
 
 const bannerHtml = '<img alt="忍者ブログ" src="/admin/img/blogheader_logo.png" />'
 
@@ -30,45 +30,6 @@ describe('isShinobiHtml', () => {
   })
 })
 
-describe('parseShinobiUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const value = 'https://example.blog.shinobi.jp/'
-    const expected: ShinobiUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseShinobiUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a Ninja Blog domain off the list', () => {
-    const value = 'https://example.3rin.net/'
-
-    expect(parseShinobiUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    const value = 'https://example.com/'
-
-    expect(parseShinobiUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the www subdomain', () => {
-    const value = 'https://www.blog.shinobi.jp/'
-
-    expect(parseShinobiUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    const value = 'https://www.example.blog.shinobi.jp/'
-
-    expect(parseShinobiUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the blog portal', () => {
-    const value = 'https://blog.shinobi.jp/'
-
-    expect(parseShinobiUrl(value)).toBeUndefined()
-  })
-})
-
 describe('shinobiHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
@@ -77,6 +38,8 @@ describe('shinobiHandler', () => {
       [false, 'https://example.3rin.net/'],
       [false, 'https://example.ninja.co.jp/'],
       [false, 'https://blog.shinobi.jp'],
+      [false, 'https://www.blog.shinobi.jp/'],
+      [false, 'https://www.example.blog.shinobi.jp/'],
       [false, 'https://example.com'],
     ]
 

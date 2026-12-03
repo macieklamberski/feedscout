@@ -2,54 +2,28 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HautetfortUrl, hautetfortHandler, parseHautetfortUrl } from './hautetfort.js'
-
-describe('parseHautetfortUrl', () => {
-  const values: Array<[string, HautetfortUrl]> = [
-    ['http://bob.hautetfort.com/', { kind: 'blog', blog: 'bob' }],
-    ['http://carol.blogspirit.com/', { kind: 'blog', blog: 'carol' }],
-    ['http://dave.blog.blogspirit-business.com/', { kind: 'blog', blog: 'dave' }],
-    [
-      'http://alice.hautetfort.com/archive/2016/06/15/erin-smith-5815631.html',
-      { kind: 'blog', blog: 'alice' },
-    ],
-    ['http://alice.hautetfort.com/about.html', { kind: 'blog', blog: 'alice' }],
-    [
-      'http://alice.hautetfort.com/histoire/',
-      { kind: 'category', blog: 'alice', category: 'histoire' },
-    ],
-    [
-      'http://alice.hautetfort.com/a_contre-temps',
-      { kind: 'category', blog: 'alice', category: 'a_contre-temps' },
-    ],
-    [
-      'http://alice.hautetfort.com/archives/category/histoire/index-2.html',
-      { kind: 'category', blog: 'alice', category: 'histoire' },
-    ],
-  ]
-
-  it.each(values)('should parse %s', (url, expected) => {
-    expect(parseHautetfortUrl(url)).toEqual(expected)
-  })
-
-  const unmatched: Array<string> = [
-    'https://www.hautetfort.com/',
-    'https://www.hautetfort.com/explore/posts/tag/graveyard',
-    'https://www.blogspirit.com/en/index.php',
-    'https://hautetfort.com/',
-    'https://www.alice.hautetfort.com/',
-    'https://www.alice.blogspirit.com/',
-    'https://example.com/histoire/',
-    'not-a-url',
-  ]
-
-  it.each(unmatched)('should return undefined for %s', (url) => {
-    expect(parseHautetfortUrl(url)).toBeUndefined()
-  })
-})
+import { hautetfortHandler } from './hautetfort.js'
 
 describe('hautetfortHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'http://dave.blog.blogspirit-business.com/'],
+      [true, 'http://alice.hautetfort.com/archive/2016/06/15/erin-smith-5815631.html'],
+      [true, 'http://alice.hautetfort.com/about.html'],
+      [false, 'https://www.hautetfort.com/'],
+      [false, 'https://www.hautetfort.com/explore/posts/tag/graveyard'],
+      [false, 'https://www.blogspirit.com/en/index.php'],
+      [false, 'https://hautetfort.com/'],
+      [false, 'https://www.alice.hautetfort.com/'],
+      [false, 'https://www.alice.blogspirit.com/'],
+      [false, 'https://example.com/histoire/'],
+      [false, 'not-a-url'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(hautetfortHandler.match(url)).toBe(expected)
+    })
+
     it('should return true for a blog', () => {
       expect(hautetfortHandler.match('http://bob.hautetfort.com/')).toBe(true)
     })

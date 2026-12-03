@@ -7,8 +7,6 @@ import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../co
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: page.
 
-export type GravUrl = { kind: 'home' } | { kind: 'page'; path: string }
-
 const gravCookieRegex = /^grav-site-[0-9a-f]+$/
 
 const assetTags = ['link', 'script']
@@ -38,45 +36,37 @@ export const isGravHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => gravCookieRegex.test(name))
 }
 
-// Grav serves `/blog.html` as the `/blog` page, whose feed is `/blog.rss`, and pages a listing
-// with a `page:{n}` parameter.
-export const parseGravUrl = (url: string): GravUrl | undefined => {
-  const page = grav.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  if (page.key !== 'page') {
-    return { kind: 'home' }
-  }
-
-  return { kind: 'page', path: `/${page.values.path.join('/')}` }
-}
-
 export const gravHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isGravHtml, headers: isGravHeaders }, url)) {
       return false
     }
 
-    return parseGravUrl(url) !== undefined
+    return grav.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseGravUrl(url)
-    const page = feeds.forSite(url)
+    const page = grav.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const path = parsed.kind === 'page' ? parsed.path.slice(1).split('/') : undefined
-    const rawValues = grav.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    // Grav serves `/blog.html` as the `/blog` page, whose feed is `/blog.rss`, and pages a listing
+    // with a `page:{n}` parameter.
+    if (page.key === 'page') {
+      const { values, rawValues } = page
+
+      return [
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'atom' }),
+      ]
+    }
 
     return [
-      page.getFeedEntry('page', { values: { path }, rawValues, format: 'rss' }),
-      page.getFeedEntry('page', { values: { path }, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('page', { format: 'rss' }),
+      pageFeeds.getFeedEntry('page', { format: 'atom' }),
     ]
   },
 }

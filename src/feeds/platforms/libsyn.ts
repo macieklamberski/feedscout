@@ -4,52 +4,31 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LibsynUrl =
-  | { kind: 'feed'; showId: string }
-  | { kind: 'site'; showId: string }
-  | { kind: 'podcast'; slug: string }
-
 const feeds = withHintLabels(libsyn.feeds)
-
-export const parseLibsynUrl = (url: string): LibsynUrl | undefined => {
-  const page = libsyn.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'podcast') {
-    return { kind: 'podcast', slug: page.values.slug }
-  }
-
-  return { kind: page.key, showId: page.values.showId }
-}
 
 export const libsynHandler: PlatformHandler = {
   match: (url) => {
-    return parseLibsynUrl(url) !== undefined
+    return libsyn.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLibsynUrl(url)
-
-    if (!parsed) {
-      return []
-    }
-
-    if (parsed.kind === 'feed' || parsed.kind === 'site') {
-      const rawValues = libsyn.pages.readUrl(url)?.rawValues
-
-      return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId }, rawValues })]
-    }
-
-    const page = feeds.forSite(url)
+    const page = libsyn.pages.readUrl(url)
 
     if (!page) {
       return []
     }
 
-    return [page.getFeedEntry('podcast')]
+    if (page.key === 'feed' || page.key === 'site') {
+      return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    return [pageFeeds.getFeedEntry('podcast')]
   },
 
   getFeedHint: feeds.getFeedHint,

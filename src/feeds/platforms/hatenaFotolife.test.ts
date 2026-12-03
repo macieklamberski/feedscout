@@ -2,148 +2,26 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { HatenaFotolifeUrl } from './hatenaFotolife.js'
-import { hatenaFotolifeHandler, parseHatenaFotolifeUrl } from './hatenaFotolife.js'
-
-describe('parseHatenaFotolifeUrl', () => {
-  it('should return the user for a photo page with a trailing slash', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'user' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/user/20240101123456/')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/')).toEqual(expected)
-  })
-
-  it('should return the user for an ID ending in a hyphen', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice-' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice-/')).toEqual(expected)
-  })
-
-  it('should return the user for a photo page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/20191231235837')).toEqual(expected)
-  })
-
-  it('should return the user for the user feed', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/rss')).toEqual(expected)
-  })
-
-  it('should return the user for the user feed with a trailing slash', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/rss/')).toEqual(expected)
-  })
-
-  it('should return the user for a tag segment without a tag', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/t/')).toEqual(expected)
-  })
-
-  it('should return the model for a user page filtered by camera model', () => {
-    const value = 'https://f.hatena.ne.jp/alice/?model=FinePixViewer%20Lite%20Ver.4.2'
-    const expected: HatenaFotolifeUrl = {
-      kind: 'model',
-      username: 'alice',
-      model: 'FinePixViewer Lite Ver.4.2',
-    }
-
-    expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the model for a model feed', () => {
-    const value = 'https://f.hatena.ne.jp/alice/rss?model=iPhone+12+Pro+Max'
-    const expected: HatenaFotolifeUrl = {
-      kind: 'model',
-      username: 'alice',
-      model: 'iPhone 12 Pro Max',
-    }
-
-    expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the folder for a folder page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'folder', username: 'alice', folder: 'anime' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/anime/')).toEqual(expected)
-  })
-
-  it('should return the folder for a folder feed', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'folder', username: 'alice', folder: 'anime' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/anime/rss')).toEqual(expected)
-  })
-
-  it('should return the decoded tag for a tag page', () => {
-    const value = 'https://f.hatena.ne.jp/alice/t/%E3%82%A4%E3%83%A9%E3%82%B9%E3%83%88'
-    const expected: HatenaFotolifeUrl = { kind: 'tag', username: 'alice', tag: 'イラスト' }
-
-    expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the stars for a favorite page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'favorite', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/favorite')).toEqual(expected)
-  })
-
-  it('should return the Star Friends for a starfriends page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'starfriends', username: 'alice' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/alice/starfriends')).toEqual(expected)
-  })
-
-  it('should return the newest photos listing for the userlist page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'userlist' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/userlist')).toEqual(expected)
-  })
-
-  it('should return the decoded camera model for a site-wide camera model page', () => {
-    const value = 'https://f.hatena.ne.jp/model/Example%20Camera'
-    const expected: HatenaFotolifeUrl = { kind: 'siteModel', model: 'Example Camera' }
-
-    expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the focal length for a focal length page', () => {
-    const value = 'https://f.hatena.ne.jp/focallength/14.30'
-    const expected: HatenaFotolifeUrl = { kind: 'focalLength', focalLength: '14.30' }
-
-    expect(parseHatenaFotolifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the color for a color page', () => {
-    const expected: HatenaFotolifeUrl = { kind: 'color', color: 'wg' }
-
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/fotocolor/wg')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a path that is not a Hatena ID', () => {
-    expect(parseHatenaFotolifeUrl('https://f.hatena.ne.jp/favicon.ico')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHatenaFotolifeUrl('https://example.com/alice/')).toBeUndefined()
-  })
-})
+import { hatenaFotolifeHandler } from './hatenaFotolife.js'
 
 describe('hatenaFotolifeHandler', () => {
   const withoutPhoto = '<div class="fotolist"></div>'
 
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://f.hatena.ne.jp/user/20240101123456/'],
+      [true, 'https://f.hatena.ne.jp/alice/20191231235837'],
+      [true, 'https://f.hatena.ne.jp/alice/rss/'],
+      [true, 'https://f.hatena.ne.jp/alice/t/'],
+      [true, 'https://f.hatena.ne.jp/alice/rss?model=iPhone+12+Pro+Max'],
+      [false, 'https://f.hatena.ne.jp/'],
+      [false, 'https://f.hatena.ne.jp/favicon.ico'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(hatenaFotolifeHandler.match(url)).toBe(expected)
+    })
+
     it('should return true for a user page', () => {
       expect(hatenaFotolifeHandler.match('https://f.hatena.ne.jp/alice/')).toBe(true)
     })

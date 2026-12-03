@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BuzzsproutUrl, buzzsproutHandler, parseBuzzsproutUrl } from './buzzsprout.js'
-
-describe('parseBuzzsproutUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: BuzzsproutUrl = { kind: 'podcast', podcastId: '1765577' }
-
-    expect(parseBuzzsproutUrl('https://www.buzzsprout.com/1765577')).toEqual(expected)
-  })
-
-  it('should return undefined for a path that is not a podcast id', () => {
-    expect(parseBuzzsproutUrl('https://www.buzzsprout.com/features')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBuzzsproutUrl('https://example.com/1765577')).toBeUndefined()
-  })
-})
+import { buzzsproutHandler } from './buzzsprout.js'
 
 describe('buzzsproutHandler', () => {
   describe('match', () => {
@@ -27,6 +11,8 @@ describe('buzzsproutHandler', () => {
       [true, 'https://buzzsprout.com/1765577'],
       [false, 'https://buzzsprout.com'],
       [false, 'https://example.com'],
+      [false, 'https://www.buzzsprout.com/features'],
+      [false, 'https://example.com/1765577'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

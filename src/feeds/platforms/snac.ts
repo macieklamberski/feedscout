@@ -5,8 +5,6 @@ import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type SnacUrl = { kind: 'user'; path: string }
-
 const feeds = withHintLabels(snac.feeds)
 
 // `snac/` with the slash, since the value is compared as a prefix and `snac` matches `snacks`.
@@ -18,26 +16,13 @@ export const isSnacHeaders = (headers: Headers): boolean => {
   return (headers.get('x-creator') ?? '').startsWith('snac/')
 }
 
-// An instance is routinely mounted under a sub-path, so the feed is built from the page path.
-export const parseSnacUrl = (url: string): SnacUrl | undefined => {
-  const page = snac.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  const { base = [], user } = page.values
-
-  return { kind: 'user', path: `/${[...base, user].join('/')}` }
-}
-
 export const snacHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders }, url)) {
       return false
     }
 
-    return parseSnacUrl(url) !== undefined
+    return snac.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
@@ -47,6 +32,7 @@ export const snacHandler: PlatformHandler = {
       return []
     }
 
+    // An instance is routinely mounted under a sub-path, so the feed is built from the page path.
     const { scheme, host, base, user } = page.values
 
     return [

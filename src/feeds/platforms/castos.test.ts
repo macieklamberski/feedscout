@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type CastosPage,
-  type CastosUrl,
-  castosHandler,
-  getCastosPage,
-  parseCastosUrl,
-} from './castos.js'
-
-describe('parseCastosUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const expected: CastosUrl = { kind: 'show', slug: 'myshow' }
-
-    expect(parseCastosUrl('https://myshow.castos.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCastosUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { type CastosPage, castosHandler, getCastosPage } from './castos.js'
 
 describe('getCastosPage', () => {
   it('should return the feed id the page links', () => {
@@ -57,6 +39,7 @@ describe('castosHandler', () => {
       [false, 'https://www.castos.com'],
       [false, 'https://blog.example.castos.com'],
       [false, 'https://example.com'],
+      [true, 'https://myshow.castos.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

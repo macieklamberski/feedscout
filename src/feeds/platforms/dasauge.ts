@@ -5,33 +5,23 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: jobs, workspaces.
 
-export type DasaugeUrl = { kind: 'home' }
-
 const feeds = withHintLabels(dasauge.feeds)
-
-export const parseDasaugeUrl = (url: string): DasaugeUrl | undefined => {
-  if (!dasauge.isOwnHost(url)) {
-    return
-  }
-
-  return { kind: 'home' }
-}
 
 export const dasaugeHandler: PlatformHandler = {
   match: (url) => {
-    return parseDasaugeUrl(url) !== undefined
+    return dasauge.isOwnHost(url)
   },
 
   resolve: (url) => {
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parseDasaugeUrl(url) || !page) {
+    if (!dasauge.isOwnHost(url) || !pageFeeds) {
       return []
     }
 
     return [
-      page.getFeedEntry('jobs', { format: 'atom' }),
-      page.getFeedEntry('workspaces', { format: 'atom' }),
+      pageFeeds.getFeedEntry('jobs', { format: 'atom' }),
+      pageFeeds.getFeedEntry('workspaces', { format: 'atom' }),
     ]
   },
 

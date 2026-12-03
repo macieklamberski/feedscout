@@ -2,47 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseQiitaUrl, type QiitaUrl, qiitaHandler } from './qiita.js'
-
-describe('parseQiitaUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const expected: QiitaUrl = { kind: 'tag', tag: 'python' }
-
-    expect(parseQiitaUrl('https://qiita.com/tags/python')).toEqual(expected)
-  })
-
-  it('should return the organization for an organization page', () => {
-    const expected: QiitaUrl = { kind: 'organization', organization: 'example' }
-
-    expect(parseQiitaUrl('https://qiita.com/organizations/example')).toEqual(expected)
-  })
-
-  it('should return the popular items page', () => {
-    const expected: QiitaUrl = { kind: 'popularItems' }
-
-    expect(parseQiitaUrl('https://qiita.com/popular-items')).toEqual(expected)
-  })
-
-  it('should return the official columns page', () => {
-    const expected: QiitaUrl = { kind: 'officialColumns' }
-
-    expect(parseQiitaUrl('https://qiita.com/official-columns')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: QiitaUrl = { kind: 'user', username: 'Qiita' }
-
-    expect(parseQiitaUrl('https://qiita.com/Qiita')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseQiitaUrl('https://qiita.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseQiitaUrl('https://example.com/Qiita')).toBeUndefined()
-  })
-})
+import { qiitaHandler } from './qiita.js'
 
 describe('qiitaHandler', () => {
   describe('match', () => {

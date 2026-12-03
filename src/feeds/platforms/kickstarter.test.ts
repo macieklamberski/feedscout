@@ -2,33 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type KickstarterUrl, kickstarterHandler, parseKickstarterUrl } from './kickstarter.js'
-
-describe('parseKickstarterUrl', () => {
-  it('should return the project for a project page', () => {
-    const expected: KickstarterUrl = { kind: 'project', creator: 'creator', project: 'project' }
-
-    expect(parseKickstarterUrl('https://www.kickstarter.com/projects/creator/project')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the curated page for a pages path', () => {
-    const expected: KickstarterUrl = { kind: 'page', name: 'example' }
-
-    expect(parseKickstarterUrl('https://www.kickstarter.com/pages/example')).toEqual(expected)
-  })
-
-  it('should return the home page for any other page', () => {
-    const expected: KickstarterUrl = { kind: 'home' }
-
-    expect(parseKickstarterUrl('https://www.kickstarter.com/discover')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseKickstarterUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { kickstarterHandler } from './kickstarter.js'
 
 describe('kickstarterHandler', () => {
   describe('match', () => {

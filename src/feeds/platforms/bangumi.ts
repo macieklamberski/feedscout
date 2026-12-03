@@ -6,42 +6,25 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: blog, collections.
 // Handler needed for: timeline.
 
-export type BangumiUrl = { kind: 'user'; username: string } | { kind: 'home' }
-
 const feeds = withHintLabels(bangumi.feeds)
-
-export const parseBangumiUrl = (url: string): BangumiUrl | undefined => {
-  const page = bangumi.pages.readUrl(url)
-
-  if (page?.key === 'user') {
-    return { kind: 'user', username: page.values.username }
-  }
-
-  if (page?.key === 'home') {
-    return { kind: 'home' }
-  }
-}
 
 export const bangumiHandler: PlatformHandler = {
   match: (url) => {
-    return parseBangumiUrl(url) !== undefined
+    return bangumi.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBangumiUrl(url)
+    const page = bangumi.pages.readUrl(url)
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'user') {
-      const values = { username: parsed.username }
-      const rawValues = bangumi.pages.readUrl(url)?.rawValues
-
+    if (page.key === 'user') {
       return [
-        pageFeeds.getFeedEntry('collections', { values, rawValues }),
-        pageFeeds.getFeedEntry('timeline', { values, rawValues }),
+        pageFeeds.getFeedEntry('collections', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('timeline', { values: page.values, rawValues: page.rawValues }),
       ]
     }
 

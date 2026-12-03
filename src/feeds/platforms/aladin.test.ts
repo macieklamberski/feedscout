@@ -2,82 +2,26 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AladinUrl, aladinHandler, parseAladinUrl } from './aladin.js'
-
-describe('parseAladinUrl', () => {
-  it('should return the blog for a blog home', () => {
-    const expected: AladinUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/alice')).toEqual(expected)
-  })
-
-  it('should return the blog for a numeric user', () => {
-    const expected: AladinUrl = { kind: 'blog', username: '712345678' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/712345678/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: AladinUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/alice/12345678')).toEqual(expected)
-  })
-
-  it('should return the blog for the subscribe page', () => {
-    const expected: AladinUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/alice/subscript')).toEqual(expected)
-  })
-
-  it('should return the category for a category page', () => {
-    const expected: AladinUrl = { kind: 'category', username: 'alice', categoryId: '12345678' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/alice/category/12345678')).toEqual(expected)
-  })
-
-  it('should return the category for a category page with a list type', () => {
-    const value = 'https://blog.aladin.co.kr/alice/category/12345678?communitytype=MyPaper'
-    const expected: AladinUrl = { kind: 'category', username: 'alice', categoryId: '12345678' }
-
-    expect(parseAladinUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category for a capitalized category segment', () => {
-    const value = 'https://blog.aladin.co.kr/alice/Category/12345678?CommunityType=AllView&page=2'
-    const expected: AladinUrl = { kind: 'category', username: 'alice', categoryId: '12345678' }
-
-    expect(parseAladinUrl(value)).toEqual(expected)
-  })
-
-  it('should return the blog for a category path without an id', () => {
-    const expected: AladinUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseAladinUrl('https://blog.aladin.co.kr/alice/category/abc')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAladinUrl('https://blog.aladin.co.kr/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseAladinUrl('https://blog.aladin.co.kr/ScriptResource.axd')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parseAladinUrl('https://www.blog.aladin.co.kr/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for the bookstore host', () => {
-    expect(parseAladinUrl('https://www.aladin.co.kr/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAladinUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { aladinHandler } from './aladin.js'
 
 describe('aladinHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://blog.aladin.co.kr/712345678/'],
+      [true, 'https://blog.aladin.co.kr/alice/subscript'],
+      [true, 'https://blog.aladin.co.kr/alice/category/12345678'],
+      [true, 'https://blog.aladin.co.kr/alice/category/12345678?communitytype=MyPaper'],
+      [true, 'https://blog.aladin.co.kr/alice/Category/12345678?CommunityType=AllView&page=2'],
+      [true, 'https://blog.aladin.co.kr/alice/category/abc'],
+      [false, 'https://blog.aladin.co.kr/ScriptResource.axd'],
+      [false, 'https://www.blog.aladin.co.kr/alice'],
+      [false, 'https://www.aladin.co.kr/alice'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(aladinHandler.match(url)).toBe(expected)
+    })
+
     it('should match a blog page', () => {
       expect(aladinHandler.match('https://blog.aladin.co.kr/alice')).toBe(true)
     })

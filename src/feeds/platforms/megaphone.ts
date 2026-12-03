@@ -5,14 +5,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: podcast.
 
-export type MegaphoneUrl = { kind: 'playlist'; showId: string } | { kind: 'episode' }
 export type MegaphonePage = { kind: 'playlist' | 'episode'; showId: string }
 
 const feedUrlRegex = /feeds\.megaphone\.fm\/([\w-]+)/i
 
 const feeds = withHintLabels(megaphone.feeds)
 
-export const parseMegaphoneUrl = (url: string): MegaphoneUrl | undefined => {
+export const getMegaphonePage = (
+  url: string,
+  content: string | undefined,
+): MegaphonePage | undefined => {
   const page = megaphone.pages.readUrl(url)
 
   if (!page) {
@@ -25,23 +27,6 @@ export const parseMegaphoneUrl = (url: string): MegaphoneUrl | undefined => {
   }
 
   // The episode player names its episode in the path or the e parameter.
-  return { kind: 'episode' }
-}
-
-export const getMegaphonePage = (
-  url: string,
-  content: string | undefined,
-): MegaphonePage | undefined => {
-  const parsed = parseMegaphoneUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  if (parsed.kind === 'playlist') {
-    return parsed
-  }
-
   // An episode id is not its show's id, so the show comes from the player's RSS link.
   const showId = content?.match(feedUrlRegex)?.[1]
 
@@ -54,7 +39,7 @@ export const getMegaphonePage = (
 
 export const megaphoneHandler: PlatformHandler = {
   match: (url) => {
-    return parseMegaphoneUrl(url) !== undefined
+    return megaphone.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

@@ -6,36 +6,26 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: podcast.
 // Handler needed for: latest.
 
-export type PodbeanUrl = { kind: 'podcast'; show: string }
-
 const feeds = withHintLabels(podbean.feeds)
 
-export const parsePodbeanUrl = (url: string): PodbeanUrl | undefined => {
-  const page = podbean.pages.readUrl(url)
-
-  // The feed host serves every show by path, so it names no show.
-  if (page?.key !== 'podcast') {
-    return
-  }
-
-  return { kind: 'podcast', show: page.values.show }
-}
-
 export const podbeanHandler: PlatformHandler = {
+  // The feed host serves every show by path, so it names no show.
   match: (url) => {
-    return parsePodbeanUrl(url) !== undefined
+    return podbean.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url) => {
-    const parsed = parsePodbeanUrl(url)
+    const page = podbean.pages.readUrl(url)
 
-    if (!parsed) {
+    if (page?.key !== 'podcast') {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      feeds.getFeedEntry('podcast', { values: { show: parsed.show } }),
-      feeds.getFeedEntry('latest', { values: { show: parsed.show } }),
+      feeds.getFeedEntry('podcast', { values, rawValues }),
+      feeds.getFeedEntry('latest', { values, rawValues }),
     ]
   },
 
