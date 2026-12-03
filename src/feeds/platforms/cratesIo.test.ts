@@ -24,6 +24,10 @@ describe('parseCratesIoUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseCratesIoUrl('https://example.com/crates/serde')).toBeUndefined()
   })
+
+  it('should return undefined for a url that does not parse', () => {
+    expect(parseCratesIoUrl('not a url')).toBeUndefined()
+  })
 })
 
 describe('cratesIoHandler', () => {

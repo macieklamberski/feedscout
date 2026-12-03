@@ -17,12 +17,18 @@ const feedPathRegex = /^\/([^/.]+)\/(?:atom\.xml|index\.rdf|rss\.xml)$/i
 const feeds = withHintLabels(cocolog.feeds)
 
 const getCocologPage = (url: string, content: string | undefined): CocologPage | undefined => {
-  // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
-  if (!getTenantSubdomain(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { hostname, pathname } = new URL(url)
+  // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
+  if (!getTenantSubdomain(parsedUrl, domains)) {
+    return
+  }
+
+  const { hostname, pathname } = parsedUrl
   const blog = pathname.match(blogRegex)?.[1]
 
   if (blog) {

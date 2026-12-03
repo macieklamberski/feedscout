@@ -1,5 +1,5 @@
 import { ameblo } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -17,11 +17,17 @@ const imagePageRegex = /^\/p\/embed\/([^/]+)\/image-[^/]+\.html$/i
 const feeds = withHintLabels(ameblo.feeds)
 
 export const parseAmebloUrl = (url: string): AmebloUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const embedUsername = pathname.match(reblogCardRegex)?.[1] ?? pathname.match(imagePageRegex)?.[1]
 
   if (embedUsername) {

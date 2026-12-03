@@ -58,14 +58,16 @@ export const pmwikiHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
+    const parsedUrl = parseUrl(url)
     const parsed = parsePmwikiUrl(url)
     const pageFeeds = feeds.forUrl(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!parsedUrl || !parsed || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const { origin } = parsedUrl
+
     // The table drops one trailing slash from a root, so a script path ending in one, as `/wiki/`,
     // keeps it.
     const root = `${origin}${parsed.scriptPath}/`

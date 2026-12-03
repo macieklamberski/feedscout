@@ -1,4 +1,4 @@
-import { includesAnyOf, isNonEmptyString, isSameText, parseJson } from 'trousse'
+import { includesAnyOf, isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptText } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
@@ -21,7 +21,7 @@ const findProfileImage = (content: string, username: string): string | undefined
   const users = parseJson<PinterestProps>(json)?.initialReduxState?.users ?? {}
 
   for (const user of Object.values(users)) {
-    if (!isSameText(user?.username, username)) {
+    if (!isLooseMatch(user?.username, username)) {
       continue
     }
 

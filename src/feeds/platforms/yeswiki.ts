@@ -1,5 +1,5 @@
 import { yeswiki } from 'feedintel'
-import { coerceArray, parseJson } from 'trousse'
+import { coerceArray, getOrigin, parseJson } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -19,7 +19,6 @@ export type YeswikiPage = { installPath: string; formIds: Array<string> }
 
 type BazarListParams = { idtypeannonce?: string | Array<string>; externalModeActivated?: boolean }
 
-const sessionCookieRegex = /^YesWiki-/
 const sessionCookiePathRegex = /(?:^|,)\s*YesWiki-[^=]+=[^,]*?;\s*path=([^;,\s]+)/i
 const formClassRegex = /^id(\d+)$/
 const whitespaceRegex = /\s+/
@@ -30,7 +29,7 @@ const feeds = withHintLabels(yeswiki.feeds)
 
 // YesWiki names its session `YesWiki-main`, or `YesWiki-{path}` under a sub-path.
 export const isYeswikiHeaders = (headers: Headers): boolean => {
-  return getCookieNames(headers).some((name) => sessionCookieRegex.test(name))
+  return getCookieNames(headers).some((name) => name.startsWith('YesWiki-'))
 }
 
 const parseListParams = (value: string | undefined): BazarListParams | undefined => {
@@ -97,7 +96,13 @@ export const yeswikiHandler: PlatformHandler = {
 
   resolve: (url, content, headers) => {
     const { installPath, formIds } = getYeswikiPage(content, headers)
-    const root = `${new URL(url).origin}${installPath}`
+    const origin = getOrigin(url)
+
+    if (!origin) {
+      return []
+    }
+
+    const root = `${origin}${installPath}`
 
     return [
       ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { root, formId })),

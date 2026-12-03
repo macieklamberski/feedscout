@@ -186,6 +186,12 @@ describe('gnuboardHandler', () => {
       expect(gnuboardHandler.resolve('http://gjcenter.kr/', homeHtml)).toEqual([])
     })
 
+    it('should return empty array for a page url without an origin', () => {
+      const value = 'foo://example.com/blog/535'
+
+      expect(gnuboardHandler.resolve(value, boardHtml)).toEqual([])
+    })
+
     it('should return the board feed under the root for a post page', () => {
       const value = 'http://ksum.org/g4/bbs/board.php?bo_table=column_man&wr_id=465'
       const expected: Array<DiscoverUriEntry> = [

@@ -352,6 +352,12 @@ describe('estrankyHandler', () => {
 
       expect(estrankyHandler.resolve(value, content)).toEqual(expected)
     })
+
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'http://['
+
+      expect(estrankyHandler.resolve(value)).toEqual([])
+    })
   })
 
   describe('getFeedHint', () => {

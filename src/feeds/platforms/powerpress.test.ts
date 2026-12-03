@@ -61,6 +61,12 @@ describe('getPowerpressPage', () => {
 
     expect(getPowerpressPage(value, content)).toEqual(expected)
   })
+
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not-a-url'
+
+    expect(getPowerpressPage(value, undefined)).toBeUndefined()
+  })
 })
 
 describe('powerpressHandler', () => {

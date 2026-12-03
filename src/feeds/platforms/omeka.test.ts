@@ -121,6 +121,10 @@ describe('getOmekaPage', () => {
     expect(getOmekaPage('https://example.com/exhibits', omekaAbsoluteHtml)).toEqual(expected)
   })
 
+  it('should return undefined for a url that does not parse', () => {
+    expect(getOmekaPage('not a url', omekaHtml)).toBeUndefined()
+  })
+
   it('should return undefined for an asset on another host', () => {
     const value = '<link href="https://cdn.example.net/omeka/plugins/X/views/public/a.css">'
 

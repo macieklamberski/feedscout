@@ -51,15 +51,21 @@ export const getTypechoPage = (
   url: string,
   content: string | undefined,
 ): TypechoPage | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const asset = findAsset(content)
-  const assetUrl = asset ? parseUrl(getAssetUrl(asset), url) : undefined
+  const assetUrl = asset ? parseUrl(getAssetUrl(asset), parsedUrl) : undefined
   const rootPath = assetUrl?.pathname.match(assetUrlRegex)?.groups?.rootPath
 
   if (!content || !assetUrl || rootPath === undefined) {
     return
   }
 
-  const { origin, pathname } = new URL(url)
+  const { origin, pathname } = parsedUrl
   // A site can load its theme from a second domain of its own, and the generator tag still names
   // the page as Typecho.
   const rootOrigin = hasMetaContent(content, 'generator', 'Typecho') ? origin : assetUrl.origin

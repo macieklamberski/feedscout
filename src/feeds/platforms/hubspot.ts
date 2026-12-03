@@ -1,6 +1,7 @@
 import { hubspot } from 'feedintel'
 import {
   getAnyOf,
+  getOrigin,
   getPathSegments,
   isString,
   parseJson,
@@ -68,6 +69,12 @@ export const getHubspotPage = (
   content: string | undefined,
   headers?: Headers,
 ): HubspotUrl | undefined => {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
+    return
+  }
+
   const [firstSegment] = getPathSegments(url)
   let blogPath = getBlogPath(url, content)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
@@ -82,7 +89,7 @@ export const getHubspotPage = (
     return
   }
 
-  const { pathname } = new URL(url)
+  const { pathname } = parsedUrl
   const blog = blogPath.slice(1)
   const listingPath = pathname.startsWith(`${blogPath}/`) ? pathname.slice(blogPath.length) : ''
   const listingMatch = listingPath.match(listingPathRegex)
@@ -136,7 +143,12 @@ export const hubspotHandler: PlatformHandler = {
   },
 
   resolve: (url, content, headers) => {
-    const { origin } = new URL(url)
+    const origin = getOrigin(url)
+
+    if (!origin) {
+      return []
+    }
+
     const parsed = getHubspotPage(url, content, headers)
     const page = feeds.forUrl(url)
 

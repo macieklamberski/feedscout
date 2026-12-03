@@ -1,5 +1,5 @@
 import { github } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -42,11 +42,17 @@ const getRepoSection = (pathname: string): 'wiki' | 'discussions' | undefined =>
 }
 
 export const parseGithubUrl = (url: string): GithubUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const [routeOrOwner, orgOrRepo, orgRoute] = getPathSegments(url)
   const discussionCategory = pathname.match(discussionCategoryRegex)?.[1]
 

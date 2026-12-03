@@ -329,5 +329,11 @@ describe('yeswikiHandler', () => {
 
       expect(yeswikiHandler.resolve(value, pageHtml, headers)).toEqual(expected)
     })
+
+    it('should return empty array for a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toEqual([])
+    })
   })
 })

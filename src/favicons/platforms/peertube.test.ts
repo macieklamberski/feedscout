@@ -153,6 +153,12 @@ describe('peertubeEnricher', () => {
       expect(await peertubeEnricher(ref, createContext({}))).toBeUndefined()
     })
 
+    it('should return undefined for a ref whose url does not parse', async () => {
+      const value = createRef('http://[', 'c/news')
+
+      expect(await peertubeEnricher(value, createContext({}))).toBeUndefined()
+    })
+
     it('should return empty array for an id of unknown kind', async () => {
       const context = createContext({
         'https://example.com/api/v1/video-channels/news': channelAvatars,

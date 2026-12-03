@@ -50,6 +50,12 @@ describe('wpengineHandler', () => {
       expect(wpengineHandler.resolve('https://example.com/')).toEqual([])
     })
 
+    it('should return empty array for a URL without an origin', () => {
+      const value = 'example://example.wpengine.com/'
+
+      expect(wpengineHandler.resolve(value)).toEqual([])
+    })
+
     it('should return feed URLs for blog', () => {
       const value = 'https://example.wpenginepowered.com'
       const expected: Array<DiscoverUriEntry> = [

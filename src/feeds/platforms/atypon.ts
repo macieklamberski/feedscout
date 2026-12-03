@@ -1,5 +1,5 @@
 import { atypon } from 'feedintel'
-import { isHostOf } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -15,11 +15,17 @@ const journalRegex = /^\/(?:toc|journals?|loi|home)\/(\w+)(?:\/|$)/i
 const feeds = withHintLabels(atypon.feeds)
 
 export const parseAtyponUrl = (url: string): AtyponUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const code = pathname.match(journalRegex)?.[1]
 
   if (!code) {

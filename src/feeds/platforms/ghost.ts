@@ -1,4 +1,5 @@
 import { ghost } from 'feedintel'
+import { parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -18,11 +19,17 @@ const authorRegex = /^\/author\/([^/]+)/i
 const feeds = withHintLabels(ghost.feeds)
 
 export const parseGhostUrl = (url: string): GhostUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!getTenantSubdomain(parsedUrl, domains)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const tag = pathname.match(tagRegex)?.[1]
 
   if (tag) {

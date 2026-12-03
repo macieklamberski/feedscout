@@ -1,5 +1,5 @@
 import { cratesIo } from 'feedintel'
-import { isHostOf } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -15,11 +15,17 @@ const crateRegex = /^\/crates\/([\w-]+)(?:\/|$)/i
 const feeds = withHintLabels(cratesIo.feeds)
 
 export const parseCratesIoUrl = (url: string): CratesIoUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const crate = pathname.match(crateRegex)?.[1]
 
   if (crate) {

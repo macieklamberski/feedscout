@@ -81,14 +81,16 @@ export const kohaHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
+    const parsedUrl = parseUrl(url)
     const parsed = parseKohaUrl(url)
     const page = ownFeeds.forUrl(url)
 
-    if (!parsed || !page) {
+    if (!parsedUrl || !parsed || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const { origin } = parsedUrl
+
     // The table drops one trailing slash from a root, so a root printed with a doubled slash, as
     // `https://example.edu//cgi-bin/koha/`, keeps it.
     const root = `${origin}${parsed.root}/`

@@ -1,5 +1,5 @@
 import { ivoox } from 'feedintel'
-import { isHostOf } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -19,11 +19,17 @@ const partOfSeriesRegex = /"partOfSeries":\{[^{}]*_sq_f(\d+)_/
 const feeds = withHintLabels(ivoox.feeds)
 
 export const parseIvooxUrl = (url: string): IvooxUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, hosts)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
   const podcastId = pathname.match(podcastRegex)?.[1]
 
   if (podcastId) {

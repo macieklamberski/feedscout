@@ -30,6 +30,10 @@ describe('parseIvooxUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseIvooxUrl('https://example.com/')).toBeUndefined()
   })
+
+  it('should return undefined for a url that does not parse', () => {
+    expect(parseIvooxUrl('not a url')).toBeUndefined()
+  })
 })
 
 describe('getIvooxPage', () => {

@@ -1,5 +1,5 @@
 import { duckWebcomics } from 'feedintel'
-import { getPathSegments, isHostOf, isSameText } from 'trousse'
+import { getPathSegments, isHostOf, isLooseMatch } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, wordRegex } from '../../common/utils.js'
@@ -31,7 +31,7 @@ export const parseDuckWebcomicsUrl = (url: string): DuckWebcomicsUrl | undefined
 // The site answers a comic in any case, and its pages link the feed in the comic's own spelling.
 const getFeedComic = (content: string | undefined, comic: string): string | undefined => {
   const anchor = findElement(content, (element) => {
-    return isSameText(element.attribs.href?.match(feedPathRegex)?.[1], comic)
+    return isLooseMatch(feedPathRegex.exec(element.attribs.href ?? '')?.[1], comic)
   })
 
   return anchor?.attribs.href?.match(feedPathRegex)?.[1]

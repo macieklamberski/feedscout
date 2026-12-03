@@ -1,5 +1,5 @@
 import { itchio } from 'feedintel'
-import { getAnyOf, isAnyOf, isHostOf, isSubdomainOf } from 'trousse'
+import { getAnyOf, isAnyOf, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -60,11 +60,17 @@ const sorts = [
 const feeds = withHintLabels(itchio.feeds)
 
 export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
-  if (!isHostOf(url, mainHosts) && !isSubdomainOf(url, domains)) {
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedUrl) {
     return
   }
 
-  const { pathname } = new URL(url)
+  if (!isHostOf(parsedUrl, mainHosts) && !isSubdomainOf(parsedUrl, domains)) {
+    return
+  }
+
+  const { pathname } = parsedUrl
 
   // Subdomain: creator pages ({creator}.itch.io).
   if (!isHostOf(url, mainHosts)) {

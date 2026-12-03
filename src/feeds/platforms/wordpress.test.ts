@@ -2,7 +2,13 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseWordpressUrl, type WordpressUrl, wordpressHandler } from './wordpress.js'
+import {
+  getWordpressFeedHint,
+  parseWordpressPage,
+  parseWordpressUrl,
+  type WordpressUrl,
+  wordpressHandler,
+} from './wordpress.js'
 
 describe('parseWordpressUrl', () => {
   it('should return the archive for a category page', () => {
@@ -224,6 +230,18 @@ describe('parseWordpressUrl', () => {
   })
 })
 
+describe('parseWordpressPage', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(parseWordpressPage('http://[')).toBeUndefined()
+  })
+})
+
+describe('getWordpressFeedHint', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(getWordpressFeedHint('http://[')).toBeUndefined()
+  })
+})
+
 describe('wordpressHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
@@ -268,6 +286,12 @@ describe('wordpressHandler', () => {
   describe('resolve', () => {
     it('should return empty array for a URL outside WordPress.com', () => {
       expect(wordpressHandler.resolve('https://example.com/')).toEqual([])
+    })
+
+    it('should return empty array for a page url without an origin', () => {
+      const value = 'foo://example.wordpress.com/'
+
+      expect(wordpressHandler.resolve(value)).toEqual([])
     })
 
     it('should return the site feeds without the post comments feed for a capitalized feed segment', () => {

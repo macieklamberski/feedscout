@@ -146,6 +146,12 @@ describe('getDiscoursePage', () => {
   it('should return undefined for a URL that does not parse', () => {
     expect(getDiscoursePage('not-a-url', setupHtml)).toBeUndefined()
   })
+
+  it('should return undefined for a URL without an origin', () => {
+    const value = 'example://example.com'
+
+    expect(getDiscoursePage(value, undefined)).toBeUndefined()
+  })
 })
 
 describe('discourseHandler', () => {
