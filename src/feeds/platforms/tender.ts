@@ -1,4 +1,4 @@
-import { isHostOrSubdomainOf, parseUrl, startsWithAnyOf } from 'trousse'
+import { getPathSegments, isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,7 +16,6 @@ const settingsLineRegex = /\bTender = \{[^\n]*/
 const settingsRootRegex = /"root":"(?<root>\/[^"]*)"/
 const sessionCookieRegex = /^_tender\d*_session$/
 const helpRootRegex = /^\/help(?:\/|$)/i
-const discussionPathRegex = /^\/discussions\/(?<category>[^/]+)\/(?<discussion>\d+[^/]*)\/?$/i
 const trailingSlashRegex = /\/$/
 // A missing page answers 404 with the stock Rails error page inside the site layout, and a
 // made-up category would otherwise get the site's feed.
@@ -54,10 +53,6 @@ const getRoot = (pathname: string, content: string | undefined): string => {
   return ''
 }
 
-const getSitePath = (pathname: string, root: string): string => {
-  return startsWithAnyOf(pathname, `${root}/`) ? pathname.slice(root.length) : '/'
-}
-
 export const getTenderPage = (url: string, content: string | undefined): TenderPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -77,10 +72,12 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
 
   const root = getRoot(parsedUrl.pathname, content)
   const siteUrl = `${parsedUrl.origin}${root}`
-  const sitePath = getSitePath(parsedUrl.pathname, root)
-  const { category, discussion } = discussionPathRegex.exec(sitePath)?.groups ?? {}
+  const base = getPathSegments(siteUrl)
+  const match = tender.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (category && discussion) {
+  if (match?.key === 'discussion') {
+    const { category, discussion } = match.values
+
     return { kind: 'discussion', siteUrl, category, discussion }
   }
 
@@ -108,8 +105,11 @@ export const tenderHandler: PlatformHandler = {
 
     if (page.kind === 'discussion') {
       const { siteUrl, category, discussion } = page
+      const base = getPathSegments(siteUrl)
+      const rawValues = tender.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
+      const values = { root: siteUrl, category, discussion }
 
-      return [feeds.getFeedEntry('discussion', { values: { root: siteUrl, category, discussion } })]
+      return [feeds.getFeedEntry('discussion', { values, rawValues })]
     }
 
     return [

@@ -51,11 +51,10 @@ export const getPublicInboxPage = (url: string, content?: string): PublicInboxPa
 
   const inboxPath = inboxSegments.map((segment) => `${segment}/`).join('')
   const inboxUrl = `${parsedUrl.origin}/${inboxPath}`
-  const [messageId] = segments.slice(rootLength)
+  const match = publicInbox.pages.readUrl(url, { isAnyHost: true, base: inboxSegments })
 
-  // Every Message-ID carries an `@`, and no route segment of an inbox does.
-  if (messageId?.includes('@')) {
-    return { kind: 'message', inboxUrl, messageId }
+  if (match?.key === 'message') {
+    return { kind: 'message', inboxUrl, messageId: match.values.messageId }
   }
 
   return { kind: 'inbox', inboxUrl }
@@ -81,10 +80,12 @@ export const publicInboxHandler: PlatformHandler = {
     const root = page.inboxUrl
 
     if (page.kind === 'message') {
-      const params = { root, messageId: page.messageId }
+      const base = getPathSegments(root)
+      const rawValues = publicInbox.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
+      const values = { root, messageId: page.messageId }
 
       return [
-        pageFeeds.getFeedEntry('thread', { values: params }),
+        pageFeeds.getFeedEntry('thread', { values, rawValues }),
         pageFeeds.getFeedEntry('messages', { values: { root } }),
       ]
     }
