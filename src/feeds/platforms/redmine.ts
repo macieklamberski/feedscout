@@ -98,6 +98,17 @@ const getAlternateSpelling = (uri: string, alternateHrefs: Array<string>): strin
   return alternateHrefs.find((href) => href.replace(schemeRegex, '') === address) ?? uri
 }
 
+const withAlternateSpelling = (
+  entry: DiscoverUriEntry | undefined,
+  alternateHrefs: Array<string>,
+): DiscoverUriEntry | undefined => {
+  if (!entry || !isString(entry.uri)) {
+    return entry
+  }
+
+  return { ...entry, uri: getAlternateSpelling(entry.uri, alternateHrefs) }
+}
+
 export const getRedminePage = (
   url: string,
   content: string | undefined,
@@ -223,13 +234,10 @@ export const redmineHandler: PlatformHandler = {
       key: RedmineFeedKey,
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
-      const entry = feeds.getFeedEntry(key, { values: { ...params, ...values } })
-
-      if (!entry || !isString(entry.uri)) {
-        return entry
-      }
-
-      return { ...entry, uri: getAlternateSpelling(entry.uri, page.alternateHrefs) }
+      return withAlternateSpelling(
+        feeds.getFeedEntry(key, { values: { ...params, ...values } }),
+        page.alternateHrefs,
+      )
     }
 
     // The site news, activity, projects and issues need no value from the page, so every page

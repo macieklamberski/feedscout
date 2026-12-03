@@ -1,5 +1,6 @@
 import { isPresent, parseUrl } from 'trousse'
 import { wildApricot } from 'urlatlas'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, findElement, hasClass, hasMarker } from '../../common/utils.js'
@@ -16,6 +17,12 @@ const trailingSlashRegex = /\/$/
 const eventsModeLinkClasses = ['calendarModeLink', 'listModeLink']
 
 const feeds = withHintLabels(wildApricot.feeds)
+
+const getBlogFeed = (blogUrl: string): DiscoverUriEntry | undefined => {
+  const { values, rawValues } = wildApricot.pages.readUrl(blogUrl, { isAnyHost: true }) ?? {}
+
+  return feeds.getFeedEntry('blog', { values, rawValues })
+}
 
 // Wild Apricot answers every page through its load balancer, on its own hosts and on custom
 // domains alike.
@@ -109,10 +116,7 @@ export const wildApricotHandler: PlatformHandler = {
     }
 
     if (page.kind === 'post') {
-      const { values, rawValues } =
-        wildApricot.pages.readUrl(page.blogUrl, { isAnyHost: true }) ?? {}
-
-      const blogFeed = feeds.getFeedEntry('blog', { values, rawValues })
+      const blogFeed = getBlogFeed(page.blogUrl)
 
       if (blogFeed) {
         return [blogFeed]

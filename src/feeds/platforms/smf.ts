@@ -32,7 +32,8 @@ const readBoardId = (url: string | undefined): string | undefined => {
     return page.values.board
   }
 
-  // The board read from any query spelling, such as `?action=forum;board=5.0`, which the page table lacks.
+  // The board read from any query spelling, such as `?action=forum;board=5.0`, which the page
+  // table lacks.
   return boardIdRegex.exec(url ?? '')?.[1]
 }
 

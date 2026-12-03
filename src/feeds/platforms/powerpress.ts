@@ -41,7 +41,8 @@ const getPinwHomeUrl = (url: string, content: string | undefined): string | unde
     return
   }
 
-  return `${parsedPlayerUrl.origin}${homePath}`
+  // The player shares the page origin, checked above.
+  return `${parsedUrl.origin}${homePath}`
 }
 
 export const getPowerpressPage = (
