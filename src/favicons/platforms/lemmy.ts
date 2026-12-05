@@ -1,21 +1,22 @@
-import { composeQuery, getOrigin, isNonEmptyString } from 'trousse'
+import { isNonEmptyString } from 'trousse'
+import { lemmy } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import { lemmyHandler as lemmyFeedHandler, parseLemmyUrl } from '../../feeds/platforms/lemmy.js'
+import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'lemmy'
 
 const getProfileId = (url: string): string | undefined => {
-  const parsed = parseLemmyUrl(url)
+  const page = lemmy.pages.readUrl(url, { isAnyHost: true })
 
-  if (parsed?.kind === 'community') {
-    return `c/${parsed.community}`
+  if (page?.key === 'community') {
+    return `c/${page.values.community}`
   }
 
-  if (parsed?.kind === 'user') {
-    return `u/${parsed.username}`
+  if (page?.key === 'user') {
+    return `u/${page.values.username}`
   }
 }
 
@@ -47,33 +48,20 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const origin = getOrigin(ref.url)
+  // The ref URL names the community or user, and the API answers on the page's own host.
+  const values = lemmy.pages.readUrl(ref.url, { isAnyHost: true })?.values
+  const api = lemmy.favicons.getFaviconEntry('api', { values })
 
-  if (!origin) {
-    return
+  if (!api) {
+    return []
   }
 
-  const [kind, name] = ref.id.split('/')
+  const response = await context.fetchFn(api.uri)
+  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
 
-  if (kind === 'c') {
-    const apiUrl = `${origin}/api/v3/community${composeQuery({ name })}`
-    const response = await context.fetchFn(apiUrl)
-    const icon = parseResponseJson(response)?.community_view?.community?.icon
-
-    if (isNonEmptyString(icon)) {
-      return [icon]
-    }
+  if (!icon) {
+    return []
   }
 
-  if (kind === 'u') {
-    const apiUrl = `${origin}/api/v3/user${composeQuery({ username: name, limit: 1 })}`
-    const response = await context.fetchFn(apiUrl)
-    const avatar = parseResponseJson(response)?.person_view?.person?.avatar
-
-    if (isNonEmptyString(avatar)) {
-      return [avatar]
-    }
-  }
-
-  return []
+  return [icon]
 }

@@ -1,10 +1,10 @@
 import { isNonEmptyString } from 'trousse'
+import { youtube } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
 
 const ownerThumbnailRegex = /"videoOwnerRenderer":\{"thumbnail":\{"thumbnails":\[\{"url":"([^"]+)"/
-const thumbnailSizeRegex = /=s\d+-/
 
 // A short or player page carries no video owner block, and a playlist page shows no single channel.
 const iconKinds = ['channel', 'watch']
@@ -31,7 +31,7 @@ export const youtubeHandler: PlatformHandler = {
         return []
       }
 
-      return [{ uri: thumbnail.replace(thumbnailSizeRegex, '=s900-') }]
+      return [{ uri: youtube.favicons.getMainFaviconUrl(thumbnail) ?? thumbnail }]
     }
 
     if (kind !== 'channel') {
@@ -44,6 +44,6 @@ export const youtubeHandler: PlatformHandler = {
       return []
     }
 
-    return [{ uri: avatar }]
+    return [{ uri: youtube.favicons.getMainFaviconUrl(avatar) ?? avatar }]
   },
 }

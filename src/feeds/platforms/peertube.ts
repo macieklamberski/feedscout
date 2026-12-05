@@ -8,8 +8,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: channel, channel-podcast, instance.
 // Handler needed for: account.
 
-export type PeertubeUrl = { kind: 'channel' | 'account'; name: string } | { kind: 'instance' }
-
 const feeds = withHintLabels(peertube.feeds)
 
 export const isPeertubeHeaders = (headers: Headers): boolean => {
@@ -44,43 +42,29 @@ const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): strin
   return readPodcastFeedId(link?.attribs.href, parsedUrl)
 }
 
-export const parsePeertubeUrl = (url: string): PeertubeUrl | undefined => {
-  const page = peertube.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'channel' || page.key === 'account') {
-    return { kind: page.key, name: page.values.name }
-  }
-
-  return { kind: 'instance' }
-}
-
 export const peertubeHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
       return false
     }
 
-    return parsePeertubeUrl(url) !== undefined
+    return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
     const parsedUrl = parseUrl(url)
-    const parsed = parsePeertubeUrl(url)
+    const page = peertube.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl || !parsed || !pageFeeds) {
+    if (!parsedUrl || !page || !pageFeeds) {
       return []
     }
 
-    const rawValues = peertube.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { rawValues } = page
 
-    if (parsed.kind === 'channel') {
+    if (page.key === 'channel') {
       const params = {
-        name: parsed.name,
+        name: page.values.name,
         channelId: getPodcastChannelId(parsedUrl, content),
       }
 
@@ -98,9 +82,9 @@ export const peertubeHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'account') {
+    if (page.key === 'account') {
       return [
-        pageFeeds.getFeedEntry('account', { values: { name: parsed.name }, rawValues }),
+        pageFeeds.getFeedEntry('account', { values: page.values, rawValues }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }

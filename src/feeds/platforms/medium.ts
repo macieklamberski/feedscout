@@ -15,7 +15,7 @@ export type MediumUrl =
   | { kind: 'subdomain'; subdomain: string; tag?: string }
 
 const domains = medium.hosts.tenant
-export const hosts = medium.hosts.exact
+const hosts = medium.hosts.exact
 
 const tagRegex = /^\/tag\/([^/]+)/i
 const publicationTagRegex = /^\/([^/@][^/]+)\/tagged\/([^/]+)/i

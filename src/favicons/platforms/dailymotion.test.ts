@@ -97,6 +97,16 @@ describe('dailymotionEnricher', () => {
     expect(await dailymotionEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref with no name', async () => {
+    const ref: DiscoverRef = {
+      platform: 'dailymotion',
+      id: 'user/',
+      url: 'https://www.dailymotion.com/',
+    }
+
+    expect(await dailymotionEnricher(ref, createContext({}))).toEqual([])
+  })
+
   it('should return empty array for the default avatar', async () => {
     const context = createContext({
       [userApiUrl]: JSON.stringify({

@@ -1,21 +1,26 @@
-import { composeQuery, isNonEmptyString, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
+import { mastodon } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
-import {
-  isMastodonHeaders,
-  isMastodonHtml,
-  parseMastodonUrl,
-} from '../../feeds/platforms/mastodon.js'
+import { isMastodonHeaders, isMastodonHtml } from '../../feeds/platforms/mastodon.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'mastodon'
 
+const getUsername = (url: string): string | undefined => {
+  const page = mastodon.pages.readUrl(url, { isAnyHost: true })
+
+  if (!page || page.key === 'tag') {
+    return
+  }
+
+  return page.values.username
+}
+
 export const mastodonHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseMastodonUrl(url)
-
-    if (!parsed || parsed.kind === 'tag') {
+    if (!getUsername(url)) {
       return false
     }
 
@@ -23,13 +28,13 @@ export const mastodonHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const parsed = parseMastodonUrl(url)
+    const username = getUsername(url)
 
-    if (!parsed || parsed.kind === 'tag') {
+    if (!username) {
       return []
     }
 
-    return [{ platform, id: parsed.username, url }]
+    return [{ platform, id: username, url }]
   },
 }
 
@@ -44,13 +49,20 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const apiUrl = `https://${hostname}/api/v1/accounts/lookup${composeQuery({ acct: ref.id })}`
-  const response = await context.fetchFn(apiUrl)
-  const data = parseResponseJson(response)
+  // The API is asked on the hostname, without the port the page URL carries.
+  const values = { scheme: 'https', host: hostname, username: ref.id }
+  const api = mastodon.favicons.getFaviconEntry('api', { values })
 
-  if (isNonEmptyString(data.avatar)) {
-    return [data.avatar]
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  if (!avatar) {
+    return []
+  }
+
+  return [avatar]
 }

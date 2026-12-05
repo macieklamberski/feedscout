@@ -5,8 +5,6 @@ import { hasAnyMeta, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type PixelfedUrl = { kind: 'user'; username: string }
-
 const metaMarkers: Array<[string, string]> = [
   ['generator', 'pixelfed'],
   ['application-name', 'Pixelfed'],
@@ -18,37 +16,27 @@ export const isPixelfedHtml = (content: string): boolean => {
   return hasAnyMeta(content, metaMarkers)
 }
 
-export const parsePixelfedUrl = (url: string): PixelfedUrl | undefined => {
-  const page = pixelfed.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'user', username: page.values.username }
-}
-
 export const pixelfedHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
 
-    return parsePixelfedUrl(url) !== undefined
+    return pixelfed.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePixelfedUrl(url)
+    const page = pixelfed.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     return [
       pageFeeds.getFeedEntry('posts', {
-        values: { username: parsed.username },
-        rawValues: pixelfed.pages.readUrl(url, { isAnyHost: true })?.rawValues,
+        values: { username: page.values.username },
+        rawValues: page.rawValues,
       }),
     ]
   },

@@ -1,23 +1,20 @@
+import { habr } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, hasClass } from '../../common/utils.js'
-import { parseHabrUrl } from '../../feeds/platforms/habr.js'
-
-// A user without an avatar gets one of the numbered generic pictures.
-const placeholderRegex = /^https:\/\/assets\.habr\.com\/.+\/img\/avatars\/\d+\.png$/i
 
 const getCardClass = (url: string): string | undefined => {
-  const parsed = parseHabrUrl(url)
+  const page = habr.pages.readUrl(url)
 
-  if (parsed?.kind === 'hub') {
+  if (page?.key === 'hub') {
     return 'tm-hub-card__avatar'
   }
 
-  if (parsed?.kind === 'user') {
+  if (page?.key === 'user') {
     return 'user-card'
   }
 
   // A company article page carries the company card beside the article.
-  if (parsed?.kind === 'company' || (parsed?.kind === 'article' && parsed.company)) {
+  if (page?.key === 'company' || (page?.key === 'article' && page.values.company)) {
     return 'company-card'
   }
 }
@@ -48,7 +45,7 @@ export const habrHandler: PlatformHandler = {
 
     const avatar = findAvatarSrc(content, cardClass)
 
-    if (!avatar || placeholderRegex.test(avatar)) {
+    if (!avatar || habr.favicons.readUrl(avatar)?.key === 'placeholder') {
       return []
     }
 

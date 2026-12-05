@@ -1,4 +1,5 @@
-import { includesAnyOf, isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
+import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
+import { pinterest } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptText } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
@@ -27,9 +28,8 @@ const findProfileImage = (content: string, username: string): string | undefined
 
     const image = user.image_xlarge_url
 
-    // A user without an avatar gets the generic s.pinimg.com/images/user/default_280.png.
-    if (isNonEmptyString(image) && !includesAnyOf(image, '/images/user/default_')) {
-      return image
+    if (isNonEmptyString(image) && pinterest.favicons.readUrl(image)?.key !== 'placeholder') {
+      return pinterest.favicons.getMainFaviconUrl(image) ?? image
     }
   }
 }
@@ -66,7 +66,16 @@ export const pinterestEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://www.pinterest.com/${ref.id}/`)
+  const rawValues = pinterest.pages.readUrl(ref.url)?.rawValues
+  const profileUrl = pinterest.pages
+    .forSite(ref.url)
+    ?.buildUrl('user', { username: ref.id }, { rawValues })
+
+  if (!profileUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(profileUrl)
   const body = getResponseText(response)
   const image = findProfileImage(body, ref.id)
 
