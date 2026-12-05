@@ -5,60 +5,44 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog, live, videos.
 
-export type NiconicoUrl =
-  | { kind: 'channel'; channel: string }
-  | { kind: 'live'; channel: string }
-  | { kind: 'blomaga'; channel: string }
-
 export const hosts = niconico.hosts.exact
 
 const feeds = withHintLabels(niconico.feeds)
 
-export const parseNiconicoUrl = (url: string): NiconicoUrl | undefined => {
-  const page = niconico.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: page.key, channel: page.values.channel }
-}
-
 export const niconicoHandler: PlatformHandler = {
   match: (url) => {
-    return parseNiconicoUrl(url) !== undefined
+    return niconico.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNiconicoUrl(url)
+    const page = niconico.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const params = { channel: parsed.channel }
-    const rawValues = niconico.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
-    if (parsed.kind === 'live') {
+    if (page.key === 'live') {
       return [
-        feeds.getFeedEntry('live', { values: params, rawValues }),
-        feeds.getFeedEntry('videos', { values: params, rawValues }),
-        feeds.getFeedEntry('blog', { values: params, rawValues }),
+        feeds.getFeedEntry('live', { values, rawValues }),
+        feeds.getFeedEntry('videos', { values, rawValues }),
+        feeds.getFeedEntry('blog', { values, rawValues }),
       ]
     }
 
-    if (parsed.kind === 'blomaga') {
+    if (page.key === 'blomaga') {
       return [
-        feeds.getFeedEntry('blog', { values: params, rawValues }),
-        feeds.getFeedEntry('videos', { values: params, rawValues }),
-        feeds.getFeedEntry('live', { values: params, rawValues }),
+        feeds.getFeedEntry('blog', { values, rawValues }),
+        feeds.getFeedEntry('videos', { values, rawValues }),
+        feeds.getFeedEntry('live', { values, rawValues }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('videos', { values: params, rawValues }),
-      feeds.getFeedEntry('live', { values: params, rawValues }),
-      feeds.getFeedEntry('blog', { values: params, rawValues }),
+      feeds.getFeedEntry('videos', { values, rawValues }),
+      feeds.getFeedEntry('live', { values, rawValues }),
+      feeds.getFeedEntry('blog', { values, rawValues }),
     ]
   },
 

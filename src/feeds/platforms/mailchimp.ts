@@ -4,9 +4,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type MailchimpUrl =
-  | { kind: 'archive'; userId: string; listId: string }
-  | { kind: 'campaign'; userId: string }
 export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; listId: string }
 
 // A campaign page links its archive and feed, whose id is the list the campaign went to.
@@ -14,7 +11,10 @@ const listLinkRegex = /campaign-archive\.com\/(?:home\/|feed)\?u=\w+&(?:amp;)?id
 
 const feeds = withHintLabels(mailchimp.feeds)
 
-export const parseMailchimpUrl = (url: string): MailchimpUrl | undefined => {
+export const getMailchimpPage = (
+  url: string,
+  content: string | undefined,
+): MailchimpPage | undefined => {
   const page = mailchimp.pages.readUrl(url)
 
   if (!page) {
@@ -26,35 +26,18 @@ export const parseMailchimpUrl = (url: string): MailchimpUrl | undefined => {
   }
 
   // Outside the archive page the id names one campaign, which has no feed.
-  return { kind: 'campaign', userId: page.values.userId }
-}
-
-export const getMailchimpPage = (
-  url: string,
-  content: string | undefined,
-): MailchimpPage | undefined => {
-  const parsed = parseMailchimpUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  if (parsed.kind === 'archive') {
-    return parsed
-  }
-
   const listId = content?.match(listLinkRegex)?.groups?.listId
 
   if (!listId) {
     return
   }
 
-  return { kind: 'campaign', userId: parsed.userId, listId }
+  return { kind: 'campaign', userId: page.values.userId, listId }
 }
 
 export const mailchimpHandler: PlatformHandler = {
   match: (url) => {
-    return parseMailchimpUrl(url) !== undefined
+    return mailchimp.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

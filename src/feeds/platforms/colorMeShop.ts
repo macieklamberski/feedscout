@@ -5,8 +5,6 @@ import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ColorMeShopUrl = { kind: 'shop' }
-
 const feeds = withHintLabels(colorMeShop.feeds)
 
 // Every shop page sets the session cookie, on shop-pro.jp and on a shop's own domain alike, and
@@ -15,18 +13,10 @@ export const isColorMeShopHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('colorme_PHPSESSID')
 }
 
-export const parseColorMeShopUrl = (url: string): ColorMeShopUrl | undefined => {
-  // A nested subdomain like blog.{shop}.shop-pro.jp is a JUGEM blog, not a shop.
-  if (!colorMeShop.pages.readUrl(url)) {
-    return
-  }
-
-  return { kind: 'shop' }
-}
-
 export const colorMeShopHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (parseColorMeShopUrl(url)) {
+    // A nested subdomain like blog.{shop}.shop-pro.jp is a JUGEM blog, not a shop.
+    if (colorMeShop.pages.readUrl(url)) {
       return true
     }
 

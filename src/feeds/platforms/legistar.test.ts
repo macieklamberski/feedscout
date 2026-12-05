@@ -2,97 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  getLegistarPage,
-  type LegistarPage,
-  type LegistarUrl,
-  legistarHandler,
-  parseLegistarUrl,
-} from './legistar.js'
-
-describe('parseLegistarUrl', () => {
-  it('should return the legislation for a legislation detail page', () => {
-    const value =
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-    const expected: LegistarUrl = {
-      kind: 'legislation',
-      id: '1065902',
-      guid: 'EFE087C2-C62A-40F9-B1F9-6E2975E86217',
-    }
-
-    expect(parseLegistarUrl(value)).toEqual(expected)
-  })
-
-  it('should return the meeting for a meeting detail page', () => {
-    const value =
-      'https://a2gov.legistar.com/MeetingDetail.aspx?ID=1373416&GUID=351F7891-35DC-4AE5-BCED-DA4B7A00E804&Options=info|&Search='
-    const expected: LegistarUrl = {
-      kind: 'meeting',
-      id: '1373416',
-      guid: '351F7891-35DC-4AE5-BCED-DA4B7A00E804',
-    }
-
-    expect(parseLegistarUrl(value)).toEqual(expected)
-  })
-
-  it('should ignore the case of the page name', () => {
-    const value =
-      'https://madison.legistar.com/legislationdetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-    const expected: LegistarUrl = {
-      kind: 'legislation',
-      id: '1065902',
-      guid: 'EFE087C2-C62A-40F9-B1F9-6E2975E86217',
-    }
-
-    expect(parseLegistarUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a detail page without a GUID', () => {
-    const value = 'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902'
-
-    expect(parseLegistarUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a non-numeric ID', () => {
-    const value =
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=abc&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-
-    expect(parseLegistarUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a GUID with a non-hex character', () => {
-    const value = 'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902&GUID=xyz'
-
-    expect(parseLegistarUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseLegistarUrl('not a url')).toBeUndefined()
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseLegistarUrl('https://madison.legistar.com/Calendar.aspx')).toBeUndefined()
-  })
-
-  it('should return undefined for another detail page', () => {
-    const value =
-      'https://madison.legistar.com/DepartmentDetail.aspx?ID=17411&GUID=ED5B7181-AD76-4EF5-9730-729ACA9BFE9C'
-
-    expect(parseLegistarUrl(value)).toBeUndefined()
-  })
-
-  it('should return the legislation for a detail page on a custom domain', () => {
-    const value =
-      'https://example.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-    const expected: LegistarUrl = {
-      kind: 'legislation',
-      id: '1065902',
-      guid: 'EFE087C2-C62A-40F9-B1F9-6E2975E86217',
-    }
-
-    expect(parseLegistarUrl(value)).toEqual(expected)
-  })
-})
+import { getLegistarPage, type LegistarPage, legistarHandler } from './legistar.js'
 
 describe('getLegistarPage', () => {
   const value =
@@ -199,8 +109,24 @@ describe('legistarHandler', () => {
       expect(legistarHandler.match(value, '', headers)).toBe(false)
     })
 
-    it('should not match another page', () => {
-      expect(legistarHandler.match('https://madison.legistar.com/Calendar.aspx')).toBe(false)
+    it('should match a detail page whose page name is lowercase', () => {
+      const value =
+        'https://madison.legistar.com/legislationdetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
+
+      expect(legistarHandler.match(value)).toBe(true)
+    })
+
+    const unmatchedValues = [
+      'https://madison.legistar.com/Calendar.aspx',
+      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902',
+      'https://madison.legistar.com/LegislationDetail.aspx?ID=abc&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217',
+      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902&GUID=xyz',
+      'https://madison.legistar.com/DepartmentDetail.aspx?ID=17411&GUID=ED5B7181-AD76-4EF5-9730-729ACA9BFE9C',
+      'not a url',
+    ]
+
+    it.each(unmatchedValues)('should not match %s', (value) => {
+      expect(legistarHandler.match(value)).toBe(false)
     })
 
     it('should not match another page on a custom domain', () => {

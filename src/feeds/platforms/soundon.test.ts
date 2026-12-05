@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseSoundonUrl, type SoundonUrl, soundonHandler } from './soundon.js'
-
-describe('parseSoundonUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const value = 'https://player.soundon.fm/p/2b3a8f6c-1234-4abc-9def-0123456789ab'
-    const expected: SoundonUrl = {
-      kind: 'podcast',
-      podcastId: '2b3a8f6c-1234-4abc-9def-0123456789ab',
-    }
-
-    expect(parseSoundonUrl(value)).toEqual(expected)
-  })
-
-  it('should return the podcast for an embed page', () => {
-    const value = 'https://player.soundon.fm/embed/?podcast=2b3a8f6c-1234-4abc-9def-0123456789ab'
-    const expected: SoundonUrl = {
-      kind: 'podcast',
-      podcastId: '2b3a8f6c-1234-4abc-9def-0123456789ab',
-    }
-
-    expect(parseSoundonUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for an id with a non-hex character', () => {
-    expect(parseSoundonUrl('https://player.soundon.fm/p/xyz')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    const value = 'https://example.com/p/2b3a8f6c-1234-4abc-9def-0123456789ab'
-
-    expect(parseSoundonUrl(value)).toBeUndefined()
-  })
-})
+import { soundonHandler } from './soundon.js'
 
 describe('soundonHandler', () => {
   describe('match', () => {
@@ -53,6 +21,7 @@ describe('soundonHandler', () => {
       [false, 'https://player.soundon.fm/embed?episode=1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'],
       [false, 'https://player.soundon.fm/p/0f4d2c1e-8a3b-4c5d-9e6f-7a8b9c0d1e2fx'],
       [false, 'https://player.soundon.fm/episode/1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'],
+      [false, 'https://player.soundon.fm/p/xyz'],
       [false, 'https://player.soundon.fm/'],
       [false, 'https://www.soundon.fm/p/0f4d2c1e-8a3b-4c5d-9e6f-7a8b9c0d1e2f'],
       [false, 'https://example.com/p/0f4d2c1e-8a3b-4c5d-9e6f-7a8b9c0d1e2f'],

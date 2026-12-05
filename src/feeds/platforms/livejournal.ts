@@ -5,8 +5,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Generic partly covers blog, community, tag, tildePath, userPath, usersHost.
 
-export type LivejournalUrl = { kind: 'journal'; username?: string; tag?: string }
-
 const journalTagRegex = /^\/tag\/([^/]+)/i
 
 const feeds = withHintLabels(livejournal.feeds)
@@ -31,23 +29,9 @@ export const getJournalTag = (pathname: string, journalRegex?: RegExp): string |
   return pathname.slice(journalPath.length).match(journalTagRegex)?.[1]
 }
 
-export const parseLivejournalUrl = (url: string): LivejournalUrl | undefined => {
-  const page = livejournal.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'tag') {
-    return { kind: 'journal', username: page.values.journal, tag: page.values.tag }
-  }
-
-  return { kind: 'journal', username: page.values.journal }
-}
-
 export const livejournalHandler: PlatformHandler = {
   match: (url) => {
-    return parseLivejournalUrl(url) !== undefined
+    return livejournal.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {

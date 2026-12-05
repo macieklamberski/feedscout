@@ -7,53 +7,33 @@ import { getTenantSubdomain } from '../../common/utils.js'
 // Generic finds: posts.
 // Handler needed for: posts-comments, topic.
 
-export type BloggerDeUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'topic'; blog: string; topic: string }
-
 const domains = bloggerDe.hosts.tenant
 
 const feeds = withHintLabels(bloggerDe.feeds)
 
-export const parseBloggerDeUrl = (url: string): BloggerDeUrl | undefined => {
-  // A nested subdomain like a.b.blogger.de fails TLS, since the certificate covers one label.
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  const page = bloggerDe.pages.readUrl(url)
-
-  if (page?.key === 'topic') {
-    return { kind: 'topic', blog, topic: page.values.topic }
-  }
-
-  return { kind: 'blog', blog }
-}
-
 export const bloggerDeHandler: PlatformHandler = {
   match: (url) => {
-    return parseBloggerDeUrl(url) !== undefined
+    // A nested subdomain like a.b.blogger.de fails TLS, since the certificate covers one label.
+    return getTenantSubdomain(url, domains) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBloggerDeUrl(url)
-    const page = feeds.forSite(url)
+    const page = bloggerDe.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!getTenantSubdomain(url, domains) || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'topic') {
+    if (page?.key === 'topic') {
       return [
-        page.getFeedEntry('topic', { values: { topic: parsed.topic } }),
-        page.getFeedEntry('posts'),
-        page.getFeedEntry('posts-comments'),
+        pageFeeds.getFeedEntry('topic', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
+        pageFeeds.getFeedEntry('posts-comments'),
       ]
     }
 
-    return [page.getFeedEntry('posts'), page.getFeedEntry('posts-comments')]
+    return [pageFeeds.getFeedEntry('posts'), pageFeeds.getFeedEntry('posts-comments')]
   },
 
   getFeedHint: feeds.getFeedHint,

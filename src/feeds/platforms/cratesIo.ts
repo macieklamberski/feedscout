@@ -5,44 +5,26 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: new-crates, releases, updates.
 
-export type CratesIoUrl = { kind: 'crate'; crate: string } | { kind: 'home' }
-
 const feeds = withHintLabels(cratesIo.feeds)
-
-export const parseCratesIoUrl = (url: string): CratesIoUrl | undefined => {
-  const page = cratesIo.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'crate') {
-    return { kind: 'crate', crate: page.values.crate }
-  }
-
-  return { kind: 'home' }
-}
 
 export const cratesIoHandler: PlatformHandler = {
   match: (url) => {
-    return parseCratesIoUrl(url) !== undefined
+    return cratesIo.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseCratesIoUrl(url)
+    const page = cratesIo.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // The new crates and updates feeds need no value from the page, so every page builds them after
     // its own feeds. The feed path takes the crate name in its canonical case and separator, and
     // any other spelling answers 403, while the page URL accepts both.
-    if (parsed.kind === 'crate') {
-      const rawValues = cratesIo.pages.readUrl(url)?.rawValues
-
+    if (page.key === 'crate') {
       return [
-        feeds.getFeedEntry('releases', { values: { crate: parsed.crate }, rawValues }),
+        feeds.getFeedEntry('releases', { values: page.values, rawValues: page.rawValues }),
         feeds.getFeedEntry('new-crates'),
         feeds.getFeedEntry('updates'),
       ]

@@ -4,32 +4,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type CanalblogUrl = { kind: 'blog' }
-
 const feeds = withHintLabels(canalblog.feeds)
-
-export const parseCanalblogUrl = (url: string): CanalblogUrl | undefined => {
-  if (canalblog.pages.readUrl(url)?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const canalblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseCanalblogUrl(url) !== undefined
+    return canalblog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
-    const parsed = parseCanalblogUrl(url)
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (canalblog.pages.readUrl(url)?.key !== 'blog' || !pageFeeds) {
       return []
     }
 
-    return [page.getFeedEntry('posts')]
+    return [pageFeeds.getFeedEntry('posts')]
   },
 
   getFeedHint: feeds.getFeedHint,

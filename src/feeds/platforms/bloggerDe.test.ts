@@ -2,42 +2,22 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BloggerDeUrl, bloggerDeHandler, parseBloggerDeUrl } from './bloggerDe.js'
-
-describe('parseBloggerDeUrl', () => {
-  const values: Array<[string, BloggerDeUrl]> = [
-    ['https://alice.blogger.de/', { kind: 'blog', blog: 'alice' }],
-    ['https://Alice.blogger.de/', { kind: 'blog', blog: 'alice' }],
-    ['https://alice.blogger.de/stories/2918480/', { kind: 'blog', blog: 'alice' }],
-    [
-      'https://alice.blogger.de/topics/Ex Libris',
-      { kind: 'topic', blog: 'alice', topic: 'Ex Libris' },
-    ],
-    [
-      'https://alice.blogger.de/topics/Best+of+2006/',
-      { kind: 'topic', blog: 'alice', topic: 'Best of 2006' },
-    ],
-  ]
-
-  it.each(values)('should parse %s', (url, expected) => {
-    expect(parseBloggerDeUrl(url)).toEqual(expected)
-  })
-
-  const unmatched: Array<string> = [
-    'https://blogger.de/',
-    'https://www.blogger.de/members/login',
-    'https://www.alice.blogger.de/',
-    'https://example.com/rss',
-    'not-a-url',
-  ]
-
-  it.each(unmatched)('should return undefined for %s', (url) => {
-    expect(parseBloggerDeUrl(url)).toBeUndefined()
-  })
-})
+import { bloggerDeHandler } from './bloggerDe.js'
 
 describe('bloggerDeHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://Alice.blogger.de/'],
+      [false, 'https://blogger.de/'],
+      [false, 'https://www.blogger.de/members/login'],
+      [false, 'https://www.alice.blogger.de/'],
+      [false, 'not-a-url'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bloggerDeHandler.match(url)).toBe(expected)
+    })
+
     it('should return true for a blog', () => {
       expect(bloggerDeHandler.match('https://alice.blogger.de/')).toBe(true)
     })

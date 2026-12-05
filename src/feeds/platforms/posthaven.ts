@@ -6,48 +6,29 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: posts.
 // Handler needed for: tag.
 
-export type PosthavenUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
-
 const feeds = withHintLabels(posthaven.feeds)
-
-export const parsePosthavenUrl = (url: string): PosthavenUrl | undefined => {
-  const page = posthaven.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag }
-  }
-
-  return { kind: 'blog' }
-}
 
 export const posthavenHandler: PlatformHandler = {
   match: (url) => {
-    return parsePosthavenUrl(url) !== undefined
+    return posthaven.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePosthavenUrl(url)
-    const page = feeds.forSite(url)
+    const page = posthaven.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'tag') {
+    if (page.key === 'tag') {
       return [
-        page.getFeedEntry('tag', {
-          values: { tag: parsed.tag },
-          rawValues: posthaven.pages.readUrl(url)?.rawValues,
-        }),
-        page.getFeedEntry('posts'),
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
       ]
     }
 
-    return [page.getFeedEntry('posts')]
+    return [pageFeeds.getFeedEntry('posts')]
   },
 
   getFeedHint: feeds.getFeedHint,

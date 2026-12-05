@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type LibsynUrl, libsynHandler, parseLibsynUrl } from './libsyn.js'
-
-describe('parseLibsynUrl', () => {
-  it('should return the feed for a feeds host show', () => {
-    const expected: LibsynUrl = { kind: 'feed', showId: '12345' }
-
-    expect(parseLibsynUrl('https://feeds.libsyn.com/12345')).toEqual(expected)
-  })
-
-  it('should return undefined for a feeds host page without a numeric show', () => {
-    expect(parseLibsynUrl('https://feeds.libsyn.com/about')).toBeUndefined()
-  })
-
-  it('should return the site for a sites host show', () => {
-    const expected: LibsynUrl = { kind: 'site', showId: '12345' }
-
-    expect(parseLibsynUrl('https://sites.libsyn.com/12345/example-episode')).toEqual(expected)
-  })
-
-  it('should return undefined for a sites host page without a numeric show', () => {
-    expect(parseLibsynUrl('https://sites.libsyn.com/about')).toBeUndefined()
-  })
-
-  it('should return the podcast for a show subdomain', () => {
-    const expected: LibsynUrl = { kind: 'podcast', slug: 'myshow' }
-
-    expect(parseLibsynUrl('https://myshow.libsyn.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLibsynUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { libsynHandler } from './libsyn.js'
 
 describe('libsynHandler', () => {
   describe('match', () => {
@@ -44,6 +12,9 @@ describe('libsynHandler', () => {
       [false, 'https://libsyn.com'],
       [false, 'https://www.libsyn.com'],
       [false, 'https://example.com'],
+      [true, 'https://myshow.libsyn.com/'],
+      [false, 'https://feeds.libsyn.com/about'],
+      [false, 'https://sites.libsyn.com/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

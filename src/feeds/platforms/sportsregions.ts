@@ -5,8 +5,6 @@ import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type SportsregionsUrl = { kind: 'club' }
-
 const feeds = withHintLabels(sportsregions.feeds)
 
 // The footer of every club site links the platform's abuse report form, on custom domains too.
@@ -14,19 +12,11 @@ export const isSportsregionsHtml = (content: string): boolean => {
   return content.includes('www.sportsregions.fr/signaler-un-contenu-inapproprie')
 }
 
-export const parseSportsregionsUrl = (url: string): SportsregionsUrl | undefined => {
-  const page = sportsregions.pages.readUrl(url)
-
-  if (!page || page.key === 'portal') {
-    return
-  }
-
-  return { kind: 'club' }
-}
-
 export const sportsregionsHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (parseSportsregionsUrl(url)) {
+    const page = sportsregions.pages.readUrl(url)
+
+    if (page && page.key !== 'portal') {
       return true
     }
 

@@ -1,12 +1,9 @@
-import { parseUrl } from 'trousse'
 import { joomla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type JoomlaUrl = { kind: 'view'; path: string }
 
 const feeds = withHintLabels(joomla.feeds)
 
@@ -18,42 +15,32 @@ export const isJoomlaHtml = (content: string): boolean => {
   )
 }
 
-export const parseJoomlaUrl = (url: string): JoomlaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  return { kind: 'view', path: parsedUrl.pathname }
-}
-
 export const joomlaHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isJoomlaHtml }, url)) {
       return false
     }
 
-    return parseJoomlaUrl(url) !== undefined
+    return joomla.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const view = joomla.pages.readUrl(url, { isAnyHost: true })
+    const page = joomla.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!view || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     return [
       pageFeeds.getFeedEntry('view', {
-        values: view.values,
-        rawValues: view.rawValues,
+        values: page.values,
+        rawValues: page.rawValues,
         format: 'rss',
       }),
       pageFeeds.getFeedEntry('view', {
-        values: view.values,
-        rawValues: view.rawValues,
+        values: page.values,
+        rawValues: page.rawValues,
         format: 'atom',
       }),
     ]

@@ -2,82 +2,15 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HuffdufferUrl, huffdufferHandler, parseHuffdufferUrl } from './huffduffer.js'
-
-describe('parseHuffdufferUrl', () => {
-  it('should return the profile for a user page', () => {
-    const expected: HuffdufferUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice')).toEqual(expected)
-  })
-
-  it('should return the profile on the www host', () => {
-    const expected: HuffdufferUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseHuffdufferUrl('https://www.huffduffer.com/alice')).toEqual(expected)
-  })
-
-  it('should return the profile for the user feed', () => {
-    const expected: HuffdufferUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice/rss')).toEqual(expected)
-  })
-
-  it('should return the huffduff for an episode page', () => {
-    const expected: HuffdufferUrl = { kind: 'huffduff', username: 'alice', id: '12345' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice/12345')).toEqual(expected)
-  })
-
-  it('should return the related for a related page', () => {
-    const expected: HuffdufferUrl = { kind: 'related', username: 'alice', id: '12345' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice/12345/related')).toEqual(expected)
-  })
-
-  it('should return the profile for a section other than an episode id', () => {
-    const expected: HuffdufferUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice/12345abc')).toEqual(expected)
-  })
-
-  it('should return the collective for a collective page', () => {
-    const expected: HuffdufferUrl = { kind: 'collective', username: 'alice' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/alice/collective')).toEqual(expected)
-  })
-
-  it('should return the popular page', () => {
-    const expected: HuffdufferUrl = { kind: 'popular' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/popular')).toEqual(expected)
-  })
-
-  it('should return the search with its query', () => {
-    const expected: HuffdufferUrl = { kind: 'search', query: 'example query' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/search?q=example+query')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: HuffdufferUrl = { kind: 'home' }
-
-    expect(parseHuffdufferUrl('https://huffduffer.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parseHuffdufferUrl('https://www.alice.huffduffer.com/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHuffdufferUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { huffdufferHandler } from './huffduffer.js'
 
 describe('huffdufferHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://huffduffer.com/alice'],
+      [true, 'https://huffduffer.com/alice/rss'],
+      [true, 'https://huffduffer.com/alice/12345abc'],
+      [false, 'https://www.alice.huffduffer.com/alice'],
       [false, 'https://example.com/'],
     ]
 

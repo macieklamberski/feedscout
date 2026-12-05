@@ -2,34 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PagecordUrl, pagecordHandler, parsePagecordUrl } from './pagecord.js'
-
-describe('parsePagecordUrl', () => {
-  it('should return the blog for a subdomain', () => {
-    const expected: PagecordUrl = { kind: 'blog' }
-
-    expect(parsePagecordUrl('https://example.pagecord.com/')).toEqual(expected)
-  })
-
-  it('should return the tag for a page filtered by tag', () => {
-    const value = 'https://example.pagecord.com/?tag=photography'
-    const expected: PagecordUrl = { kind: 'tag', tag: 'photography' }
-
-    expect(parsePagecordUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parsePagecordUrl('https://www.pagecord.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePagecordUrl('https://blog.example.pagecord.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePagecordUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { pagecordHandler } from './pagecord.js'
 
 describe('pagecordHandler', () => {
   describe('match', () => {

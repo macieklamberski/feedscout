@@ -6,38 +6,22 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: front.
 // Handler needed for: front-full, show.
 
-export type HackernewsUrl = { kind: 'show' } | { kind: 'home' }
-
 const feeds = withHintLabels(hackernews.feeds)
-
-export const parseHackernewsUrl = (url: string): HackernewsUrl | undefined => {
-  const page = hackernews.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'show') {
-    return { kind: 'show' }
-  }
-
-  return { kind: 'home' }
-}
 
 export const hackernewsHandler: PlatformHandler = {
   match: (url) => {
-    return parseHackernewsUrl(url) !== undefined
+    return hackernews.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHackernewsUrl(url)
+    const page = hackernews.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // Every feed needs no value from the page, so every page builds them, its own first.
-    if (parsed.kind === 'show') {
+    if (page.key === 'show') {
       return [
         feeds.getFeedEntry('show'),
         feeds.getFeedEntry('front'),

@@ -7,78 +7,47 @@ import { digitsRegex } from '../../common/utils.js'
 // Generic finds: channel, group, likes.
 // Handler needed for: album, videos.
 
-export type VimeoUrl =
-  | { kind: 'channel'; channel: string }
-  | { kind: 'group'; group: string }
-  | { kind: 'album'; albumId: string }
-  | { kind: 'likes'; username: string }
-  | { kind: 'user'; username: string }
-
 const feeds = withHintLabels(vimeo.feeds)
 
-export const parseVimeoUrl = (url: string): VimeoUrl | undefined => {
+// Album/showcase: vimeo.com/album/{id} or vimeo.com/showcase/{id}. Only /album/{id}/rss
+// returns RSS; /showcase/{id}/rss returns 404. /album/{id} 301-redirects to
+// /showcase/{id} in the browser, so users will most often paste the showcase URL.
+const readVimeoPage = (url: string) => {
   const page = vimeo.pages.readUrl(url)
 
-  if (!page) {
+  if (page?.key === 'album' && !digitsRegex.test(page.values.albumId)) {
     return
   }
 
-  if (page.key === 'channel') {
-    return { kind: 'channel', channel: page.values.channel }
-  }
-
-  if (page.key === 'group') {
-    return { kind: 'group', group: page.values.group }
-  }
-
-  // Album/showcase: vimeo.com/album/{id} or vimeo.com/showcase/{id}. Only /album/{id}/rss
-  // returns RSS; /showcase/{id}/rss returns 404. /album/{id} 301-redirects to
-  // /showcase/{id} in the browser, so users will most often paste the showcase URL.
-  if (page.key === 'album') {
-    if (!digitsRegex.test(page.values.albumId)) {
-      return
-    }
-
-    return { kind: 'album', albumId: page.values.albumId }
-  }
-
-  return { kind: page.key, username: page.values.username }
+  return page
 }
 
 export const vimeoHandler: PlatformHandler = {
   match: (url) => {
-    return parseVimeoUrl(url) !== undefined
+    return readVimeoPage(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseVimeoUrl(url)
+    const page = readVimeoPage(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = vimeo.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
-    if (parsed.kind === 'channel') {
-      return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
+    if (page.key === 'channel' || page.key === 'group' || page.key === 'album') {
+      return [feeds.getFeedEntry(page.key, { values, rawValues })]
     }
 
-    if (parsed.kind === 'group') {
-      return [feeds.getFeedEntry('group', { values: { group: parsed.group }, rawValues })]
-    }
-
-    if (parsed.kind === 'album') {
-      return [feeds.getFeedEntry('album', { values: { albumId: parsed.albumId }, rawValues })]
-    }
-
-    if (parsed.kind === 'likes') {
+    if (page.key === 'likes') {
       return [
-        feeds.getFeedEntry('likes', { values: { username: parsed.username }, rawValues }),
-        feeds.getFeedEntry('videos', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('likes', { values, rawValues }),
+        feeds.getFeedEntry('videos', { values, rawValues }),
       ]
     }
 
-    return [feeds.getFeedEntry('videos', { values: { username: parsed.username }, rawValues })]
+    return [feeds.getFeedEntry('videos', { values, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

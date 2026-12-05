@@ -2,12 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type ChambermasterUrl,
-  chambermasterHandler,
-  isChambermasterHeaders,
-  parseChambermasterUrl,
-} from './chambermaster.js'
+import { chambermasterHandler, isChambermasterHeaders } from './chambermaster.js'
 
 const chambermasterHeaders = new Headers({ 'x-source': 'cmdotnetJYPM06' })
 const otherHeaders = new Headers({ 'x-powered-by': 'ASP.NET' })
@@ -23,82 +18,6 @@ describe('isChambermasterHeaders', () => {
 
   it('should return false without the source header', () => {
     expect(isChambermasterHeaders(otherHeaders)).toBe(false)
-  })
-})
-
-describe('parseChambermasterUrl', () => {
-  it('should return the events page', () => {
-    const expected: ChambermasterUrl = { kind: 'events' }
-
-    expect(parseChambermasterUrl('https://business.example.com/events')).toEqual(expected)
-  })
-
-  it('should return the events page for an event', () => {
-    const value = 'https://business.example.com/events/details/community-networking-mixer-30539'
-    const expected: ChambermasterUrl = { kind: 'events' }
-
-    expect(parseChambermasterUrl(value)).toEqual(expected)
-  })
-
-  it('should return the directory page', () => {
-    const expected: ChambermasterUrl = { kind: 'directory' }
-
-    expect(parseChambermasterUrl('https://business.example.com/list/searchalpha/a')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the jobs page', () => {
-    const expected: ChambermasterUrl = { kind: 'jobs' }
-
-    expect(parseChambermasterUrl('https://members.example.com/jobs')).toEqual(expected)
-  })
-
-  it('should return the hot deals page', () => {
-    const expected: ChambermasterUrl = { kind: 'hotDeals' }
-
-    expect(parseChambermasterUrl('https://members.example.com/hotdeals')).toEqual(expected)
-  })
-
-  it('should return the marketspace page', () => {
-    const expected: ChambermasterUrl = { kind: 'marketSpace' }
-
-    expect(parseChambermasterUrl('https://members.example.com/marketspace')).toEqual(expected)
-  })
-
-  it('should return the marketspace page for a marketplace item', () => {
-    const value = 'https://business.example.com/marketplace/detail/165/a-listing'
-    const expected: ChambermasterUrl = { kind: 'marketSpace' }
-
-    expect(parseChambermasterUrl(value)).toEqual(expected)
-  })
-
-  it('should return the news page', () => {
-    const expected: ChambermasterUrl = { kind: 'news' }
-
-    expect(parseChambermasterUrl('https://members.example.com/news/details/new-logo')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the member to member deals page', () => {
-    const expected: ChambermasterUrl = { kind: 'memberToMember' }
-
-    expect(parseChambermasterUrl('https://www.example.com/MemberToMember/')).toEqual(expected)
-  })
-
-  it('should ignore the case of the section', () => {
-    const expected: ChambermasterUrl = { kind: 'events' }
-
-    expect(parseChambermasterUrl('https://business.example.com/Events/Calendar')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseChambermasterUrl('https://www.example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseChambermasterUrl('https://www.example.com/about')).toBeUndefined()
   })
 })
 
@@ -122,6 +41,12 @@ describe('chambermasterHandler', () => {
 
     it('should not match a page without feeds', () => {
       const value = 'https://www.example.com/about'
+
+      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
+    })
+
+    it('should not match the root', () => {
+      const value = 'https://www.example.com/'
 
       expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
     })

@@ -2,31 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type NiconicoUrl, niconicoHandler, parseNiconicoUrl } from './niconico.js'
-
-describe('parseNiconicoUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: NiconicoUrl = { kind: 'channel', channel: 'examplechannel' }
-
-    expect(parseNiconicoUrl('https://ch.nicovideo.jp/examplechannel')).toEqual(expected)
-  })
-
-  it('should return the live page of a channel', () => {
-    const expected: NiconicoUrl = { kind: 'live', channel: 'examplechannel' }
-
-    expect(parseNiconicoUrl('https://ch.nicovideo.jp/examplechannel/live')).toEqual(expected)
-  })
-
-  it('should return the blomaga page of a channel', () => {
-    const expected: NiconicoUrl = { kind: 'blomaga', channel: 'examplechannel' }
-
-    expect(parseNiconicoUrl('https://ch.nicovideo.jp/examplechannel/Blomaga')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseNiconicoUrl('https://example.com/examplechannel')).toBeUndefined()
-  })
-})
+import { niconicoHandler } from './niconico.js'
 
 describe('niconicoHandler', () => {
   describe('match', () => {

@@ -2,24 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PodigeeUrl, parsePodigeeUrl, podigeeHandler } from './podigee.js'
-
-describe('parsePodigeeUrl', () => {
-  it('should return the podcast for a show subdomain', () => {
-    const value = 'https://example.podigee.io/'
-    const expected: PodigeeUrl = { kind: 'podcast' }
-
-    expect(parsePodigeeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePodigeeUrl('https://www.example.podigee.io/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePodigeeUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { podigeeHandler } from './podigee.js'
 
 describe('podigeeHandler', () => {
   describe('match', () => {
@@ -29,6 +12,7 @@ describe('podigeeHandler', () => {
       [false, 'https://podigee.io'],
       [false, 'https://example.com'],
       [false, 'https://www.podigee.io'],
+      [false, 'https://www.example.podigee.io/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

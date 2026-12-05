@@ -7,8 +7,6 @@ import { type Element, findElement, isRootOfPage } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: events, news-releases, sec-filings.
 
-export type GcsWebUrl = { kind: 'site' }
-
 const domains = gcsWeb.hosts.tenant
 
 const feeds = withHintLabels(gcsWeb.feeds)
@@ -32,18 +30,10 @@ export const isGcsWebPage = (url: string, content: string | undefined): boolean 
   return isRootOfPage(assetUrl.origin, url)
 }
 
-export const parseGcsWebUrl = (url: string): GcsWebUrl | undefined => {
-  if (gcsWeb.pages.readUrl(url)?.key !== 'site') {
-    return
-  }
-
-  return { kind: 'site' }
-}
-
 export const gcsWebHandler: PlatformHandler = {
   match: (url, content) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseGcsWebUrl(url) !== undefined
+      return gcsWeb.pages.readUrl(url)?.key === 'site'
     }
 
     return isGcsWebPage(url, content)

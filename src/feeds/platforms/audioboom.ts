@@ -4,47 +4,25 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type AudioboomUrl =
-  | { kind: 'channel'; channelId: string }
-  | { kind: 'playlist'; playlistId: string }
-
 const feeds = withHintLabels(audioboom.feeds)
-
-export const parseAudioboomUrl = (url: string): AudioboomUrl | undefined => {
-  const page = audioboom.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'playlist') {
-    return { kind: 'playlist', playlistId: page.values.playlistId }
-  }
-
-  return { kind: 'channel', channelId: page.values.channelId }
-}
 
 export const audioboomHandler: PlatformHandler = {
   match: (url) => {
-    return parseAudioboomUrl(url) !== undefined
+    return audioboom.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAudioboomUrl(url)
+    const page = audioboom.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = audioboom.pages.readUrl(url)?.rawValues
-
-    if (parsed.kind === 'playlist') {
-      return [
-        feeds.getFeedEntry('playlist', { values: { playlistId: parsed.playlistId }, rawValues }),
-      ]
+    if (page.key === 'playlist') {
+      return [feeds.getFeedEntry('playlist', { values: page.values, rawValues: page.rawValues })]
     }
 
-    return [feeds.getFeedEntry('podcast', { values: { channelId: parsed.channelId }, rawValues })]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

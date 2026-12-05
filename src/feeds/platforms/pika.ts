@@ -6,52 +6,35 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: posts, tag.
 // Handler adds formats for: posts (rss), tag (rss).
 
-export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
-
 const feeds = withHintLabels(pika.feeds)
-
-export const parsePikaUrl = (url: string): PikaUrl | undefined => {
-  const page = pika.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag }
-  }
-
-  return { kind: 'blog' }
-}
 
 export const pikaHandler: PlatformHandler = {
   match: (url) => {
-    return parsePikaUrl(url) !== undefined
+    return pika.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePikaUrl(url)
-    const page = feeds.forSite(url)
+    const page = pika.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'tag') {
-      const values = { tag: parsed.tag }
-      const rawValues = pika.pages.readUrl(url)?.rawValues
+    if (page.key === 'tag') {
+      const { values, rawValues } = page
 
       return [
-        page.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
-        page.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
-        page.getFeedEntry('posts', { format: 'atom' }),
-        page.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { format: 'atom' }),
-      page.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
     ]
   },
 

@@ -2,43 +2,17 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BlogiaUrl, blogiaHandler, parseBlogiaUrl } from './blogia.js'
-
-describe('parseBlogiaUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: BlogiaUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseBlogiaUrl('https://alice.blogia.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: BlogiaUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseBlogiaUrl('https://alice.blogia.com/2020/042201-el-techo-.php')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseBlogiaUrl('https://blogia.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseBlogiaUrl('https://www.blogia.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBlogiaUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBlogiaUrl('https://www.alice.blogia.com/')).toBeUndefined()
-  })
-})
+import { blogiaHandler } from './blogia.js'
 
 describe('blogiaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.blogia.com/'],
       [false, 'https://www.blogia.com/'],
+      [true, 'https://alice.blogia.com/2020/042201-el-techo-.php'],
+      [false, 'https://blogia.com/'],
+      [false, 'https://example.com/'],
+      [false, 'https://www.alice.blogia.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

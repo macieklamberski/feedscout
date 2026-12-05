@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type GcsWebUrl, gcsWebHandler, isGcsWebPage, parseGcsWebUrl } from './gcsWeb.js'
+import { gcsWebHandler, isGcsWebPage } from './gcsWeb.js'
 
 const siteHtml = `
   <link
@@ -56,32 +56,18 @@ describe('isGcsWebPage', () => {
   })
 })
 
-describe('parseGcsWebUrl', () => {
-  it('should return the site for a company subdomain', () => {
-    const expected: GcsWebUrl = { kind: 'site' }
-
-    expect(parseGcsWebUrl('https://example.gcs-web.com/news-releases')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex', () => {
-    expect(parseGcsWebUrl('https://gcs-web.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseGcsWebUrl('https://www.gcs-web.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseGcsWebUrl('https://www.example.gcs-web.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseGcsWebUrl('https://example.com/')).toBeUndefined()
-  })
-})
-
 describe('gcsWebHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [false, 'https://gcs-web.com/'],
+      [false, 'https://www.gcs-web.com/'],
+      [false, 'https://www.example.gcs-web.com/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(gcsWebHandler.match(url)).toBe(expected)
+    })
+
     it('should match a company subdomain without content', () => {
       expect(gcsWebHandler.match('https://example.gcs-web.com/')).toBe(true)
     })

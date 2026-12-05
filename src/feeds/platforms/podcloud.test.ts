@@ -2,47 +2,16 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PodcloudUrl, parsePodcloudUrl, podcloudHandler } from './podcloud.js'
-
-describe('parsePodcloudUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const value = 'https://alice-podcast.lepodcast.fr/'
-    const expected: PodcloudUrl = { kind: 'show' }
-
-    expect(parsePodcloudUrl(value)).toEqual(expected)
-  })
-
-  it('should return the show for an episode page', () => {
-    const value = 'https://alice-podcast.lepodcast.fr/first-episode'
-    const expected: PodcloudUrl = { kind: 'show' }
-
-    expect(parsePodcloudUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    const value = 'https://lepodcast.fr/'
-
-    expect(parsePodcloudUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    const value = 'https://www.example.lepodcast.fr/'
-
-    expect(parsePodcloudUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    const value = 'https://example.com/'
-
-    expect(parsePodcloudUrl(value)).toBeUndefined()
-  })
-})
+import { podcloudHandler } from './podcloud.js'
 
 describe('podcloudHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.lepodcast.fr/first-episode'],
       [false, 'https://www.lepodcast.fr'],
+      [false, 'https://lepodcast.fr/'],
+      [false, 'https://www.example.lepodcast.fr/'],
+      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, value) => {

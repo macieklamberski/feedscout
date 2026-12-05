@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type EstrankyUrl, estrankyHandler, isEstrankyHtml, parseEstrankyUrl } from './estranky.js'
+import { estrankyHandler, isEstrankyHtml } from './estranky.js'
 
 const customDomainPage = `
   <link
@@ -75,50 +75,18 @@ describe('isEstrankyHtml', () => {
   })
 })
 
-describe('parseEstrankyUrl', () => {
-  it('should return the site for an estranky.cz subdomain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.cz/')).toEqual(expected)
-  })
-
-  it('should return the site for an estranky.sk subdomain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.sk/')).toEqual(expected)
-  })
-
-  it('should return the site for a www-prefixed site host', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('http://www.example.estranky.cz/')).toEqual(expected)
-  })
-
-  it('should return the site for an article page', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.cz/clanky/fkd-a/zapas.html')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseEstrankyUrl('https://www.estranky.cz/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseEstrankyUrl('https://estranky.sk/')).toBeUndefined()
-  })
-
-  it('should return the site for a custom domain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://www.example.com/clanky/aktuality/')).toEqual(expected)
-  })
-})
-
 describe('estrankyHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://example.estranky.cz/'],
+      [false, 'https://www.estranky.cz/'],
+      [false, 'https://estranky.sk/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(estrankyHandler.match(url)).toBe(expected)
+    })
+
     it('should return true for a site page', () => {
       expect(estrankyHandler.match('https://example.estranky.cz/fotoalbum/')).toBe(true)
     })

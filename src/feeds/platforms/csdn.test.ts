@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CsdnUrl, csdnHandler, parseCsdnUrl } from './csdn.js'
-
-describe('parseCsdnUrl', () => {
-  it('should return the blog for an article page', () => {
-    const expected: CsdnUrl = { kind: 'blog', username: 'someuser' }
-
-    expect(parseCsdnUrl('https://blog.csdn.net/someuser/article/details/1')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseCsdnUrl('https://blog.csdn.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCsdnUrl('https://example.com/someuser')).toBeUndefined()
-  })
-})
+import { csdnHandler } from './csdn.js'
 
 describe('csdnHandler', () => {
   describe('match', () => {

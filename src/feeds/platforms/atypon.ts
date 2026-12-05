@@ -4,58 +4,34 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Unmeasured, bot wall.
 
-export type AtyponUrl = { kind: 'journal'; code: string; isWiley: boolean }
-
 const feeds = withHintLabels(atypon.feeds)
-
-export const parseAtyponUrl = (url: string): AtyponUrl | undefined => {
-  const page = atypon.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'journal', code: page.values.code, isWiley: page.key === 'wiley-journal' }
-}
 
 export const atyponHandler: PlatformHandler = {
   match: (url) => {
-    return parseAtyponUrl(url) !== undefined
+    return atypon.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAtyponUrl(url)
-    const page = feeds.forSite(url)
+    const page = atypon.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const rawValues = atypon.pages.readUrl(url)?.rawValues
+    const params = { values: page.values, rawValues: page.rawValues }
 
-    if (parsed.isWiley) {
+    if (page.key === 'wiley-journal') {
       return [
-        page.getFeedEntry('journal', { values: { code: parsed.code }, rawValues, format: 'rss' }),
-        page.getFeedEntry('ahead-of-print', {
-          values: { code: parsed.code },
-          rawValues,
-          format: 'rdf',
-        }),
-        page.getFeedEntry('most-cited', {
-          values: { code: parsed.code },
-          rawValues,
-          format: 'rss',
-        }),
+        pageFeeds.getFeedEntry('journal', { ...params, format: 'rss' }),
+        pageFeeds.getFeedEntry('ahead-of-print', { ...params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('most-cited', { ...params, format: 'rss' }),
       ]
     }
 
     return [
-      page.getFeedEntry('journal', { values: { code: parsed.code }, rawValues, format: 'rdf' }),
-      page.getFeedEntry('ahead-of-print', {
-        values: { code: parsed.code },
-        rawValues,
-        format: 'rdf',
-      }),
+      pageFeeds.getFeedEntry('journal', { ...params, format: 'rdf' }),
+      pageFeeds.getFeedEntry('ahead-of-print', { ...params, format: 'rdf' }),
     ]
   },
 

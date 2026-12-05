@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AtwikiUrl, atwikiHandler, parseAtwikiUrl } from './atwiki.js'
-
-describe('parseAtwikiUrl', () => {
-  it('should return the wiki for a wiki page', () => {
-    const expected: AtwikiUrl = { kind: 'wiki', wiki: 'mywiki' }
-
-    expect(parseAtwikiUrl('https://w.atwiki.jp/mywiki/pages/1.html')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAtwikiUrl('https://w.atwiki.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAtwikiUrl('https://example.com/mywiki')).toBeUndefined()
-  })
-})
+import { atwikiHandler } from './atwiki.js'
 
 describe('atwikiHandler', () => {
   describe('match', () => {

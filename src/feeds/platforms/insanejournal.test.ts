@@ -2,130 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type InsanejournalUrl,
-  insanejournalHandler,
-  parseInsanejournalUrl,
-} from './insanejournal.js'
-
-describe('parseInsanejournalUrl', () => {
-  it('should return the journal for a journal subdomain', () => {
-    const expected: InsanejournalUrl = { kind: 'journal' }
-
-    expect(parseInsanejournalUrl('https://example.insanejournal.com/')).toEqual(expected)
-  })
-
-  it('should return the user for a www users path', () => {
-    const expected: InsanejournalUrl = { kind: 'journal', username: 'jane' }
-
-    expect(parseInsanejournalUrl('https://www.insanejournal.com/users/jane')).toEqual(expected)
-  })
-
-  it('should return the user and tag for a tag page on a www users path', () => {
-    const value = 'https://www.insanejournal.com/users/jane/tag/books'
-    const expected: InsanejournalUrl = { kind: 'journal', username: 'jane', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the asylum and tag for a tag page on the asylums host', () => {
-    const value = 'https://asylums.insanejournal.com/club/tag/books'
-    const expected: InsanejournalUrl = { kind: 'asylum', asylum: 'club', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the asylum for a www asylum path', () => {
-    const expected: InsanejournalUrl = { kind: 'asylum', asylum: 'club' }
-
-    expect(parseInsanejournalUrl('https://www.insanejournal.com/asylum/club')).toEqual(expected)
-  })
-
-  it('should return the user and tag for a www users tag page', () => {
-    const value = 'https://www.insanejournal.com/users/jane/tag/books'
-    const expected: InsanejournalUrl = { kind: 'journal', username: 'jane', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the user and tag for a www tilde tag page', () => {
-    const value = 'https://www.insanejournal.com/~jane/tag/books'
-    const expected: InsanejournalUrl = { kind: 'journal', username: 'jane', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the asylum and tag for a www asylum tag page', () => {
-    const value = 'https://www.insanejournal.com/asylum/club/tag/books'
-    const expected: InsanejournalUrl = { kind: 'asylum', asylum: 'club', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the asylum for an asylums host page', () => {
-    const expected: InsanejournalUrl = { kind: 'asylum', asylum: 'club' }
-
-    expect(parseInsanejournalUrl('https://asylums.insanejournal.com/club')).toEqual(expected)
-  })
-
-  it('should return the syndicated feed for a feeds host page', () => {
-    const expected: InsanejournalUrl = { kind: 'syndicated', feed: 'news' }
-
-    expect(parseInsanejournalUrl('https://feeds.insanejournal.com/news')).toEqual(expected)
-  })
-
-  it('should return the journal for a users host page', () => {
-    const expected: InsanejournalUrl = { kind: 'journal', username: '_alice_' }
-
-    expect(parseInsanejournalUrl('https://users.insanejournal.com/_alice_/')).toEqual(expected)
-  })
-
-  it('should return the journal and tag for a users host tag page', () => {
-    const value = 'https://users.insanejournal.com/_alice_/tag/books'
-    const expected: InsanejournalUrl = { kind: 'journal', username: '_alice_', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return the asylum and tag for an asylums host tag page', () => {
-    const value = 'https://asylums.insanejournal.com/club/tag/books'
-    const expected: InsanejournalUrl = { kind: 'asylum', asylum: 'club', tag: 'books' }
-
-    expect(parseInsanejournalUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the bare users host', () => {
-    expect(parseInsanejournalUrl('https://users.insanejournal.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted users host path', () => {
-    expect(parseInsanejournalUrl('https://users.insanejournal.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for the bare www host', () => {
-    expect(parseInsanejournalUrl('https://www.insanejournal.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted www users path', () => {
-    expect(parseInsanejournalUrl('https://www.insanejournal.com/users/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted www asylum path', () => {
-    expect(parseInsanejournalUrl('https://www.insanejournal.com/asylum/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted asylums host path', () => {
-    expect(parseInsanejournalUrl('https://asylums.insanejournal.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted feeds host path', () => {
-    expect(parseInsanejournalUrl('https://feeds.insanejournal.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseInsanejournalUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { insanejournalHandler } from './insanejournal.js'
 
 describe('insanejournalHandler', () => {
   describe('match', () => {
@@ -147,6 +24,21 @@ describe('insanejournalHandler', () => {
       [false, 'https://feeds.insanejournal.com'],
       [false, 'https://insanejournal.com'],
       [false, 'https://example.com'],
+      [true, 'https://example.insanejournal.com/'],
+      [true, 'https://www.insanejournal.com/users/jane'],
+      [true, 'https://www.insanejournal.com/users/jane/tag/books'],
+      [true, 'https://asylums.insanejournal.com/club/tag/books'],
+      [true, 'https://www.insanejournal.com/asylum/club'],
+      [true, 'https://www.insanejournal.com/~jane/tag/books'],
+      [true, 'https://www.insanejournal.com/asylum/club/tag/books'],
+      [true, 'https://asylums.insanejournal.com/club'],
+      [true, 'https://feeds.insanejournal.com/news'],
+      [false, 'https://users.insanejournal.com/robots.txt'],
+      [false, 'https://www.insanejournal.com/'],
+      [false, 'https://www.insanejournal.com/users/robots.txt'],
+      [false, 'https://www.insanejournal.com/asylum/robots.txt'],
+      [false, 'https://asylums.insanejournal.com/robots.txt'],
+      [false, 'https://feeds.insanejournal.com/robots.txt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

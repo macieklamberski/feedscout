@@ -8,7 +8,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: comments, post-comments, posts.
 // Handler needed for: comments-summary, label, label-summary, posts-summary.
 
-export type BlogspotUrl = { kind: 'label'; label: string } | { kind: 'post' } | { kind: 'blog' }
 export type BlogspotPage =
   | { kind: 'label'; label: string }
   | { kind: 'post'; postId?: string }
@@ -28,24 +27,6 @@ export const isBlogspotHtml = (content: string): boolean => {
   return script !== undefined
 }
 
-export const parseBlogspotUrl = (url: string): BlogspotUrl | undefined => {
-  const page = blogspot.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'label') {
-    return { kind: 'label', label: page.values.label }
-  }
-
-  if (page.key === 'post') {
-    return { kind: 'post' }
-  }
-
-  return { kind: 'blog' }
-}
-
 const readPostId = (href: string | undefined, url: string): string | undefined => {
   const feedUrl = href && resolveUrl(href, url)
   const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
@@ -61,10 +42,18 @@ export const getBlogspotPage = (
   url: string,
   content: string | undefined,
 ): BlogspotPage | undefined => {
-  const parsed = parseBlogspotUrl(url)
+  const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 
-  if (parsed?.kind !== 'post') {
-    return parsed
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'label') {
+    return { kind: 'label', label: page.values.label }
+  }
+
+  if (page.key !== 'post') {
+    return { kind: 'blog' }
   }
 
   // The post id is not in the URL, so it is read from the comments feed link in the page.

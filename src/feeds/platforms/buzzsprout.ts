@@ -4,35 +4,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type BuzzsproutUrl = { kind: 'podcast'; podcastId: string }
-
 const feeds = withHintLabels(buzzsprout.feeds)
-
-export const parseBuzzsproutUrl = (url: string): BuzzsproutUrl | undefined => {
-  const page = buzzsprout.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'podcast', podcastId: page.values.podcastId }
-}
 
 export const buzzsproutHandler: PlatformHandler = {
   match: (url) => {
-    return parseBuzzsproutUrl(url) !== undefined
+    return buzzsprout.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBuzzsproutUrl(url)
+    const page = buzzsprout.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = buzzsprout.pages.readUrl(url)?.rawValues
-
-    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId }, rawValues })]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,
