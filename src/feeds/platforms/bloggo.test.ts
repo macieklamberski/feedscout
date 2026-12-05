@@ -2,67 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type BloggoPage,
-  type BloggoUrl,
-  bloggoHandler,
-  getBloggoPage,
-  parseBloggoUrl,
-} from './bloggo.js'
-
-describe('parseBloggoUrl', () => {
-  it('should return the blog for the blog home', () => {
-    const expected: BloggoUrl = { kind: 'blog' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/')).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const expected: BloggoUrl = { kind: 'post', slug: 'Min-forsta-resa' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/Min-forsta-resa/')).toEqual(expected)
-  })
-
-  it('should return the post for a post page without a trailing slash', () => {
-    const expected: BloggoUrl = { kind: 'post', slug: 'Min-forsta-resa' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/Min-forsta-resa')).toEqual(expected)
-  })
-
-  it('should return the blog for a category page', () => {
-    const expected: BloggoUrl = { kind: 'blog' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/category/resa/')).toEqual(expected)
-  })
-
-  it('should return the blog for a monthly archive page', () => {
-    const expected: BloggoUrl = { kind: 'blog' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/2024/01/')).toEqual(expected)
-  })
-
-  it('should return the blog for the about page', () => {
-    const expected: BloggoUrl = { kind: 'blog' }
-
-    expect(parseBloggoUrl('https://alice.bloggo.nu/about/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseBloggoUrl('https://www.bloggo.nu/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBloggoUrl('https://blog.alice.bloggo.nu/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseBloggoUrl('https://bloggo.nu/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBloggoUrl('https://example.com/Min-forsta-resa/')).toBeUndefined()
-  })
-})
+import { type BloggoPage, bloggoHandler, getBloggoPage } from './bloggo.js'
 
 describe('getBloggoPage', () => {
   const value = 'https://alice.bloggo.nu/Min-forsta-resa'
@@ -101,12 +41,19 @@ describe('getBloggoPage', () => {
 
 describe('bloggoHandler', () => {
   describe('match', () => {
-    it('should match a blog page', () => {
-      expect(bloggoHandler.match('https://alice.bloggo.nu/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.bloggo.nu/'],
+      [true, 'https://alice.bloggo.nu/category/resa/'],
+      [true, 'https://alice.bloggo.nu/2024/01/'],
+      [true, 'https://alice.bloggo.nu/about/'],
+      [false, 'https://example.com/'],
+      [false, 'https://www.bloggo.nu/'],
+      [false, 'https://blog.alice.bloggo.nu/'],
+      [false, 'https://bloggo.nu/'],
+    ]
 
-    it('should not match another host', () => {
-      expect(bloggoHandler.match('https://example.com/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bloggoHandler.match(url)).toBe(expected)
     })
   })
 

@@ -13,9 +13,6 @@ export type ForumotionPage =
   | { kind: 'topic'; forumId: string }
   | { kind: 'home' }
 
-const forumPathRegex = /^\/f(\d+)(?:p\d+)?-/i
-const topicPathRegex = /^\/t\d+(?:p\d+)?-/i
-
 const feeds = withHintLabels(forumotion.feeds)
 
 // Core prints the `_userdata` script in every page head, on every template and domain.
@@ -23,8 +20,8 @@ export const isForumotionHtml = (content: string): boolean => {
   return content.includes('_userdata["session_logged_in"]')
 }
 
-const getBreadcrumbPaths = (url: string, content: string): Array<string> => {
-  const paths: Array<string> = []
+const getBreadcrumbUrls = (url: string, content: string): Array<string> => {
+  const urls: Array<string> = []
 
   for (const data of getJsonLd(content)) {
     if (!isPlainObject(data) || data['@type'] !== 'BreadcrumbList') {
@@ -36,15 +33,15 @@ const getBreadcrumbPaths = (url: string, content: string): Array<string> => {
     }
 
     for (const element of data.itemListElement) {
-      const pathname = parseUrl(element?.item?.['@id'], url)?.pathname
+      const itemUrl = parseUrl(element?.item?.['@id'], url)?.href
 
-      if (pathname) {
-        paths.push(pathname)
+      if (itemUrl) {
+        urls.push(itemUrl)
       }
     }
   }
 
-  return paths
+  return urls
 }
 
 // Forumotion answers a forum id that does not exist with the site-wide feed, and its page with
@@ -54,18 +51,17 @@ export const getForumotionPage = (url: string, content: string | undefined): For
     return { kind: 'home' }
   }
 
-  const paths = getBreadcrumbPaths(url, content)
-  const lastPath = paths.at(-1) ?? ''
-  const forumId = lastPath.match(forumPathRegex)?.[1]
+  const urls = getBreadcrumbUrls(url, content)
+  const lastPage = forumotion.pages.readUrl(urls.at(-1) ?? '', { isAnyHost: true })
 
-  if (forumId) {
-    return { kind: 'forum', forumId }
+  if (lastPage?.key === 'forum') {
+    return { kind: 'forum', forumId: lastPage.values.forumId }
   }
 
-  const topicForumId = paths.at(-2)?.match(forumPathRegex)?.[1]
+  const parentPage = forumotion.pages.readUrl(urls.at(-2) ?? '', { isAnyHost: true })
 
-  if (topicPathRegex.test(lastPath) && topicForumId) {
-    return { kind: 'topic', forumId: topicForumId }
+  if (lastPage?.key === 'topic' && parentPage?.key === 'forum') {
+    return { kind: 'topic', forumId: parentPage.values.forumId }
   }
 
   return { kind: 'home' }
@@ -79,7 +75,7 @@ export const forumotionHandler: PlatformHandler = {
       return pageKey === 'board'
     }
 
-    return hasMarker(content, headers, { html: isForumotionHtml })
+    return hasMarker(content, headers, { html: isForumotionHtml }, url)
   },
 
   resolve: (url, content) => {

@@ -1,5 +1,4 @@
 import { DomUtils } from 'htmlparser2'
-import { parseUrl } from 'trousse'
 import { netcrew } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,9 +7,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
 
-export type NetcrewUrl = { kind: 'home' }
-
-const homePathRegex = /^\/(?:index\.html)?$/i
 const searchScriptRegex = /^\/ssi\/js\/search-trend\.js(?:\?|$)/i
 const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 
@@ -39,31 +35,24 @@ export const isNetcrewHtml = (content: string): boolean => {
 }
 
 // Section feeds are named by internal ids the page url does not carry, so only the home page is
-// parsed. A section page links its own feed.
-export const parseNetcrewUrl = (url: string): NetcrewUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !homePathRegex.test(parsedUrl.pathname)) {
-    return
-  }
-
-  return { kind: 'home' }
+// read. A section page links its own feed.
+const isHomePage = (url: string): boolean => {
+  return netcrew.pages.readUrl(url, { isAnyHost: true })?.key === 'home'
 }
 
 export const netcrewHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNetcrewHtml })) {
+    if (!hasMarker(content, headers, { html: isNetcrewHtml }, url)) {
       return false
     }
 
-    return parseNetcrewUrl(url) !== undefined
+    return isHomePage(url)
   },
 
   resolve: (url) => {
-    const parsed = parseNetcrewUrl(url)
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!isHomePage(url) || !pageFeeds) {
       return []
     }
 

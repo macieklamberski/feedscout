@@ -2,19 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseWeblogLolUrl, type WeblogLolUrl, weblogLolHandler } from './weblogLol.js'
-
-describe('parseWeblogLolUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: WeblogLolUrl = { kind: 'blog' }
-
-    expect(parseWeblogLolUrl('https://example.weblog.lol/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWeblogLolUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { weblogLolHandler } from './weblogLol.js'
 
 describe('weblogLolHandler', () => {
   describe('match', () => {

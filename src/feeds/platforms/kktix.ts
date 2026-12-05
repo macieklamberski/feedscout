@@ -1,41 +1,25 @@
 import { kktix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: events.
 
-export type KktixUrl = { kind: 'organizer'; organizer: string }
-
-const domains = kktix.hosts.tenant
-
 const feeds = withHintLabels(kktix.feeds)
-
-export const parseKktixUrl = (url: string): KktixUrl | undefined => {
-  // A nested subdomain like a.b.kktix.cc fails TLS, since the certificate covers one label.
-  const organizer = getTenantSubdomain(url, domains)
-
-  if (!organizer) {
-    return
-  }
-
-  return { kind: 'organizer', organizer }
-}
 
 export const kktixHandler: PlatformHandler = {
   match: (url) => {
-    return parseKktixUrl(url) !== undefined
+    return kktix.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page || !parseKktixUrl(url)) {
+    if (!pageFeeds || !kktix.pages.readUrl(url)) {
       return []
     }
 
-    return [page.getFeedEntry('events')]
+    return [pageFeeds.getFeedEntry('events')]
   },
 
   getFeedHint: feeds.getFeedHint,

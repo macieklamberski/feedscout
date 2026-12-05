@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type DasaugeUrl, dasaugeHandler, parseDasaugeUrl } from './dasauge.js'
+import { dasaugeHandler } from './dasauge.js'
 
 const jobsHint: DiscoverUriHint = { key: 'dasauge:jobs', label: 'Jobs', format: 'atom' }
 const workspacesHint: DiscoverUriHint = {
@@ -10,33 +10,6 @@ const workspacesHint: DiscoverUriHint = {
   label: 'Workspaces',
   format: 'atom',
 }
-
-describe('parseDasaugeUrl', () => {
-  it('should return home for the home page', () => {
-    const value = 'https://dasauge.de/'
-    const expected: DasaugeUrl = { kind: 'home' }
-
-    expect(parseDasaugeUrl(value)).toEqual(expected)
-  })
-
-  it('should return home for a profile page', () => {
-    const value = 'https://dasauge.de/-alice'
-    const expected: DasaugeUrl = { kind: 'home' }
-
-    expect(parseDasaugeUrl(value)).toEqual(expected)
-  })
-
-  it('should return home for a page on another dasauge host', () => {
-    const value = 'https://dasauge.co.uk/jobs/'
-    const expected: DasaugeUrl = { kind: 'home' }
-
-    expect(parseDasaugeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDasaugeUrl('https://example.com/-alice/')).toBeUndefined()
-  })
-})
 
 describe('dasaugeHandler', () => {
   describe('match', () => {
@@ -51,6 +24,8 @@ describe('dasaugeHandler', () => {
       [true, 'https://dasauge.de/'],
       [true, 'https://dasauge.de/jobs/'],
       [false, 'https://shop.dasauge.de/-alice/'],
+      [true, 'https://dasauge.de/-alice'],
+      [true, 'https://dasauge.co.uk/jobs/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

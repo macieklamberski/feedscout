@@ -1,63 +1,33 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { pchome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, wordRegex } from '../../common/utils.js'
 
 // Discoverability: Unmeasured, bot wall.
 
-export type PchomeUrl =
-  | { kind: 'paper'; username: string }
-  | { kind: 'category'; username: string; category: string }
-
-const hosts = pchome.hosts.exact
-
 const feeds = withHintLabels(pchome.feeds)
-
-export const parsePchomeUrl = (url: string): PchomeUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username, section, category] = getPathSegments(url)
-
-  // A segment like oops.htm or favicon.ico is a file at the root, not a paper.
-  if (!username || !wordRegex.test(username)) {
-    return
-  }
-
-  if (isAnyOf(section, 'category') && category && digitsRegex.test(category)) {
-    return { kind: 'category', username, category }
-  }
-
-  return { kind: 'paper', username }
-}
 
 export const pchomeHandler: PlatformHandler = {
   match: (url) => {
-    return parsePchomeUrl(url) !== undefined
+    return pchome.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePchomeUrl(url)
+    const page = pchome.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'category') {
+    const { values, rawValues } = page
+
+    if (page.key === 'category') {
       return [
-        feeds.getFeedEntry('category', {
-          values: {
-            username: parsed.username,
-            category: parsed.category,
-          },
-        }),
-        feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
+        feeds.getFeedEntry('category', { values, rawValues }),
+        feeds.getFeedEntry('posts', { values, rawValues }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
+    return [feeds.getFeedEntry('posts', { values, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

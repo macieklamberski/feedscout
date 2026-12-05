@@ -6,8 +6,6 @@ import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: posts.
 
-export type MisskeyUrl = { kind: 'profile'; username: string }
-
 const feeds = withHintLabels(misskey.feeds)
 
 const metaMarkers: Array<[string, string]> = [
@@ -19,35 +17,24 @@ export const isMisskeyHtml = (content: string): boolean => {
   return hasElementWithId(content, 'misskey_meta') || hasAnyMeta(content, metaMarkers)
 }
 
-export const parseMisskeyUrl = (url: string): MisskeyUrl | undefined => {
-  const page = misskey.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'profile', username: page.values.username }
-}
-
 export const misskeyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isMisskeyHtml })) {
+    if (!hasMarker(content, headers, { html: isMisskeyHtml }, url)) {
       return false
     }
 
-    return parseMisskeyUrl(url) !== undefined
+    return misskey.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMisskeyUrl(url)
+    const page = misskey.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const values = { username: parsed.username }
-    const rawValues = misskey.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { values, rawValues } = page
 
     return [
       pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),

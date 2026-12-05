@@ -1,63 +1,19 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import {
-  type DuckWebcomicsUrl,
-  duckWebcomicsHandler,
-  parseDuckWebcomicsUrl,
-} from './duckWebcomics.js'
-
-describe('parseDuckWebcomicsUrl', () => {
-  it('should return the comic for a comic home page', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/Alice_Tales/')).toEqual(expected)
-  })
-
-  it('should return the comic for a strip page', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/Alice_Tales/1234567/')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the comic for the bare host', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://theduckwebcomics.com/Alice_Tales')).toEqual(expected)
-  })
-
-  it('should keep the comic case', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'AlIcE' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/AlIcE/')).toEqual(expected)
-  })
-
-  it('should return undefined for a segment that is not a comic name', () => {
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/favicon.ico')).toBeUndefined()
-  })
-
-  it('should return undefined for the homepage', () => {
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDuckWebcomicsUrl('https://example.com/Alice_Tales/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseDuckWebcomicsUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { duckWebcomicsHandler } from './duckWebcomics.js'
 
 describe('duckWebcomicsHandler', () => {
   describe('match', () => {
-    it('should match a comic URL', () => {
-      expect(duckWebcomicsHandler.match('https://www.theduckwebcomics.com/Alice_Tales/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.theduckwebcomics.com/Alice_Tales/'],
+      [false, 'https://www.theduckwebcomics.com/favicon.ico'],
+      [false, 'https://www.theduckwebcomics.com/'],
+      [false, 'https://example.com/Alice_Tales/'],
+      [false, 'not-a-url'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(duckWebcomicsHandler.match('https://example.com/Alice_Tales/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(duckWebcomicsHandler.match(url)).toBe(expected)
     })
   })
 

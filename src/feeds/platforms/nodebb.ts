@@ -1,21 +1,13 @@
-import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
+import { getOrigin, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getNumericId, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, topic.
 // Handler needed for: popular, recent.
 
-export type NodebbUrl =
-  | { kind: 'topic'; topicId: string; categoryId?: string }
-  | { kind: 'category'; categoryId: string }
-  | { kind: 'forum' }
-export type NodebbPage = NodebbUrl & { siteUrl: string }
-
-const categoryRegex = /\/category\/(?<id>[^/]+)/i
-const topicRegex = /\/topic\/(?<id>[^/]+)/i
 // The page config prints the install's sub-path, such as `/forum`, and an empty one at the root.
 const relativePathRegex = /"relative_path":"(?<relativePath>\/[^"]*)"/
 
@@ -25,84 +17,55 @@ export const isNodebbHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'nodebb')
 }
 
-export const parseNodebbUrl = (url: string): NodebbUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const categoryId = getNumericId(pathname, categoryRegex)
-  const topicId = getNumericId(pathname, topicRegex)
-
-  if (topicId) {
-    return { kind: 'topic', topicId, categoryId }
-  }
-
-  if (categoryId) {
-    return { kind: 'category', categoryId }
-  }
-
-  return { kind: 'forum' }
-}
-
-export const getNodebbPage = (url: string, content: string | undefined): NodebbPage | undefined => {
-  const parsed = parseNodebbUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  const relativePath = content?.match(relativePathRegex)?.groups?.relativePath ?? ''
-
+export const getNodebbSiteUrl = (url: string, content: string | undefined): string | undefined => {
   const origin = getOrigin(url)
 
   if (!origin) {
     return
   }
 
-  return { ...parsed, siteUrl: `${origin}${relativePath}` }
+  const relativePath = content?.match(relativePathRegex)?.groups?.relativePath ?? ''
+
+  return `${origin}${relativePath}`
 }
 
 export const nodebbHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isNodebbHeaders })) {
+    if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
       return false
     }
 
-    return parseNodebbUrl(url) !== undefined
+    return nodebb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
-    const page = getNodebbPage(url, content)
+    const page = nodebb.pages.readUrl(url, { isAnyHost: true })
+    const root = getNodebbSiteUrl(url, content)
 
-    if (!page) {
+    if (!page || !root) {
       return []
     }
 
-    const root = page.siteUrl
-
-    if (page.kind === 'topic' && page.categoryId) {
+    if (page.key === 'topic' && page.values.categoryId) {
       return [
-        feeds.getFeedEntry('topic', { values: { root, topicId: page.topicId } }),
-        feeds.getFeedEntry('category', { values: { root, categoryId: page.categoryId } }),
+        feeds.getFeedEntry('topic', { values: { root, topicId: page.values.topicId } }),
+        feeds.getFeedEntry('category', { values: { root, categoryId: page.values.categoryId } }),
         feeds.getFeedEntry('recent', { values: { root } }),
         feeds.getFeedEntry('popular', { values: { root } }),
       ]
     }
 
-    if (page.kind === 'topic') {
+    if (page.key === 'topic') {
       return [
-        feeds.getFeedEntry('topic', { values: { root, topicId: page.topicId } }),
+        feeds.getFeedEntry('topic', { values: { root, topicId: page.values.topicId } }),
         feeds.getFeedEntry('recent', { values: { root } }),
         feeds.getFeedEntry('popular', { values: { root } }),
       ]
     }
 
-    if (page.kind === 'category') {
+    if (page.key === 'category') {
       return [
-        feeds.getFeedEntry('category', { values: { root, categoryId: page.categoryId } }),
+        feeds.getFeedEntry('category', { values: { root, categoryId: page.values.categoryId } }),
         feeds.getFeedEntry('recent', { values: { root } }),
         feeds.getFeedEntry('popular', { values: { root } }),
       ]

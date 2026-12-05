@@ -1,16 +1,10 @@
-import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
+import { isAnyOf } from 'trousse'
 import { shinobi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type ShinobiUrl = { kind: 'blog'; blog: string }
-
-// Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and a
-// blog on any other is known by the banner its pages print.
-const domains = shinobi.hosts.tenant
 
 const feeds = withHintLabels(shinobi.feeds)
 
@@ -23,29 +17,21 @@ export const isShinobiHtml = (content: string): boolean => {
   return logo !== undefined
 }
 
-export const parseShinobiUrl = (url: string): ShinobiUrl | undefined => {
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  return { kind: 'blog', blog }
-}
-
 export const shinobiHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isHostOrSubdomainOf(url, domains)) {
-      return hasMarker(content, headers, { html: isShinobiHtml })
+    // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and
+    // a blog on any other is known by the banner its pages print.
+    if (!shinobi.isOwnHost(url)) {
+      return hasMarker(content, headers, { html: isShinobiHtml }, url)
     }
 
-    return parseShinobiUrl(url) !== undefined
+    return shinobi.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!page || (isHostOrSubdomainOf(url, domains) && !parseShinobiUrl(url))) {
+    if (!page || (shinobi.isOwnHost(url) && shinobi.pages.readUrl(url)?.key !== 'blog')) {
       return []
     }
 

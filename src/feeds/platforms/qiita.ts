@@ -6,75 +6,43 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: organization, posts, tag.
 // Handler needed for: popular, zine.
 
-export type QiitaUrl =
-  | { kind: 'tag'; tag: string }
-  | { kind: 'organization'; organization: string }
-  | { kind: 'popularItems' }
-  | { kind: 'officialColumns' }
-  | { kind: 'user'; username: string }
-
 const feeds = withHintLabels(qiita.feeds)
-
-export const parseQiitaUrl = (url: string): QiitaUrl | undefined => {
-  const page = qiita.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag }
-  }
-
-  if (page.key === 'organization') {
-    return { kind: 'organization', organization: page.values.organization }
-  }
-
-  if (page.key === 'user') {
-    return { kind: 'user', username: page.values.username }
-  }
-
-  return { kind: page.key }
-}
 
 export const qiitaHandler: PlatformHandler = {
   match: (url) => {
-    return parseQiitaUrl(url) !== undefined
+    return qiita.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseQiitaUrl(url)
+    const page = qiita.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = qiita.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
     // The popular items and Qiita Zine feeds need no value from the page, so every page builds them
     // after its own feeds.
-    if (parsed.kind === 'tag') {
+    if (page.key === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
+        feeds.getFeedEntry('tag', { values, rawValues }),
         feeds.getFeedEntry('popular'),
         feeds.getFeedEntry('zine', { format: 'rss' }),
         feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'organization') {
+    if (page.key === 'organization') {
       return [
-        feeds.getFeedEntry('organization', {
-          values: { organization: parsed.organization },
-          rawValues,
-        }),
+        feeds.getFeedEntry('organization', { values, rawValues }),
         feeds.getFeedEntry('popular'),
         feeds.getFeedEntry('zine', { format: 'rss' }),
         feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'popularItems') {
+    if (page.key === 'popularItems') {
       return [
         feeds.getFeedEntry('popular'),
         feeds.getFeedEntry('zine', { format: 'rss' }),
@@ -82,7 +50,7 @@ export const qiitaHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'officialColumns') {
+    if (page.key === 'officialColumns') {
       return [
         feeds.getFeedEntry('zine', { format: 'rss' }),
         feeds.getFeedEntry('zine', { format: 'atom' }),
@@ -91,7 +59,7 @@ export const qiitaHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues }),
+      feeds.getFeedEntry('posts', { values, rawValues }),
       feeds.getFeedEntry('popular'),
       feeds.getFeedEntry('zine', { format: 'rss' }),
       feeds.getFeedEntry('zine', { format: 'atom' }),

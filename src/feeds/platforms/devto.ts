@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { devto } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,87 +6,44 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: community.
 // Handler needed for: latest, posts, tag.
 
-export type DevtoUrl =
-  | { kind: 'profile'; owner: string }
-  | { kind: 'tag'; tag: string }
-  | { kind: 'latest' }
-  | { kind: 'home' }
-
-const hosts = devto.hosts.exact
-
-// An article lives under its author's name, a user or an organization: /{name}/{slug}.
-const ownerRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/i
-const latestRegex = /^\/latest\/?$/i
-
 const feeds = withHintLabels(devto.feeds)
 
-export const parseDevtoUrl = (url: string): DevtoUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  // Homepage: global community feed.
-  if (parsedUrl.pathname === '/') {
-    return { kind: 'home' }
-  }
-
-  // Latest sort: /latest.
-  if (latestRegex.test(parsedUrl.pathname)) {
-    return { kind: 'latest' }
-  }
-
-  const tagPage = devto.pages.readUrl(url)
-
-  if (tagPage?.key === 'tag') {
-    return { kind: 'tag', tag: tagPage.values.tag }
-  }
-
-  const owner = parsedUrl.pathname.match(ownerRegex)?.[1]
-
-  if (!owner) {
-    return
-  }
-
-  return { kind: 'profile', owner }
-}
-
+// An article lives under its author's name, a user or an organization: /{name}/{slug}.
+// An article lives under its author's name, a user or an organization: /{name}/{slug}.
 export const devtoHandler: PlatformHandler = {
   match: (url) => {
-    return parseDevtoUrl(url) !== undefined
+    return devto.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDevtoUrl(url)
+    const page = devto.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // The community and latest feeds need no value from the page, so every page builds them after
     // its own feeds.
-    if (parsed.kind === 'home') {
+    if (page.key === 'home') {
       return [feeds.getFeedEntry('community'), feeds.getFeedEntry('latest')]
     }
 
-    if (parsed.kind === 'latest') {
+    if (page.key === 'latest') {
       return [feeds.getFeedEntry('latest'), feeds.getFeedEntry('community')]
     }
 
-    if (parsed.kind === 'tag') {
+    const { values, rawValues } = page
+
+    if (page.key === 'tag') {
       return [
-        feeds.getFeedEntry('tag', {
-          values: { tag: parsed.tag },
-          rawValues: devto.pages.readUrl(url)?.rawValues,
-        }),
+        feeds.getFeedEntry('tag', { values, rawValues }),
         feeds.getFeedEntry('community'),
         feeds.getFeedEntry('latest'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: { owner: parsed.owner } }),
+      feeds.getFeedEntry('posts', { values, rawValues }),
       feeds.getFeedEntry('community'),
       feeds.getFeedEntry('latest'),
     ]

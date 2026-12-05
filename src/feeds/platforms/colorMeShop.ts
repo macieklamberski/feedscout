@@ -1,16 +1,9 @@
 import { colorMeShop } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type ColorMeShopUrl = { kind: 'shop' }
-
-const domains = colorMeShop.hosts.tenant
-
-// Numbered image and access-log hosts, such as img15 and acclog001.
-const numberedHostRegex = /^(acclog|img)\d+$/
 
 const feeds = withHintLabels(colorMeShop.feeds)
 
@@ -20,24 +13,14 @@ export const isColorMeShopHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('colorme_PHPSESSID')
 }
 
-export const parseColorMeShopUrl = (url: string): ColorMeShopUrl | undefined => {
-  // A nested subdomain like blog.{shop}.shop-pro.jp is a JUGEM blog, not a shop.
-  const shop = getTenantSubdomain(url, domains)
-
-  if (!shop || numberedHostRegex.test(shop)) {
-    return
-  }
-
-  return { kind: 'shop' }
-}
-
 export const colorMeShopHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (parseColorMeShopUrl(url)) {
+    // A nested subdomain like blog.{shop}.shop-pro.jp is a JUGEM blog, not a shop.
+    if (colorMeShop.pages.readUrl(url)) {
       return true
     }
 
-    return hasMarker(content, headers, { headers: isColorMeShopHeaders })
+    return hasMarker(content, headers, { headers: isColorMeShopHeaders }, url)
   },
 
   resolve: (url) => {

@@ -1,33 +1,20 @@
 import { reformal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ReformalUrl = { kind: 'project' }
-
-const domains = reformal.hosts.tenant
-
 const feeds = withHintLabels(reformal.feeds)
-
-export const parseReformalUrl = (url: string): ReformalUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'project' }
-}
 
 export const reformalHandler: PlatformHandler = {
   match: (url) => {
-    return parseReformalUrl(url) !== undefined
+    return reformal.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
     const pageFeeds = feeds.forSite(url)
 
-    if (!parseReformalUrl(url) || !pageFeeds) {
+    if (!reformal.pages.readUrl(url) || !pageFeeds) {
       return []
     }
 

@@ -11,10 +11,8 @@ export type PlonePage =
   | { kind: 'site'; portalUrl: string }
   | { kind: 'folder'; folderUrl: string }
 
-const searchPathRegex = /^(.*)\/(?:@@)?search\/?$/i
 const portalTypeRegex = /^portaltype-/
 const errorTemplateRegex = /^template-(?:default_)?error_message/
-const searchLinkRegex = /\/@@search$/i
 const trailingSlashRegex = /\/$/
 
 // Content types that hold no items, so Plone serves no syndication feed for them.
@@ -54,13 +52,13 @@ const getPortalUrl = (
   const searchLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'search'
   })
-  const searchHref = searchLink?.attribs.href ?? ''
+  const searchPage = plone.pages.readUrl(searchLink?.attribs.href ?? '', { isAnyHost: true })
 
-  if (!searchLinkRegex.test(searchHref)) {
+  if (searchPage?.key !== 'search') {
     return
   }
 
-  return searchHref.replace(searchLinkRegex, '')
+  return plone.pages.buildUrl('site', searchPage.values)
 }
 
 // Plone 5 and later print the context URL on the body, Plone 4 as `<base>`. The search page links
@@ -88,12 +86,14 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
     return
   }
 
-  const [, searchRoot] = parsedUrl.pathname.match(searchPathRegex) ?? []
+  const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+  const searchPortalUrl =
+    searchPage?.key === 'search' ? plone.pages.buildUrl('site', searchPage.values) : undefined
 
-  if (searchRoot !== undefined) {
+  if (searchPortalUrl) {
     return {
       kind: 'search',
-      portalUrl: portalUrl ?? `${parsedUrl.origin}${searchRoot}`,
+      portalUrl: portalUrl ?? searchPortalUrl,
       query: parsedUrl.search.slice(1),
     }
   }
@@ -115,7 +115,7 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 
 export const ploneHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPloneHtml })) {
+    if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
       return false
     }
 

@@ -4,41 +4,28 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type PromodjUrl = { kind: 'profile'; username: string }
-
 const feeds = withHintLabels(promodj.feeds)
-
-export const parsePromodjUrl = (url: string): PromodjUrl | undefined => {
-  const page = promodj.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'profile', username: page.values.username }
-}
 
 export const promodjHandler: PlatformHandler = {
   match: (url) => {
-    return parsePromodjUrl(url) !== undefined
+    return promodj.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePromodjUrl(url)
+    const page = promodj.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const params = { username: parsed.username }
-    const rawValues = promodj.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
     return [
-      feeds.getFeedEntry('podcast', { values: params, rawValues }),
-      feeds.getFeedEntry('content', { values: params, rawValues }),
-      feeds.getFeedEntry('blog', { values: params, rawValues }),
-      feeds.getFeedEntry('favorites', { values: params, rawValues }),
-      feeds.getFeedEntry('events', { values: params, rawValues }),
+      feeds.getFeedEntry('podcast', { values, rawValues }),
+      feeds.getFeedEntry('content', { values, rawValues }),
+      feeds.getFeedEntry('blog', { values, rawValues }),
+      feeds.getFeedEntry('favorites', { values, rawValues }),
+      feeds.getFeedEntry('events', { values, rawValues }),
     ]
   },
 

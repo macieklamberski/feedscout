@@ -1,16 +1,9 @@
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { internetArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: collection, forum, search.
-
-const hosts = internetArchive.hosts.exact
-
-const detailsRegex = /^\/details\/([^/@][^/]*)\/?$/i
-const accountRegex = /^\/details\/@([^/]+)/i
-const searchRegex = /^\/search\/?$/i
 
 const feeds = withHintLabels(internetArchive.feeds)
 
@@ -23,46 +16,34 @@ const getInternetArchivePage = (
   url: string,
   content: string | undefined,
 ): InternetArchivePage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = internetArchive.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
-
-  const { pathname, searchParams } = parsedUrl
 
   // Collections, accounts and search serve one app shell loading `/offshoot_assets/`, while
-  // items serve full HTML without it. Accounts are `/details/@{user}`.
+  // items serve full HTML without it.
   if (content?.includes('/offshoot_assets/')) {
-    const collection = pathname.match(detailsRegex)?.[1]
-
-    if (collection) {
-      return { kind: 'collection', collection }
+    if (page.key === 'collection') {
+      return { kind: 'collection', collection: page.values.collection }
     }
 
-    const user = pathname.match(accountRegex)?.[1]
-
-    if (user) {
-      return { kind: 'account', user }
+    if (page.key === 'account') {
+      return { kind: 'account', user: page.values.user }
     }
   }
 
-  const query = getQueryParam(searchParams, 'query')
-
   // A `sin` search runs over full text, captions or captures, which the feed's query does not.
-  if (!searchRegex.test(pathname) || !query || getQueryParam(searchParams, 'sin')) {
+  if (page.key !== 'search') {
     return
   }
 
-  return { kind: 'search', query }
+  return { kind: 'search', query: page.values.query }
 }
 
 export const internetArchiveHandler: PlatformHandler = {
   match: (url, content) => {
-    if (!isHostOf(url, hosts)) {
-      return false
-    }
-
     return getInternetArchivePage(url, content) !== undefined
   },
 

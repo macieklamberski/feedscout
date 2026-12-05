@@ -2,53 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  parseTravellerspointUrl,
-  type TravellerspointUrl,
-  travellerspointHandler,
-} from './travellerspoint.js'
-
-describe('parseTravellerspointUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: TravellerspointUrl = { kind: 'blog', blog: 'alicetravels' }
-
-    expect(parseTravellerspointUrl('https://alicetravels.travellerspoint.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for an entry page', () => {
-    const expected: TravellerspointUrl = { kind: 'blog', blog: 'alicetravels' }
-
-    expect(parseTravellerspointUrl('https://alicetravels.travellerspoint.com/426/')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the blog for a country page', () => {
-    const expected: TravellerspointUrl = { kind: 'blog', blog: 'alicetravels' }
-
-    expect(parseTravellerspointUrl('https://alicetravels.travellerspoint.com/co/4/')).toEqual(
-      expected,
-    )
-  })
-
-  const siteHostUrls: Array<string> = ['https://www.travellerspoint.com/blog.cfm']
-
-  it.each(siteHostUrls)('should return undefined for the site host %s', (url) => {
-    expect(parseTravellerspointUrl(url)).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseTravellerspointUrl('https://www.example.travellerspoint.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseTravellerspointUrl('https://travellerspoint.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTravellerspointUrl('https://alicetravels.example.com/')).toBeUndefined()
-  })
-})
+import { travellerspointHandler } from './travellerspoint.js'
 
 describe('travellerspointHandler', () => {
   describe('match', () => {
@@ -58,6 +12,14 @@ describe('travellerspointHandler', () => {
 
     it('should not match the site host', () => {
       expect(travellerspointHandler.match('https://www.travellerspoint.com/')).toBe(false)
+    })
+
+    it('should not match a nested subdomain', () => {
+      expect(travellerspointHandler.match('https://www.example.travellerspoint.com/')).toBe(false)
+    })
+
+    it('should not match the apex domain', () => {
+      expect(travellerspointHandler.match('https://travellerspoint.com/')).toBe(false)
     })
   })
 

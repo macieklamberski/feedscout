@@ -2,75 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type OpeneditionUrl, openeditionHandler, parseOpeneditionUrl } from './openedition.js'
-
-describe('parseOpeneditionUrl', () => {
-  it('should return the journal for a journal home', () => {
-    const expected: OpeneditionUrl = { kind: 'journal', journal: 'example' }
-
-    expect(parseOpeneditionUrl('https://journals.openedition.org/example/')).toEqual(expected)
-  })
-
-  it('should return the journal for a journal home without a trailing slash', () => {
-    const expected: OpeneditionUrl = { kind: 'journal', journal: 'example' }
-
-    expect(parseOpeneditionUrl('https://journals.openedition.org/example')).toEqual(expected)
-  })
-
-  it('should return the journal for a document page', () => {
-    const expected: OpeneditionUrl = { kind: 'journal', journal: 'example' }
-
-    expect(parseOpeneditionUrl('https://journals.openedition.org/example/1234')).toEqual(expected)
-  })
-
-  it('should return the journal for its feed list page', () => {
-    const value = 'https://journals.openedition.org/example/?page=backend'
-    const expected: OpeneditionUrl = { kind: 'journal', journal: 'example' }
-
-    expect(parseOpeneditionUrl(value)).toEqual(expected)
-  })
-
-  it('should return the journal for a hyphenated journal', () => {
-    const value = 'https://journals.openedition.org/example-journal/'
-    const expected: OpeneditionUrl = { kind: 'journal', journal: 'example-journal' }
-
-    expect(parseOpeneditionUrl(value)).toEqual(expected)
-  })
-
-  it('should return the journal for a numeric journal', () => {
-    const expected: OpeneditionUrl = { kind: 'journal', journal: '1234' }
-
-    expect(parseOpeneditionUrl('https://journals.openedition.org/1234/')).toEqual(expected)
-  })
-
-  it('should return undefined for the portal home', () => {
-    expect(parseOpeneditionUrl('https://journals.openedition.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for a portal page with a query only', () => {
-    const value = 'https://journals.openedition.org/?page=backend&format=rssarticles'
-
-    expect(parseOpeneditionUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseOpeneditionUrl('https://journals.openedition.org/feed.php')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    const value = 'https://www.journals.openedition.org/example/'
-
-    expect(parseOpeneditionUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for another OpenEdition host', () => {
-    expect(parseOpeneditionUrl('https://books.openedition.org/example/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseOpeneditionUrl('https://example.com/example/')).toBeUndefined()
-  })
-})
+import { openeditionHandler } from './openedition.js'
 
 describe('openeditionHandler', () => {
   describe('match', () => {
@@ -80,6 +12,22 @@ describe('openeditionHandler', () => {
 
     it('should return false for the portal home', () => {
       expect(openeditionHandler.match('https://journals.openedition.org/')).toBe(false)
+    })
+
+    const values: Array<[boolean, string]> = [
+      [true, 'https://journals.openedition.org/example'],
+      [true, 'https://journals.openedition.org/example/?page=backend'],
+      [true, 'https://journals.openedition.org/example-journal/'],
+      [true, 'https://journals.openedition.org/1234/'],
+      [false, 'https://journals.openedition.org/?page=backend&format=rssarticles'],
+      [false, 'https://journals.openedition.org/feed.php'],
+      [false, 'https://www.journals.openedition.org/example/'],
+      [false, 'https://books.openedition.org/example/'],
+      [false, 'https://example.com/example/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(openeditionHandler.match(url)).toBe(expected)
     })
   })
 

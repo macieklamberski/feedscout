@@ -1,4 +1,4 @@
-import { coerceArray, isHttpUrl, isString, resolveFeedScheme } from 'trousse'
+import { coerceArray, isHttpUrl, isString, normalizeUrl, resolveFeedScheme } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -27,6 +27,12 @@ import {
   reportError,
   stripHash,
 } from './utils.js'
+
+// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
+// `?output=rss2&tags=x` a handler builds, and both are one feed.
+const getDedupeKey = (uri: string): string => {
+  return normalizeUrl(uri, { sortQueryParams: true })
+}
 
 const runDiscover = async <TValid>(
   input: DiscoverInput,
@@ -193,14 +199,14 @@ const runDiscover = async <TValid>(
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const uris = coerceArray(entry.uri)
+      const keys = coerceArray(entry.uri).map(getDedupeKey)
 
-      if (uris.some((uri) => seen.has(uri))) {
+      if (keys.some((key) => seen.has(key))) {
         return false
       }
 
-      for (const uri of uris) {
-        seen.add(uri)
+      for (const key of keys) {
+        seen.add(key)
       }
 
       return true

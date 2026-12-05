@@ -1,17 +1,13 @@
-import { isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { instatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: history.
 // Handler adds formats for: history (rss).
 
-export type InstatusUrl = { kind: 'status' }
-
 const pageMarkers = ['custom-html-above-header', 'custom-html-below-footer']
-const domains = instatus.hosts.tenant
 
 const feeds = withHintLabels(instatus.feeds)
 
@@ -23,32 +19,21 @@ export const isInstatusHeaders = (headers: Headers): boolean => {
   return headers.get('x-matched-path')?.startsWith('/[lang]/[url]/[type]/[userId]') ?? false
 }
 
-export const parseInstatusUrl = (url: string): InstatusUrl | undefined => {
-  if (!parseUrl(url)) {
-    return
-  }
-
-  return { kind: 'status' }
-}
-
 export const instatusHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (isHostOrSubdomainOf(url, domains)) {
-      return getTenantSubdomain(url, domains) !== undefined
+    const page = instatus.pages.readUrl(url)
+
+    if (page) {
+      return page.key === 'status'
     }
 
-    if (!hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders })) {
-      return false
-    }
-
-    return parseInstatusUrl(url) !== undefined
+    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders }, url)
   },
 
   resolve: (url) => {
-    const parsed = parseInstatusUrl(url)
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!pageFeeds) {
       return []
     }
 

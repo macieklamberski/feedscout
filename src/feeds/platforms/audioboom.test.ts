@@ -2,48 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AudioboomUrl, audioboomHandler, parseAudioboomUrl } from './audioboom.js'
-
-describe('parseAudioboomUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: AudioboomUrl = { kind: 'channel', channelId: '5071123' }
-
-    expect(parseAudioboomUrl('https://audioboom.com/channels/5071123')).toEqual(expected)
-  })
-
-  it('should return the channel for a channel page with its slug', () => {
-    const expected: AudioboomUrl = { kind: 'channel', channelId: '5071123' }
-
-    expect(parseAudioboomUrl('https://audioboom.com/channels/5071123-front-page-tech')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the playlist for a playlist page with its slug', () => {
-    const value = 'https://audioboom.com/playlists/12345-example'
-    const expected: AudioboomUrl = { kind: 'playlist', playlistId: '12345' }
-
-    expect(parseAudioboomUrl(value)).toEqual(expected)
-  })
-
-  it('should return a one-digit channel id whole', () => {
-    const expected: AudioboomUrl = { kind: 'channel', channelId: '1' }
-
-    expect(parseAudioboomUrl('https://audioboom.com/channels/1')).toEqual(expected)
-  })
-
-  it('should return undefined for a channel id with a letter', () => {
-    expect(parseAudioboomUrl('https://audioboom.com/channels/5071123abc')).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAudioboomUrl('https://audioboom.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAudioboomUrl('https://example.com/channels/5071123')).toBeUndefined()
-  })
-})
+import { audioboomHandler } from './audioboom.js'
 
 describe('audioboomHandler', () => {
   describe('match', () => {
@@ -52,6 +11,10 @@ describe('audioboomHandler', () => {
       [true, 'https://www.audioboom.com/channels/5071123'],
       [false, 'https://audioboom.com'],
       [false, 'https://example.com'],
+      [true, 'https://audioboom.com/channels/5071123-front-page-tech'],
+      [true, 'https://audioboom.com/channels/1'],
+      [false, 'https://audioboom.com/channels/5071123abc'],
+      [false, 'https://example.com/channels/5071123'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

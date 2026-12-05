@@ -2,42 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type ProseUrl, parseProseUrl, proseHandler } from './prose.js'
-
-describe('parseProseUrl', () => {
-  it('should return the home page for the apex host', () => {
-    const expected: ProseUrl = { kind: 'home' }
-
-    expect(parseProseUrl('https://prose.sh/')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag query', () => {
-    const expected: ProseUrl = {
-      kind: 'tag',
-      username: 'example',
-      tag: 'go',
-    }
-
-    expect(parseProseUrl('https://example.prose.sh/?tag=go')).toEqual(expected)
-  })
-
-  it('should return the blog for a subdomain', () => {
-    const expected: ProseUrl = {
-      kind: 'blog',
-      username: 'example',
-    }
-
-    expect(parseProseUrl('https://example.prose.sh/')).toEqual(expected)
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseProseUrl('https://blog.example.prose.sh/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseProseUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { proseHandler } from './prose.js'
 
 describe('proseHandler', () => {
   describe('match', () => {

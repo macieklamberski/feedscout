@@ -1,14 +1,9 @@
-import { isHostOrSubdomainOf } from 'trousse'
 import { proboards } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type ProboardsUrl = { kind: 'forum' } | { kind: 'customDomain' }
-
-const domains = proboards.hosts.tenant
 
 const feeds = withHintLabels(proboards.feeds)
 
@@ -18,38 +13,26 @@ export const isProboardsHtml = (content: string): boolean => {
   return content.includes('/forum/js/proboards.combined_')
 }
 
-export const parseProboardsUrl = (url: string): ProboardsUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
-    return { kind: 'customDomain' }
-  }
-
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'forum' }
-}
-
 export const proboardsHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseProboardsUrl(url)
+    const page = proboards.pages.readUrl(url)
 
-    if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isProboardsHtml })
+    // A URL off the ProBoards hosts is a custom domain, told by the page.
+    if (!page) {
+      return hasMarker(content, headers, { html: isProboardsHtml }, url)
     }
 
-    return parsed !== undefined
+    return page.key !== 'platform'
   },
 
   resolve: (url) => {
-    const parsed = parseProboardsUrl(url)
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (proboards.pages.readUrl(url)?.key === 'platform' || !pageFeeds) {
       return []
     }
 
-    return [page.getFeedEntry('posts')]
+    return [pageFeeds.getFeedEntry('posts')]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -2,29 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AtyponUrl, atyponHandler, parseAtyponUrl } from './atypon.js'
-
-describe('parseAtyponUrl', () => {
-  it('should return the journal for a table of contents page', () => {
-    const expected: AtyponUrl = { kind: 'journal', code: 'rjhr20', isWiley: false }
-
-    expect(parseAtyponUrl('https://www.tandfonline.com/toc/rjhr20/current')).toEqual(expected)
-  })
-
-  it('should return the journal on Wiley', () => {
-    const expected: AtyponUrl = { kind: 'journal', code: '15214095', isWiley: true }
-
-    expect(parseAtyponUrl('https://onlinelibrary.wiley.com/journal/15214095')).toEqual(expected)
-  })
-
-  it('should return undefined for a page outside a journal', () => {
-    expect(parseAtyponUrl('https://www.science.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAtyponUrl('https://example.com/toc/rjhr20/current')).toBeUndefined()
-  })
-})
+import { atyponHandler } from './atypon.js'
 
 describe('atyponHandler', () => {
   describe('match', () => {
@@ -41,6 +19,10 @@ describe('atyponHandler', () => {
       [false, 'https://dl.acm.org/journals'],
       [false, 'https://www.science.org'],
       [false, 'https://example.com/toc/tog/current'],
+      [true, 'https://www.tandfonline.com/toc/rjhr20/current'],
+      [true, 'https://onlinelibrary.wiley.com/journal/15214095'],
+      [false, 'https://www.science.org/'],
+      [false, 'https://example.com/toc/rjhr20/current'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

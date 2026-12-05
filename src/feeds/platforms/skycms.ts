@@ -6,8 +6,6 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: page.
 
-export type SkycmsUrl = { kind: 'page'; pageId: string; slug: string }
-
 const rssListRegex = /\/\d+\/lista-kanalow-rss\.html$/i
 const templateRegex = /\/(?:cms\/public|clients\/cms_[^/]+)\/image\/default\/bip(?:_v\d+)?\//i
 
@@ -38,19 +36,9 @@ export const hasSkycmsRssList = (content: string | undefined): boolean => {
   return link !== undefined
 }
 
-export const parseSkycmsUrl = (url: string): SkycmsUrl | undefined => {
-  const page = skycms.pages.readUrl(url, { isAnyHost: true })
-
-  if (page?.key !== 'page') {
-    return
-  }
-
-  return { kind: 'page', pageId: page.values.pageId, slug: page.values.slug }
-}
-
 export const skycmsHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders })) {
+    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders }, url)) {
       return false
     }
 
@@ -58,20 +46,19 @@ export const skycmsHandler: PlatformHandler = {
       return false
     }
 
-    return parseSkycmsUrl(url) !== undefined
+    return skycms.pages.readUrl(url, { isAnyHost: true })?.key === 'page'
   },
 
   resolve: (url) => {
-    const skycmsUrl = parseSkycmsUrl(url)
+    const page = skycms.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!skycmsUrl || !pageFeeds) {
+    if (page?.key !== 'page' || !pageFeeds) {
       return []
     }
 
-    const { pageId, slug } = skycmsUrl
-    const rawValues = skycms.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { values, rawValues } = page
 
-    return [pageFeeds.getFeedEntry('page', { values: { pageId, slug }, rawValues, format: 'rss' })]
+    return [pageFeeds.getFeedEntry('page', { values, rawValues, format: 'rss' })]
   },
 }

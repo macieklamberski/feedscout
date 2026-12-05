@@ -1,8 +1,8 @@
-import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { jugem } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -12,10 +12,7 @@ export type JugemUrl =
   | { kind: 'customDomain' }
 
 const domains = jugem.hosts.tenant
-const assetHosts = ['imaging.jugem.jp']
 const cookieScriptPath = './template/js/cookie.js'
-const portalHosts = ['jugem.jp']
-const themeCategoryRegex = /^c\d+$/
 
 const feeds = withHintLabels(jugem.feeds)
 
@@ -24,7 +21,7 @@ const isJugemAsset = (assetUrl: string | undefined): boolean => {
     return false
   }
 
-  return assetUrl === cookieScriptPath || isHostOf(assetUrl, assetHosts)
+  return assetUrl === cookieScriptPath || jugem.pages.readUrl(assetUrl)?.key === 'asset'
 }
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
@@ -50,30 +47,18 @@ export const parseJugemUrl = (url: string): JugemUrl | undefined => {
     return { kind: 'customDomain' }
   }
 
+  const page = jugem.pages.readUrl(url)
+
   // A portal theme page, /theme/c{n}/{id}/, lists posts from many blogs under one theme.
-  if (isHostOf(url, portalHosts)) {
-    const [route, category, theme] = getPathSegments(url)
-
-    if (
-      route !== 'theme' ||
-      !category ||
-      !theme ||
-      !themeCategoryRegex.test(category) ||
-      !digitsRegex.test(theme)
-    ) {
-      return
-    }
-
-    return { kind: 'theme', category, theme }
+  if (page?.key === 'theme') {
+    return { kind: 'theme', category: page.values.category, theme: page.values.theme }
   }
 
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
+  if (page?.key !== 'blog' || !page.values.blog) {
     return
   }
 
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const jugemHandler: PlatformHandler = {
@@ -81,7 +66,7 @@ export const jugemHandler: PlatformHandler = {
     const parsed = parseJugemUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isJugemHtml })
+      return hasMarker(content, headers, { html: isJugemHtml }, url)
     }
 
     return parsed !== undefined

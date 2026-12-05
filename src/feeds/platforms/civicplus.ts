@@ -53,8 +53,8 @@ const getCivicplusPage = (content: string | undefined): CivicplusPage => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
   },
 
   resolve: (url, content) => {

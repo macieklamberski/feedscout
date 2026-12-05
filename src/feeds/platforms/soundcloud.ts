@@ -1,13 +1,10 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { soundcloud } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { wordOrHyphenRegex } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: tracks.
 
-export type SoundcloudUrl = { kind: 'user'; username: string }
 export type SoundcloudPage =
   | { kind: 'user'; userId: string }
   | { kind: 'playlist'; playlistId: string }
@@ -19,29 +16,12 @@ const playlistIdRegex = /soundcloud:\/\/playlists:(\d+)/
 
 const feeds = withHintLabels(soundcloud.feeds)
 
-export const parseSoundcloudUrl = (url: string): SoundcloudUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  // A permalink holds only letters, digits, _ and -, so robots.txt is a file, not a user.
-  if (!username || !wordOrHyphenRegex.test(username)) {
-    return
-  }
-
-  return { kind: 'user', username }
-}
-
 // A profile or playlist path names it by slug, but the feed takes the numeric id the page carries.
 export const getSoundcloudPage = (
   url: string,
   content: string | undefined,
 ): SoundcloudPage | undefined => {
-  if (!parseSoundcloudUrl(url)) {
+  if (!soundcloud.pages.readUrl(url)) {
     return
   }
 
@@ -60,7 +40,7 @@ export const getSoundcloudPage = (
 
 export const soundcloudHandler: PlatformHandler = {
   match: (url) => {
-    return parseSoundcloudUrl(url) !== undefined
+    return soundcloud.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

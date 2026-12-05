@@ -1,22 +1,14 @@
-import { escapeRegex, getOrigin, isHostOf, isPresent, parseUrl } from 'trousse'
+import { escapeRegex, getOrigin, isPresent } from 'trousse'
 import { substack } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin, getTenantSubdomain, wordOrHyphenRegex } from '../../common/utils.js'
+import { getHostOrigin } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: newsletter.
 
-export type SubstackUrl = { kind: 'newsletter' } | { kind: 'profile'; username: string }
 export type SubstackPage = { kind: 'newsletter' | 'profile'; origin: string }
 
-const domains = substack.hosts.tenant
-// The app host names a publication in the path and the API host serves podcast feeds, so neither
-// is a publication itself.
-const appHosts = ['open.substack.com', 'api.substack.com']
-
-const profileRegex = /^\/@(?<username>[^/]+)/
-const sectionPathRegex = /^\/s\/(?<slug>[^/]+)/i
 // A section page embeds the record of every section of the publication, each naming its id before
 // its slug with no brace between them.
 const braceRegex = /[{}]/
@@ -61,7 +53,8 @@ const getPodcastSections = (content: string, publication: string): Array<string>
 }
 
 const getSectionId = (content: string | undefined, url: string): string | undefined => {
-  const slug = parseUrl(url)?.pathname.match(sectionPathRegex)?.groups?.slug
+  const page = substack.pages.readUrl(url)
+  const slug = page?.key === 'section' ? page.values.slug : undefined
 
   if (!content || !slug) {
     return
@@ -85,53 +78,33 @@ const getSectionId = (content: string | undefined, url: string): string | undefi
   }
 }
 
-const getPublicationOrigin = (content: string | undefined): string | undefined => {
+const getPublicationOrigin = (
+  content: string | undefined,
+  username: string,
+): string | undefined => {
   const { subdomain, customDomain } = content?.match(publicationRegex)?.groups ?? {}
-
-  if (!subdomain) {
-    return
-  }
-
   const customOrigin = customDomain ? getHostOrigin(customDomain) : undefined
 
-  return customOrigin ?? `https://${subdomain}.substack.com`
-}
-
-export const parseSubstackUrl = (url: string): SubstackUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
+  if (customOrigin) {
+    return customOrigin
   }
 
-  if (getTenantSubdomain(parsedUrl, domains) && !isHostOf(parsedUrl, appHosts)) {
-    return { kind: 'newsletter' }
-  }
-
-  if (!isHostOf(parsedUrl, domains)) {
-    return
-  }
-
-  const username = parsedUrl.pathname.match(profileRegex)?.groups?.username
-
-  if (!username || !wordOrHyphenRegex.test(username)) {
-    return
-  }
-
-  return { kind: 'profile', username }
+  return getOrigin(
+    substack.feeds.getFeedUrl('newsletter', { values: { username: subdomain ?? username } }),
+  )
 }
 
 export const getSubstackPage = (
   url: string,
   content: string | undefined,
 ): SubstackPage | undefined => {
-  const parsed = parseSubstackUrl(url)
+  const page = substack.pages.readUrl(url)
 
-  if (!parsed) {
+  if (!page) {
     return
   }
 
-  if (parsed.kind === 'newsletter') {
+  if (page.key !== 'profile') {
     const origin = getOrigin(url)
 
     if (!origin) {
@@ -141,14 +114,18 @@ export const getSubstackPage = (
     return { kind: 'newsletter', origin }
   }
 
-  const origin = getPublicationOrigin(content) ?? `https://${parsed.username}.substack.com`
+  const origin = getPublicationOrigin(content, page.values.username)
+
+  if (!origin) {
+    return
+  }
 
   return { kind: 'profile', origin }
 }
 
 export const substackHandler: PlatformHandler = {
   match: (url) => {
-    return parseSubstackUrl(url) !== undefined
+    return substack.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
@@ -199,16 +176,5 @@ export const substackHandler: PlatformHandler = {
     ].filter(isPresent)
   },
 
-  // The table reads any single-label host under substack.com, so the page parser refuses a
-  // newsletter feed on the app hosts, whose /feed answers 404. Podcast feeds are served from the
-  // API host.
-  getFeedHint: (url) => {
-    const hint = feeds.getFeedHint(url)
-
-    if (hint?.key.startsWith('substack:newsletter') && !parseSubstackUrl(url)) {
-      return
-    }
-
-    return hint
-  },
+  getFeedHint: feeds.getFeedHint,
 }

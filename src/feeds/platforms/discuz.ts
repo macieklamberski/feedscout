@@ -84,7 +84,7 @@ export const getDiscuzPage = (url: string, content: string | undefined): DiscuzP
 
 export const discuzHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders })) {
+    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders }, url)) {
       return false
     }
 

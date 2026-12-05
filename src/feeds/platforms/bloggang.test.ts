@@ -2,85 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BloggangUrl, bloggangHandler, parseBloggangUrl } from './bloggang.js'
-
-describe('parseBloggangUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: BloggangUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseBloggangUrl('https://alice.bloggang.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a subdomain with an underscore', () => {
-    const expected: BloggangUrl = { kind: 'blog', username: 'carol_home' }
-
-    expect(parseBloggangUrl('https://carol_home.bloggang.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for the blog page on www', () => {
-    const value = 'https://www.bloggang.com/mainblog.php?id=alice'
-    const expected: BloggangUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseBloggangUrl(value)).toEqual(expected)
-  })
-
-  it('should return the blog for the blog page on the bare domain', () => {
-    const value = 'https://bloggang.com/mainblog.php?id=alice'
-    const expected: BloggangUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseBloggangUrl(value)).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const value = 'https://www.bloggang.com/viewblog.php?id=alice&date=25-11-2007&group=1&gblog=3'
-    const expected: BloggangUrl = { kind: 'post', username: 'alice' }
-
-    expect(parseBloggangUrl(value)).toEqual(expected)
-  })
-
-  it('should return the diary for a diary page', () => {
-    const value = 'https://www.bloggang.com/viewdiary.php?id=alice&group=1'
-    const expected: BloggangUrl = { kind: 'diary', username: 'alice' }
-
-    expect(parseBloggangUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www home page', () => {
-    expect(parseBloggangUrl('https://www.bloggang.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBloggangUrl('https://a.alice.bloggang.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the mobile host', () => {
-    expect(parseBloggangUrl('https://m.bloggang.com/mainblog.php?id=someone')).toBeUndefined()
-  })
-
-  it('should return undefined for another script with an id', () => {
-    expect(parseBloggangUrl('https://www.bloggang.com/follow.php?id=alice')).toBeUndefined()
-  })
-
-  it('should return undefined for a blog script under another path', () => {
-    const value = 'https://www.bloggang.com/admin/mainblog.php?id=alice'
-
-    expect(parseBloggangUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a blog page without an id', () => {
-    expect(parseBloggangUrl('https://www.bloggang.com/mainblog.php')).toBeUndefined()
-  })
-
-  it('should return undefined for an id that is not a hostname label', () => {
-    const value = 'https://www.bloggang.com/mainblog.php?id=alice.example.com/x'
-
-    expect(parseBloggangUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBloggangUrl('https://example.com/mainblog.php?id=alice')).toBeUndefined()
-  })
-})
+import { bloggangHandler } from './bloggang.js'
 
 describe('bloggangHandler', () => {
   describe('match', () => {
@@ -89,6 +11,17 @@ describe('bloggangHandler', () => {
       [true, 'https://www.bloggang.com/mainblog.php?id=bob'],
       [false, 'https://www.bloggang.com/'],
       [false, 'https://example.com/'],
+      [true, 'https://carol_home.bloggang.com/'],
+      [true, 'https://www.bloggang.com/mainblog.php?id=alice'],
+      [true, 'https://bloggang.com/mainblog.php?id=alice'],
+      [true, 'https://www.bloggang.com/viewdiary.php?id=alice&group=1'],
+      [false, 'https://a.alice.bloggang.com/'],
+      [false, 'https://m.bloggang.com/mainblog.php?id=someone'],
+      [false, 'https://www.bloggang.com/follow.php?id=alice'],
+      [false, 'https://www.bloggang.com/admin/mainblog.php?id=alice'],
+      [false, 'https://www.bloggang.com/mainblog.php'],
+      [false, 'https://www.bloggang.com/mainblog.php?id=alice.example.com/x'],
+      [false, 'https://example.com/mainblog.php?id=alice'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -1,14 +1,9 @@
-import { isHostOrSubdomainOf } from 'trousse'
 import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type OcnkUrl = { kind: 'shop'; shop: string } | { kind: 'customDomain' }
-
-const domains = ocnk.hosts.tenant
 
 const cartScriptRegex =
   /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/i
@@ -25,36 +20,25 @@ export const isOcnkHtml = (content: string): boolean => {
   return script !== undefined
 }
 
-export const parseOcnkUrl = (url: string): OcnkUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
-    return { kind: 'customDomain' }
-  }
-
-  const shop = getTenantSubdomain(url, domains)
-
-  if (!shop) {
-    return
-  }
-
-  return { kind: 'shop', shop }
+// A custom domain is recognised by the cart script, and the platform host only on a shop
+// subdomain.
+const isShopPage = (url: string): boolean => {
+  return ocnk.pages.readUrl(url)?.key === 'shop'
 }
 
 export const ocnkHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseOcnkUrl(url)
-
-    if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isOcnkHtml })
+    if (!ocnk.isOwnHost(url)) {
+      return hasMarker(content, headers, { html: isOcnkHtml }, url)
     }
 
-    return parsed !== undefined
+    return isShopPage(url)
   },
 
   resolve: (url) => {
-    const parsed = parseOcnkUrl(url)
     const page = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if ((ocnk.isOwnHost(url) && !isShopPage(url)) || !page) {
       return []
     }
 

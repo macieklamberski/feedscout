@@ -50,8 +50,8 @@ const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isEdlioHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, url)
   },
 
   resolve: (url, content) => {

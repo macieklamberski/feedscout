@@ -6,34 +6,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: documents, issues.
 // Handler needed for: reviews.
 
-export type OpeneditionUrl = { kind: 'journal'; journal: string }
-
 const feeds = withHintLabels(openedition.feeds)
-
-export const parseOpeneditionUrl = (url: string): OpeneditionUrl | undefined => {
-  const page = openedition.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'journal', journal: page.values.journal }
-}
 
 export const openeditionHandler: PlatformHandler = {
   match: (url) => {
-    return parseOpeneditionUrl(url) !== undefined
+    return openedition.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseOpeneditionUrl(url)
+    const page = openedition.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const values = { journal: parsed.journal }
-    const rawValues = openedition.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
     return [
       feeds.getFeedEntry('documents', { values, rawValues }),

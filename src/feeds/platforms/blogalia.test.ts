@@ -2,49 +2,16 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BlogaliaUrl, blogaliaHandler, parseBlogaliaUrl } from './blogalia.js'
-
-describe('parseBlogaliaUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: BlogaliaUrl = { kind: 'blog' }
-
-    expect(parseBlogaliaUrl('https://example.blogalia.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a story page', () => {
-    const expected: BlogaliaUrl = { kind: 'blog' }
-
-    expect(parseBlogaliaUrl('https://example.blogalia.com/historias/12345')).toEqual(expected)
-  })
-
-  it('should return the blog for the www news blog', () => {
-    const expected: BlogaliaUrl = { kind: 'blog' }
-
-    expect(parseBlogaliaUrl('https://www.blogalia.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBlogaliaUrl('https://www.example.blogalia.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseBlogaliaUrl('https://blogalia.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a lookalike domain', () => {
-    expect(parseBlogaliaUrl('https://example.blogia.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBlogaliaUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { blogaliaHandler } from './blogalia.js'
 
 describe('blogaliaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.blogalia.com/'],
+      [true, 'https://www.blogalia.com/'],
       [false, 'https://www.example.blogalia.com/'],
+      [false, 'https://blogalia.com/'],
+      [false, 'https://example.blogia.com/'],
       [false, 'https://example.com/'],
     ]
 

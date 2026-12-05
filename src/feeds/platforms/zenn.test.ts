@@ -2,81 +2,21 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { ZennUrl } from './zenn.js'
-import { parseZennUrl, zennHandler } from './zenn.js'
-
-describe('parseZennUrl', () => {
-  it('should return the user for a profile page', () => {
-    const expected: ZennUrl = { kind: 'user', username: 'alice99' }
-
-    expect(parseZennUrl('https://zenn.dev/alice99')).toEqual(expected)
-  })
-
-  it('should return the post for an article page', () => {
-    const expected: ZennUrl = { kind: 'post', username: 'alice99' }
-
-    expect(parseZennUrl('https://zenn.dev/alice99/articles/some-article')).toEqual(expected)
-  })
-
-  it('should return the user for the www host', () => {
-    const expected: ZennUrl = { kind: 'user', username: 'alice99' }
-
-    expect(parseZennUrl('https://www.zenn.dev/alice99')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic page', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/topics/react')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic page with a capitalized topics segment', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/Topics/react')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic feed URL', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/topics/react/feed')).toEqual(expected)
-  })
-
-  it('should return the publication for a short publication page', () => {
-    const expected: ZennUrl = { kind: 'publication', publication: 'team_zenn' }
-
-    expect(parseZennUrl('https://zenn.dev/p/team_zenn')).toEqual(expected)
-  })
-
-  it('should return the publication for a short publication page with a capitalized p segment', () => {
-    const expected: ZennUrl = { kind: 'publication', publication: 'team_zenn' }
-
-    expect(parseZennUrl('https://zenn.dev/P/team_zenn')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: ZennUrl = { kind: 'home' }
-
-    expect(parseZennUrl('https://zenn.dev/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseZennUrl('https://example.com/alice99')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseZennUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { zennHandler } from './zenn.js'
 
 describe('zennHandler', () => {
   describe('match', () => {
-    it('should match a zenn.dev URL', () => {
-      expect(zennHandler.match('https://zenn.dev')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://zenn.dev'],
+      [true, 'https://zenn.dev/alice99'],
+      [true, 'https://www.zenn.dev/alice99'],
+      [true, 'https://zenn.dev/alice99/articles/some-article'],
+      [false, 'https://example.com'],
+      [false, 'https://example.com/alice99'],
+    ]
 
-    it('should not match another host', () => {
-      expect(zennHandler.match('https://example.com')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(zennHandler.match(url)).toBe(expected)
     })
   })
 

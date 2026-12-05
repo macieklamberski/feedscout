@@ -8,13 +8,6 @@ import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/u
 // Generic finds: tagged.
 // Handler needed for: media, posts, replies, tag.
 
-export type MastodonUrl =
-  | { kind: 'profile'; username: string }
-  | { kind: 'replies'; username: string }
-  | { kind: 'media'; username: string }
-  | { kind: 'tagged'; username: string; tag: string }
-  | { kind: 'tag'; tag: string }
-
 const feeds = withHintLabels(mastodon.feeds)
 
 // Current Mastodon serves no generator meta, so the `<div class="app-holder" id="mastodon">` app
@@ -35,71 +28,50 @@ export const isMastodonHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('server'), 'mastodon')
 }
 
-export const parseMastodonUrl = (url: string): MastodonUrl | undefined => {
-  const page = mastodon.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag }
-  }
-
-  if (page.key === 'tagged') {
-    return { kind: 'tagged', username: page.values.username, tag: page.values.tag }
-  }
-
-  return { kind: page.key, username: page.values.username }
-}
-
 export const mastodonHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!parseMastodonUrl(url)) {
+    if (!mastodon.pages.readUrl(url, { isAnyHost: true })) {
       return false
     }
 
-    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders })
+    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders }, url)
   },
 
   resolve: (url) => {
-    const parsed = parseMastodonUrl(url)
+    const page = mastodon.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const rawValues = mastodon.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { rawValues } = page
 
-    if (parsed.kind === 'replies') {
+    if (page.key === 'replies') {
       return [
-        pageFeeds.getFeedEntry('replies', { values: { username: parsed.username }, rawValues }),
-        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues }),
+        pageFeeds.getFeedEntry('replies', { values: page.values, rawValues }),
+        pageFeeds.getFeedEntry('posts', { values: page.values, rawValues }),
       ]
     }
 
-    if (parsed.kind === 'media') {
+    if (page.key === 'media') {
       return [
-        pageFeeds.getFeedEntry('media', { values: { username: parsed.username }, rawValues }),
-        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues }),
+        pageFeeds.getFeedEntry('media', { values: page.values, rawValues }),
+        pageFeeds.getFeedEntry('posts', { values: page.values, rawValues }),
       ]
     }
 
-    if (parsed.kind === 'tagged') {
+    if (page.key === 'tagged') {
       return [
-        pageFeeds.getFeedEntry('tagged', {
-          values: { username: parsed.username, tag: parsed.tag },
-          rawValues,
-        }),
-        pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues }),
+        pageFeeds.getFeedEntry('tagged', { values: page.values, rawValues }),
+        pageFeeds.getFeedEntry('posts', { values: { username: page.values.username }, rawValues }),
       ]
     }
 
-    if (parsed.kind === 'profile') {
-      return [pageFeeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
+    if (page.key === 'profile') {
+      return [pageFeeds.getFeedEntry('posts', { values: page.values, rawValues })]
     }
 
-    return [pageFeeds.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues })]
+    return [pageFeeds.getFeedEntry('tag', { values: page.values, rawValues })]
   },
 }

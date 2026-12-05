@@ -1,37 +1,19 @@
-import {
-  getQueryParam,
-  getQueryParamValues,
-  isAnyOf,
-  isSubdomainOf,
-  parseUrl,
-  resolveUrl,
-} from 'trousse'
+import { getOrigin, isLooseMatch, resolveUrl } from 'trousse'
 import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  findElements,
-  getCookieNames,
-  hasMarker,
-  hexOrHyphenRegex,
-} from '../../common/utils.js'
+import { composeHint, findElements, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LegistarUrl =
-  | { kind: 'legislation'; id: string; guid: string }
-  | { kind: 'meeting'; id: string; guid: string }
-type LegistarRecord = { id: string; guid: string }
 export type LegistarPage = { kind: 'legislation' | 'meeting'; feedUrl: string }
-
-const domains = legistar.hosts.tenant
 
 // Legistar's load balancer sets this cookie on every page, on a client's custom domain too.
 const cookieName = 'BIGipServerinsite.legistar.com_443'
 
 const feeds = withHintLabels(legistar.feeds)
+
+type LegistarUrlPage = NonNullable<ReturnType<typeof legistar.pages.readUrl>>
 
 // Every page loads the share widget under Legistar's own account, on a custom domain too.
 export const isLegistarHtml = (content: string): boolean => {
@@ -42,78 +24,37 @@ export const isLegistarHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes(cookieName)
 }
 
-// Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
-const getRecord = (searchParams: URLSearchParams): LegistarRecord | undefined => {
-  const id = getQueryParam(searchParams, 'id')
-  const guid = getQueryParam(searchParams, 'guid')
-
-  if (!id || !guid || !digitsRegex.test(id) || !hexOrHyphenRegex.test(guid)) {
-    return
-  }
-
-  return { id, guid }
-}
-
-export const parseLegistarUrl = (url: string): LegistarUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const record = getRecord(parsedUrl.searchParams)
-
-  if (!record) {
-    return
-  }
-
-  const { id, guid } = record
-
-  if (isAnyOf(parsedUrl.pathname, '/LegislationDetail.aspx')) {
-    return { kind: 'legislation', id, guid }
-  }
-
-  if (!isAnyOf(parsedUrl.pathname, '/MeetingDetail.aspx')) {
-    return
-  }
-
-  return { kind: 'meeting', id, guid }
-}
-
 // The page link writes the feed's parameters in its own order, beside others such as `Title`.
-const isSameFeed = (feed: URL, linked: URL): boolean => {
-  if (linked.origin !== feed.origin || linked.pathname !== feed.pathname) {
+const isSameFeed = (url: string, href: string, page: LegistarUrlPage): boolean => {
+  const linked = legistar.feeds.readUrl(href, { isAnyHost: true })
+
+  if (linked?.key !== page.key || getOrigin(href) !== getOrigin(url)) {
     return false
   }
 
-  for (const [name, value] of feed.searchParams) {
-    const values = getQueryParamValues(linked.searchParams, name)
-
-    if (values.length !== 1 || values[0] !== value) {
-      return false
-    }
-  }
-
-  return true
+  return linked.values.id === page.values.id && isLooseMatch(linked.values.guid, page.values.guid)
 }
 
 // A meeting page's alternate link appends a `Title` the page URL does not carry, so the feed is
 // spelled as the page links it when the page names the same feed, and from the page URL otherwise.
-const getFeedUrl = (url: string, content: string | undefined, feedUrl: string): string => {
+const getFeedUrl = (
+  url: string,
+  content: string | undefined,
+  page: LegistarUrlPage,
+  feedUrl: string,
+): string => {
   if (!content) {
     return feedUrl
   }
 
-  const feed = parseUrl(feedUrl.toLowerCase())
   const links = findElements(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
     const href = resolveUrl(link.attribs.href ?? '', url)
-    const linked = parseUrl(href?.toLowerCase())
 
-    if (href && feed && linked && isSameFeed(feed, linked)) {
+    if (href && isSameFeed(url, href, page)) {
       return href
     }
   }
@@ -125,44 +66,49 @@ export const getLegistarPage = (
   url: string,
   content: string | undefined,
 ): LegistarPage | undefined => {
-  const parsed = parseLegistarUrl(url)
+  // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
+  const page = legistar.pages.readUrl(url, { isAnyHost: true })
   const pageFeeds = feeds.forSite(url)
 
-  if (!parsed || !pageFeeds) {
+  if (!page || !pageFeeds) {
     return
   }
 
-  const { id, guid } = parsed
-
-  if (parsed.kind === 'legislation') {
-    const feedUrl = pageFeeds.getFeedUrl('legislation', { values: { id, guid } })
+  if (page.key === 'legislation') {
+    const feedUrl = pageFeeds.getFeedUrl('legislation', {
+      values: page.values,
+      rawValues: page.rawValues,
+    })
 
     if (!feedUrl) {
       return
     }
 
-    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl) }
+    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, page, feedUrl) }
   }
 
-  const feedUrl = pageFeeds.getFeedUrl('meeting', { values: { id, guid } })
+  const feedUrl = pageFeeds.getFeedUrl('meeting', {
+    values: page.values,
+    rawValues: page.rawValues,
+  })
 
   if (!feedUrl) {
     return
   }
 
-  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, feedUrl) }
+  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, page, feedUrl) }
 }
 
 export const legistarHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
-      !isSubdomainOf(url, domains) &&
-      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders })
+      !legistar.isOwnHost(url) &&
+      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders }, url)
     ) {
       return false
     }
 
-    return parseLegistarUrl(url) !== undefined
+    return legistar.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {

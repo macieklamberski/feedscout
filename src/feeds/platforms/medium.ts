@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { decodePercent, isHostOf, parseUrl } from 'trousse'
 import { medium } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -15,7 +15,7 @@ export type MediumUrl =
   | { kind: 'subdomain'; subdomain: string; tag?: string }
 
 const domains = medium.hosts.tenant
-export const hosts = medium.hosts.exact
+const hosts = medium.hosts.exact
 
 const tagRegex = /^\/tag\/([^/]+)/i
 const publicationTagRegex = /^\/([^/@][^/]+)\/tagged\/([^/]+)/i
@@ -43,7 +43,7 @@ export const parseMediumUrl = (url: string): MediumUrl | undefined => {
     const tag = pathname.match(subdomainTagRegex)?.[1]
 
     if (tag) {
-      return { kind: 'subdomain', subdomain, tag }
+      return { kind: 'subdomain', subdomain, tag: decodePercent(tag) }
     }
 
     return { kind: 'subdomain', subdomain }
@@ -58,7 +58,7 @@ export const parseMediumUrl = (url: string): MediumUrl | undefined => {
   const tag = pathname.match(tagRegex)?.[1]
 
   if (tag) {
-    return { kind: 'tag', tag }
+    return { kind: 'tag', tag: decodePercent(tag) }
   }
 
   const publication = pathname.match(publicationRegex)?.[1]
@@ -70,10 +70,14 @@ export const parseMediumUrl = (url: string): MediumUrl | undefined => {
   const publicationTag = pathname.match(publicationTagRegex)?.[2]
 
   if (publicationTag) {
-    return { kind: 'publication', publication, tag: publicationTag }
+    return {
+      kind: 'publication',
+      publication: decodePercent(publication),
+      tag: decodePercent(publicationTag),
+    }
   }
 
-  return { kind: 'publication', publication }
+  return { kind: 'publication', publication: decodePercent(publication) }
 }
 
 export const mediumHandler: PlatformHandler = {
@@ -88,24 +92,29 @@ export const mediumHandler: PlatformHandler = {
       return []
     }
 
-    if (parsed.kind === 'user') {
-      const rawValues = medium.pages.readUrl(url)?.rawValues
+    const rawValues = medium.pages.readUrl(url)?.rawValues
 
+    if (parsed.kind === 'user') {
       return [feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
     }
 
     if (parsed.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { values: { tag: parsed.tag } })]
+      return [feeds.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues })]
     }
 
     if (parsed.kind === 'publication' && parsed.tag) {
       const params = { publication: parsed.publication, tag: parsed.tag }
 
-      return [feeds.getFeedEntry('tagged', { values: params })]
+      return [feeds.getFeedEntry('tagged', { values: params, rawValues })]
     }
 
     if (parsed.kind === 'publication') {
-      return [feeds.getFeedEntry('publication', { values: { publication: parsed.publication } })]
+      return [
+        feeds.getFeedEntry('publication', {
+          values: { publication: parsed.publication },
+          rawValues,
+        }),
+      ]
     }
 
     const page = feeds.forSite(url)
@@ -115,7 +124,7 @@ export const mediumHandler: PlatformHandler = {
     }
 
     if (parsed.tag) {
-      return [page.getFeedEntry('tagged', { values: { tag: parsed.tag } })]
+      return [page.getFeedEntry('tagged', { values: { tag: parsed.tag }, rawValues })]
     }
 
     return [page.getFeedEntry('publication')]

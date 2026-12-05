@@ -1,53 +1,25 @@
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { soundon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hexOrHyphenRegex } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
 
-export type SoundonUrl = { kind: 'podcast'; podcastId: string }
-
-const hosts = soundon.hosts.exact
-
-const podcastRegex = /^\/p\/([^/]+)(?:\/|$)/i
-const embedRegex = /^\/embed\/?$/i
-
 const feeds = withHintLabels(soundon.feeds)
-
-export const parseSoundonUrl = (url: string): SoundonUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname, searchParams } = parsedUrl
-  const podcastId = embedRegex.test(pathname)
-    ? getQueryParam(searchParams, 'podcast')
-    : pathname.match(podcastRegex)?.[1]
-
-  if (!podcastId || !hexOrHyphenRegex.test(podcastId)) {
-    return
-  }
-
-  return { kind: 'podcast', podcastId }
-}
 
 export const soundonHandler: PlatformHandler = {
   match: (url) => {
-    return parseSoundonUrl(url) !== undefined
+    return soundon.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSoundonUrl(url)
+    const page = soundon.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId } })]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

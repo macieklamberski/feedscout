@@ -1,33 +1,20 @@
 import { weblogLol } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WeblogLolUrl = { kind: 'blog' }
-
-const domains = weblogLol.hosts.tenant
-
 const feeds = withHintLabels(weblogLol.feeds)
-
-export const parseWeblogLolUrl = (url: string): WeblogLolUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const weblogLolHandler: PlatformHandler = {
   match: (url) => {
-    return parseWeblogLolUrl(url) !== undefined
+    return weblogLol.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!parseWeblogLolUrl(url) || !page) {
+    if (!weblogLol.pages.readUrl(url) || !page) {
       return []
     }
 

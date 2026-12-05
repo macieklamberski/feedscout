@@ -1,8 +1,8 @@
 import { isNonEmptyString, parseJson } from 'trousse'
+import { nebula } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseNebulaUrl } from '../../feeds/platforms/nebula.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'nebula'
 
@@ -11,9 +11,11 @@ const queryDataMarker = 'window.__QUERY_DATA__'
 const assignmentRegex = /^\s*=/
 const trailingSemicolonRegex = /;$/
 
-// biome-ignore lint/suspicious/noExplicitAny: Channel JSON from the page or the content API.
+// The page embeds the channel as the content API returns it, and urlatlas holds no row for page
+// data, so the page's avatar field is read here.
+// biome-ignore lint/suspicious/noExplicitAny: Channel JSON from the page.
 const getAvatar = (channel: any): string | undefined => {
-  const avatar = channel?.assets?.avatar?.['512']?.original
+  const avatar = channel?.images?.avatar?.src
 
   if (isNonEmptyString(avatar)) {
     return avatar
@@ -59,22 +61,20 @@ const getPageAvatar = (content: string | undefined): string | undefined => {
 
 export const nebulaHandler: PlatformHandler = {
   match: (url) => {
-    return parseNebulaUrl(url)?.kind === 'channel'
+    return nebula.pages.readUrl(url)?.key === 'channel'
   },
 
   resolve: (url, content) => {
-    const parsed = parseNebulaUrl(url)
+    const page = nebula.pages.readUrl(url)
 
-    if (parsed?.kind !== 'channel') {
+    if (page?.key !== 'channel') {
       return []
     }
-
-    const { slug } = parsed
 
     const avatar = getPageAvatar(content)
 
     if (!avatar) {
-      return [{ platform, id: slug, url }]
+      return [{ platform, id: page.values.slug, url }]
     }
 
     return [{ uri: avatar }]
@@ -86,8 +86,14 @@ export const nebulaEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://content.api.nebula.app/content/${ref.id}/`)
-  const avatar = getAvatar(parseResponseJson(response))
+  const api = nebula.favicons.getFaviconEntry('api', { values: { slug: ref.id } })
+
+  if (!api) {
+    return []
+  }
+
+  const response = await context.fetchFn(api.uri)
+  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
 
   if (avatar) {
     return [avatar]

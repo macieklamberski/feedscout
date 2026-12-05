@@ -2,19 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HashnodeUrl, hashnodeHandler, parseHashnodeUrl } from './hashnode.js'
-
-describe('parseHashnodeUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: HashnodeUrl = { kind: 'blog' }
-
-    expect(parseHashnodeUrl('https://jane.hashnode.dev/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHashnodeUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { hashnodeHandler } from './hashnode.js'
 
 describe('hashnodeHandler', () => {
   describe('match', () => {

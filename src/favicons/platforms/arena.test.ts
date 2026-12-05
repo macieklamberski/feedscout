@@ -195,7 +195,7 @@ describe('arenaEnricher', () => {
     expect(await arenaEnricher(channelRef, context)).toEqual([])
   })
 
-  it('should return empty array when the avatar is not on the avatars host', async () => {
+  it('should return an avatar off the avatars host as it is', async () => {
     const json = JSON.stringify({
       user: {
         slug: 'bob-jones',
@@ -205,8 +205,9 @@ describe('arenaEnricher', () => {
       },
     })
     const context = createContext({ [channelApiUrl]: json })
+    const expected = ['https://example.com/medium_avatar.jpg']
 
-    expect(await arenaEnricher(channelRef, context)).toEqual([])
+    expect(await arenaEnricher(channelRef, context)).toEqual(expected)
   })
 
   it('should return empty array when avatar_image is missing', async () => {

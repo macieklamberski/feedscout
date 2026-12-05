@@ -2,29 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type AushaPage,
-  type AushaUrl,
-  aushaHandler,
-  getAushaPage,
-  parseAushaUrl,
-} from './ausha.js'
-
-describe('parseAushaUrl', () => {
-  it('should return the show for a show page', () => {
-    const expected: AushaUrl = { kind: 'show' }
-
-    expect(parseAushaUrl('https://podcast.ausha.co/my-show')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAushaUrl('https://podcast.ausha.co/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAushaUrl('https://example.com/my-show')).toBeUndefined()
-  })
-})
+import { type AushaPage, aushaHandler, getAushaPage } from './ausha.js'
 
 describe('getAushaPage', () => {
   const content = '<a href="https://feed.ausha.co/oKpV7hDw3XqM">RSS</a>'

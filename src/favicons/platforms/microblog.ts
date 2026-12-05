@@ -1,19 +1,19 @@
+import { microblog } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  microblogHandler as microblogFeedHandler,
-  parseMicroblogUrl,
-} from '../../feeds/platforms/microblog.js'
 
 export const microblogHandler: PlatformHandler = {
-  match: microblogFeedHandler.match,
+  match: (url) => {
+    return microblog.pages.readUrl(url) !== undefined
+  },
 
   resolve: (url) => {
-    const username = parseMicroblogUrl(url)?.username
+    const username = microblog.pages.readUrl(url)?.values.username
+    const icon = microblog.favicons.getFaviconUrl('icon', { values: { username } })
 
-    if (!username) {
+    if (!icon) {
       return []
     }
 
-    return [{ uri: `https://micro.blog/${username}/avatar.jpg` }]
+    return [{ uri: icon }]
   },
 }

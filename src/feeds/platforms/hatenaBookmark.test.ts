@@ -16,6 +16,13 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/q/rss')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded site', () => {
+    const value = 'https://b.hatena.ne.jp/site/example.com/caf%C3%A9/'
+    const expected: HatenaBookmarkUrl = { kind: 'site', site: ['example.com', 'café'] }
+
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
+  })
+
   it('should return a search for a query page with a capitalized q segment', () => {
     const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss', params: {} }
 
@@ -102,7 +109,7 @@ describe('parseHatenaBookmarkUrl', () => {
   it('should return a site without its trailing slash for a domain page', () => {
     const expected: HatenaBookmarkUrl = {
       kind: 'site',
-      site: 'example.com',
+      site: ['example.com'],
     }
 
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/site/example.com/')).toEqual(expected)
@@ -112,7 +119,7 @@ describe('parseHatenaBookmarkUrl', () => {
     const value = 'https://b.hatena.ne.jp/site/example.com/?page=2&sort=eid'
     const expected: HatenaBookmarkUrl = {
       kind: 'site',
-      site: 'example.com',
+      site: ['example.com'],
       sort: 'eid',
     }
 
@@ -122,7 +129,7 @@ describe('parseHatenaBookmarkUrl', () => {
   it('should return a site for a domain page with a capitalized site segment', () => {
     const expected: HatenaBookmarkUrl = {
       kind: 'site',
-      site: 'example.com',
+      site: ['example.com'],
     }
 
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/Site/example.com/')).toEqual(expected)
@@ -264,6 +271,17 @@ describe('hatenaBookmarkHandler', () => {
       const value = 'https://b.hatena.ne.jp/site/example.com/c+plus'
       const expected: DiscoverUriEntry = {
         uri: 'https://b.hatena.ne.jp/site/example.com/c+plus?mode=rss',
+        hint: { key: 'hatena-bookmark:site', label: 'Site' },
+      }
+      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
+
+      expect(siteFeed).toEqual(expected)
+    })
+
+    it('should keep an encoded slash inside a site path segment', async () => {
+      const value = 'https://b.hatena.ne.jp/site/example.com/news%2Fweekly/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://b.hatena.ne.jp/site/example.com/news%2Fweekly?mode=rss',
         hint: { key: 'hatena-bookmark:site', label: 'Site' },
       }
       const [siteFeed] = await hatenaBookmarkHandler.resolve(value)

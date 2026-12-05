@@ -1,26 +1,28 @@
-import { getAnyOf, getQueryParam, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { spip } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles, author, keyword, section.
 // Handler needed for: article-comments.
 
-type SpipObject = (typeof objects)[number]
-
-type SpipObjectId = { object: SpipObject; id: string }
+type SpipObject = (typeof objectKinds)[keyof typeof objectKinds]
 
 export type SpipPage =
   | { kind: SpipObject; scriptUrl: string; id: string }
   | { kind: 'home'; scriptUrl: string }
 
-const objectWordRegex = /^([a-z]+)(\d+)$/i
-const objectFileRegex = /^([a-z]+)(\d+)\.html$/i
 const notFoundClassRegex = /\bpage_404\b/
 
-const objects = ['article', 'rubrique', 'mot', 'auteur'] as const
+// SPIP names its objects in French, which the table's page keys translate.
+const objectKinds = {
+  article: 'article',
+  section: 'rubrique',
+  keyword: 'mot',
+  author: 'auteur',
+} as const
 
 const scriptName = 'spip.php'
 
@@ -34,55 +36,6 @@ export const isSpipHeaders = (headers: Headers): boolean => {
   }
 
   return headers.has('x-spip-cache')
-}
-
-const getObjectId = (
-  name: string | undefined,
-  id: string | undefined,
-): SpipObjectId | undefined => {
-  const object = getAnyOf(name, objects)
-
-  if (!object || !id) {
-    return
-  }
-
-  return { object, id }
-}
-
-// The `page` URL type writes `spip.php?article12` and the `html` type `article12.html`. Every
-// install also answers the template form, `spip.php?page=article&id_article=12`.
-const getUrlObjectId = (parsedUrl: URL): SpipObjectId | undefined => {
-  for (const key of parsedUrl.searchParams.keys()) {
-    const [, name, id] = key.match(objectWordRegex) ?? []
-    const objectId = getObjectId(name, id)
-
-    if (objectId) {
-      return objectId
-    }
-  }
-
-  const lastSegment = parsedUrl.pathname.split('/').at(-1) ?? ''
-  const [, fileName, fileId] = lastSegment.match(objectFileRegex) ?? []
-  const fileObjectId = getObjectId(fileName, fileId)
-
-  if (fileObjectId) {
-    return fileObjectId
-  }
-
-  const page = getQueryParam(parsedUrl.searchParams, 'page')
-  const object = getAnyOf(page, objects)
-
-  if (!object) {
-    return
-  }
-
-  const id = getQueryParam(parsedUrl.searchParams, `id_${object}`)
-
-  if (!id || !digitsRegex.test(id)) {
-    return
-  }
-
-  return { object, id }
 }
 
 // Rewritten URLs such as `/Some-Title` name no id, and SPIP answers any id with a well-formed
@@ -105,22 +58,24 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
     return
   }
 
-  const objectId = getUrlObjectId(parsedUrl)
+  // The `page` URL type writes `spip.php?article12` and the `html` type `article12.html`. Every
+  // install also answers the template form, `spip.php?page=article&id_article=12`.
+  const object = spip.pages.readUrl(url, { isAnyHost: true })
   // SPIP answers a made-up id with an empty feed, and its not-found page marks the root element.
   const notFound = findElement(content, (element) => {
     return element.name === 'html' && notFoundClassRegex.test(element.attribs.class ?? '')
   })
 
-  if (!objectId || notFound) {
+  if (!object || object.key === 'home' || notFound) {
     return { kind: 'home', scriptUrl }
   }
 
-  return { kind: objectId.object, scriptUrl, id: objectId.id }
+  return { kind: objectKinds[object.key], scriptUrl, id: object.values.id }
 }
 
 export const spipHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isSpipHeaders })) {
+    if (!hasMarker(content, headers, { headers: isSpipHeaders }, url)) {
       return false
     }
 

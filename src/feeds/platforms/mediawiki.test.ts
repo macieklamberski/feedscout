@@ -2,17 +2,18 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { isMediawikiHtml, mediawikiHandler } from './mediawiki.js'
 
+const pageUrl = 'https://example.com/wiki/Main_Page'
 const rsdLink = '<link rel="EditURI" type="application/rsd+xml" href="/w/api.php?action=rsd">'
 
 describe('isMediawikiHtml', () => {
   it('should return true for the RSD link to api.php', () => {
-    expect(isMediawikiHtml(rsdLink)).toBe(true)
+    expect(isMediawikiHtml(rsdLink, pageUrl)).toBe(true)
   })
 
   it('should return true for the RSD link spelled in uppercase', () => {
     const value = '<link rel="EditURI" type="application/rsd+xml" href="/w/API.php?ACTION=RSD">'
 
-    expect(isMediawikiHtml(value)).toBe(true)
+    expect(isMediawikiHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for the WordPress RSD link', () => {

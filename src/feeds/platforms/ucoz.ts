@@ -1,4 +1,4 @@
-import { getAnyOf, getPathSegments, getRegistrableDomain, parseUrl } from 'trousse'
+import { getAnyOf, getPathSegments, parseUrl } from 'trousse'
 import { ucoz } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -36,14 +36,8 @@ export const parseUcozUrl = (url: string): UcozUrl | undefined => {
     return
   }
 
-  const domain = getRegistrableDomain(parsedUrl)
-
-  // A uCoz domain and any host under it but a site's own, as forum.example.ucoz.ru, is no site.
-  if (
-    domain &&
-    ucoz.pages.readUrl(url)?.key !== 'site' &&
-    ucoz.pages.readUrl(`https://${domain}/`)?.key === 'platform'
-  ) {
+  // uCoz's own pages are no site.
+  if (ucoz.pages.readUrl(url)?.key === 'platform') {
     return
   }
 
@@ -69,7 +63,7 @@ export const ucozHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
       ucoz.pages.readUrl(url)?.key !== 'site' &&
-      !hasMarker(content, headers, { headers: isUcozHeaders })
+      !hasMarker(content, headers, { headers: isUcozHeaders }, url)
     ) {
       return false
     }

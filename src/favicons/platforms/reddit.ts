@@ -1,8 +1,8 @@
-import { isNonEmptyString } from 'trousse'
+import { reddit } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { parseRedditUrl } from '../../feeds/platforms/reddit.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'reddit'
 
@@ -41,18 +41,23 @@ export const redditEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://www.reddit.com/${ref.id}/about.json`)
-  const data = parseResponseJson(response)?.data
-  const communityIcon = isNonEmptyString(data?.community_icon)
-    ? data.community_icon.split('?')[0]
-    : undefined
-  const icon = ref.id.startsWith('r/')
-    ? communityIcon || data?.icon_img
-    : data?.icon_img || data?.snoovatar_img
+  const page = reddit.pages.readUrl(ref.url)
 
-  if (isNonEmptyString(icon)) {
-    return [icon]
+  const api = reddit.favicons.getFaviconEntry('api', {
+    values: page?.values,
+    rawValues: page?.rawValues,
+  })
+
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  if (!icon) {
+    return []
+  }
+
+  return [reddit.favicons.getMainFaviconUrl(icon) ?? icon]
 }

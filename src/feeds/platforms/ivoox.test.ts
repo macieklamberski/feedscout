@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  getIvooxPage,
-  type IvooxPage,
-  type IvooxUrl,
-  ivooxHandler,
-  parseIvooxUrl,
-} from './ivoox.js'
-
-describe('parseIvooxUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: IvooxUrl = { kind: 'podcast', podcastId: '1234' }
-
-    expect(parseIvooxUrl('https://www.ivoox.com/podcast-name_sq_f1234_1.html')).toEqual(expected)
-  })
-
-  it('should return the episode for an episode page', () => {
-    const expected: IvooxUrl = { kind: 'episode' }
-
-    expect(parseIvooxUrl('https://www.ivoox.com/episode-name_rf_123_1.html')).toEqual(expected)
-  })
-
-  it('should return undefined for any other page', () => {
-    expect(parseIvooxUrl('https://www.ivoox.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseIvooxUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(parseIvooxUrl('not a url')).toBeUndefined()
-  })
-})
+import { getIvooxPage, type IvooxPage, ivooxHandler } from './ivoox.js'
 
 describe('getIvooxPage', () => {
   const episodeUrl = 'https://www.ivoox.com/episode-name_rf_123_1.html'

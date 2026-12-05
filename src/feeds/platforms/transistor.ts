@@ -1,46 +1,32 @@
 import { transistor } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type TransistorUrl = { kind: 'show'; slug: string }
-export type TransistorPage = TransistorUrl
-
-const domains = transistor.hosts.tenant
+export type TransistorPage = { kind: 'show'; slug: string }
 
 // The show page links its feed, and the feed slug is not always the subdomain.
 const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([^/"'?#\s<>&\\]+)/i
 
 const feeds = withHintLabels(transistor.feeds)
 
-export const parseTransistorUrl = (url: string): TransistorUrl | undefined => {
-  const slug = getTenantSubdomain(url, domains)
-
-  if (!slug) {
-    return
-  }
-
-  return { kind: 'show', slug }
-}
-
 export const getTransistorPage = (
   url: string,
   content: string | undefined,
 ): TransistorPage | undefined => {
-  const parsed = parseTransistorUrl(url)
+  const page = transistor.pages.readUrl(url)
 
-  if (!parsed) {
+  if (!page) {
     return
   }
 
-  return { kind: 'show', slug: content?.match(feedSlugRegex)?.[1] ?? parsed.slug }
+  return { kind: 'show', slug: content?.match(feedSlugRegex)?.[1] ?? page.values.slug }
 }
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    return parseTransistorUrl(url) !== undefined
+    return transistor.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

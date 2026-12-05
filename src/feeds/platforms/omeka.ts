@@ -126,7 +126,7 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
 
 export const omekaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOmekaHtml })) {
+    if (!hasMarker(content, headers, { html: isOmekaHtml }, url)) {
       return false
     }
 

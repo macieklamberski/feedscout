@@ -2,55 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type DoubanUrl, doubanHandler, parseDoubanUrl } from './douban.js'
-
-describe('parseDoubanUrl', () => {
-  it('should return the user for a user page', () => {
-    const expected: DoubanUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseDoubanUrl('https://www.douban.com/people/alice/')).toEqual(expected)
-  })
-
-  it('should return the subject for a subject page on a subdomain', () => {
-    const expected: DoubanUrl = { kind: 'subject', subjectId: '1292052' }
-
-    expect(parseDoubanUrl('https://movie.douban.com/subject/1292052/')).toEqual(expected)
-  })
-
-  it('should return a one-digit subject id whole', () => {
-    const expected: DoubanUrl = { kind: 'subject', subjectId: '1' }
-
-    expect(parseDoubanUrl('https://book.douban.com/subject/1/')).toEqual(expected)
-  })
-
-  it('should return undefined for a subject id with a letter', () => {
-    expect(parseDoubanUrl('https://book.douban.com/subject/1084336abc/')).toBeUndefined()
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: DoubanUrl = { kind: 'home' }
-
-    expect(parseDoubanUrl('https://www.douban.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseDoubanUrl('https://www.douban.com/group/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDoubanUrl('https://example.com/people/alice/')).toBeUndefined()
-  })
-
-  const otherHostValues: Array<string> = [
-    'https://accounts.douban.com/',
-    'https://api.douban.com/people/alice/',
-    'https://a.movie.douban.com/subject/1292052/',
-  ]
-
-  it.each(otherHostValues)('should return undefined for another Douban host %s', (value) => {
-    expect(parseDoubanUrl(value)).toBeUndefined()
-  })
-})
+import { doubanHandler } from './douban.js'
 
 describe('doubanHandler', () => {
   describe('match', () => {
@@ -60,6 +12,13 @@ describe('doubanHandler', () => {
       [true, 'https://book.douban.com/'],
       [true, 'https://movie.douban.com/'],
       [true, 'https://music.douban.com/'],
+      [true, 'https://book.douban.com/subject/1/'],
+      [false, 'https://book.douban.com/subject/1084336abc/'],
+      [false, 'https://www.douban.com/group/'],
+      [false, 'https://example.com/people/alice/'],
+      [false, 'https://accounts.douban.com/'],
+      [false, 'https://api.douban.com/people/alice/'],
+      [false, 'https://a.movie.douban.com/subject/1292052/'],
       [false, 'https://example.com'],
     ]
 

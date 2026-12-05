@@ -1,17 +1,13 @@
-import { getPathSegments, getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { hatenaAntenna } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement, letterThenWordOrHyphenRegex } from '../../common/utils.js'
+import { findDescendant, findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HatenaAntennaUrl =
+export type HatenaAntennaPage =
   | { kind: 'antenna'; username: string }
   | { kind: 'group'; username: string; groupId: string }
-export type HatenaAntennaPage = HatenaAntennaUrl
-
-const hosts = hatenaAntenna.hosts.exact
 
 const feeds = withHintLabels(hatenaAntenna.feeds)
 
@@ -28,52 +24,31 @@ const hasSelectedGroup = (content: string): boolean => {
   return findDescendant(pager, (element) => element.name === 'b') !== undefined
 }
 
-export const parseHatenaAntennaUrl = (url: string): HatenaAntennaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+export const getHatenaAntennaPage = (
+  url: string,
+  content: string | undefined,
+): HatenaAntennaPage | undefined => {
+  const page = hatenaAntenna.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [username] = getPathSegments(parsedUrl)
+  const { username } = page.values
 
-  // A Hatena ID starts with a letter.
-  if (!username || !letterThenWordOrHyphenRegex.test(username)) {
-    return
-  }
-
-  const groupId = getQueryParam(parsedUrl.searchParams, 'gid')
-
-  if (groupId) {
-    return { kind: 'group', username, groupId }
+  // Hatena bolds the group the page shows in its group nav. A made-up group id leaves every group
+  // a link and serves an empty feed, so the page falls back to the whole antenna.
+  if (page.key === 'group' && (content === undefined || hasSelectedGroup(content))) {
+    return { kind: 'group', username, groupId: page.values.groupId }
   }
 
   // The simple view, the feed, the OPML and paged views belong to the whole antenna.
   return { kind: 'antenna', username }
 }
 
-export const getHatenaAntennaPage = (
-  url: string,
-  content: string | undefined,
-): HatenaAntennaPage | undefined => {
-  const parsed = parseHatenaAntennaUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  // Hatena bolds the group the page shows in its group nav. A made-up group id leaves every group
-  // a link and serves an empty feed, so the page falls back to the whole antenna.
-  if (parsed.kind === 'group' && content !== undefined && !hasSelectedGroup(content)) {
-    return { kind: 'antenna', username: parsed.username }
-  }
-
-  return parsed
-}
-
 export const hatenaAntennaHandler: PlatformHandler = {
   match: (url) => {
-    return parseHatenaAntennaUrl(url) !== undefined
+    return hatenaAntenna.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
@@ -83,6 +58,8 @@ export const hatenaAntennaHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = hatenaAntenna.pages.readUrl(url)?.rawValues
+
     if (page.kind === 'group') {
       return [
         feeds.getFeedEntry('group', {
@@ -90,11 +67,12 @@ export const hatenaAntennaHandler: PlatformHandler = {
             username: page.username,
             groupId: page.groupId,
           },
+          rawValues,
         }),
       ]
     }
 
-    return [feeds.getFeedEntry('antenna', { values: { username: page.username } })]
+    return [feeds.getFeedEntry('antenna', { values: { username: page.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,48 +1,24 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { royalroad } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type RoyalroadUrl = { kind: 'fiction'; fictionId: string }
-
-const hosts = royalroad.hosts.exact
-
-// A chapter URL sits under its fiction, so it carries the fiction id too.
-const fictionIdRegex = /^\/fiction\/(\d+)(?:\/|$)/i
-
 const feeds = withHintLabels(royalroad.feeds)
-
-export const parseRoyalroadUrl = (url: string): RoyalroadUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const fictionId = parsedUrl.pathname.match(fictionIdRegex)?.[1]
-
-  if (!fictionId) {
-    return
-  }
-
-  return { kind: 'fiction', fictionId }
-}
 
 export const royalroadHandler: PlatformHandler = {
   match: (url) => {
-    return parseRoyalroadUrl(url) !== undefined
+    return royalroad.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseRoyalroadUrl(url)
+    const page = royalroad.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [feeds.getFeedEntry('fiction', { values: { fictionId: parsed.fictionId } })]
+    return [feeds.getFeedEntry('fiction', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

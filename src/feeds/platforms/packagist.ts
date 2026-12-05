@@ -1,4 +1,3 @@
-import { endsWithAnyOf, parseUrl } from 'trousse'
 import { packagist } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,62 +6,28 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: extension-releases, new-extensions, releases, vendor.
 // Handler needed for: new-packages, new-releases.
 
-export type PackagistUrl =
-  | { kind: 'package'; vendor: string; name: string }
-  | { kind: 'vendor'; vendor: string }
-  | { kind: 'extensions' }
-  | { kind: 'home' }
-
 const feeds = withHintLabels(packagist.feeds)
-
-export const parsePackagistUrl = (url: string): PackagistUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  // The JSON API sits under the same paths, such as /packages/list.json.
-  if (!parsedUrl || endsWithAnyOf(parsedUrl.pathname, '.json')) {
-    return
-  }
-
-  const page = packagist.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'package') {
-    return { kind: 'package', vendor: page.values.vendor, name: page.values.name }
-  }
-
-  if (page.key === 'vendor') {
-    return { kind: 'vendor', vendor: page.values.vendor }
-  }
-
-  // Every other page, the home page included, advertises the two site-wide feeds.
-  return { kind: page.key }
-}
 
 export const packagistHandler: PlatformHandler = {
   match: (url) => {
-    return parsePackagistUrl(url) !== undefined
+    return packagist.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePackagistUrl(url)
+    const page = packagist.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = packagist.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
-    // Every page gets the site-wide feeds after its own, the extension pages included, which do
-    // not link them.
-    if (parsed.kind === 'package') {
-      const params = { vendor: parsed.vendor, name: parsed.name }
-
+    // Every page gets the site-wide feeds after its own, the home page and the extension pages
+    // included, which do not link them.
+    if (page.key === 'package') {
       return [
-        feeds.getFeedEntry('releases', { values: params, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('releases', { values: params, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('releases', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('releases', { values, rawValues, format: 'atom' }),
         feeds.getFeedEntry('new-packages', { format: 'rss' }),
         feeds.getFeedEntry('new-packages', { format: 'atom' }),
         feeds.getFeedEntry('new-releases', { format: 'rss' }),
@@ -70,15 +35,15 @@ export const packagistHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'vendor') {
+    if (page.key === 'vendor') {
       return [
         feeds.getFeedEntry('vendor', {
-          values: { vendor: parsed.vendor },
+          values,
           rawValues,
           format: 'rss',
         }),
         feeds.getFeedEntry('vendor', {
-          values: { vendor: parsed.vendor },
+          values,
           rawValues,
           format: 'atom',
         }),
@@ -89,7 +54,7 @@ export const packagistHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'extensions') {
+    if (page.key === 'extensions') {
       return [
         feeds.getFeedEntry('new-extensions', { format: 'rss' }),
         feeds.getFeedEntry('new-extensions', { format: 'atom' }),

@@ -2,7 +2,7 @@ import { getPathSegments, isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,7 +15,6 @@ const domains = tender.hosts.tenant
 const settingsLineRegex = /\bTender = \{[^\n]*/
 const settingsRootRegex = /"root":"(?<root>\/[^"]*)"/
 const sessionCookieRegex = /^_tender\d*_session$/
-const helpRootRegex = /^\/help(?:\/|$)/i
 const trailingSlashRegex = /\/$/
 // A missing page answers 404 with the stock Rails error page inside the site layout, and a
 // made-up category would otherwise get the site's feed.
@@ -39,14 +38,14 @@ export const isTenderHeaders = (headers: Headers): boolean => {
 }
 
 // A site can live under `/help/`, which the settings script names as its root.
-const getRoot = (pathname: string, content: string | undefined): string => {
+const getRoot = (url: string, content: string | undefined): string => {
   const root = getSettingsRoot(content)
 
   if (root) {
     return root.replace(trailingSlashRegex, '')
   }
 
-  if (helpRootRegex.test(pathname)) {
+  if (tender.pages.readUrl(url, { isAnyHost: true })?.key === 'help') {
     return '/help'
   }
 
@@ -66,11 +65,11 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
     return
   }
 
-  if (isHostOrSubdomainOf(url, domains) && !getTenantSubdomain(url, domains)) {
+  if (tender.pages.readUrl(url)?.key === 'platform') {
     return
   }
 
-  const root = getRoot(parsedUrl.pathname, content)
+  const root = getRoot(url, content)
   const siteUrl = `${parsedUrl.origin}${root}`
   const base = getPathSegments(siteUrl)
   const match = tender.pages.readUrl(url, { isAnyHost: true, base })
@@ -89,7 +88,7 @@ export const tenderHandler: PlatformHandler = {
     const isHosted = isHostOrSubdomainOf(url, domains)
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
-    if (!isHosted && !hasMarker(content, headers, markers)) {
+    if (!isHosted && !hasMarker(content, headers, markers, url)) {
       return false
     }
 

@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseXimalayaUrl, type XimalayaUrl, ximalayaHandler } from './ximalaya.js'
-
-describe('parseXimalayaUrl', () => {
-  it('should return the album for an album page', () => {
-    const expected: XimalayaUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseXimalayaUrl('https://www.ximalaya.com/album/12345')).toEqual(expected)
-  })
-
-  it('should return the album for a legacy album page', () => {
-    const expected: XimalayaUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseXimalayaUrl('https://www.ximalaya.com/123/album/12345')).toEqual(expected)
-  })
-
-  it('should return a one-digit album id whole', () => {
-    const expected: XimalayaUrl = { kind: 'album', albumId: '1' }
-
-    expect(parseXimalayaUrl('https://www.ximalaya.com/album/1')).toEqual(expected)
-  })
-
-  it('should return undefined for an album id with a letter', () => {
-    expect(parseXimalayaUrl('https://www.ximalaya.com/album/203355abc')).toBeUndefined()
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseXimalayaUrl('https://www.ximalaya.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseXimalayaUrl('https://example.com/album/12345')).toBeUndefined()
-  })
-})
+import { ximalayaHandler } from './ximalaya.js'
 
 describe('ximalayaHandler', () => {
   describe('match', () => {

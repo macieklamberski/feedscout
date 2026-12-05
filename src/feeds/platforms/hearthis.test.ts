@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HearthisUrl, hearthisHandler, parseHearthisUrl } from './hearthis.js'
-
-describe('parseHearthisUrl', () => {
-  it('should return the profile for a user page', () => {
-    const expected: HearthisUrl = { kind: 'profile', username: 'djname' }
-
-    expect(parseHearthisUrl('https://hearthis.at/djname/')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseHearthisUrl('https://hearthis.at/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHearthisUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { hearthisHandler } from './hearthis.js'
 
 describe('hearthisHandler', () => {
   describe('match', () => {

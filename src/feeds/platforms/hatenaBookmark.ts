@@ -2,6 +2,7 @@ import { getAnyOf, getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { hatenaBookmark } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { decodeSegments } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: bookmarks, hot-category, new-category.
@@ -11,7 +12,7 @@ export type HatenaBookmarkUrl =
   | { kind: 'hotentry'; category?: string }
   | { kind: 'entrylist'; category?: string }
   | { kind: 'search'; query: string; params: Record<string, string> }
-  | { kind: 'site'; site: string; sort?: string }
+  | { kind: 'site'; site: Array<string>; sort?: string }
   | { kind: 'user'; username: string; tag?: string }
   | { kind: 'home' }
 
@@ -114,7 +115,7 @@ export const parseHatenaBookmarkUrl = (url: string): HatenaBookmarkUrl | undefin
 
   // The site page keeps only its sort order in its own feed link.
   if (site) {
-    return { kind: 'site', site, sort: getQueryParam(searchParams, 'sort') }
+    return { kind: 'site', site: decodeSegments(site), sort: getQueryParam(searchParams, 'sort') }
   }
 
   const username = pathname.match(userRegex)?.[1]
@@ -184,7 +185,7 @@ export const hatenaBookmarkHandler: PlatformHandler = {
     if (parsed.kind === 'site') {
       return [
         feeds.getFeedEntry('site', {
-          values: { site: parsed.site.split('/'), sort: parsed.sort },
+          values: { site: parsed.site, sort: parsed.sort },
           rawValues: hatenaBookmark.pages.readUrl(url)?.rawValues,
         }),
         feeds.getFeedEntry('hot'),

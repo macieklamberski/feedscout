@@ -2,79 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PchomeUrl, parsePchomeUrl, pchomeHandler } from './pchome.js'
-
-describe('parsePchomeUrl', () => {
-  it('should return the paper for a paper page', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'alice' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice')).toEqual(expected)
-  })
-
-  it('should return the paper for a post page', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'alice' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice/post/1312381664')).toEqual(expected)
-  })
-
-  it('should return the paper for a mobile paper page', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'alice' }
-
-    expect(parsePchomeUrl('https://mypaper.m.pchome.com.tw/alice')).toEqual(expected)
-  })
-
-  it('should return the category for a category page', () => {
-    const expected: PchomeUrl = { kind: 'category', username: 'alice', category: '14' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice/category/14')).toEqual(expected)
-  })
-
-  it('should return the category for a mobile category page', () => {
-    const expected: PchomeUrl = { kind: 'category', username: 'alice', category: '14' }
-
-    expect(parsePchomeUrl('https://mypaper.m.pchome.com.tw/alice/category/14')).toEqual(expected)
-  })
-
-  it('should return the category for a capitalized category segment', () => {
-    const expected: PchomeUrl = { kind: 'category', username: 'alice', category: '14' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice/Category/14')).toEqual(expected)
-  })
-
-  it('should keep the case of the username', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'Alice_01' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/Alice_01')).toEqual(expected)
-  })
-
-  it('should return the paper when the category id is not a number', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'alice' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice/category/new')).toEqual(expected)
-  })
-
-  it('should return the paper for a category segment without an id', () => {
-    const expected: PchomeUrl = { kind: 'paper', username: 'alice' }
-
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/alice/category')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/')).toBeUndefined()
-  })
-
-  it('should return undefined for a file at the root', () => {
-    expect(parsePchomeUrl('https://mypaper.pchome.com.tw/oops.htm')).toBeUndefined()
-  })
-
-  it('should return undefined for another PChome host', () => {
-    expect(parsePchomeUrl('https://www.pchome.com.tw/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePchomeUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { pchomeHandler } from './pchome.js'
 
 describe('pchomeHandler', () => {
   describe('match', () => {
@@ -84,6 +12,18 @@ describe('pchomeHandler', () => {
 
     it('should not match another host', () => {
       expect(pchomeHandler.match('https://example.com/alice')).toBe(false)
+    })
+
+    const values: Array<[boolean, string]> = [
+      [true, 'https://mypaper.pchome.com.tw/alice/post/1312381664'],
+      [true, 'https://mypaper.m.pchome.com.tw/alice'],
+      [false, 'https://mypaper.pchome.com.tw/'],
+      [false, 'https://mypaper.pchome.com.tw/oops.htm'],
+      [false, 'https://www.pchome.com.tw/alice'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(pchomeHandler.match(url)).toBe(expected)
     })
   })
 
@@ -118,6 +58,49 @@ describe('pchomeHandler', () => {
       ]
 
       expect(pchomeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the category feed first for another spelling of a category page', async () => {
+      const expected: DiscoverUriEntry = {
+        uri: 'https://mypaper.pchome.com.tw/alice/rss?cid=14',
+        hint: { key: 'pchome:category', label: 'Category' },
+      }
+
+      for (const value of [
+        'https://mypaper.m.pchome.com.tw/alice/category/14',
+        'https://mypaper.pchome.com.tw/alice/Category/14',
+      ]) {
+        const [categoryFeed] = await pchomeHandler.resolve(value)
+
+        expect(categoryFeed).toEqual(expected)
+      }
+    })
+
+    it('should return only the posts feed for a category segment without a numeric id', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://mypaper.pchome.com.tw/alice/rss',
+          hint: { key: 'pchome:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category/new')).toEqual(
+        expected,
+      )
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category')).toEqual(
+        expected,
+      )
+    })
+
+    it('should keep the case of the username', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://mypaper.pchome.com.tw/Alice_01/rss',
+          hint: { key: 'pchome:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/Alice_01')).toEqual(expected)
     })
   })
 
