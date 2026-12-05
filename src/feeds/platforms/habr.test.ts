@@ -2,157 +2,51 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { HabrUrl } from './habr.js'
-import { habrHandler, parseHabrUrl } from './habr.js'
-
-describe('parseHabrUrl', () => {
-  it('should return the hub for a hub page', () => {
-    const expected: HabrUrl = { kind: 'hub', language: 'ru', hub: 'javascript' }
-
-    expect(parseHabrUrl('https://habr.com/ru/hubs/javascript/')).toEqual(expected)
-  })
-
-  it('should return the hub for a hub page with a capitalized hubs segment', () => {
-    const expected: HabrUrl = { kind: 'hub', language: 'ru', hub: 'javascript' }
-
-    expect(parseHabrUrl('https://habr.com/ru/Hubs/javascript/')).toEqual(expected)
-  })
-
-  it('should return the hub for a hub article list', () => {
-    const expected: HabrUrl = { kind: 'hub', language: 'ru', hub: 'programming' }
-
-    expect(parseHabrUrl('https://habr.com/ru/hubs/programming/articles/')).toEqual(expected)
-  })
-
-  it('should return the hub for the singular hub path', () => {
-    const expected: HabrUrl = { kind: 'hub', language: 'ru', hub: 'python' }
-
-    expect(parseHabrUrl('https://habr.com/ru/hub/python/')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: HabrUrl = { kind: 'user', language: 'ru', username: 'alice' }
-
-    expect(parseHabrUrl('https://habr.com/ru/users/alice/')).toEqual(expected)
-  })
-
-  it('should return the user for a user post list', () => {
-    const expected: HabrUrl = { kind: 'user', language: 'en', username: 'alice' }
-
-    expect(parseHabrUrl('https://habr.com/en/users/alice/posts/')).toEqual(expected)
-  })
-
-  it('should return the company for a company page', () => {
-    const expected: HabrUrl = { kind: 'company', language: 'ru', company: 'example' }
-
-    expect(parseHabrUrl('https://habr.com/ru/companies/example/articles/')).toEqual(expected)
-  })
-
-  it('should return the company for a company page with a capitalized companies segment', () => {
-    const expected: HabrUrl = { kind: 'company', language: 'ru', company: 'example' }
-
-    expect(parseHabrUrl('https://habr.com/ru/Companies/example/articles/')).toEqual(expected)
-  })
-
-  it('should return the company for a company named like the hub route', () => {
-    const expected: HabrUrl = { kind: 'company', language: 'ru', company: 'hub' }
-
-    expect(parseHabrUrl('https://habr.com/ru/companies/hub/articles/')).toEqual(expected)
-  })
-
-  it('should return the company for a company named like the user route', () => {
-    const expected: HabrUrl = { kind: 'company', language: 'ru', company: 'users' }
-
-    expect(parseHabrUrl('https://habr.com/ru/companies/users/articles/')).toEqual(expected)
-  })
-
-  it('should return the article for an article page', () => {
-    const expected: HabrUrl = { kind: 'article', language: 'ru', post: '123456' }
-
-    expect(parseHabrUrl('https://habr.com/ru/articles/123456/')).toEqual(expected)
-  })
-
-  it('should return the article and its company for a company article page', () => {
-    const value = 'https://habr.com/ru/companies/example/articles/123456/'
-    const expected: HabrUrl = {
-      kind: 'article',
-      language: 'ru',
-      post: '123456',
-      company: 'example',
-    }
-
-    expect(parseHabrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the article for a legacy company blog post', () => {
-    const value = 'https://habr.com/ru/company/example/blog/123456/'
-    const expected: HabrUrl = {
-      kind: 'article',
-      language: 'ru',
-      post: '123456',
-      company: 'example',
-    }
-
-    expect(parseHabrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the flow for a flow page', () => {
-    const expected: HabrUrl = { kind: 'flow', language: 'ru', flow: 'example' }
-
-    expect(parseHabrUrl('https://habr.com/ru/flows/example/articles/')).toEqual(expected)
-  })
-
-  it('should return the home page with its language for site-wide pages', () => {
-    const expected: HabrUrl = { kind: 'home', language: 'en' }
-
-    expect(parseHabrUrl('https://habr.com/en/articles/')).toEqual(expected)
-  })
-
-  it('should return the home page in Russian for the root', () => {
-    const expected: HabrUrl = { kind: 'home', language: 'ru' }
-
-    expect(parseHabrUrl('https://habr.com/')).toEqual(expected)
-  })
-
-  it('should return the hub with any language prefix', () => {
-    const expected: HabrUrl = { kind: 'hub', language: 'de', hub: 'javascript' }
-
-    expect(parseHabrUrl('https://habr.com/de/hubs/javascript/')).toEqual(expected)
-  })
-
-  it('should return the Russian home page for a prefix that is no language', () => {
-    const expected: HabrUrl = { kind: 'home', language: 'ru' }
-
-    expect(parseHabrUrl('https://habr.com/xx/hubs/javascript/')).toEqual(expected)
-  })
-
-  it('should return the user for the www host', () => {
-    const expected: HabrUrl = { kind: 'user', language: 'ru', username: 'alice' }
-
-    expect(parseHabrUrl('https://www.habr.com/ru/users/alice/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHabrUrl('https://example.com/ru/users/alice/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseHabrUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { habrHandler } from './habr.js'
 
 describe('habrHandler', () => {
   describe('match', () => {
-    it('should match a Habr URL', () => {
-      expect(habrHandler.match('https://habr.com/ru/articles/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://habr.com/ru/hubs/javascript/'],
+      [true, 'https://habr.com/ru/users/alice/'],
+      [true, 'https://habr.com/en/articles/'],
+      [true, 'https://habr.com/'],
+      [true, 'https://www.habr.com/ru/users/alice/'],
+      [false, 'https://example.com/ru/users/alice/'],
+      [false, 'not-a-url'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(habrHandler.match('https://example.com/ru/articles/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(habrHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
+    const firstFeedValues: Array<[string, string]> = [
+      ['https://habr.com/ru/Hubs/javascript/', 'https://habr.com/rss/hubs/javascript/articles/'],
+      ['https://habr.com/ru/hub/python/', 'https://habr.com/rss/hubs/python/articles/'],
+      ['https://habr.com/de/hubs/javascript/', 'https://habr.com/rss/hubs/javascript/articles/'],
+      ['https://habr.com/xx/hubs/javascript/', 'https://habr.com/rss/articles/'],
+      [
+        'https://habr.com/ru/companies/hub/articles/',
+        'https://habr.com/rss/companies/hub/articles/',
+      ],
+      [
+        'https://habr.com/ru/Companies/example/articles/',
+        'https://habr.com/rss/companies/example/articles/',
+      ],
+      [
+        'https://habr.com/ru/company/example/blog/123456/',
+        'https://habr.com/rss/publications/123456/',
+      ],
+    ]
+
+    it.each(firstFeedValues)('should return the page feed of %s first', async (url, expected) => {
+      const [pageFeed] = await habrHandler.resolve(url)
+
+      expect(pageFeed).toMatchObject({ uri: expected })
+    })
+
     it('should keep the plus of a hub as the page writes it', async () => {
       const value = 'https://habr.com/ru/hubs/c+plus/'
       const expected: DiscoverUriEntry = {

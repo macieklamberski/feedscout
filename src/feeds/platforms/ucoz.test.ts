@@ -99,8 +99,8 @@ describe('parseUcozUrl', () => {
     expect(parseUcozUrl('https://example.at.ua/gb/')).toEqual(expected)
   })
 
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseUcozUrl('https://forum.example.ucoz.ru/')).toBeUndefined()
+  it('should return undefined for a page of uCoz itself', () => {
+    expect(parseUcozUrl('https://www.ucoz.ru/')).toBeUndefined()
   })
 
   it('should return undefined for invalid URL', () => {

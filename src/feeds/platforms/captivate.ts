@@ -6,37 +6,23 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: podcast.
 // Handler needed for: latest.
 
-export type CaptivateUrl = { kind: 'show'; slug: string }
-
 const feeds = withHintLabels(captivate.feeds)
-
-export const parseCaptivateUrl = (url: string): CaptivateUrl | undefined => {
-  const page = captivate.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'show', slug: page.values.slug }
-}
 
 export const captivateHandler: PlatformHandler = {
   match: (url) => {
-    return parseCaptivateUrl(url) !== undefined
+    return captivate.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseCaptivateUrl(url)
+    const page = captivate.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = captivate.pages.readUrl(url)?.rawValues
-
     return [
-      feeds.getFeedEntry('podcast', { values: { slug: parsed.slug }, rawValues }),
-      feeds.getFeedEntry('latest', { values: { slug: parsed.slug }, rawValues }),
+      feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('latest', { values: page.values, rawValues: page.rawValues }),
     ]
   },
 

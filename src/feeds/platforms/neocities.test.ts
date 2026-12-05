@@ -2,48 +2,16 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type NeocitiesUrl, neocitiesHandler, parseNeocitiesUrl } from './neocities.js'
-
-describe('parseNeocitiesUrl', () => {
-  it('should return the site for a subdomain', () => {
-    const expected: NeocitiesUrl = { kind: 'site', username: 'example-site' }
-
-    expect(parseNeocitiesUrl('https://example-site.neocities.org/')).toEqual(expected)
-  })
-
-  it('should return the site for a subdomain named static', () => {
-    const expected: NeocitiesUrl = { kind: 'site', username: 'static' }
-
-    expect(parseNeocitiesUrl('https://static.neocities.org/')).toEqual(expected)
-  })
-
-  it('should return the site for a profile path on the main host', () => {
-    const expected: NeocitiesUrl = { kind: 'site', username: 'example-site' }
-
-    expect(parseNeocitiesUrl('https://neocities.org/site/example-site')).toEqual(expected)
-  })
-
-  it('should return undefined for the main host without a site path', () => {
-    expect(parseNeocitiesUrl('https://neocities.org/browse')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host without a site path', () => {
-    expect(parseNeocitiesUrl('https://www.neocities.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseNeocitiesUrl('https://blog.example-site.neocities.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseNeocitiesUrl('https://example.com/site/example-site')).toBeUndefined()
-  })
-})
+import { neocitiesHandler } from './neocities.js'
 
 describe('neocitiesHandler', () => {
   describe('match', () => {
     it('should match a site subdomain', () => {
       expect(neocitiesHandler.match('https://example-site.neocities.org/')).toBe(true)
+    })
+
+    it('should match a subdomain named static', () => {
+      expect(neocitiesHandler.match('https://static.neocities.org/')).toBe(true)
     })
 
     it('should match a profile path on the main host', () => {
@@ -57,6 +25,14 @@ describe('neocitiesHandler', () => {
     it('should not match the main host without a site path', () => {
       expect(neocitiesHandler.match('https://neocities.org/')).toBe(false)
       expect(neocitiesHandler.match('https://neocities.org/browse')).toBe(false)
+    })
+
+    it('should not match the www host without a site path', () => {
+      expect(neocitiesHandler.match('https://www.neocities.org/')).toBe(false)
+    })
+
+    it('should not match a nested subdomain', () => {
+      expect(neocitiesHandler.match('https://blog.example-site.neocities.org/')).toBe(false)
     })
 
     it('should not match a custom domain', () => {

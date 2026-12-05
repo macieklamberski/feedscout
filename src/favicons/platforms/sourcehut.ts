@@ -1,7 +1,7 @@
 import { getOrigin, isAnyOf } from 'trousse'
+import { sourcehut } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
-import { parseSourcehutUrl } from '../../feeds/platforms/sourcehut.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
@@ -24,21 +24,19 @@ const parseAvatar = (html: string): Array<string> => {
 export const sourcehutHandler: PlatformHandler = {
   // A project page carries no avatar, and its README images are not the owner's icon.
   match: (url) => {
-    const kind = parseSourcehutUrl(url)?.kind
-
-    return isAnyOf(kind, ['user', 'repo'])
+    return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['user', 'repo'])
   },
 
   resolve: (url, content) => {
-    const parsed = parseSourcehutUrl(url)
+    const page = sourcehut.pages.readUrl(url)
 
-    if (!parsed || parsed.kind === 'project') {
+    if (!page || page.key === 'project') {
       return []
     }
 
     // A repository page carries no avatar, while its owner's page does.
-    if (parsed.kind === 'repo') {
-      return [{ platform, id: parsed.owner, url }]
+    if (page.key === 'repo') {
+      return [{ platform, id: page.values.owner, url }]
     }
 
     if (!content) {

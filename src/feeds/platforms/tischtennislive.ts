@@ -7,8 +7,6 @@ import { findElement } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: dates, documents, news, tournaments.
 
-export type TischtennisliveUrl = { kind: 'association' }
-
 export type TischtennislivePage =
   | { kind: 'association' }
   | { kind: 'group'; group: string }
@@ -16,23 +14,13 @@ export type TischtennislivePage =
 
 const feeds = withHintLabels(tischtennislive.feeds)
 
-export const parseTischtennisliveUrl = (url: string): TischtennisliveUrl | undefined => {
-  if (!tischtennislive.pages.readUrl(url)) {
-    return
-  }
-
-  return { kind: 'association' }
-}
-
 // A results feed answers 200 to any id, and a made-up group id with another group's matches, so
 // the id is read from the feed link the page prints and never from the page url.
 export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
 ): TischtennislivePage | undefined => {
-  const parsed = parseTischtennisliveUrl(url)
-
-  if (!parsed) {
+  if (!tischtennislive.pages.readUrl(url)) {
     return
   }
 
@@ -65,12 +53,12 @@ export const getTischtennislivePage = (
     return { kind: 'league', league: feed.values.league }
   }
 
-  return parsed
+  return { kind: 'association' }
 }
 
 export const tischtennisliveHandler: PlatformHandler = {
   match: (url) => {
-    return parseTischtennisliveUrl(url) !== undefined
+    return tischtennislive.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

@@ -5,8 +5,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type OcnkUrl = { kind: 'shop'; shop: string } | { kind: 'customDomain' }
-
 const cartScriptRegex =
   /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/i
 
@@ -22,36 +20,25 @@ export const isOcnkHtml = (content: string): boolean => {
   return script !== undefined
 }
 
-export const parseOcnkUrl = (url: string): OcnkUrl | undefined => {
-  if (!ocnk.isOwnHost(url)) {
-    return { kind: 'customDomain' }
-  }
-
-  const page = ocnk.pages.readUrl(url)
-
-  if (page?.key !== 'shop') {
-    return
-  }
-
-  return { kind: 'shop', shop: page.values.shop }
+// A custom domain is recognised by the cart script, and the platform host only on a shop
+// subdomain.
+const isShopPage = (url: string): boolean => {
+  return ocnk.pages.readUrl(url)?.key === 'shop'
 }
 
 export const ocnkHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseOcnkUrl(url)
-
-    if (parsed?.kind === 'customDomain') {
+    if (!ocnk.isOwnHost(url)) {
       return hasMarker(content, headers, { html: isOcnkHtml }, url)
     }
 
-    return parsed !== undefined
+    return isShopPage(url)
   },
 
   resolve: (url) => {
-    const parsed = parseOcnkUrl(url)
     const page = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if ((ocnk.isOwnHost(url) && !isShopPage(url)) || !page) {
       return []
     }
 

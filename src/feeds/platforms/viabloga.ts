@@ -6,58 +6,42 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: posts.
 // Handler needed for: category, comments, wiki.
 
-export type ViablogaUrl = { kind: 'blog' } | { kind: 'category'; category: string }
-
 const feeds = withHintLabels(viabloga.feeds)
-
-export const parseViablogaUrl = (url: string): ViablogaUrl | undefined => {
-  const page = viabloga.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'category') {
-    return { kind: 'category', category: page.values.category }
-  }
-
-  return { kind: 'blog' }
-}
 
 export const viablogaHandler: PlatformHandler = {
   match: (url) => {
-    return parseViablogaUrl(url) !== undefined
+    return viabloga.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseViablogaUrl(url)
-    const page = feeds.forSite(url)
+    const page = viabloga.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'category') {
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', {
-          values: { category: parsed.category },
-          rawValues: viabloga.pages.readUrl(url)?.rawValues,
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
           format: 'rss',
         }),
-        page.getFeedEntry('posts', { format: 'rss' }),
-        page.getFeedEntry('posts', { format: 'atom' }),
-        page.getFeedEntry('posts', { format: 'rdf' }),
-        page.getFeedEntry('comments', { format: 'rss' }),
-        page.getFeedEntry('wiki', { format: 'rdf' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+        pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+        pageFeeds.getFeedEntry('wiki', { format: 'rdf' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { format: 'rss' }),
-      page.getFeedEntry('posts', { format: 'atom' }),
-      page.getFeedEntry('posts', { format: 'rdf' }),
-      page.getFeedEntry('comments', { format: 'rss' }),
-      page.getFeedEntry('wiki', { format: 'rdf' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+      pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+      pageFeeds.getFeedEntry('wiki', { format: 'rdf' }),
     ]
   },
 

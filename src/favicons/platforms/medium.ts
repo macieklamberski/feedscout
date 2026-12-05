@@ -1,31 +1,42 @@
 import { parseFeed } from 'feedsmith'
-import { isHostOf, isNonEmptyString } from 'trousse'
+import { isNonEmptyString } from 'trousse'
+import { medium } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hosts, parseMediumUrl } from '../../feeds/platforms/medium.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
 const platform = 'medium'
 
-// Medium's CDN crops to a square only under `/fit/c/{size}/{size}/`.
-const squareImageRegex = /\/fit\/c\/(\d+)\/\1\//i
-
-// Publications without a logo carry Medium's 545x106 wordmark.
-const wordmarkImageId = '1*TGH72Nnw24QL3iV9IOm4VA'
-
 const getFeedId = (url: string): string | undefined => {
-  const parsed = parseMediumUrl(url)
+  const page = medium.pages.readUrl(url)
 
-  if (parsed?.kind === 'user') {
-    return `@${parsed.username}`
+  if (page?.key === 'user') {
+    return `@${page.values.username}`
   }
 
-  if (parsed?.kind === 'publication') {
-    return parsed.publication
+  if (page?.key === 'publication') {
+    return page.values.publication
   }
 
-  if (parsed?.kind === 'subdomain') {
-    return parsed.subdomain
+  if (page?.key === 'subdomain') {
+    return page.values.subdomain
+  }
+}
+
+// A user subdomain answers 404 at medium.com/feed/{subdomain}, and its own host serves the feed.
+const getFeedUrl = (url: string): string | undefined => {
+  const page = medium.pages.readUrl(url)
+
+  if (page?.key === 'user') {
+    return medium.feeds.getFeedUrl('posts', { values: page.values })
+  }
+
+  if (page?.key === 'publication') {
+    return medium.feeds.getFeedUrl('publication', { values: page.values })
+  }
+
+  if (page?.key === 'subdomain') {
+    return medium.feeds.forSite(url)?.getFeedUrl('publication')
   }
 }
 
@@ -50,21 +61,20 @@ export const mediumEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  // A user subdomain answers 404 at medium.com/feed/{subdomain}, and its own host serves the feed.
-  const feedUrl = isHostOf(ref.url, hosts)
-    ? `https://medium.com/feed/${ref.id}`
-    : `https://${ref.id}.medium.com/feed`
+  const feedUrl = getFeedUrl(ref.url)
+
+  if (!feedUrl) {
+    return []
+  }
+
   const response = await context.fetchFn(feedUrl)
   const result = parseFeed(getResponseText(response))
   const imageUrl = result.format === 'rss' ? result.feed.image?.url : undefined
 
-  if (
-    isNonEmptyString(imageUrl) &&
-    squareImageRegex.test(imageUrl) &&
-    !imageUrl.includes(wordmarkImageId)
-  ) {
-    return [imageUrl]
+  // Publications without a logo carry Medium's wordmark.
+  if (!isNonEmptyString(imageUrl) || medium.favicons.readUrl(imageUrl)?.key === 'placeholder') {
+    return []
   }
 
-  return []
+  return [medium.favicons.getMainFaviconUrl(imageUrl) ?? imageUrl]
 }

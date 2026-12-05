@@ -4,56 +4,37 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type FiresideUrl = { kind: 'podcast'; slug: string; tag?: string }
-
 const feeds = withHintLabels(fireside.feeds)
-
-export const parseFiresideUrl = (url: string): FiresideUrl | undefined => {
-  const page = fireside.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  // A tag page, /tags/{tag}, has a feed of the episodes with that tag.
-  if (page.values.tag) {
-    return { kind: 'podcast', slug: page.values.slug, tag: page.values.tag }
-  }
-
-  return { kind: 'podcast', slug: page.values.slug }
-}
 
 export const firesideHandler: PlatformHandler = {
   match: (url) => {
-    return parseFiresideUrl(url) !== undefined
+    return fireside.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseFiresideUrl(url)
-    const page = feeds.forSite(url)
+    const page = fireside.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const rawValues = fireside.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
-    if (parsed.tag) {
+    // A tag page, /tags/{tag}, has a feed of the episodes with that tag.
+    if (values.tag) {
       return [
-        page.getFeedEntry('tag', {
-          values: { tag: parsed.tag },
-          rawValues,
-        }),
-        page.getFeedEntry('podcast', { values: { slug: parsed.slug }, rawValues, format: 'rss' }),
-        page.getFeedEntry('podcast', { values: { slug: parsed.slug }, rawValues, format: 'json' }),
-        page.getFeedEntry('blog'),
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('blog'),
       ]
     }
 
     return [
-      page.getFeedEntry('podcast', { values: { slug: parsed.slug }, rawValues, format: 'rss' }),
-      page.getFeedEntry('podcast', { values: { slug: parsed.slug }, rawValues, format: 'json' }),
-      page.getFeedEntry('blog'),
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+      pageFeeds.getFeedEntry('blog'),
     ]
   },
 

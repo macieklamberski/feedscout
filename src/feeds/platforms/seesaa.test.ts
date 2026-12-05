@@ -2,70 +2,25 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseSeesaaUrl, type SeesaaUrl, seesaaHandler } from './seesaa.js'
-
-describe('parseSeesaaUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: SeesaaUrl = { kind: 'blog' }
-
-    expect(parseSeesaaUrl('https://example.seesaa.net/')).toEqual(expected)
-  })
-
-  const otherDomainBlogs = [
-    'https://example.iiblog.jp/',
-    'https://example.seesaa.blog/',
-    'https://example.seesaa.space/',
-    'https://example.sokuho.org/',
-    'http://example.stablo.jp/',
-    'https://example.xblog.jp/',
-  ]
-
-  it.each(otherDomainBlogs)('should return the blog for %s', (value) => {
-    const expected: SeesaaUrl = { kind: 'blog' }
-
-    expect(parseSeesaaUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSeesaaUrl('https://seesaa.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex of another domain', () => {
-    expect(parseSeesaaUrl('https://seesaa.space/')).toBeUndefined()
-  })
-
-  it('should return undefined for a blog image host', () => {
-    expect(parseSeesaaUrl('https://example.up.seesaa.net/image/photo.jpg')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseSeesaaUrl('https://www.seesaa.net/')).toBeUndefined()
-  })
-
-  const nestedSubdomainValues: Array<string> = [
-    'https://example.s.seesaa.net/',
-    'https://blog.example.seesaa.net/',
-  ]
-
-  it.each(nestedSubdomainValues)('should return undefined for a nested subdomain %s', (value) => {
-    expect(parseSeesaaUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a domain ending in xblog.jp', () => {
-    expect(parseSeesaaUrl('https://example.exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSeesaaUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { seesaaHandler } from './seesaa.js'
 
 describe('seesaaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.seesaa.net'],
+      [true, 'https://example.iiblog.jp/'],
+      [true, 'https://example.seesaa.blog/'],
+      [true, 'https://example.seesaa.space/'],
+      [true, 'https://example.sokuho.org/'],
+      [true, 'http://example.stablo.jp/'],
+      [true, 'https://example.xblog.jp/'],
       [false, 'https://blog.example.seesaa.net'],
+      [false, 'https://example.s.seesaa.net/'],
       [false, 'https://seesaa.net'],
+      [false, 'https://seesaa.space/'],
+      [false, 'https://example.up.seesaa.net/image/photo.jpg'],
+      [false, 'https://www.seesaa.net/'],
+      [false, 'https://example.exblog.jp/'],
       [false, 'https://example.com'],
     ]
 

@@ -2,44 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  getMegaphonePage,
-  type MegaphonePage,
-  type MegaphoneUrl,
-  megaphoneHandler,
-  parseMegaphoneUrl,
-} from './megaphone.js'
-
-describe('parseMegaphoneUrl', () => {
-  it('should return the playlist for a playlist embed', () => {
-    const expected: MegaphoneUrl = { kind: 'playlist', showId: 'ADL1234567890' }
-
-    expect(parseMegaphoneUrl('https://playlist.megaphone.fm/?p=ADL1234567890')).toEqual(expected)
-  })
-
-  it('should return the episode for an episode player', () => {
-    const expected: MegaphoneUrl = { kind: 'episode' }
-
-    expect(parseMegaphoneUrl('https://player.megaphone.fm/ADL1234567890')).toEqual(expected)
-  })
-
-  it('should return undefined for a playlist embed without a show', () => {
-    expect(parseMegaphoneUrl('https://playlist.megaphone.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for a player page that is not an episode', () => {
-    expect(parseMegaphoneUrl('https://player.megaphone.fm/about')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseMegaphoneUrl('https://example.com/?p=ADL1234567890')).toBeUndefined()
-  })
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(parseMegaphoneUrl(value)).toBeUndefined()
-  })
-})
+import { getMegaphonePage, type MegaphonePage, megaphoneHandler } from './megaphone.js'
 
 describe('getMegaphonePage', () => {
   const episodeUrl = 'https://player.megaphone.fm/ADL1234567890'
@@ -89,6 +52,7 @@ describe('megaphoneHandler', () => {
       [false, 'https://player.megaphone.fm/services/oembed'],
       [false, 'https://feeds.megaphone.fm/ABC1234567890'],
       [false, 'https://example.com/?p=ABC1234567890'],
+      [false, 'https://player.megaphone.fm/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

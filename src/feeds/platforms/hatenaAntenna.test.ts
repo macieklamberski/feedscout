@@ -2,87 +2,8 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { HatenaAntennaPage, HatenaAntennaUrl } from './hatenaAntenna.js'
-import {
-  getHatenaAntennaPage,
-  hatenaAntennaHandler,
-  parseHatenaAntennaUrl,
-} from './hatenaAntenna.js'
-
-describe('parseHatenaAntennaUrl', () => {
-  it('should return the antenna for an antenna page', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'alice' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/')).toEqual(expected)
-  })
-
-  it('should keep the case and hyphen of the user', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'Alice-Smith' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/Alice-Smith/')).toEqual(expected)
-  })
-
-  it('should return the antenna for the simple view', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'alice' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/simple')).toEqual(expected)
-  })
-
-  it('should return the antenna for a paged view', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'alice' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/?of=20')).toEqual(expected)
-  })
-
-  it('should return the antenna for the antenna feed', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'alice' }
-
-    expect(parseHatenaAntennaUrl('http://a.hatena.ne.jp/alice/rss')).toEqual(expected)
-  })
-
-  it('should return the antenna for an empty group id', () => {
-    const expected: HatenaAntennaUrl = { kind: 'antenna', username: 'alice' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/?gid=')).toEqual(expected)
-  })
-
-  it('should return the group for a group page', () => {
-    const expected: HatenaAntennaUrl = { kind: 'group', username: 'alice', groupId: '390986' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/?gid=390986')).toEqual(expected)
-  })
-
-  it('should return the group for the ungrouped pages', () => {
-    const expected: HatenaAntennaUrl = { kind: 'group', username: 'alice', groupId: 'null' }
-
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/alice/?gid=null')).toEqual(expected)
-  })
-
-  it('should return the group for the simple view of a group', () => {
-    const value = 'https://a.hatena.ne.jp/alice/simple?gid=390986'
-    const expected: HatenaAntennaUrl = { kind: 'group', username: 'alice', groupId: '390986' }
-
-    expect(parseHatenaAntennaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the group for a group feed', () => {
-    const expected: HatenaAntennaUrl = { kind: 'group', username: 'alice', groupId: '390986' }
-
-    expect(parseHatenaAntennaUrl('http://a.hatena.ne.jp/alice/rss?gid=390986')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a path that is not a Hatena ID', () => {
-    expect(parseHatenaAntennaUrl('https://a.hatena.ne.jp/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another Hatena host', () => {
-    expect(parseHatenaAntennaUrl('https://b.hatena.ne.jp/alice/')).toBeUndefined()
-  })
-})
+import type { HatenaAntennaPage } from './hatenaAntenna.js'
+import { getHatenaAntennaPage, hatenaAntennaHandler } from './hatenaAntenna.js'
 
 describe('getHatenaAntennaPage', () => {
   const value = 'https://a.hatena.ne.jp/alice/?gid=441421'
@@ -127,12 +48,19 @@ describe('hatenaAntennaHandler', () => {
   ]
 
   describe('match', () => {
-    it('should return true for an antenna page', () => {
-      expect(hatenaAntennaHandler.match('https://a.hatena.ne.jp/alice/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://a.hatena.ne.jp/alice/'],
+      [true, 'https://a.hatena.ne.jp/alice/simple'],
+      [true, 'https://a.hatena.ne.jp/alice/?of=20'],
+      [true, 'https://a.hatena.ne.jp/alice/simple?gid=390986'],
+      [false, 'https://example.com/alice/'],
+      [false, 'https://a.hatena.ne.jp/'],
+      [false, 'https://a.hatena.ne.jp/robots.txt'],
+      [false, 'https://b.hatena.ne.jp/alice/'],
+    ]
 
-    it('should return false for another host', () => {
-      expect(hatenaAntennaHandler.match('https://example.com/alice/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(hatenaAntennaHandler.match(url)).toBe(expected)
     })
   })
 
@@ -192,6 +120,30 @@ describe('hatenaAntennaHandler', () => {
 
       expect(elapsed).toBeLessThan(500)
       expect(result).toEqual(antennaFeed)
+    })
+
+    it('should return the antenna feed for an empty group id', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid='
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss',
+          hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the ungrouped feed for the ungrouped pages', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=null'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss?gid=null',
+          hint: { key: 'hatena-antenna:group', label: 'Group' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
     })
   })
 

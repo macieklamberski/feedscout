@@ -1,21 +1,20 @@
-import { composeQuery, isNonEmptyString, parseUrl, startsWithAnyOf } from 'trousse'
+import { dailymotion } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseDailymotionUrl } from '../../feeds/platforms/dailymotion.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'dailymotion'
 
 // The id is the API path, `user/{name}` or `playlist/{id}`.
 const getApiPath = (url: string): string | undefined => {
-  const parsed = parseDailymotionUrl(url)
+  const page = dailymotion.pages.readUrl(url)
 
-  if (parsed?.kind === 'playlist') {
-    return `playlist/${parsed.playlistId}`
+  if (page?.key === 'playlist') {
+    return `playlist/${page.values.id}`
   }
 
-  if (parsed?.kind === 'user') {
-    return `user/${parsed.username}`
+  if (page?.key === 'user') {
+    return `user/${page.values.username}`
   }
 }
 
@@ -40,17 +39,21 @@ export const dailymotionEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const field = ref.id.startsWith('playlist/') ? 'owner.avatar_720_url' : 'avatar_720_url'
+  const [kind, name] = ref.id.split('/')
+  const values = kind === 'playlist' ? { id: name } : { username: name }
+  const api = dailymotion.favicons.getFaviconEntry('api', { values })
 
-  const response = await context.fetchFn(
-    `https://api.dailymotion.com/${ref.id}${composeQuery({ fields: field })}`,
-  )
-  const avatar = parseResponseJson(response)?.[field]
-
-  // An account without an avatar gets the generic silhouette served under /d/.
-  if (isNonEmptyString(avatar) && !startsWithAnyOf(parseUrl(avatar)?.pathname, '/d/')) {
-    return [avatar]
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  // An account without an avatar gets the generic silhouette.
+  if (!avatar || dailymotion.favicons.readUrl(avatar)?.key === 'placeholder') {
+    return []
+  }
+
+  return [avatar]
 }

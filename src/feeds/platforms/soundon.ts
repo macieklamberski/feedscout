@@ -5,35 +5,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
 
-export type SoundonUrl = { kind: 'podcast'; podcastId: string }
-
 const feeds = withHintLabels(soundon.feeds)
-
-export const parseSoundonUrl = (url: string): SoundonUrl | undefined => {
-  const page = soundon.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'podcast', podcastId: page.values.podcastId }
-}
 
 export const soundonHandler: PlatformHandler = {
   match: (url) => {
-    return parseSoundonUrl(url) !== undefined
+    return soundon.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSoundonUrl(url)
+    const page = soundon.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = soundon.pages.readUrl(url)?.rawValues
-
-    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId }, rawValues })]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

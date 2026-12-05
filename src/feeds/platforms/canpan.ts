@@ -6,34 +6,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: posts.
 // Handler adds formats for: posts (rss).
 
-export type CanpanUrl = { kind: 'blog'; blog: string }
-
 const feeds = withHintLabels(canpan.feeds)
-
-export const parseCanpanUrl = (url: string): CanpanUrl | undefined => {
-  const page = canpan.pages.readUrl(url)
-
-  if (page?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog', blog: page.values.blog }
-}
 
 export const canpanHandler: PlatformHandler = {
   match: (url) => {
-    return parseCanpanUrl(url) !== undefined
+    return canpan.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseCanpanUrl(url)
+    const page = canpan.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const values = { blog: parsed.blog }
-    const rawValues = canpan.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
     return [
       feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),

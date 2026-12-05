@@ -8,8 +8,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: posts.
 // Handler needed for: comments, photos.
 
-export type EstrankyUrl = { kind: 'site' }
-
 export type EstrankyPage = { origin: string; sliceOrigin: string }
 
 const assetTags = ['link', 'script']
@@ -30,17 +28,6 @@ export const isEstrankyHtml = (content: string, url?: string): boolean => {
   })
 
   return asset !== undefined
-}
-
-// The apex and www run Estranky itself. Every other host is one site.
-export const parseEstrankyUrl = (url: string): EstrankyUrl | undefined => {
-  const page = estranky.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page || page.key === 'platform') {
-    return
-  }
-
-  return { kind: 'site' }
 }
 
 // A slice template on a custom domain links the home page slice on the Estranky subdomain.
@@ -72,7 +59,10 @@ export const estrankyHandler: PlatformHandler = {
       return false
     }
 
-    return parseEstrankyUrl(url) !== undefined
+    // The apex and www run Estranky itself. Every other host is one site.
+    const page = estranky.pages.readUrl(url, { isAnyHost: true })
+
+    return page !== undefined && page.key !== 'platform'
   },
 
   // A site serves the article feeds, the Web Slice feeds or both, by its template, and answers

@@ -39,12 +39,16 @@ const createRef = (url: string, id: string): DiscoverRef => {
 
 describe('sourcehutHandler', () => {
   describe('match', () => {
-    it('should match a user page on sr.ht', () => {
-      expect(sourcehutHandler.match('https://sr.ht/~example/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://sr.ht/~example/'],
+      [true, 'https://git.sr.ht/~example'],
+      [true, 'https://todo.sr.ht/~example/'],
+      [true, 'https://git.sr.ht/~example/project'],
+      [false, 'https://sr.ht/~example/project/'],
+    ]
 
-    it('should not match a project page on sr.ht', () => {
-      expect(sourcehutHandler.match('https://sr.ht/~example/project/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(sourcehutHandler.match(url)).toBe(expected)
     })
   })
 

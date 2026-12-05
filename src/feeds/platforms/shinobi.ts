@@ -6,8 +6,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ShinobiUrl = { kind: 'blog'; blog: string }
-
 const feeds = withHintLabels(shinobi.feeds)
 
 // Every blog page prints the Ninja Blog banner, whose logo loads from the blog's own host.
@@ -19,16 +17,6 @@ export const isShinobiHtml = (content: string): boolean => {
   return logo !== undefined
 }
 
-export const parseShinobiUrl = (url: string): ShinobiUrl | undefined => {
-  const page = shinobi.pages.readUrl(url)
-
-  if (page?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog', blog: page.values.blog }
-}
-
 export const shinobiHandler: PlatformHandler = {
   match: (url, content, headers) => {
     // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and
@@ -37,13 +25,13 @@ export const shinobiHandler: PlatformHandler = {
       return hasMarker(content, headers, { html: isShinobiHtml }, url)
     }
 
-    return parseShinobiUrl(url) !== undefined
+    return shinobi.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!page || (shinobi.isOwnHost(url) && !parseShinobiUrl(url))) {
+    if (!page || (shinobi.isOwnHost(url) && shinobi.pages.readUrl(url)?.key !== 'blog')) {
       return []
     }
 

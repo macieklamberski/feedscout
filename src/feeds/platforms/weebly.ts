@@ -6,31 +6,9 @@ import { findElements } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WeeblyUrl = { kind: 'home' } | { kind: 'blog'; page?: string }
 export type WeeblyPage = { kind: 'home'; pages: Array<string> } | { kind: 'blog'; page?: string }
 
 const feeds = withHintLabels(weebly.feeds)
-
-export const parseWeeblyUrl = (url: string): WeeblyUrl | undefined => {
-  const page = weebly.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'home') {
-    return { kind: 'home' }
-  }
-
-  // A blog sits under its page slug, such as /articles/feed, or under a numeric blog id, such as
-  // /1/feed. A page address ends in `.html`, which redirects to the bare slug the blog feed sits
-  // under.
-  if (page.values.page) {
-    return { kind: 'blog', page: page.values.page }
-  }
-
-  return { kind: 'blog' }
-}
 
 export const getWeeblyPage = (url: string, content: string | undefined): WeeblyPage | undefined => {
   const parsedUrl = parseUrl(url)
@@ -39,10 +17,17 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
     return
   }
 
-  const parsed = parseWeeblyUrl(url)
+  const urlPage = weebly.pages.readUrl(url)
 
-  if (parsed?.kind !== 'home') {
-    return parsed
+  if (!urlPage) {
+    return
+  }
+
+  // A blog sits under its page slug, such as /articles/feed, or under a numeric blog id, such as
+  // /1/feed. A page address ends in `.html`, which redirects to the bare slug the blog feed sits
+  // under.
+  if (urlPage.key !== 'home') {
+    return { kind: 'blog', page: urlPage.values.page }
   }
 
   // A site can run a blog on any of its pages, and the home page links every page, so each page
@@ -71,7 +56,7 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
 
 export const weeblyHandler: PlatformHandler = {
   match: (url) => {
-    return parseWeeblyUrl(url) !== undefined
+    return weebly.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

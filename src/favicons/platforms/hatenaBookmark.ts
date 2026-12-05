@@ -1,27 +1,24 @@
+import { hatenaBookmark } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { isSuccessfulStatus } from '../../common/utils.js'
-import { parseHatenaBookmarkUrl } from '../../feeds/platforms/hatenaBookmark.js'
 import type { FaviconEnricher } from '../types.js'
 import { createStatusError } from '../utils.js'
 
 const platform = 'hatenaBookmark'
 
-// The CDN redirects a user without an icon, or an unknown ID, to a generic image under this path.
-const defaultImagePath = '/default_profile_images/'
-
 export const hatenaBookmarkHandler: PlatformHandler = {
   match: (url) => {
-    return parseHatenaBookmarkUrl(url)?.kind === 'user'
+    return hatenaBookmark.pages.readUrl(url)?.key === 'user'
   },
 
   resolve: (url) => {
-    const parsed = parseHatenaBookmarkUrl(url)
+    const page = hatenaBookmark.pages.readUrl(url)
 
-    if (parsed?.kind !== 'user') {
+    if (page?.key !== 'user') {
       return []
     }
 
-    return [{ platform, id: parsed.username, url }]
+    return [{ platform, id: page.values.username, url }]
   },
 }
 
@@ -32,10 +29,19 @@ export const hatenaBookmarkEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const avatarUrl = `https://cdn.profile-image.st-hatena.com/users/${ref.id}/profile_256x256.png`
+  const values = { username: ref.id }
+  const avatarUrl = hatenaBookmark.favicons.getFaviconUrl('icon', { values })
+
+  if (!avatarUrl) {
+    return []
+  }
+
   const response = await context.fetchFn(avatarUrl, { method: 'HEAD' })
 
-  if (response.status === 404 || response.url.includes(defaultImagePath)) {
+  if (
+    response.status === 404 ||
+    hatenaBookmark.favicons.readUrl(response.url)?.key === 'placeholder'
+  ) {
     return []
   }
 

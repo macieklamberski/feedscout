@@ -4,28 +4,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type MataroaUrl = { kind: 'blog' }
-
 const feeds = withHintLabels(mataroa.feeds)
-
-export const parseMataroaUrl = (url: string): MataroaUrl | undefined => {
-  if (!mataroa.pages.readUrl(url)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const mataroaHandler: PlatformHandler = {
   match: (url) => {
-    return parseMataroaUrl(url) !== undefined
+    return mataroa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMataroaUrl(url)
     const page = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!mataroa.pages.readUrl(url) || !page) {
       return []
     }
 

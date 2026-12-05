@@ -7,7 +7,6 @@ import { getHostOrigin } from '../../common/utils.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: newsletter.
 
-export type SubstackUrl = { kind: 'newsletter' } | { kind: 'profile'; username: string }
 export type SubstackPage = { kind: 'newsletter' | 'profile'; origin: string }
 
 // A section page embeds the record of every section of the publication, each naming its id before
@@ -95,31 +94,17 @@ const getPublicationOrigin = (
   )
 }
 
-export const parseSubstackUrl = (url: string): SubstackUrl | undefined => {
+export const getSubstackPage = (
+  url: string,
+  content: string | undefined,
+): SubstackPage | undefined => {
   const page = substack.pages.readUrl(url)
 
   if (!page) {
     return
   }
 
-  if (page.key === 'profile') {
-    return { kind: 'profile', username: page.values.username }
-  }
-
-  return { kind: 'newsletter' }
-}
-
-export const getSubstackPage = (
-  url: string,
-  content: string | undefined,
-): SubstackPage | undefined => {
-  const parsed = parseSubstackUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  if (parsed.kind === 'newsletter') {
+  if (page.key !== 'profile') {
     const origin = getOrigin(url)
 
     if (!origin) {
@@ -129,7 +114,7 @@ export const getSubstackPage = (
     return { kind: 'newsletter', origin }
   }
 
-  const origin = getPublicationOrigin(content, parsed.username)
+  const origin = getPublicationOrigin(content, page.values.username)
 
   if (!origin) {
     return
@@ -140,7 +125,7 @@ export const getSubstackPage = (
 
 export const substackHandler: PlatformHandler = {
   match: (url) => {
-    return parseSubstackUrl(url) !== undefined
+    return substack.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

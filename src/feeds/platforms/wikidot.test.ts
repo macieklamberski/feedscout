@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isWikidotHtml, parseWikidotUrl, type WikidotUrl, wikidotHandler } from './wikidot.js'
+import { isWikidotHtml, wikidotHandler } from './wikidot.js'
 
 const wikidotHtml = `
   <link
@@ -33,33 +33,6 @@ describe('isWikidotHtml', () => {
 
   it('should return false for empty content', () => {
     expect(isWikidotHtml('')).toBe(false)
-  })
-})
-
-describe('parseWikidotUrl', () => {
-  it('should return the thread of a thread page', () => {
-    const value = 'https://example.com/forum/t-12345/a-title'
-    const expected: WikidotUrl = { kind: 'thread', threadId: '12345' }
-
-    expect(parseWikidotUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category of a forum category page', () => {
-    const value = 'https://example.com/forum/c-678/general'
-    const expected: WikidotUrl = { kind: 'category', categoryId: '678' }
-
-    expect(parseWikidotUrl(value)).toEqual(expected)
-  })
-
-  it('should return the site for any other page', () => {
-    const value = 'https://example.com/forum:start'
-    const expected: WikidotUrl = { kind: 'site' }
-
-    expect(parseWikidotUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseWikidotUrl('not-a-url')).toBeUndefined()
   })
 })
 

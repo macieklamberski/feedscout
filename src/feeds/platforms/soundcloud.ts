@@ -5,7 +5,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: tracks.
 
-export type SoundcloudUrl = { kind: 'user'; username: string }
 export type SoundcloudPage =
   | { kind: 'user'; userId: string }
   | { kind: 'playlist'; playlistId: string }
@@ -17,22 +16,12 @@ const playlistIdRegex = /soundcloud:\/\/playlists:(\d+)/
 
 const feeds = withHintLabels(soundcloud.feeds)
 
-export const parseSoundcloudUrl = (url: string): SoundcloudUrl | undefined => {
-  const page = soundcloud.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: 'user', username: page.values.username }
-}
-
 // A profile or playlist path names it by slug, but the feed takes the numeric id the page carries.
 export const getSoundcloudPage = (
   url: string,
   content: string | undefined,
 ): SoundcloudPage | undefined => {
-  if (!parseSoundcloudUrl(url)) {
+  if (!soundcloud.pages.readUrl(url)) {
     return
   }
 
@@ -51,7 +40,7 @@ export const getSoundcloudPage = (
 
 export const soundcloudHandler: PlatformHandler = {
   match: (url) => {
-    return parseSoundcloudUrl(url) !== undefined
+    return soundcloud.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

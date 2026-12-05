@@ -6,7 +6,6 @@ import { composeHint } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
 
-export type ApplePodcastsUrl = { kind: 'podcast' }
 export type ApplePodcastsPage = { kind: 'podcast'; feedUrl: string }
 
 const feedUrlRegex = /"feedUrl"\s*:\s*"([^"]+)"/
@@ -22,19 +21,11 @@ const extractFeedUrlFromContent = (content: string): string | undefined => {
   return parseJson<string>(`"${value}"`) ?? value
 }
 
-export const parseApplePodcastsUrl = (url: string): ApplePodcastsUrl | undefined => {
-  if (applePodcasts.pages.readUrl(url)?.key !== 'podcast') {
-    return
-  }
-
-  return { kind: 'podcast' }
-}
-
 export const getApplePodcastsPage = (
   url: string,
   content: string | undefined,
 ): ApplePodcastsPage | undefined => {
-  if (!parseApplePodcastsUrl(url) || !content) {
+  if (applePodcasts.pages.readUrl(url)?.key !== 'podcast' || !content) {
     return
   }
 
@@ -49,7 +40,7 @@ export const getApplePodcastsPage = (
 
 export const applePodcastsHandler: PlatformHandler = {
   match: (url) => {
-    return parseApplePodcastsUrl(url) !== undefined
+    return applePodcasts.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url, content) => {

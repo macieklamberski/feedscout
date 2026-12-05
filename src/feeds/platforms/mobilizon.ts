@@ -7,27 +7,11 @@ import { hasMarker } from '../../common/utils.js'
 // Generic finds: group.
 // Handler needed for: instance.
 
-export type MobilizonUrl = { kind: 'group'; group: string } | { kind: 'instance' }
-
 const feeds = withHintLabels(mobilizon.feeds)
 
 // The page is a JavaScript shell, and this notice is the only text the server renders on every page.
 export const isMobilizonHtml = (content: string): boolean => {
   return content.includes("Mobilizon doesn't work properly without JavaScript")
-}
-
-export const parseMobilizonUrl = (url: string): MobilizonUrl | undefined => {
-  const page = mobilizon.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'group') {
-    return { kind: 'group', group: page.values.group }
-  }
-
-  return { kind: 'instance' }
 }
 
 export const mobilizonHandler: PlatformHandler = {
@@ -36,23 +20,20 @@ export const mobilizonHandler: PlatformHandler = {
       return false
     }
 
-    return parseMobilizonUrl(url) !== undefined
+    return mobilizon.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMobilizonUrl(url)
+    const page = mobilizon.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'group') {
+    if (page.key === 'group') {
       return [
-        pageFeeds.getFeedEntry('group', {
-          values: { group: parsed.group },
-          rawValues: mobilizon.pages.readUrl(url, { isAnyHost: true })?.rawValues,
-        }),
+        pageFeeds.getFeedEntry('group', { values: page.values, rawValues: page.rawValues }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }

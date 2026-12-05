@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PosthavenUrl, parsePosthavenUrl, posthavenHandler } from './posthaven.js'
-
-describe('parsePosthavenUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const expected: PosthavenUrl = { kind: 'tag', tag: 'travel' }
-
-    expect(parsePosthavenUrl('https://example.posthaven.com/tag/travel')).toEqual(expected)
-  })
-
-  it('should return the blog for any other page', () => {
-    const expected: PosthavenUrl = { kind: 'blog' }
-
-    expect(parsePosthavenUrl('https://example.posthaven.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePosthavenUrl('https://example.com/tag/travel')).toBeUndefined()
-  })
-})
+import { posthavenHandler } from './posthaven.js'
 
 describe('posthavenHandler', () => {
   describe('match', () => {

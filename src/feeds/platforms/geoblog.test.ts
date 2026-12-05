@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type GeoblogUrl, geoblogHandler, parseGeoblogUrl } from './geoblog.js'
+import { geoblogHandler } from './geoblog.js'
 
 const tripPage = `
   <div id="linkPath">
@@ -36,56 +36,6 @@ const sidebarOnlyPage = `
   </div>
 `
 
-describe('parseGeoblogUrl', () => {
-  it('should return the trip for a trip page', () => {
-    const expected: GeoblogUrl = { kind: 'trip' }
-
-    expect(parseGeoblogUrl('http://alice.geoblog.pl/podroz/12345/majorka-2024')).toEqual(expected)
-  })
-
-  it('should return the trip for a trip page without a slug', () => {
-    const expected: GeoblogUrl = { kind: 'trip' }
-
-    expect(parseGeoblogUrl('http://alice.geoblog.pl/podroz/12345')).toEqual(expected)
-  })
-
-  it('should return the entry for an entry page', () => {
-    const expected: GeoblogUrl = { kind: 'entry' }
-
-    expect(parseGeoblogUrl('http://alice.geoblog.pl/wpis/67890/na-plazy')).toEqual(expected)
-  })
-
-  const pagesWithoutTrip = [
-    'http://alice.geoblog.pl/',
-    'http://alice.geoblog.pl/podroze',
-    'http://alice.geoblog.pl/podroz/rss/12345.xml',
-    'http://alice.geoblog.pl/podroz/kml/12345.kml',
-    'http://alice.geoblog.pl/wpis/na-plazy',
-  ]
-
-  it.each(pagesWithoutTrip)('should return undefined for %s', (value) => {
-    expect(parseGeoblogUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseGeoblogUrl('http://www.geoblog.pl/podroz/12345/majorka-2024')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    const value = 'http://www.alice.geoblog.pl/podroz/12345/majorka-2024'
-
-    expect(parseGeoblogUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseGeoblogUrl('http://geoblog.pl/podroz/12345/majorka-2024')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseGeoblogUrl('https://example.com/podroz/12345/majorka-2024')).toBeUndefined()
-  })
-})
-
 describe('geoblogHandler', () => {
   describe('match', () => {
     it('should return true for an entry page linking its trip', () => {
@@ -98,8 +48,20 @@ describe('geoblogHandler', () => {
       expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy')).toBe(false)
     })
 
-    it('should return false for a user home page', () => {
-      expect(geoblogHandler.match('http://alice.geoblog.pl/', tripPage)).toBe(false)
+    const pagesWithoutTrip = [
+      'http://alice.geoblog.pl/',
+      'http://alice.geoblog.pl/podroze',
+      'http://alice.geoblog.pl/podroz/rss/12345.xml',
+      'http://alice.geoblog.pl/podroz/kml/12345.kml',
+      'http://alice.geoblog.pl/wpis/na-plazy',
+      'http://www.geoblog.pl/podroz/12345/majorka-2024',
+      'http://www.alice.geoblog.pl/podroz/12345/majorka-2024',
+      'http://geoblog.pl/podroz/12345/majorka-2024',
+      'https://example.com/podroz/12345/majorka-2024',
+    ]
+
+    it.each(pagesWithoutTrip)('should return false for %s', (value) => {
+      expect(geoblogHandler.match(value, tripPage)).toBe(false)
     })
   })
 

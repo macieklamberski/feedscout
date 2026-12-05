@@ -6,31 +6,19 @@ import { findElement } from '../../common/utils.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: trip.
 
-export type GeoblogUrl = { kind: 'trip' } | { kind: 'entry' }
-
-export type GeoblogPage = GeoblogUrl & { tripId: string }
+export type GeoblogPage = { kind: 'trip' | 'entry'; tripId: string }
 
 const tripPathRegex = /^\/podroz\/(\d+)(?:\/|$)/i
 
 const feeds = withHintLabels(geoblog.feeds)
 
-export const parseGeoblogUrl = (url: string): GeoblogUrl | undefined => {
-  const page = geoblog.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: page.key }
-}
-
 // A trip feed answers on any user's host, under that user's name, so the trip comes from the page.
 // Trip and entry pages link their own trip by a relative path, in the breadcrumb, and the user's
 // other trips by absolute urls.
 const getGeoblogPage = (url: string, content: string | undefined): GeoblogPage | undefined => {
-  const parsed = parseGeoblogUrl(url)
+  const page = geoblog.pages.readUrl(url)
 
-  if (!parsed) {
+  if (!page) {
     return
   }
 
@@ -43,7 +31,7 @@ const getGeoblogPage = (url: string, content: string | undefined): GeoblogPage |
     return
   }
 
-  return { ...parsed, tripId }
+  return { kind: page.key, tripId }
 }
 
 export const geoblogHandler: PlatformHandler = {

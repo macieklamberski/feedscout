@@ -4,27 +4,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WeblogLolUrl = { kind: 'blog' }
-
 const feeds = withHintLabels(weblogLol.feeds)
-
-export const parseWeblogLolUrl = (url: string): WeblogLolUrl | undefined => {
-  if (!weblogLol.pages.readUrl(url)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const weblogLolHandler: PlatformHandler = {
   match: (url) => {
-    return parseWeblogLolUrl(url) !== undefined
+    return weblogLol.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!parseWeblogLolUrl(url) || !page) {
+    if (!weblogLol.pages.readUrl(url) || !page) {
       return []
     }
 

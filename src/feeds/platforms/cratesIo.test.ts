@@ -2,42 +2,18 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CratesIoUrl, cratesIoHandler, parseCratesIoUrl } from './cratesIo.js'
-
-describe('parseCratesIoUrl', () => {
-  it('should return the crate for a crate page', () => {
-    const expected: CratesIoUrl = { kind: 'crate', crate: 'serde' }
-
-    expect(parseCratesIoUrl('https://crates.io/crates/serde')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: CratesIoUrl = { kind: 'home' }
-
-    expect(parseCratesIoUrl('https://crates.io/')).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseCratesIoUrl('https://crates.io/search?q=serde')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCratesIoUrl('https://example.com/crates/serde')).toBeUndefined()
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(parseCratesIoUrl('not a url')).toBeUndefined()
-  })
-})
+import { cratesIoHandler } from './cratesIo.js'
 
 describe('cratesIoHandler', () => {
   describe('match', () => {
-    it('should match a crate page', () => {
-      expect(cratesIoHandler.match('https://crates.io/crates/example-crate')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://crates.io/crates/example-crate'],
+      [false, 'https://example.com/crates/example-crate'],
+      [false, 'https://crates.io/search?q=serde'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(cratesIoHandler.match('https://example.com/crates/example-crate')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(cratesIoHandler.match(url)).toBe(expected)
     })
   })
 

@@ -2,79 +2,25 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { LetterboxdUrl } from './letterboxd.js'
-import { letterboxdHandler, parseLetterboxdUrl } from './letterboxd.js'
-
-describe('parseLetterboxdUrl', () => {
-  it('should return the member for a profile page', () => {
-    const expected: LetterboxdUrl = { kind: 'member', username: 'dave' }
-
-    expect(parseLetterboxdUrl('https://letterboxd.com/dave')).toEqual(expected)
-  })
-
-  it('should return the member for a films page', () => {
-    const expected: LetterboxdUrl = { kind: 'member', username: 'dave' }
-
-    expect(parseLetterboxdUrl('https://letterboxd.com/dave/films/')).toEqual(expected)
-  })
-
-  it('should return the member for a diary page', () => {
-    const expected: LetterboxdUrl = { kind: 'member', username: 'dave' }
-
-    expect(parseLetterboxdUrl('https://letterboxd.com/dave/films/diary/')).toEqual(expected)
-  })
-
-  it('should return the member for a list page', () => {
-    const value = 'https://letterboxd.com/dave/list/official-top-250-narrative-feature-films/'
-    const expected: LetterboxdUrl = { kind: 'member', username: 'dave' }
-
-    expect(parseLetterboxdUrl(value)).toEqual(expected)
-  })
-
-  it('should return the member for the www host', () => {
-    const expected: LetterboxdUrl = { kind: 'member', username: 'dave' }
-
-    expect(parseLetterboxdUrl('https://www.letterboxd.com/dave')).toEqual(expected)
-  })
-
-  it('should keep the username case', () => {
-    const expected: LetterboxdUrl = { kind: 'member', username: 'Dave' }
-
-    expect(parseLetterboxdUrl('https://letterboxd.com/Dave')).toEqual(expected)
-  })
-
-  it('should return the journal for a journal page', () => {
-    const expected: LetterboxdUrl = { kind: 'journal' }
-
-    expect(parseLetterboxdUrl('https://letterboxd.com/journal/')).toEqual(expected)
-  })
-
-  it('should return undefined for the homepage', () => {
-    expect(parseLetterboxdUrl('https://letterboxd.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseLetterboxdUrl('https://letterboxd.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLetterboxdUrl('https://example.com/letterboxd')).toBeUndefined()
-    expect(parseLetterboxdUrl('https://example.org/letterboxd')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseLetterboxdUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { letterboxdHandler } from './letterboxd.js'
 
 describe('letterboxdHandler', () => {
   describe('match', () => {
-    it('should match a Letterboxd URL', () => {
-      expect(letterboxdHandler.match('https://letterboxd.com/dave')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://letterboxd.com/dave'],
+      [true, 'https://letterboxd.com/dave/films/'],
+      [true, 'https://letterboxd.com/dave/films/diary/'],
+      [true, 'https://letterboxd.com/dave/list/official-top-250-narrative-feature-films/'],
+      [true, 'https://www.letterboxd.com/dave'],
+      [true, 'https://letterboxd.com/journal/'],
+      [false, 'https://letterboxd.com'],
+      [false, 'https://letterboxd.com/robots.txt'],
+      [false, 'https://example.com/letterboxd'],
+      [false, 'not-a-url'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(letterboxdHandler.match('https://example.com/letterboxd')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(letterboxdHandler.match(url)).toBe(expected)
     })
   })
 
@@ -93,6 +39,17 @@ describe('letterboxdHandler', () => {
       ]
 
       expect(letterboxdHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the case of a username', async () => {
+      const value = 'https://letterboxd.com/Dave'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://letterboxd.com/Dave/rss/',
+        hint: { key: 'letterboxd:diary', label: 'Diary' },
+      }
+      const [diaryFeed] = await letterboxdHandler.resolve(value)
+
+      expect(diaryFeed).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {

@@ -4,9 +4,7 @@ import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTischtennislivePage,
-  parseTischtennisliveUrl,
   type TischtennislivePage,
-  type TischtennisliveUrl,
   tischtennisliveHandler,
 } from './tischtennislive.js'
 
@@ -44,37 +42,6 @@ const homeHtml = `
   <link rel="alternate" type="application/rss+xml" title="RDF-Datei" href="/Export/RSS.aspx" />
   <a href="?L1=Ergebnisse&L2=TTStaffeln&L2P=56789">1. Bezirksliga</a>
 `
-
-describe('parseTischtennisliveUrl', () => {
-  it('should return the association for an association subdomain', () => {
-    const expected: TischtennisliveUrl = { kind: 'association' }
-
-    expect(parseTischtennisliveUrl('https://musterkreis.tischtennislive.de/')).toEqual(expected)
-  })
-
-  it('should return the association for a page of the association', () => {
-    const value = 'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
-    const expected: TischtennisliveUrl = { kind: 'association' }
-
-    expect(parseTischtennisliveUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www product page', () => {
-    expect(parseTischtennisliveUrl('https://www.tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parseTischtennisliveUrl('https://www.musterkreis.tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseTischtennisliveUrl('https://tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTischtennisliveUrl('https://example.com/')).toBeUndefined()
-  })
-})
 
 describe('getTischtennislivePage', () => {
   it('should return undefined for a url that does not parse', () => {
@@ -205,6 +172,20 @@ describe('tischtennisliveHandler', () => {
 
     it('should return false for another host', () => {
       expect(tischtennisliveHandler.match('https://example.com/')).toBe(false)
+    })
+
+    it('should return false for the www product page', () => {
+      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/')).toBe(false)
+    })
+
+    it('should return false for a dotted subdomain', () => {
+      const value = 'https://www.musterkreis.tischtennislive.de/'
+
+      expect(tischtennisliveHandler.match(value)).toBe(false)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(tischtennisliveHandler.match('https://tischtennislive.de/')).toBe(false)
     })
   })
 

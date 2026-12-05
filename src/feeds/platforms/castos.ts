@@ -4,7 +4,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type CastosUrl = { kind: 'show'; slug: string }
 export type CastosPage = { kind: 'show'; slug: string; feedId?: string }
 
 // The feed id is opaque, so it is read from the feed link every show page carries.
@@ -12,29 +11,19 @@ const feedIdRegex = /https:\/\/feeds\.castos\.com\/([a-z0-9]+)/i
 
 const feeds = withHintLabels(castos.feeds)
 
-export const parseCastosUrl = (url: string): CastosUrl | undefined => {
+export const getCastosPage = (url: string, content: string | undefined): CastosPage | undefined => {
   const page = castos.pages.readUrl(url)
 
   if (!page) {
     return
   }
 
-  return { kind: 'show', slug: page.values.slug }
-}
-
-export const getCastosPage = (url: string, content: string | undefined): CastosPage | undefined => {
-  const parsed = parseCastosUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, feedId: content?.match(feedIdRegex)?.[1] }
+  return { kind: 'show', slug: page.values.slug, feedId: content?.match(feedIdRegex)?.[1] }
 }
 
 export const castosHandler: PlatformHandler = {
   match: (url) => {
-    return parseCastosUrl(url) !== undefined
+    return castos.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {

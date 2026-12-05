@@ -6,15 +6,14 @@ import { composeHint, findElements, getCookieNames, hasMarker } from '../../comm
 
 // Discoverability: Discoverable without handler.
 
-export type LegistarUrl =
-  | { kind: 'legislation'; id: string; guid: string }
-  | { kind: 'meeting'; id: string; guid: string }
 export type LegistarPage = { kind: 'legislation' | 'meeting'; feedUrl: string }
 
 // Legistar's load balancer sets this cookie on every page, on a client's custom domain too.
 const cookieName = 'BIGipServerinsite.legistar.com_443'
 
 const feeds = withHintLabels(legistar.feeds)
+
+type LegistarUrlPage = NonNullable<ReturnType<typeof legistar.pages.readUrl>>
 
 // Every page loads the share widget under Legistar's own account, on a custom domain too.
 export const isLegistarHtml = (content: string): boolean => {
@@ -25,26 +24,15 @@ export const isLegistarHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes(cookieName)
 }
 
-export const parseLegistarUrl = (url: string): LegistarUrl | undefined => {
-  // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
-  const page = legistar.pages.readUrl(url, { isAnyHost: true })
-
-  if (!page) {
-    return
-  }
-
-  return { kind: page.key, id: page.values.id, guid: page.values.guid }
-}
-
 // The page link writes the feed's parameters in its own order, beside others such as `Title`.
-const isSameFeed = (url: string, href: string, parsed: LegistarUrl): boolean => {
+const isSameFeed = (url: string, href: string, page: LegistarUrlPage): boolean => {
   const linked = legistar.feeds.readUrl(href, { isAnyHost: true })
 
-  if (linked?.key !== parsed.kind || getOrigin(href) !== getOrigin(url)) {
+  if (linked?.key !== page.key || getOrigin(href) !== getOrigin(url)) {
     return false
   }
 
-  return linked.values.id === parsed.id && isLooseMatch(linked.values.guid, parsed.guid)
+  return linked.values.id === page.values.id && isLooseMatch(linked.values.guid, page.values.guid)
 }
 
 // A meeting page's alternate link appends a `Title` the page URL does not carry, so the feed is
@@ -52,7 +40,7 @@ const isSameFeed = (url: string, href: string, parsed: LegistarUrl): boolean => 
 const getFeedUrl = (
   url: string,
   content: string | undefined,
-  parsed: LegistarUrl,
+  page: LegistarUrlPage,
   feedUrl: string,
 ): string => {
   if (!content) {
@@ -66,7 +54,7 @@ const getFeedUrl = (
   for (const link of links) {
     const href = resolveUrl(link.attribs.href ?? '', url)
 
-    if (href && isSameFeed(url, href, parsed)) {
+    if (href && isSameFeed(url, href, page)) {
       return href
     }
   }
@@ -78,32 +66,37 @@ export const getLegistarPage = (
   url: string,
   content: string | undefined,
 ): LegistarPage | undefined => {
-  const parsed = parseLegistarUrl(url)
+  // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
+  const page = legistar.pages.readUrl(url, { isAnyHost: true })
   const pageFeeds = feeds.forSite(url)
 
-  if (!parsed || !pageFeeds) {
+  if (!page || !pageFeeds) {
     return
   }
 
-  const { id, guid } = parsed
-
-  if (parsed.kind === 'legislation') {
-    const feedUrl = pageFeeds.getFeedUrl('legislation', { values: { id, guid } })
+  if (page.key === 'legislation') {
+    const feedUrl = pageFeeds.getFeedUrl('legislation', {
+      values: page.values,
+      rawValues: page.rawValues,
+    })
 
     if (!feedUrl) {
       return
     }
 
-    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, parsed, feedUrl) }
+    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, page, feedUrl) }
   }
 
-  const feedUrl = pageFeeds.getFeedUrl('meeting', { values: { id, guid } })
+  const feedUrl = pageFeeds.getFeedUrl('meeting', {
+    values: page.values,
+    rawValues: page.rawValues,
+  })
 
   if (!feedUrl) {
     return
   }
 
-  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, parsed, feedUrl) }
+  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, page, feedUrl) }
 }
 
 export const legistarHandler: PlatformHandler = {
@@ -115,7 +108,7 @@ export const legistarHandler: PlatformHandler = {
       return false
     }
 
-    return parseLegistarUrl(url) !== undefined
+    return legistar.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {

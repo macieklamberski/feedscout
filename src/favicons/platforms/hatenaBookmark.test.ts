@@ -79,6 +79,12 @@ describe('hatenaBookmarkEnricher', () => {
     expect(await hatenaBookmarkEnricher(ref, context)).toEqual([])
   })
 
+  it('should return empty array for a ref with no username', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await hatenaBookmarkEnricher(value, createContext({}))).toEqual([])
+  })
+
   it('should return empty array when the avatar is not found', async () => {
     expect(await hatenaBookmarkEnricher(ref, createContext({}))).toEqual([])
   })

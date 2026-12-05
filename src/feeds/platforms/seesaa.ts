@@ -6,27 +6,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: posts.
 // Handler adds formats for: posts (rss).
 
-export type SeesaaUrl = { kind: 'blog' }
-
 const feeds = withHintLabels(seesaa.feeds)
-
-export const parseSeesaaUrl = (url: string): SeesaaUrl | undefined => {
-  if (seesaa.pages.readUrl(url)?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const seesaaHandler: PlatformHandler = {
   match: (url) => {
-    return parseSeesaaUrl(url) !== undefined
+    return seesaa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!parseSeesaaUrl(url) || !page) {
+    if (!seesaa.pages.readUrl(url) || !page) {
       return []
     }
 

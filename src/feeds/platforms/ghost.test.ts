@@ -2,34 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type GhostUrl, ghostHandler, parseGhostUrl } from './ghost.js'
-
-describe('parseGhostUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const value = 'https://blog.ghost.io/tag/news/'
-    const expected: GhostUrl = { kind: 'tag', tag: 'news' }
-
-    expect(parseGhostUrl(value)).toEqual(expected)
-  })
-
-  it('should return the author for an author page', () => {
-    const value = 'https://blog.ghost.io/author/jane/'
-    const expected: GhostUrl = { kind: 'author', author: 'jane' }
-
-    expect(parseGhostUrl(value)).toEqual(expected)
-  })
-
-  it('should return the blog for any other page', () => {
-    const value = 'https://blog.ghost.io/some-post/'
-    const expected: GhostUrl = { kind: 'blog' }
-
-    expect(parseGhostUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseGhostUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { ghostHandler } from './ghost.js'
 
 describe('ghostHandler', () => {
   describe('match', () => {

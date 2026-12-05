@@ -2,12 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  isProboardsHtml,
-  type ProboardsUrl,
-  parseProboardsUrl,
-  proboardsHandler,
-} from './proboards.js'
+import { isProboardsHtml, proboardsHandler } from './proboards.js'
 
 const coreScriptHtml = `
   <script
@@ -37,46 +32,6 @@ describe('isProboardsHtml', () => {
   })
 })
 
-describe('parseProboardsUrl', () => {
-  const forumUrls: Array<string> = [
-    'https://example.proboards.com/',
-    'https://example.proboards.com/board/15/general-board',
-    'https://example.proboards.com/thread/71771/introductions',
-    'https://example.freeforums.net/',
-    'https://example.boards.net/',
-  ]
-
-  it.each(forumUrls)('should return the forum for %s', (value) => {
-    const expected: ProboardsUrl = { kind: 'forum' }
-
-    expect(parseProboardsUrl(value)).toEqual(expected)
-  })
-
-  const wwwHostValues: Array<string> = [
-    'https://www.proboards.com/',
-    'https://www.freeforums.net/',
-    'https://www.boards.net/',
-  ]
-
-  it.each(wwwHostValues)('should return undefined for the www host %s', (value) => {
-    expect(parseProboardsUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseProboardsUrl('https://forum.example.proboards.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseProboardsUrl('https://proboards.com/')).toBeUndefined()
-  })
-
-  it('should return a custom domain for another host', () => {
-    const expected: ProboardsUrl = { kind: 'customDomain' }
-
-    expect(parseProboardsUrl('https://forum.example.com/')).toEqual(expected)
-  })
-})
-
 describe('proboardsHandler', () => {
   describe('match', () => {
     it('should return true for a forum', () => {
@@ -97,6 +52,14 @@ describe('proboardsHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for the apex domain', () => {
+      expect(proboardsHandler.resolve('https://proboards.com/')).toEqual([])
+    })
+
+    it('should return empty array for a nested subdomain', () => {
+      expect(proboardsHandler.resolve('https://forum.example.proboards.com/')).toEqual([])
+    })
+
     it('should return empty array for the www host', () => {
       expect(proboardsHandler.resolve('https://www.proboards.com/')).toEqual([])
     })
