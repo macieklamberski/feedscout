@@ -1,5 +1,5 @@
-import { homeland } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { homeland } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -49,14 +49,17 @@ export const homelandHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHomelandUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     if (parsed.kind === 'node') {
-      return [page.getFeedEntry('node', { node: parsed.node }), page.getFeedEntry('topics')]
+      return [
+        page.getFeedEntry('node', { values: { node: parsed.node } }),
+        page.getFeedEntry('topics'),
+      ]
     }
 
     return [page.getFeedEntry('topics')]

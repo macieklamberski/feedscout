@@ -1,5 +1,4 @@
-import { mailArchive } from 'feedintel'
-import { decodeSegment, getPathSegments, isHostOf } from 'trousse'
+import { mailArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -8,20 +7,13 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type MailArchiveUrl = { kind: 'list'; list: string }
 
-const hosts = mailArchive.hosts.exact
-
 const feeds = withHintLabels(mailArchive.feeds)
 
 export const parseMailArchiveUrl = (url: string): MailArchiveUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
+  const list = mailArchive.pages.readUrl(url)?.values.list
 
-  const [list] = getPathSegments(url)
-
-  // A list is archived under its posting address, so the site's own pages carry no `@`. The address
-  // stays as written, so a feed stored as `%40` keeps that spelling.
-  if (!list || !decodeSegment(list)?.includes('@')) {
+  // A list is archived under its posting address, so the site's own pages carry no `@`.
+  if (!list?.includes('@')) {
     return
   }
 
@@ -35,15 +27,18 @@ export const mailArchiveHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMailArchiveUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
     }
 
+    const values = { list: parsed.list }
+    const rawValues = mailArchive.pages.readUrl(url)?.rawValues
+
     return [
-      pageFeeds.getFeedEntry('list', { list: parsed.list }, 'rss'),
-      pageFeeds.getFeedEntry('list', { list: parsed.list }, 'rdf'),
+      pageFeeds.getFeedEntry('list', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('list', { values, rawValues, format: 'rdf' }),
     ]
   },
 

@@ -1,5 +1,5 @@
-import { launchpad } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { launchpad } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -130,6 +130,8 @@ export const launchpadHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = launchpad.pages.readUrl(url)?.rawValues
+
     // The site-wide announcements and bugs need no value from the page, so every page builds them
     // after its own feeds.
     if (parsed.kind === 'home' && parsed.application === 'main') {
@@ -142,7 +144,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'bug') {
       return [
-        feeds.getFeedEntry('bug', parsed),
+        feeds.getFeedEntry('bug', { values: parsed, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -150,7 +152,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'branch') {
       return [
-        feeds.getFeedEntry('branch', parsed),
+        feeds.getFeedEntry('branch', { values: parsed, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -158,7 +160,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (parsed.kind === 'sourcePackage') {
       return [
-        feeds.getFeedEntry('package-bugs', parsed),
+        feeds.getFeedEntry('package-bugs', { values: parsed, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -169,7 +171,7 @@ export const launchpadHandler: PlatformHandler = {
 
       if (application === 'bugs') {
         return [
-          feeds.getFeedEntry('project-bugs', { project }),
+          feeds.getFeedEntry('project-bugs', { values: { project }, rawValues }),
           feeds.getFeedEntry('announcements'),
           feeds.getFeedEntry('bugs'),
         ]
@@ -177,18 +179,18 @@ export const launchpadHandler: PlatformHandler = {
 
       if (application === 'code') {
         return [
-          feeds.getFeedEntry('project-branches', { project }),
-          feeds.getFeedEntry('project-revisions', { project }),
+          feeds.getFeedEntry('project-branches', { values: { project }, rawValues }),
+          feeds.getFeedEntry('project-revisions', { values: { project }, rawValues }),
           feeds.getFeedEntry('announcements'),
           feeds.getFeedEntry('bugs'),
         ]
       }
 
       return [
-        feeds.getFeedEntry('project-announcements', { project }),
-        feeds.getFeedEntry('project-bugs', { project }),
-        feeds.getFeedEntry('project-branches', { project }),
-        feeds.getFeedEntry('project-revisions', { project }),
+        feeds.getFeedEntry('project-announcements', { values: { project }, rawValues }),
+        feeds.getFeedEntry('project-bugs', { values: { project }, rawValues }),
+        feeds.getFeedEntry('project-branches', { values: { project }, rawValues }),
+        feeds.getFeedEntry('project-revisions', { values: { project }, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -198,7 +200,7 @@ export const launchpadHandler: PlatformHandler = {
 
     if (application === 'bugs') {
       return [
-        feeds.getFeedEntry('person-bugs', { username }),
+        feeds.getFeedEntry('person-bugs', { values: { username }, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
@@ -206,17 +208,17 @@ export const launchpadHandler: PlatformHandler = {
 
     if (application === 'code') {
       return [
-        feeds.getFeedEntry('person-branches', { username }),
-        feeds.getFeedEntry('person-revisions', { username }),
+        feeds.getFeedEntry('person-branches', { values: { username }, rawValues }),
+        feeds.getFeedEntry('person-revisions', { values: { username }, rawValues }),
         feeds.getFeedEntry('announcements'),
         feeds.getFeedEntry('bugs'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('person-bugs', { username }),
-      feeds.getFeedEntry('person-branches', { username }),
-      feeds.getFeedEntry('person-revisions', { username }),
+      feeds.getFeedEntry('person-bugs', { values: { username }, rawValues }),
+      feeds.getFeedEntry('person-branches', { values: { username }, rawValues }),
+      feeds.getFeedEntry('person-revisions', { values: { username }, rawValues }),
       feeds.getFeedEntry('announcements'),
       feeds.getFeedEntry('bugs'),
     ]

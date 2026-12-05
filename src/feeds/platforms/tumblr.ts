@@ -1,5 +1,5 @@
-import { tumblr } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { tumblr } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
@@ -11,13 +11,13 @@ import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 export type TumblrUrl = { kind: 'blog'; blog: string } | { kind: 'tag'; blog: string; tag: string }
 
 const hosts = tumblr.hosts.exact
-export const domains = tumblr.hosts.tenants
-
-const tagRegex = /^\/tagged\/([^/]+)/i
+export const domains = tumblr.hosts.tenant
 
 const feeds = withHintLabels(tumblr.feeds)
 
 export const parseTumblrUrl = (url: string): TumblrUrl | undefined => {
+  const page = tumblr.pages.readUrl(url)
+
   // www.tumblr.com/{blog} and the legacy www.tumblr.com/blog/view/{blog} show a blog, and
   // www.tumblr.com/{blog}/tagged/{tag} its tagged posts.
   if (isHostOf(url, hosts)) {
@@ -30,8 +30,8 @@ export const parseTumblrUrl = (url: string): TumblrUrl | undefined => {
       return
     }
 
-    if (isAnyOf(viewOrTagged, 'tagged') && blogOrTag) {
-      return { kind: 'tag', blog, tag: blogOrTag }
+    if (page?.key === 'tag') {
+      return { kind: 'tag', blog, tag: page.values.tag }
     }
 
     return { kind: 'blog', blog }
@@ -43,11 +43,8 @@ export const parseTumblrUrl = (url: string): TumblrUrl | undefined => {
     return
   }
 
-  // Tagged posts: /tagged/{tag}.
-  const tag = parseUrl(url)?.pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', blog, tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', blog, tag: page.values.tag }
   }
 
   return { kind: 'blog', blog }
@@ -60,13 +57,14 @@ export const tumblrHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseTumblrUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
-    const host = `${parsed.blog}.tumblr.com`
+    const { blog } = parsed
+    const host = `${blog}.tumblr.com`
 
     // A blog name read from a www.tumblr.com path has to be one host label.
     if (!getHostOrigin(host)) {
@@ -77,17 +75,20 @@ export const tumblrHandler: PlatformHandler = {
     // them after its own feeds.
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { host, tag: parsed.tag }),
-        page.getFeedEntry('posts', { host }),
-        page.getFeedEntry('theme-posts', { host }),
-        page.getFeedEntry('podcast', { host }),
+        page.getFeedEntry('tag', {
+          values: { blog, tag: parsed.tag },
+          rawValues: tumblr.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('posts', { values: { blog } }),
+        page.getFeedEntry('theme-posts', { values: { blog } }),
+        page.getFeedEntry('podcast', { values: { blog } }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { host }),
-      page.getFeedEntry('theme-posts', { host }),
-      page.getFeedEntry('podcast', { host }),
+      page.getFeedEntry('posts', { values: { blog } }),
+      page.getFeedEntry('theme-posts', { values: { blog } }),
+      page.getFeedEntry('podcast', { values: { blog } }),
     ]
   },
 

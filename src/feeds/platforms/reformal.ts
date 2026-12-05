@@ -1,4 +1,4 @@
-import { reformal } from 'feedintel'
+import { reformal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type ReformalUrl = { kind: 'project' }
 
-const domains = reformal.hosts.tenants
+const domains = reformal.hosts.tenant
 
 const feeds = withHintLabels(reformal.feeds)
 
@@ -25,7 +25,7 @@ export const reformalHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parseReformalUrl(url) || !pageFeeds) {
       return []

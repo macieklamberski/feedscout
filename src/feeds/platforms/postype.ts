@@ -1,5 +1,5 @@
-import { postype } from 'feedintel'
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
+import { postype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -12,7 +12,7 @@ export type PostypeUrl =
   | { kind: 'post'; channel: string }
   | { kind: 'subdomain'; channel: string }
 
-const domains = postype.hosts.tenants
+const domains = postype.hosts.tenant
 export const hosts = postype.hosts.exact
 
 const feeds = withHintLabels(postype.feeds)
@@ -25,18 +25,13 @@ export const parsePostypeUrl = (url: string): PostypeUrl | undefined => {
   }
 
   if (isHostOf(parsedUrl, hosts)) {
-    const [channelHandle, postSlug] = getPathSegments(parsedUrl)
+    const page = postype.pages.readUrl(url)
 
-    // length: keeps a bare @ with no channel after it out
-    if (!channelHandle?.startsWith('@') || channelHandle.length < 2) {
+    if (page?.key !== 'post' && page?.key !== 'channel') {
       return
     }
 
-    if (postSlug) {
-      return { kind: 'post', channel: channelHandle.slice(1) }
-    }
-
-    return { kind: 'channel', channel: channelHandle.slice(1) }
+    return { kind: page.key, channel: page.values.channel }
   }
 
   const subdomain = getTenantSubdomain(parsedUrl, domains)
@@ -61,7 +56,7 @@ export const postypeHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'subdomain') {
-      const page = feeds.forUrl(url)
+      const page = feeds.forSite(url)
 
       if (!page) {
         return []
@@ -70,7 +65,12 @@ export const postypeHandler: PlatformHandler = {
       return [page.getFeedEntry('posts')]
     }
 
-    return [feeds.getFeedEntry('posts', { channel: parsed.channel })]
+    return [
+      feeds.getFeedEntry('posts', {
+        values: { channel: parsed.channel },
+        rawValues: postype.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,5 +1,5 @@
-import { fc2 } from 'feedintel'
 import { getQueryParam, getSubdomain, isAnyOf, parseUrl } from 'trousse'
+import { fc2 } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -12,7 +12,7 @@ export type Fc2Url =
   | { kind: 'tag'; tag: string }
 
 // A blog is one label under fc2.net.
-const domains = fc2.hosts.tenants
+const domains = fc2.hosts.tenant
 
 const numberedSubdomainRegex = /^(?<blog>[^.]+)\.blog\d*$/i
 // A category page and its later pages, /blog-category-{n}.html and /blog-category-{n}-{page}.html.
@@ -61,7 +61,7 @@ export const fc2Handler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseFc2Url(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -69,7 +69,7 @@ export const fc2Handler: PlatformHandler = {
 
     if (parsed.kind === 'category') {
       return [
-        page.getFeedEntry('category', { category: parsed.category }),
+        page.getFeedEntry('category', { values: { category: parsed.category } }),
         page.getFeedEntry('posts'),
         page.getFeedEntry('comments'),
         page.getFeedEntry('trackbacks'),
@@ -78,7 +78,7 @@ export const fc2Handler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag }),
+        page.getFeedEntry('tag', { values: { tag: parsed.tag } }),
         page.getFeedEntry('posts'),
         page.getFeedEntry('comments'),
         page.getFeedEntry('trackbacks'),

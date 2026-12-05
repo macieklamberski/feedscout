@@ -3958,7 +3958,7 @@ const exampleHandler: PlatformHandler = {
 
 For `https://example.com/alice` the handler returns the `https://example.com/alice/feed.rss` entry with its hint. For `https://example.com/alice/feed.rss` the Platform method returns that URL with the same hint.
 
-A platform with many kinds of feed can describe them once as a table with `defineFeedUrls` from the `feedintel` package, which builds a feed URL from a row and reads a URL back to its row. The built-in handlers declare their feeds that way.
+A platform with many kinds of feed can describe them once as a table with `defineFeedUrls` from the `urlatlas` package, which builds a feed URL from a row and reads a URL back to its row. The built-in handlers declare their feeds that way.
 
 ### Basic Example
 

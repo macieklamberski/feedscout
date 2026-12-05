@@ -1,5 +1,4 @@
-import { cnblogs } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { cnblogs } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,23 +6,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type CnblogsUrl = { kind: 'blog'; username: string }
 
-const hosts = cnblogs.hosts.exact
-
 const feeds = withHintLabels(cnblogs.feeds)
 
 export const parseCnblogsUrl = (url: string): CnblogsUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
+  const page = cnblogs.pages.readUrl(url)
 
   // A dotted segment such as skins.aspx is a file of the site.
-  if (!username || username.includes('.')) {
+  if (page?.key !== 'blog' || page.values.username.includes('.')) {
     return
   }
 
-  return { kind: 'blog', username }
+  return { kind: 'blog', username: page.values.username }
 }
 
 export const cnblogsHandler: PlatformHandler = {
@@ -38,7 +31,9 @@ export const cnblogsHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('posts', { username: parsed.username })]
+    const rawValues = cnblogs.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

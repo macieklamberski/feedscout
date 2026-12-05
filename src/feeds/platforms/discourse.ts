@@ -1,5 +1,5 @@
-import { discourse } from 'feedintel'
 import { getAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { discourse } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -152,41 +152,52 @@ export const discourseHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDiscoursePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     const root = page.siteUrl
+    const pathUrl = stripBasePath(url, getBasePath(content))
+    const rawValues = discourse.pages.readUrl(pathUrl, { isAnyHost: true })?.rawValues
 
     // The latest topics and posts need no value from the page, so every page builds them after its
     // own feeds.
     if (page.kind === 'topic') {
       return [
         pageFeeds.getFeedEntry('topic', {
-          root,
-          slug: page.slug,
-          topicId: page.topicId,
+          values: {
+            root,
+            slug: page.slug,
+            topicId: page.topicId,
+          },
+          rawValues,
         }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'user') {
       return [
-        pageFeeds.getFeedEntry('activity', { root, username: page.username }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { root, username: page.username },
+          rawValues,
+        }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'category') {
       return [
-        pageFeeds.getFeedEntry('category', { root, category: page.category }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('category', {
+          values: { root, category: page.category.split('/') },
+          rawValues,
+        }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
@@ -194,21 +205,24 @@ export const discourseHandler: PlatformHandler = {
       const [slug, id] = page.tag.split('/')
 
       return [
-        pageFeeds.getFeedEntry('tag', { root, slug, id }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('tag', { values: { root, slug, id }, rawValues }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'top') {
       return [
-        pageFeeds.getFeedEntry('top', { root, period: page.period }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('top', { values: { root, period: page.period } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('latest', { root }), pageFeeds.getFeedEntry('posts', { root })]
+    return [
+      pageFeeds.getFeedEntry('latest', { values: { root } }),
+      pageFeeds.getFeedEntry('posts', { values: { root } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,5 +1,5 @@
-import { mybb } from 'feedintel'
 import { endsWithAnyOf, getQueryParam, parseUrl } from 'trousse'
+import { mybb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -107,7 +107,7 @@ export const mybbHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getMybbPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -117,16 +117,19 @@ export const mybbHandler: PlatformHandler = {
 
     if (page.forumId) {
       return [
-        pageFeeds.getFeedEntry('forum', { root, forumId: page.forumId }, 'rss'),
-        pageFeeds.getFeedEntry('forum', { root, forumId: page.forumId }, 'atom'),
-        pageFeeds.getFeedEntry('threads', { root }, 'rss'),
-        pageFeeds.getFeedEntry('threads', { root }, 'atom'),
+        pageFeeds.getFeedEntry('forum', { values: { root, forumId: page.forumId }, format: 'rss' }),
+        pageFeeds.getFeedEntry('forum', {
+          values: { root, forumId: page.forumId },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('threads', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('threads', { values: { root }, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('threads', { root }, 'rss'),
-      pageFeeds.getFeedEntry('threads', { root }, 'atom'),
+      pageFeeds.getFeedEntry('threads', { values: { root }, format: 'rss' }),
+      pageFeeds.getFeedEntry('threads', { values: { root }, format: 'atom' }),
     ]
   },
 }

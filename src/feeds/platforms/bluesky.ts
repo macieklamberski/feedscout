@@ -1,5 +1,5 @@
-import { bluesky } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { isHostOf } from 'trousse'
+import { bluesky } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -16,13 +16,13 @@ export const parseBlueskyUrl = (url: string): BlueskyUrl | undefined => {
     return
   }
 
-  const [section, handle] = getPathSegments(url)
+  const page = bluesky.pages.readUrl(url)
 
-  if (!isAnyOf(section, 'profile') || !handle) {
+  if (page?.key !== 'profile') {
     return
   }
 
-  return { kind: 'profile', handle }
+  return { kind: 'profile', handle: page.values.handle }
 }
 
 export const blueskyHandler: PlatformHandler = {
@@ -37,7 +37,9 @@ export const blueskyHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('posts', { handle: parsed.handle })]
+    const rawValues = bluesky.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('posts', { values: { handle: parsed.handle }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

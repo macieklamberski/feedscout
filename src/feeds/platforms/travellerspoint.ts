@@ -1,4 +1,4 @@
-import { travellerspoint } from 'feedintel'
+import { travellerspoint } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type TravellerspointUrl = { kind: 'blog'; blog: string }
 
-const domains = travellerspoint.hosts.tenants
+const domains = travellerspoint.hosts.tenant
 
 const feeds = withHintLabels(travellerspoint.feeds)
 
@@ -27,7 +27,7 @@ export const travellerspointHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseTravellerspointUrl(url) || !page) {
       return []

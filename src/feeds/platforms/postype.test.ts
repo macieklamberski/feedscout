@@ -79,6 +79,17 @@ describe('postypeHandler', () => {
       expect(postypeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://www.postype.com/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.postype.com/@c+plus/rss',
+        hint: { key: 'postype:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await postypeHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return the channel feed for a post page', () => {
       const value = 'https://www.postype.com/@example/post/23216701'
       const expected = [

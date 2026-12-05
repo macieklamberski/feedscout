@@ -148,6 +148,17 @@ describe('webtoonsHandler', () => {
       expect(webtoonsHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a series name as the page writes it', async () => {
+      const value = 'https://www.webtoons.com/en/fantasy/c+plus/list?title_no=95'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.webtoons.com/en/fantasy/c+plus/rss?title_no=95',
+        hint: { key: 'webtoons:series', label: 'Series' },
+      }
+      const [seriesFeed] = await webtoonsHandler.resolve(value)
+
+      expect(seriesFeed).toEqual(expected)
+    })
+
     it('should return the challenge feed for a Canvas series page', () => {
       const value = 'https://www.webtoons.com/en/canvas/example-series/list?title_no=803012'
       const expected = [

@@ -1,5 +1,5 @@
-import { webnode } from 'feedintel'
 import { getPathSegments, isAnyOf } from 'trousse'
+import { webnode } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -54,7 +54,7 @@ export const webnodeHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseWebnodeUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
@@ -62,7 +62,11 @@ export const webnodeHandler: PlatformHandler = {
 
     if (parsed.kind === 'section') {
       return [
-        page.getFeedEntry('section', { section: parsed.section }),
+        // A section slug holds no escape, so it is its own spelling and keeps a `+` as written.
+        page.getFeedEntry('section', {
+          values: { section: parsed.section },
+          rawValues: { section: parsed.section },
+        }),
         page.getFeedEntry('articles'),
       ]
     }

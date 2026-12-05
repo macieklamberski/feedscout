@@ -1,5 +1,5 @@
-import { shinobi } from 'feedintel'
 import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
+import { shinobi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
@@ -10,7 +10,7 @@ export type ShinobiUrl = { kind: 'blog'; blog: string }
 
 // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and a
 // blog on any other is known by the banner its pages print.
-const domains = shinobi.hosts.tenants
+const domains = shinobi.hosts.tenant
 
 const feeds = withHintLabels(shinobi.feeds)
 
@@ -43,16 +43,16 @@ export const shinobiHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page || (isHostOrSubdomainOf(url, domains) && !parseShinobiUrl(url))) {
       return []
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('posts', {}, 'rdf'),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
     ]
   },
 

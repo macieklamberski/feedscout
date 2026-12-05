@@ -1,5 +1,4 @@
-import { hautetfort } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { hautetfort } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -12,36 +11,21 @@ export type HautetfortUrl =
 
 // Business blogs sit under blog.blogspirit-business.com, which comes before its parent so their
 // name reads as one label.
-const domains = hautetfort.hosts.tenants
-
-const categoryRegex = /^\/([^/.]+)\/?$/
-const archivesCategoryRegex = /^\/archives\/category\/([^/]+)(?:\/|$)/i
+const domains = hautetfort.hosts.tenant
 
 const feeds = withHintLabels(hautetfort.feeds)
 
 export const parseHautetfortUrl = (url: string): HautetfortUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-
-  if (!pathname) {
-    return
-  }
-
   const blog = getTenantSubdomain(url, domains)
 
   if (!blog) {
     return
   }
 
-  const archivesCategory = pathname.match(archivesCategoryRegex)?.[1]
+  const page = hautetfort.pages.readUrl(url)
 
-  if (archivesCategory) {
-    return { kind: 'category', blog, category: archivesCategory }
-  }
-
-  const category = pathname.match(categoryRegex)?.[1]
-
-  if (category) {
-    return { kind: 'category', blog, category }
+  if (page?.key === 'category') {
+    return { kind: 'category', blog, category: page.values.category }
   }
 
   return { kind: 'blog', blog }
@@ -54,7 +38,7 @@ export const hautetfortHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHautetfortUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -64,14 +48,20 @@ export const hautetfortHandler: PlatformHandler = {
     const params = { scheme: 'http' }
 
     if (parsed.kind === 'category') {
+      const values = { ...params, category: parsed.category }
+      const rawValues = hautetfort.pages.readUrl(url)?.rawValues
+
       return [
-        page.getFeedEntry('category', { ...params, category: parsed.category }),
-        page.getFeedEntry('posts', params, 'atom'),
-        page.getFeedEntry('posts', params, 'rss'),
+        page.getFeedEntry('category', { values, rawValues }),
+        page.getFeedEntry('posts', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { values: params, format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', params, 'atom'), page.getFeedEntry('posts', params, 'rss')]
+    return [
+      page.getFeedEntry('posts', { values: params, format: 'atom' }),
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

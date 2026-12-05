@@ -1,5 +1,5 @@
-import { jinbo } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { jinbo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, findElement } from '../../common/utils.js'
@@ -88,68 +88,89 @@ export const jinboHandler: PlatformHandler = {
     }
 
     const { username } = page
+    const rawValues = jinbo.pages.readUrl(url)?.rawValues
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { username, categoryId: page.categoryId }, 'rss'),
-        feeds.getFeedEntry('category', { username, categoryId: page.categoryId }, 'atom'),
-        feeds.getFeedEntry('posts', { username }, 'rss'),
-        feeds.getFeedEntry('posts', { username }, 'atom'),
-        feeds.getFeedEntry('responses', { username }, 'rss'),
-        feeds.getFeedEntry('responses', { username }, 'atom'),
-        feeds.getFeedEntry('comments', { username }, 'rss'),
-        feeds.getFeedEntry('comments', { username }, 'atom'),
-        feeds.getFeedEntry('trackbacks', { username }, 'rss'),
-        feeds.getFeedEntry('trackbacks', { username }, 'atom'),
-        feeds.getFeedEntry('lines', { username }, 'rss'),
-        feeds.getFeedEntry('lines', { username }, 'atom'),
+        feeds.getFeedEntry('category', {
+          values: { username, categoryId: page.categoryId },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('category', {
+          values: { username, categoryId: page.categoryId },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'atom' }),
       ]
     }
 
     if (page.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { username, tag: page.tag }, 'atom'),
-        feeds.getFeedEntry('posts', { username }, 'rss'),
-        feeds.getFeedEntry('posts', { username }, 'atom'),
-        feeds.getFeedEntry('responses', { username }, 'rss'),
-        feeds.getFeedEntry('responses', { username }, 'atom'),
-        feeds.getFeedEntry('comments', { username }, 'rss'),
-        feeds.getFeedEntry('comments', { username }, 'atom'),
-        feeds.getFeedEntry('trackbacks', { username }, 'rss'),
-        feeds.getFeedEntry('trackbacks', { username }, 'atom'),
-        feeds.getFeedEntry('lines', { username }, 'rss'),
-        feeds.getFeedEntry('lines', { username }, 'atom'),
+        feeds.getFeedEntry('tag', {
+          values: { username, tag: page.tag },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'atom' }),
       ]
     }
 
     if (page.kind === 'post') {
       return [
-        feeds.getFeedEntry('post-responses', { username, postId: page.postId }, 'rss'),
-        feeds.getFeedEntry('post-responses', { username, postId: page.postId }, 'atom'),
-        feeds.getFeedEntry('posts', { username }, 'rss'),
-        feeds.getFeedEntry('posts', { username }, 'atom'),
-        feeds.getFeedEntry('responses', { username }, 'rss'),
-        feeds.getFeedEntry('responses', { username }, 'atom'),
-        feeds.getFeedEntry('comments', { username }, 'rss'),
-        feeds.getFeedEntry('comments', { username }, 'atom'),
-        feeds.getFeedEntry('trackbacks', { username }, 'rss'),
-        feeds.getFeedEntry('trackbacks', { username }, 'atom'),
-        feeds.getFeedEntry('lines', { username }, 'rss'),
-        feeds.getFeedEntry('lines', { username }, 'atom'),
+        feeds.getFeedEntry('post-responses', {
+          values: { username, postId: page.postId },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('post-responses', {
+          values: { username, postId: page.postId },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { username }, 'rss'),
-      feeds.getFeedEntry('posts', { username }, 'atom'),
-      feeds.getFeedEntry('responses', { username }, 'rss'),
-      feeds.getFeedEntry('responses', { username }, 'atom'),
-      feeds.getFeedEntry('comments', { username }, 'rss'),
-      feeds.getFeedEntry('comments', { username }, 'atom'),
-      feeds.getFeedEntry('trackbacks', { username }, 'rss'),
-      feeds.getFeedEntry('trackbacks', { username }, 'atom'),
-      feeds.getFeedEntry('lines', { username }, 'rss'),
-      feeds.getFeedEntry('lines', { username }, 'atom'),
+      feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { username }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('responses', { values: { username }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('comments', { values: { username }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('trackbacks', { values: { username }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('lines', { values: { username }, rawValues, format: 'atom' }),
     ]
   },
 

@@ -1,5 +1,4 @@
-import { twoday } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { twoday } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -12,29 +11,21 @@ export type TwodayUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'topic'; blog: string; topic: string }
 
-const domains = twoday.hosts.tenants
-
-const topicRegex = /^\/topics\/([^/]+)(?:\/|$)/i
+const domains = twoday.hosts.tenant
 
 const feeds = withHintLabels(twoday.feeds)
 
 export const parseTwodayUrl = (url: string): TwodayUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-
-  if (!pathname) {
-    return
-  }
-
   const blog = getTenantSubdomain(url, domains)
 
   if (!blog) {
     return
   }
 
-  const topic = pathname.match(topicRegex)?.[1]
+  const page = twoday.pages.readUrl(url)
 
-  if (topic) {
-    return { kind: 'topic', blog, topic }
+  if (page?.key === 'topic') {
+    return { kind: 'topic', blog, topic: page.values.topic }
   }
 
   return { kind: 'blog', blog }
@@ -47,7 +38,7 @@ export const twodayHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseTwodayUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -55,7 +46,10 @@ export const twodayHandler: PlatformHandler = {
 
     if (parsed.kind === 'topic') {
       return [
-        page.getFeedEntry('topic', { topic: parsed.topic }),
+        page.getFeedEntry('topic', {
+          values: { topic: parsed.topic },
+          rawValues: twoday.pages.readUrl(url)?.rawValues,
+        }),
         page.getFeedEntry('posts'),
         page.getFeedEntry('summary'),
         page.getFeedEntry('comments'),

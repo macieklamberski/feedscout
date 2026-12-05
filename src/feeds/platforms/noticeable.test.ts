@@ -141,6 +141,17 @@ describe('noticeableHandler', () => {
       expect(noticeableHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a label as the page writes it', async () => {
+      const value = 'https://example.noticeable.news/labels/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.noticeable.news/c+plus.rss',
+        hint: { key: 'noticeable:label', label: 'Label', format: 'rss' },
+      }
+      const [labelFeed] = await noticeableHandler.resolve(value)
+
+      expect(labelFeed).toEqual(expected)
+    })
+
     it('should return the newspage feeds for a custom domain', () => {
       const value = 'https://changelog.example.com/'
       const expected: Array<DiscoverUriEntry> = [

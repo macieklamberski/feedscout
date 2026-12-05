@@ -217,5 +217,16 @@ describe('skycmsHandler', () => {
 
       expect(skycmsHandler.resolve(value)).toEqual(expected)
     })
+
+    it('should keep the + of a slug as the page writes it', async () => {
+      const value = 'https://example.com/2503/miasto+gmina.html'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/rss/2503/miasto+gmina.html',
+        hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
+      }
+      const [pageFeed] = await skycmsHandler.resolve(value)
+
+      expect(pageFeed).toEqual(expected)
+    })
   })
 })

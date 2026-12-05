@@ -70,6 +70,17 @@ describe('pikaHandler', () => {
       expect(pikaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.pika.page/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.pika.page/tag/c+plus/feed',
+        hint: { key: 'pika:tag', label: 'Tag', format: 'atom' },
+      }
+      const [tagFeed] = await pikaHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return Atom and RSS feeds for blog', () => {
       const value = 'https://bob.pika.page'
       const expected: Array<DiscoverUriEntry> = [

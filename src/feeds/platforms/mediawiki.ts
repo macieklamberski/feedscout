@@ -1,5 +1,5 @@
-import { mediawiki } from 'feedintel'
 import { getOrigin, parseUrl } from 'trousse'
+import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getScriptDirectory, hasMarker } from '../../common/utils.js'
@@ -83,7 +83,7 @@ export const mediawikiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getMediawikiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -92,12 +92,12 @@ export const mediawikiHandler: PlatformHandler = {
     const params = { root: page.scriptRoot, title: page.pageName }
 
     if (!page.pageName) {
-      return [pageFeeds.getFeedEntry('recent-changes', params, 'atom')]
+      return [pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' })]
     }
 
     return [
-      pageFeeds.getFeedEntry('history', params, 'atom'),
-      pageFeeds.getFeedEntry('recent-changes', params, 'atom'),
+      pageFeeds.getFeedEntry('history', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' }),
     ]
   },
 }

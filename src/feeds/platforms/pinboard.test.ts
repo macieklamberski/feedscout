@@ -161,6 +161,17 @@ describe('pinboardHandler', () => {
       expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://pinboard.in/u:example/t:c++/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://feeds.pinboard.in/rss/u:example/t:c++/',
+        hint: { key: 'pinboard:user-tag', label: 'User tag' },
+      }
+      const [tagFeed] = await pinboardHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the user tag feed for a user page with several tags', () => {
       const value = 'https://pinboard.in/u:example/T:programming/t:rust'
       const expected: Array<DiscoverUriEntry> = [

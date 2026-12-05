@@ -1,5 +1,5 @@
-import { zenfolio } from 'feedintel'
 import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
+import { zenfolio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
@@ -9,7 +9,7 @@ import { findElement, getCookieNames, getTenantSubdomain, hasMarker } from '../.
 
 export type ZenfolioUrl = { kind: 'site' }
 
-const domains = zenfolio.hosts.tenants
+const domains = zenfolio.hosts.tenant
 
 const zenfolioAssetRegex = /^(?:https?:)?\/\/cdn\.zenfolio\.com\/zf\//i
 
@@ -59,19 +59,19 @@ export const zenfolioHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseZenfolioUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     return [
-      page.getFeedEntry('recent', {}, 'rss'),
-      page.getFeedEntry('recent', {}, 'atom'),
-      page.getFeedEntry('featured', {}, 'rss'),
-      page.getFeedEntry('featured', {}, 'atom'),
-      page.getFeedEntry('blog', {}, 'rss'),
-      page.getFeedEntry('blog', {}, 'atom'),
+      page.getFeedEntry('recent', { format: 'rss' }),
+      page.getFeedEntry('recent', { format: 'atom' }),
+      page.getFeedEntry('featured', { format: 'rss' }),
+      page.getFeedEntry('featured', { format: 'atom' }),
+      page.getFeedEntry('blog', { format: 'rss' }),
+      page.getFeedEntry('blog', { format: 'atom' }),
     ]
   },
 

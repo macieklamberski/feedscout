@@ -1,5 +1,5 @@
-import { geoblog } from 'feedintel'
 import { getPathSegments, isAnyOf } from 'trousse'
+import { geoblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
@@ -11,7 +11,7 @@ export type GeoblogUrl = { kind: 'trip' } | { kind: 'entry' }
 
 export type GeoblogPage = GeoblogUrl & { tripId: string }
 
-const domains = geoblog.hosts.tenants
+const domains = geoblog.hosts.tenant
 
 const tripPathRegex = /^\/podroz\/(\d+)(?:\/|$)/i
 
@@ -66,13 +66,13 @@ export const geoblogHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getGeoblogPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('trip', { tripId: page.tripId })]
+    return [pageFeeds.getFeedEntry('trip', { values: { tripId: page.tripId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

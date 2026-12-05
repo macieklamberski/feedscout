@@ -1,5 +1,5 @@
-import { shopserve } from 'feedintel'
 import { startsWithAnyOf } from 'trousse'
+import { shopserve } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -28,7 +28,7 @@ export const shopserveHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

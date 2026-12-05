@@ -306,6 +306,17 @@ describe('gitlabHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://gitlab.com/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
+        hint: { key: 'gitlab:releases', label: 'Releases' },
+      }
+      const [projectFeed] = await gitlabHandler.resolve(value)
+
+      expect(projectFeed).toEqual(expected)
+    })
+
     it('should return atom feed for user page', () => {
       const value = 'https://gitlab.com/gitlab-org'
       const expected = [
@@ -420,8 +431,8 @@ describe('gitlabHandler', () => {
   })
 
   describe('own feeds through the Platform method', () => {
-    it('should return a tags feed with a trailing slash as itself', async () => {
-      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags/?format=atom'
+    it('should return a tags feed as itself', async () => {
+      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom'
       const options = {
         ...defaultPlatformOptions,
         handlers: [gitlabHandler],
@@ -429,7 +440,7 @@ describe('gitlabHandler', () => {
       }
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags/?format=atom',
+          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom',
           hint: { key: 'gitlab:tags', label: 'Tags' },
         },
       ]

@@ -1,5 +1,5 @@
-import { buzzsprout } from 'feedintel'
 import { getPathSegments, isHostOf } from 'trousse'
+import { buzzsprout } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -38,7 +38,7 @@ export const buzzsproutHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { podcastId: parsed.podcastId })]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

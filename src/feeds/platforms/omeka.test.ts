@@ -344,6 +344,17 @@ describe('omekaHandler', () => {
       expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
     })
 
+    it('should keep the %2B of a tag as the page writes it', async () => {
+      const value = 'https://example.com/biblioteca/items/browse/tag/C%2B%2B'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/biblioteca/items/browse/tag/C%2B%2B?output=rss2',
+        hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
+      }
+      const [tagFeed] = await omekaHandler.resolve(value, omekaSubPathHtml)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the items feeds for any other page', () => {
       const value = 'https://example.com/biblioteca/exhibits/show/poesia'
       const expected: Array<DiscoverUriEntry> = [

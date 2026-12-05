@@ -1,5 +1,5 @@
-import { instatus } from 'feedintel'
 import { isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { instatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
@@ -11,7 +11,7 @@ import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
 export type InstatusUrl = { kind: 'status' }
 
 const pageMarkers = ['custom-html-above-header', 'custom-html-below-footer']
-const domains = instatus.hosts.tenants
+const domains = instatus.hosts.tenant
 
 const feeds = withHintLabels(instatus.feeds)
 
@@ -46,15 +46,15 @@ export const instatusHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseInstatusUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
     }
 
     return [
-      pageFeeds.getFeedEntry('history', {}, 'rss'),
-      pageFeeds.getFeedEntry('history', {}, 'atom'),
+      pageFeeds.getFeedEntry('history', { format: 'rss' }),
+      pageFeeds.getFeedEntry('history', { format: 'atom' }),
     ]
   },
 

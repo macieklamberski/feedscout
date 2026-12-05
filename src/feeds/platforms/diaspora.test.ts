@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { diasporaHandler, isDiasporaHtml } from './diaspora.js'
 
 const diasporaHtml = '<script>Diaspora.Page = new Diaspora.Pages.Profile();</script>'
@@ -52,6 +53,17 @@ describe('diasporaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://example.com/u/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/public/c+plus.atom',
+        hint: { key: 'diaspora:posts', label: 'Posts' },
+      }
+      const [feed] = await diasporaHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return the public feed for a profile path', () => {
       const value = 'https://example.org/u/alice'
       const expected = [

@@ -1,5 +1,5 @@
-import { sportsregions } from 'feedintel'
 import { getQueryParam, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { sportsregions } from 'urlatlas'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, getTenantSubdomain, hasMarker } from '../../common/utils.js'
@@ -8,7 +8,7 @@ import { digitsRegex, getTenantSubdomain, hasMarker } from '../../common/utils.j
 
 export type SportsregionsUrl = { kind: 'club' }
 
-const domains = sportsregions.hosts.tenants
+const domains = sportsregions.hosts.tenant
 
 const eventsPathRegex = /^\/evenements\/?$/i
 
@@ -69,7 +69,7 @@ export const sportsregionsHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
@@ -79,7 +79,7 @@ export const sportsregionsHandler: PlatformHandler = {
 
     if (filters) {
       return [
-        page.getFeedEntry('filtered-events', filters),
+        page.getFeedEntry('filtered-events', { values: filters }),
         page.getFeedEntry('news'),
         page.getFeedEntry('events'),
       ]

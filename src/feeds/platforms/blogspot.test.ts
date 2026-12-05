@@ -131,6 +131,17 @@ describe('blogspotHandler', () => {
       expect(blogspotHandler.resolve('not-a-url')).toEqual([])
     })
 
+    it('should keep the plus of a label as the page writes it', async () => {
+      const value = 'https://example.blogspot.com/search/label/Call+of+Cthulhu'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.blogspot.com/feeds/posts/default/-/Call+of+Cthulhu',
+        hint: { key: 'blogspot:label', label: 'Label', format: 'atom' },
+      }
+      const [labelFeed] = await blogspotHandler.resolve(value)
+
+      expect(labelFeed).toEqual(expected)
+    })
+
     it('should return the label feed for a label page on a custom domain', () => {
       const value = 'https://example.com/search/label/Alice%20Smith'
       const expected: Array<DiscoverUriEntry> = [

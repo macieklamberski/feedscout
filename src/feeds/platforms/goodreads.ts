@@ -1,5 +1,5 @@
-import { goodreads } from 'feedintel'
 import { getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { goodreads } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -54,18 +54,24 @@ export const goodreadsHandler: PlatformHandler = {
     const { userId } = parsed
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('updates', { userId }), feeds.getFeedEntry('reviews', { userId })]
+      return [
+        feeds.getFeedEntry('updates', { values: { userId } }),
+        feeds.getFeedEntry('reviews', { values: { userId } }),
+      ]
     }
 
     if (parsed.shelf) {
       return [
-        feeds.getFeedEntry('shelf', { userId, shelf: parsed.shelf }),
-        feeds.getFeedEntry('reviews', { userId }),
-        feeds.getFeedEntry('updates', { userId }),
+        feeds.getFeedEntry('shelf', { values: { userId, shelf: parsed.shelf } }),
+        feeds.getFeedEntry('reviews', { values: { userId } }),
+        feeds.getFeedEntry('updates', { values: { userId } }),
       ]
     }
 
-    return [feeds.getFeedEntry('reviews', { userId }), feeds.getFeedEntry('updates', { userId })]
+    return [
+      feeds.getFeedEntry('reviews', { values: { userId } }),
+      feeds.getFeedEntry('updates', { values: { userId } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

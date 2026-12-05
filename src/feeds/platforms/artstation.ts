@@ -1,5 +1,5 @@
-import { artstation } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { artstation } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -9,7 +9,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type ArtstationUrl = { kind: 'profile'; username: string } | { kind: 'artwork' }
 
-const domains = artstation.hosts.tenants
+const domains = artstation.hosts.tenant
 const hosts = artstation.hosts.exact
 
 const feeds = withHintLabels(artstation.feeds)
@@ -68,11 +68,16 @@ export const artstationHandler: PlatformHandler = {
 
     // The artwork feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'artwork') {
-      return [feeds.getFeedEntry('artwork'), feeds.getFeedEntry('artwork', { sorting: 'latest' })]
+      return [
+        feeds.getFeedEntry('artwork'),
+        feeds.getFeedEntry('artwork', { values: { sorting: 'latest' } }),
+      ]
     }
 
+    const rawValues = artstation.pages.readUrl(url)?.rawValues
+
     return [
-      feeds.getFeedEntry('portfolio', { username: parsed.username }),
+      feeds.getFeedEntry('portfolio', { values: { username: parsed.username }, rawValues }),
       feeds.getFeedEntry('artwork'),
     ]
   },

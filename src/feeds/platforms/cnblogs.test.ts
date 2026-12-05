@@ -85,6 +85,18 @@ describe('cnblogsHandler', () => {
       expect(cnblogsHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://www.cnblogs.com/c+plus/p/1.html'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.cnblogs.com/c+plus/rss',
+          hint: { key: 'cnblogs:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(cnblogsHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return an empty array for the site root', () => {
       expect(cnblogsHandler.resolve('https://www.cnblogs.com/')).toEqual([])
     })

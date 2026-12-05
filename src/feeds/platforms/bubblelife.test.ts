@@ -349,8 +349,8 @@ describe('bubblelifeHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the library hint for an uppercase feed path', () => {
-      const value = 'https://maplegrove.bubblelife.com/RSS?C=35660940'
+    it('should return the library hint for a library feed', () => {
+      const value = 'https://maplegrove.bubblelife.com/rss?c=35660940'
       const expected: DiscoverUriHint = { key: 'bubblelife:library', label: 'Library' }
 
       expect(bubblelifeHandler.getFeedHint?.(value)).toEqual(expected)

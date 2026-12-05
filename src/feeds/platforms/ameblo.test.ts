@@ -97,6 +97,17 @@ describe('amebloHandler', () => {
       expect(amebloHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://ameblo.jp/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rssblog.ameba.jp/c+plus/rss20.xml',
+        hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
+      }
+      const [postsFeed] = await amebloHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return the feeds of the blog a reblog card names', () => {
       const value = 'https://ameblo.jp/s/embed/reblog-card/alice/entry-12345678901.html'
       const expected: Array<DiscoverUriEntry> = [

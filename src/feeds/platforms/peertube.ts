@@ -1,5 +1,5 @@
-import { peertube } from 'feedintel'
 import { decodeSegment, getQueryParam, includesAnyOf, parseUrl } from 'trousse'
+import { peertube } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -80,7 +80,7 @@ export const peertubeHandler: PlatformHandler = {
   resolve: (url, content) => {
     const parsedUrl = parseUrl(url)
     const parsed = parsePeertubeUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsedUrl || !parsed || !pageFeeds) {
       return []
@@ -93,12 +93,15 @@ export const peertubeHandler: PlatformHandler = {
       }
 
       if (!params.channelId) {
-        return [pageFeeds.getFeedEntry('channel', params), pageFeeds.getFeedEntry('instance')]
+        return [
+          pageFeeds.getFeedEntry('channel', { values: params }),
+          pageFeeds.getFeedEntry('instance'),
+        ]
       }
 
       return [
-        pageFeeds.getFeedEntry('channel', params),
-        pageFeeds.getFeedEntry('channel-podcast', params),
+        pageFeeds.getFeedEntry('channel', { values: params }),
+        pageFeeds.getFeedEntry('channel-podcast', { values: params }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }
@@ -106,7 +109,9 @@ export const peertubeHandler: PlatformHandler = {
     if (parsed.kind === 'account') {
       return [
         pageFeeds.getFeedEntry('account', {
-          name: decodeSegment(parsed.name) ?? parsed.name,
+          values: {
+            name: decodeSegment(parsed.name) ?? parsed.name,
+          },
         }),
         pageFeeds.getFeedEntry('instance'),
       ]

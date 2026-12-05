@@ -1,5 +1,5 @@
-import { podbean } from 'feedintel'
 import { isHostOf } from 'trousse'
+import { podbean } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PodbeanUrl = { kind: 'podcast'; show: string }
 
-const domains = podbean.hosts.tenants
+const domains = podbean.hosts.tenant
 // The feed host serves every show by path, so it names no show.
 const feedHosts = ['feed.podbean.com']
 
@@ -39,8 +39,8 @@ export const podbeanHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('podcast', { show: parsed.show }),
-      feeds.getFeedEntry('latest', { show: parsed.show }),
+      feeds.getFeedEntry('podcast', { values: { show: parsed.show } }),
+      feeds.getFeedEntry('latest', { values: { show: parsed.show } }),
     ]
   },
 

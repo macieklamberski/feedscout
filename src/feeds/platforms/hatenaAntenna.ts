@@ -1,5 +1,5 @@
-import { hatenaAntenna } from 'feedintel'
 import { getPathSegments, getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { hatenaAntenna } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, letterThenWordOrHyphenRegex } from '../../common/utils.js'
@@ -86,13 +86,15 @@ export const hatenaAntennaHandler: PlatformHandler = {
     if (page.kind === 'group') {
       return [
         feeds.getFeedEntry('group', {
-          username: page.username,
-          groupId: page.groupId,
+          values: {
+            username: page.username,
+            groupId: page.groupId,
+          },
         }),
       ]
     }
 
-    return [feeds.getFeedEntry('antenna', { username: page.username })]
+    return [feeds.getFeedEntry('antenna', { values: { username: page.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

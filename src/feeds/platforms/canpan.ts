@@ -1,5 +1,4 @@
-import { canpan } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { canpan } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -9,22 +8,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type CanpanUrl = { kind: 'blog'; blog: string }
 
-const hosts = canpan.hosts.exact
-
 const feeds = withHintLabels(canpan.feeds)
 
 export const parseCanpanUrl = (url: string): CanpanUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = canpan.pages.readUrl(url)
+
+  if (page?.key !== 'blog') {
     return
   }
 
-  const [blog] = getPathSegments(url)
-
-  if (!blog) {
-    return
-  }
-
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const canpanHandler: PlatformHandler = {
@@ -39,9 +32,12 @@ export const canpanHandler: PlatformHandler = {
       return []
     }
 
+    const values = { blog: parsed.blog }
+    const rawValues = canpan.pages.readUrl(url)?.rawValues
+
     return [
-      feeds.getFeedEntry('posts', { blog: parsed.blog }, 'rss'),
-      feeds.getFeedEntry('posts', { blog: parsed.blog }, 'rdf'),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rdf' }),
     ]
   },
 

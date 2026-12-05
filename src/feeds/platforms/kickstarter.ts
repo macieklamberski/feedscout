@@ -1,5 +1,4 @@
-import { kickstarter } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { kickstarter } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -12,25 +11,21 @@ export type KickstarterUrl =
   | { kind: 'page'; name: string }
   | { kind: 'home' }
 
-const hosts = kickstarter.hosts.exact
-
 const feeds = withHintLabels(kickstarter.feeds)
 
 export const parseKickstarterUrl = (url: string): KickstarterUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = kickstarter.pages.readUrl(url)
+
+  if (page?.key === 'project') {
+    return { kind: 'project', creator: page.values.creator, project: page.values.project }
+  }
+
+  if (page?.key === 'page') {
+    return { kind: 'page', name: page.values.name }
+  }
+
+  if (page?.key !== 'home') {
     return
-  }
-
-  const [route, creator, project] = getPathSegments(url)
-
-  // Project page: kickstarter.com/projects/{creator}/{project}
-  if (isAnyOf(route, 'projects') && creator && project) {
-    return { kind: 'project', creator, project }
-  }
-
-  // Curated page: kickstarter.com/pages/{name}
-  if (isAnyOf(route, 'pages') && creator) {
-    return { kind: 'page', name: creator }
   }
 
   return { kind: 'home' }
@@ -50,18 +45,26 @@ export const kickstarterHandler: PlatformHandler = {
 
     // The new projects feed needs no value from the page, so every page builds it after its own
     // feeds.
+    const rawValues = kickstarter.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'project') {
       return [
         feeds.getFeedEntry('updates', {
-          creator: parsed.creator,
-          project: parsed.project,
+          values: {
+            creator: parsed.creator,
+            project: parsed.project,
+          },
+          rawValues,
         }),
         feeds.getFeedEntry('projects'),
       ]
     }
 
     if (parsed.kind === 'page') {
-      return [feeds.getFeedEntry('page', { name: parsed.name }), feeds.getFeedEntry('projects')]
+      return [
+        feeds.getFeedEntry('page', { values: { name: parsed.name }, rawValues }),
+        feeds.getFeedEntry('projects'),
+      ]
     }
 
     // Homepage or discover pages - return global new projects feed.

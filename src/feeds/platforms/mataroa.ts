@@ -1,4 +1,4 @@
-import { mataroa } from 'feedintel'
+import { mataroa } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type MataroaUrl = { kind: 'blog' }
 
-const domains = mataroa.hosts.tenants
+const domains = mataroa.hosts.tenant
 
 const feeds = withHintLabels(mataroa.feeds)
 
@@ -26,7 +26,7 @@ export const mataroaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMataroaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

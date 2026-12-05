@@ -1,4 +1,4 @@
-import { jellypod } from 'feedintel'
+import { jellypod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type JellypodUrl = { kind: 'show' }
 
-const domains = jellypod.hosts.tenants
+const domains = jellypod.hosts.tenant
 
 const feeds = withHintLabels(jellypod.feeds)
 
@@ -25,7 +25,7 @@ export const jellypodHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page || !parseJellypodUrl(url)) {
       return []

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import type { MastodonUrl } from './mastodon.js'
 import { isMastodonHeaders, isMastodonHtml, mastodonHandler, parseMastodonUrl } from './mastodon.js'
 
@@ -333,6 +334,17 @@ describe('mastodonHandler', () => {
       ]
 
       expect(mastodonHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.com/@Bob/tagged/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/@Bob/tagged/c+plus.rss',
+        hint: { key: 'mastodon:tagged', label: 'Tagged' },
+      }
+      const [taggedFeed] = await mastodonHandler.resolve(value)
+
+      expect(taggedFeed).toEqual(expected)
     })
 
     it('should return empty array for non-matching paths', () => {

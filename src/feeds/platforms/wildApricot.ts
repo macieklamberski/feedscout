@@ -1,5 +1,5 @@
-import { wildApricot } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { wildApricot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, findElement, hasClass, hasMarker } from '../../common/utils.js'

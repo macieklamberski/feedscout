@@ -157,13 +157,13 @@ describe('getPublicInboxPage', () => {
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
   })
 
-  it('should keep a percent-encoded message id as it is', () => {
+  it('should decode a percent-encoded message id', () => {
     const value =
       'https://inbox.example.com/example-mode/alice%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com/'
     const expected: PublicInboxPage = {
       kind: 'message',
       inboxUrl: 'https://inbox.example.com/example-mode/',
-      messageId: 'alice%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com',
+      messageId: 'alice/snakemake-mode/issues/11/211507107@github.com',
     }
 
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
@@ -301,6 +301,17 @@ describe('publicInboxHandler', () => {
       ]
 
       expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
+    })
+
+    it('should keep the plus of a message id as the page writes it', async () => {
+      const value = 'https://example.org/lists/git/20240101.abc+def@example.org/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/lists/git/20240101.abc+def@example.org/t.atom',
+        hint: { key: 'public-inbox:thread', label: 'Thread' },
+      }
+      const [threadFeed] = await publicInboxHandler.resolve(value, messageHtml)
+
+      expect(threadFeed).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for a lore.kernel.org page over http', () => {

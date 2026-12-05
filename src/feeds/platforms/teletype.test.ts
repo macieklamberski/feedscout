@@ -97,6 +97,17 @@ describe('teletypeHandler', () => {
       expect(teletypeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://teletype.in/@alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://teletype.in/rss/alice+bob',
+        hint: { key: 'teletype:posts', label: 'Posts', format: 'rss' },
+      }
+      const [postsFeed] = await teletypeHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return empty array for paths without @ prefix', () => {
       expect(teletypeHandler.resolve('https://teletype.in/about')).toEqual([])
     })

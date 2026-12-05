@@ -93,6 +93,17 @@ describe('neocitiesHandler', () => {
       expect(neocitiesHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://neocities.org/site/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://neocities.org/site/alice+bob.rss',
+        hint: { key: 'neocities:updates', label: 'Site updates' },
+      }
+      const [updatesFeed] = await neocitiesHandler.resolve(value)
+
+      expect(updatesFeed).toEqual(expected)
+    })
+
     it('should return an empty array for the main host root', () => {
       expect(neocitiesHandler.resolve('https://neocities.org/')).toEqual([])
     })

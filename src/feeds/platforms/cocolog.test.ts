@@ -78,6 +78,17 @@ describe('cocologHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a blog as the page writes it', async () => {
+      const value = 'https://alice.cocolog-nifty.com/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.cocolog-nifty.com/c+plus/atom.xml',
+        hint: { key: 'cocolog:posts', label: 'Posts', format: 'atom' },
+      }
+      const [feed] = await cocologHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a url that does not parse', () => {
       expect(cocologHandler.resolve('not a url')).toEqual([])
     })

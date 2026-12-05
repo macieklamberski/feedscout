@@ -1,5 +1,5 @@
-import { exblog } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { exblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,7 +10,7 @@ export type ExblogUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'category'; blog: string; category: string }
 
-const domains = exblog.hosts.tenants
+const domains = exblog.hosts.tenant
 
 const categoryRegex = /^\/i(\d+)(?:\/|$)/i
 
@@ -39,7 +39,7 @@ export const exblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseExblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -50,14 +50,17 @@ export const exblogHandler: PlatformHandler = {
       const params = { category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('category', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('category', { values: params, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rss'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

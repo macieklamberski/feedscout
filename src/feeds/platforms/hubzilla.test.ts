@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { type HubzillaUrl, hubzillaHandler, isHubzillaHtml, parseHubzillaUrl } from './hubzilla.js'
 
 const hubzillaHtml = '<meta name="generator" content="hubzilla" />'
@@ -68,6 +69,17 @@ describe('hubzillaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a channel as the page writes it', async () => {
+      const value = 'https://example.org/channel/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/feed/c+plus',
+        hint: { key: 'hubzilla:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await hubzillaHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should return the channel feed', () => {
       const value = 'https://example.org/channel/alice'
       const expected = [

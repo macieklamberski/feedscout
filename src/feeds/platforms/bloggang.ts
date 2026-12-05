@@ -1,5 +1,5 @@
-import { bloggang } from 'feedintel'
 import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { bloggang } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain, wordOrHyphenRegex } from '../../common/utils.js'
@@ -11,7 +11,7 @@ export type BloggangUrl =
   | { kind: 'post'; username: string }
   | { kind: 'diary'; username: string }
 
-const domains = bloggang.hosts.tenants
+const domains = bloggang.hosts.tenant
 const hosts = bloggang.hosts.exact
 // The mobile site names a blog in the query, in a form no feed URL is built from.
 const mobileHosts = ['m.bloggang.com']
@@ -60,14 +60,14 @@ export const bloggangHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBloggangUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     // A page on www names the blog in its query, so the feed host is built from the username.
-    return [page.getFeedEntry('posts', { host: `${parsed.username}.bloggang.com` })]
+    return [page.getFeedEntry('posts', { values: { host: `${parsed.username}.bloggang.com` } })]
   },
 
   getFeedHint: feeds.getFeedHint,

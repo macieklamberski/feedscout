@@ -1,5 +1,5 @@
-import { spotifyForCreators } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { spotifyForCreators } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -54,7 +54,7 @@ export const spotifyForCreatorsHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { stationId: page.stationId })]
+    return [feeds.getFeedEntry('podcast', { values: { stationId: page.stationId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

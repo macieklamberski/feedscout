@@ -1,5 +1,5 @@
-import { ghost } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { ghost } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -11,10 +11,7 @@ export type GhostUrl =
   | { kind: 'author'; author: string }
   | { kind: 'blog' }
 
-const domains = ghost.hosts.tenants
-
-const tagRegex = /^\/tag\/([^/]+)/i
-const authorRegex = /^\/author\/([^/]+)/i
+const domains = ghost.hosts.tenant
 
 const feeds = withHintLabels(ghost.feeds)
 
@@ -29,17 +26,14 @@ export const parseGhostUrl = (url: string): GhostUrl | undefined => {
     return
   }
 
-  const { pathname } = parsedUrl
-  const tag = pathname.match(tagRegex)?.[1]
+  const page = ghost.pages.readUrl(url, { isAnyHost: true })
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  const author = pathname.match(authorRegex)?.[1]
-
-  if (author) {
-    return { kind: 'author', author }
+  if (page?.key === 'author') {
+    return { kind: 'author', author: page.values.author }
   }
 
   return { kind: 'blog' }
@@ -52,18 +46,26 @@ export const ghostHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseGhostUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
+    const rawValues = ghost.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { tag: parsed.tag }), page.getFeedEntry('blog')]
+      return [
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
+        page.getFeedEntry('blog'),
+      ]
     }
 
     if (parsed.kind === 'author') {
-      return [page.getFeedEntry('author', { author: parsed.author }), page.getFeedEntry('blog')]
+      return [
+        page.getFeedEntry('author', { values: { author: parsed.author }, rawValues }),
+        page.getFeedEntry('blog'),
+      ]
     }
 
     return [page.getFeedEntry('blog')]

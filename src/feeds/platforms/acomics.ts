@@ -1,5 +1,4 @@
-import { acomics } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { acomics } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -9,30 +8,19 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type AcomicsUrl = { kind: 'comic'; comic: string } | { kind: 'user'; username: string }
 
-const hosts = acomics.hosts.exact
-
 const feeds = withHintLabels(acomics.feeds)
 
 // A comic lives under /~{comic} and a user under /-{user}, and both keep their case in the feed
 // URL, since /~thesweetberries/rss answers 404 where /~TheSweetBerries/rss serves the comic.
 export const parseAcomicsUrl = (url: string): AcomicsUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
+  const page = acomics.pages.readUrl(url)
+
+  if (page?.key === 'comic') {
+    return { kind: 'comic', comic: page.values.comic }
   }
 
-  const [comicOrUser] = getPathSegments(url)
-
-  // length: keeps a bare ~ or - with no name after it out
-  if (!comicOrUser || comicOrUser.length < 2) {
-    return
-  }
-
-  if (comicOrUser.startsWith('~')) {
-    return { kind: 'comic', comic: comicOrUser.slice(1) }
-  }
-
-  if (comicOrUser.startsWith('-')) {
-    return { kind: 'user', username: comicOrUser.slice(1) }
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 }
 
@@ -48,11 +36,15 @@ export const acomicsHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = acomics.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'comic') {
-      return [feeds.getFeedEntry('issues', { comic: parsed.comic })]
+      return [feeds.getFeedEntry('issues', { values: { comic: parsed.comic }, rawValues })]
     }
 
-    return [feeds.getFeedEntry('subscriptions', { username: parsed.username })]
+    return [
+      feeds.getFeedEntry('subscriptions', { values: { username: parsed.username }, rawValues }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,5 +1,5 @@
-import { fluxbb } from 'feedintel'
 import { endsWithAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { fluxbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptDirectory, hasElementWithId, hasMarker } from '../../common/utils.js'
@@ -75,23 +75,23 @@ export const fluxbbHandler: PlatformHandler = {
 
     if (parsed.kind === 'forum') {
       return [
-        feeds.getFeedEntry('forum', { root, forumId: parsed.forumId }),
-        feeds.getFeedEntry('posts', { root }, 'rss'),
-        feeds.getFeedEntry('posts', { root }, 'atom'),
+        feeds.getFeedEntry('forum', { values: { root, forumId: parsed.forumId } }),
+        feeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
       ]
     }
 
     if (parsed.kind === 'topic') {
       return [
-        feeds.getFeedEntry('topic', { root, topicId: parsed.topicId }),
-        feeds.getFeedEntry('posts', { root }, 'rss'),
-        feeds.getFeedEntry('posts', { root }, 'atom'),
+        feeds.getFeedEntry('topic', { values: { root, topicId: parsed.topicId } }),
+        feeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { root }, 'rss'),
-      feeds.getFeedEntry('posts', { root }, 'atom'),
+      feeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
     ]
   },
 }

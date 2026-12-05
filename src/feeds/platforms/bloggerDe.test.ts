@@ -68,6 +68,17 @@ describe('bloggerDeHandler', () => {
       expect(bloggerDeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep an escaped plus of a topic as a plus', async () => {
+      const value = 'https://alice.blogger.de/topics/C%2B%2B/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.blogger.de/rss?topic=C%2B%2B',
+        hint: { key: 'blogger-de:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await bloggerDeHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
+    })
+
     it('should return the topic feed for a topic page', () => {
       const value = 'https://alice.blogger.de/topics/Best+of+2006/'
       const expected: Array<DiscoverUriEntry> = [

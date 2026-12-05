@@ -1,5 +1,5 @@
-import { pmwiki } from 'feedintel'
 import { getPathSegments, getQueryParam, parseUrl } from 'trousse'
+import { pmwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -60,7 +60,7 @@ export const pmwikiHandler: PlatformHandler = {
   resolve: (url) => {
     const parsedUrl = parseUrl(url)
     const parsed = parsePmwikiUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsedUrl || !parsed || !pageFeeds) {
       return []
@@ -74,16 +74,22 @@ export const pmwikiHandler: PlatformHandler = {
 
     if (parsed.kind === 'page') {
       return [
-        pageFeeds.getFeedEntry('group-changes', { root, group: parsed.group }, 'rss'),
-        pageFeeds.getFeedEntry('group-changes', { root, group: parsed.group }, 'atom'),
-        pageFeeds.getFeedEntry('site-changes', { root }, 'rss'),
-        pageFeeds.getFeedEntry('site-changes', { root }, 'atom'),
+        pageFeeds.getFeedEntry('group-changes', {
+          values: { root, group: parsed.group },
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('group-changes', {
+          values: { root, group: parsed.group },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('site-changes', { root }, 'rss'),
-      pageFeeds.getFeedEntry('site-changes', { root }, 'atom'),
+      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'rss' }),
+      pageFeeds.getFeedEntry('site-changes', { values: { root }, format: 'atom' }),
     ]
   },
 }

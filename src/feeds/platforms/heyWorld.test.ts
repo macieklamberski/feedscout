@@ -39,6 +39,17 @@ describe('heyWorldHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://world.hey.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://world.hey.com/c+plus/feed.atom',
+        hint: { key: 'hey-world:blog', label: 'Blog' },
+      }
+      const [usernameFeed] = await heyWorldHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside HEY World', () => {
       expect(heyWorldHandler.resolve('https://example.com/')).toEqual([])
     })

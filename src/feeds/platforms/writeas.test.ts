@@ -93,6 +93,17 @@ describe('writeasHandler', () => {
       expect(writeasHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://write.as/alice/tag:c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://write.as/alice/tag:c+plus/feed/',
+        hint: { key: 'writeas:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await writeasHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return tag and blog feeds for tag page with a capitalized tag segment', () => {
       const value = 'https://write.as/alice/Tag:reading'
       const expected = [

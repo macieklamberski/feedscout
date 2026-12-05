@@ -1,5 +1,4 @@
-import { naverBlog } from 'feedintel'
-import { getPathSegments, getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { naverBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -13,34 +12,13 @@ export const hosts = naverBlog.hosts.exact
 const feeds = withHintLabels(naverBlog.feeds)
 
 export const parseNaverBlogUrl = (url: string): NaverBlogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = naverBlog.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [blogIdOrScript, logNo] = getPathSegments(parsedUrl)
-
-  if (!blogIdOrScript) {
-    return
-  }
-
-  // A dotted segment is a script such as /PostView.naver, which names the blog in its `blogId`
-  // query, and /BlogList.naver names none.
-  const blogId = blogIdOrScript.includes('.')
-    ? getQueryParam(parsedUrl.searchParams, 'blogId')
-    : blogIdOrScript
-
-  if (!blogId) {
-    return
-  }
-
-  // A script page such as /PostView.naver shows a post, as does /{blogId}/{logNo}.
-  if (logNo || blogIdOrScript.includes('.')) {
-    return { kind: 'post', blogId }
-  }
-
-  return { kind: 'blog', blogId }
+  return { kind: page.key, blogId: page.values.blogId }
 }
 
 export const naverBlogHandler: PlatformHandler = {
@@ -55,10 +33,13 @@ export const naverBlogHandler: PlatformHandler = {
       return []
     }
 
+    const values = { blogId: parsed.blogId }
+    const rawValues = naverBlog.pages.readUrl(url)?.rawValues
+
     return [
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rss'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rdf'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'atom'),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'rdf' }),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'atom' }),
     ]
   },
 

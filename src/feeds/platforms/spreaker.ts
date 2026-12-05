@@ -1,5 +1,5 @@
-import { spreaker } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { spreaker } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -44,7 +44,7 @@ export const spreakerHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { showId: parsed.showId })]
+    return [feeds.getFeedEntry('podcast', { values: { showId: parsed.showId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

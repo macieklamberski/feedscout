@@ -1,5 +1,5 @@
-import { jimdo } from 'feedintel'
 import { getQueryParam, parseUrl } from 'trousse'
+import { jimdo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -20,7 +20,7 @@ export const jimdoHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
@@ -29,7 +29,7 @@ export const jimdoHandler: PlatformHandler = {
     const tag = getQueryParam(parseUrl(url), 'tag')
 
     if (tag) {
-      return [page.getFeedEntry('blog'), page.getFeedEntry('blog-tag', { tag })]
+      return [page.getFeedEntry('blog'), page.getFeedEntry('blog-tag', { values: { tag } })]
     }
 
     return [page.getFeedEntry('blog')]

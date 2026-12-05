@@ -1,5 +1,5 @@
-import { royalroad } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { royalroad } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -42,7 +42,7 @@ export const royalroadHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('fiction', { fictionId: parsed.fictionId })]
+    return [feeds.getFeedEntry('fiction', { values: { fictionId: parsed.fictionId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

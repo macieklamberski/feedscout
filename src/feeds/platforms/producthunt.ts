@@ -1,5 +1,5 @@
-import { producthunt } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { producthunt } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -54,7 +54,7 @@ export const producthuntHandler: PlatformHandler = {
 
     if (parsed.kind === 'topic') {
       return [
-        feeds.getFeedEntry('category', { category: parsed.topic }),
+        feeds.getFeedEntry('category', { values: { category: parsed.topic } }),
         feeds.getFeedEntry('products'),
       ]
     }

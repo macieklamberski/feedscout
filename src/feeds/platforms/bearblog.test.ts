@@ -133,7 +133,7 @@ describe('bearblogHandler', () => {
           hint: { key: 'bearblog:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: 'https://alice.bearblog.dev/feed/?q=tips&type=rss',
+          uri: 'https://alice.bearblog.dev/feed/?type=rss&q=tips',
           hint: { key: 'bearblog:tag', label: 'Tag', format: 'rss' },
         },
         {

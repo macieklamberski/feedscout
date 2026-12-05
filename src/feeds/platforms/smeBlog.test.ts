@@ -73,6 +73,17 @@ describe('smeBlogHandler', () => {
       expect(smeBlogHandler.resolve('https://blog.sme.sk/alice')).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://blog.sme.sk/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://blog.sme.sk/alice+bob/rss',
+        hint: { key: 'sme-blog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await smeBlogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return the site feed for home', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

@@ -1,33 +1,22 @@
-import { neocities } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { neocities } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
 
 export type NeocitiesUrl = { kind: 'site'; username: string }
 
-const domains = neocities.hosts.tenants
-const hosts = neocities.hosts.exact
-
 const feeds = withHintLabels(neocities.feeds)
 
 export const parseNeocitiesUrl = (url: string): NeocitiesUrl | undefined => {
-  const subdomain = getTenantSubdomain(url, domains)
+  const page = neocities.pages.readUrl(url)
 
-  if (subdomain) {
-    return { kind: 'site', username: subdomain }
-  }
-
-  const [route, username] = getPathSegments(url)
-
-  if (!isHostOf(url, hosts) || !isAnyOf(route, 'site') || !username) {
+  if (!page) {
     return
   }
 
-  return { kind: 'site', username }
+  return { kind: 'site', username: page.values.username }
 }
 
 export const neocitiesHandler: PlatformHandler = {
@@ -42,7 +31,9 @@ export const neocitiesHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('updates', { username: parsed.username })]
+    const rawValues = neocities.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('updates', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

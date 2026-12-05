@@ -1,7 +1,7 @@
-import { typecho } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
+import { typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   type Element,
@@ -85,23 +85,34 @@ export const getTypechoPage = (
   return { kind: 'page', siteUrl, path }
 }
 
-const getPathParams = (path: string): PlatformFeedParams => {
-  const segments = path.slice(1)
+// The page's path, read off the site root, as values and as the page wrote them.
+const getPathOptions = (page: TypechoPage): PlatformFeedOptions | undefined => {
+  const origin = getOrigin(page.siteUrl)
 
-  if (segments.endsWith('/')) {
-    return { directory: segments.slice(0, -1) }
+  if (page.kind !== 'page' || !origin) {
+    return
   }
 
-  return { path: segments }
+  const match = typecho.pages.readUrl(`${origin}${page.path}`, { isAnyHost: true })
+
+  if (match?.key !== 'page') {
+    return
+  }
+
+  return { values: match.values, rawValues: match.rawValues }
 }
 
 const getFeedEntries = (
   siteUrl: string,
   key: TypechoFeedKey,
-  params?: PlatformFeedParams,
+  options?: PlatformFeedOptions,
 ): Array<DiscoverUriEntry | undefined> => {
   return formats.map((format) => {
-    return feeds.getFeedSpellings(key, { ...params, root: siteUrl }, format)
+    return feeds.getFeedSpellings(key, {
+      values: { ...options?.values, root: siteUrl },
+      rawValues: options?.rawValues,
+      format,
+    })
   })
 }
 
@@ -126,7 +137,7 @@ export const typechoHandler: PlatformHandler = {
     }
 
     return [
-      ...getFeedEntries(page.siteUrl, 'page', getPathParams(page.path)),
+      ...getFeedEntries(page.siteUrl, 'page', getPathOptions(page)),
       ...getFeedEntries(page.siteUrl, 'posts'),
       ...getFeedEntries(page.siteUrl, 'comments'),
     ]

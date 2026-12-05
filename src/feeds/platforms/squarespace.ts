@@ -1,12 +1,5 @@
-import { squarespace } from 'feedintel'
-import {
-  decodeSegment,
-  getPathSegments,
-  getQueryParam,
-  includesAnyOf,
-  isAnyOf,
-  parseUrl,
-} from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { squarespace } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -26,34 +19,19 @@ export const isSquarespaceHeaders = (headers: Headers): boolean => {
 
 // A category or tag page filters its collection, by path or by query.
 export const parseSquarespaceUrl = (url: string): SquarespaceUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = squarespace.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
-    return
+  if (page?.key === 'category') {
+    return { kind: 'category', collection: page.values.collection, category: page.values.category }
   }
 
-  const [collection, route, value] = getPathSegments(parsedUrl)
-
-  if (!collection) {
-    return
+  if (page?.key === 'tag') {
+    return { kind: 'tag', collection: page.values.collection, tag: page.values.tag }
   }
 
-  // A path value reads as a query value does, `+` as a space, since the feed names it in the query:
-  // `/category/Bible%20Talks` and `/category/Bible+Talks` both list `Bible Talks`.
-  const pathValue = decodeSegment(value?.replaceAll('+', ' '))
-  const category = isAnyOf(route, 'category') ? pathValue : getQueryParam(parsedUrl, 'category')
-
-  if (category) {
-    return { kind: 'category', collection, category }
+  if (page?.key === 'collection') {
+    return { kind: 'collection', collection: page.values.collection }
   }
-
-  const tag = isAnyOf(route, 'tag') ? pathValue : getQueryParam(parsedUrl, 'tag')
-
-  if (tag) {
-    return { kind: 'tag', collection, tag }
-  }
-
-  return { kind: 'collection', collection }
 }
 
 export const squarespaceHandler: PlatformHandler = {
@@ -67,18 +45,24 @@ export const squarespaceHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseSquarespaceUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
+    const rawValues = squarespace.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     if (parsed.kind === 'category') {
       const params = { collection: parsed.collection, category: parsed.category }
 
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('collection', { collection: parsed.collection }, 'rss'),
+        page.getFeedEntry('category', { values: params, rawValues, format: 'rss' }),
+        page.getFeedEntry('collection', {
+          values: { collection: parsed.collection },
+          rawValues,
+          format: 'rss',
+        }),
       ]
     }
 
@@ -86,12 +70,22 @@ export const squarespaceHandler: PlatformHandler = {
       const params = { collection: parsed.collection, tag: parsed.tag }
 
       return [
-        page.getFeedEntry('tag', params),
-        page.getFeedEntry('collection', { collection: parsed.collection }, 'rss'),
+        page.getFeedEntry('tag', { values: params, rawValues }),
+        page.getFeedEntry('collection', {
+          values: { collection: parsed.collection },
+          rawValues,
+          format: 'rss',
+        }),
       ]
     }
 
-    return [page.getFeedEntry('collection', { collection: parsed.collection }, 'rss')]
+    return [
+      page.getFeedEntry('collection', {
+        values: { collection: parsed.collection },
+        rawValues,
+        format: 'rss',
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

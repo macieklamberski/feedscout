@@ -1,5 +1,4 @@
-import { arena } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { arena } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -12,44 +11,23 @@ export type ArenaUrl =
   | { kind: 'channel'; username: string; channel: string }
   | { kind: 'editorial' }
 
-const hosts = arena.hosts.exact
-
-// Views of a profile. The profile feed sits at /{username}/feed/rss, so `feed` names no channel.
-const profilePaths = [
-  'all',
-  'blocks',
-  'channels',
-  'feed',
-  'followers',
-  'following',
-  'groups',
-  'index',
-  'table',
-]
-
 const feeds = withHintLabels(arena.feeds)
 
 export const parseArenaUrl = (url: string): ArenaUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username, channel] = getPathSegments(url)
+  const page = arena.pages.readUrl(url)
 
   // Article pages under /editorial have no feed of their own.
-  if (isAnyOf(username, 'editorial')) {
+  if (page?.key === 'editorial') {
     return { kind: 'editorial' }
   }
 
-  if (!username) {
-    return
+  if (page?.key === 'channel') {
+    return { kind: 'channel', username: page.values.username, channel: page.values.channel }
   }
 
-  if (channel && !isAnyOf(channel, profilePaths)) {
-    return { kind: 'channel', username, channel }
+  if (page?.key === 'profile') {
+    return { kind: 'profile', username: page.values.username }
   }
-
-  return { kind: 'profile', username }
 }
 
 export const arenaHandler: PlatformHandler = {
@@ -69,14 +47,16 @@ export const arenaHandler: PlatformHandler = {
       return [feeds.getFeedEntry('editorial')]
     }
 
-    if (parsed.kind === 'channel') {
-      const params = { username: parsed.username, channel: parsed.channel }
+    const rawValues = arena.pages.readUrl(url)?.rawValues
 
-      return [feeds.getFeedEntry('channel', params), feeds.getFeedEntry('editorial')]
+    if (parsed.kind === 'channel') {
+      const values = { username: parsed.username, channel: parsed.channel }
+
+      return [feeds.getFeedEntry('channel', { values, rawValues }), feeds.getFeedEntry('editorial')]
     }
 
     return [
-      feeds.getFeedEntry('profile', { username: parsed.username }),
+      feeds.getFeedEntry('profile', { values: { username: parsed.username }, rawValues }),
       feeds.getFeedEntry('editorial'),
     ]
   },

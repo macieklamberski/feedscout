@@ -201,6 +201,17 @@ describe('microblogHandler', () => {
       expect(microblogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a category as the page writes it', async () => {
+      const value = 'https://example.micro.blog/categories/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.micro.blog/categories/c+plus/feed.xml',
+        hint: { key: 'microblog:category', label: 'Category', format: 'rss' },
+      }
+      const [categoryFeed] = await microblogHandler.resolve(value)
+
+      expect(categoryFeed).toEqual(expected)
+    })
+
     it('should keep the case of a capitalized category', () => {
       const value = 'https://example.micro.blog/categories/Tech'
       const expected: Array<DiscoverUriEntry> = [

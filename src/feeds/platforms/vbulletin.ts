@@ -1,5 +1,5 @@
-import { vbulletin, vbulletinLegacy } from 'feedintel'
 import { endsWithAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { vbulletin, vbulletinLegacy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -157,11 +157,11 @@ export const vbulletinHandler: PlatformHandler = {
 
     if (page.forumId) {
       return [
-        feeds.getFeedEntry('forum', { root: page.root, forumId: page.forumId }),
-        feeds.getFeedEntry('site', { root: page.root }),
+        feeds.getFeedEntry('forum', { values: { root: page.root, forumId: page.forumId } }),
+        feeds.getFeedEntry('site', { values: { root: page.root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('site', { root: page.root })]
+    return [feeds.getFeedEntry('site', { values: { root: page.root } })]
   },
 }

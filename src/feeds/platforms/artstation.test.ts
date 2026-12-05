@@ -83,6 +83,17 @@ describe('artstationHandler', () => {
       expect(artstationHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://www.artstation.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.artstation.com/c+plus.rss',
+        hint: { key: 'artstation:portfolio', label: 'Portfolio' },
+      }
+      const [portfolioFeed] = await artstationHandler.resolve(value)
+
+      expect(portfolioFeed).toEqual(expected)
+    })
+
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://www.artstation.com/alice/albums/all'
       const expected: Array<DiscoverUriEntry> = [

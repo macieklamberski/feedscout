@@ -1,5 +1,5 @@
-import { pleroma } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getScriptText, hasMarker } from '../../common/utils.js'
@@ -54,7 +54,7 @@ export const pleromaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePleromaUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
@@ -63,8 +63,8 @@ export const pleromaHandler: PlatformHandler = {
     const params = { username: parsed.username }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
     ]
   },
 }

@@ -1,5 +1,4 @@
-import { odoo } from 'feedintel'
-import { isLocale, parseUrl } from 'trousse'
+import { odoo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'
@@ -7,9 +6,6 @@ import { getCookieNames, hasMarker } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type OdooUrl = { kind: 'blog'; blog: string }
-
-// The blog segment is `{slug}-{id}`, after an optional language prefix such as `/fr` or `/en_GB`.
-const blogRegex = /^(?:\/([^/]+))?\/blog\/([^/]+-\d+)(?:\/|$)/i
 
 const feeds = withHintLabels(odoo.feeds)
 
@@ -21,19 +17,13 @@ export const isOdooHeaders = (headers: Headers): boolean => {
 }
 
 export const parseOdooUrl = (url: string): OdooUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = odoo.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const [, language, blog] = parsedUrl.pathname.match(blogRegex) ?? []
-
-  if (!blog || (language && !isLocale(language, { underscore: true }))) {
-    return
-  }
-
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const odooHandler: PlatformHandler = {
@@ -47,13 +37,17 @@ export const odooHandler: PlatformHandler = {
 
   resolve: (url) => {
     const odooUrl = parseOdooUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!odooUrl || !page) {
       return []
     }
 
-    return [page.getFeedEntry('blog', { blog: odooUrl.blog }, 'atom')]
+    const rawValues = odoo.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+    return [
+      page.getFeedEntry('blog', { values: { blog: odooUrl.blog }, rawValues, format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

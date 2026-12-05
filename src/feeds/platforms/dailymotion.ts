@@ -1,5 +1,5 @@
-import { dailymotion } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { dailymotion } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'
@@ -21,7 +21,6 @@ const hosts = dailymotion.hosts.exact
 const userRegex = /^\/(?:user\/)?([a-zA-Z0-9_-]{3,})\/?$/i
 const playlistRegex = /^\/playlist\/(?<playlistId>[^/]+)/i
 const channelRegex = /^\/channel\/(?<channel>[^/]+)/i
-const searchRegex = /^\/search\/([^/]+)/i
 const trendingRegex = /^\/(?:trending\/?)?$/i
 
 const feeds = withHintLabels(dailymotion.feeds)
@@ -47,10 +46,10 @@ export const parseDailymotionUrl = (url: string): DailymotionUrl | undefined => 
     return { kind: 'playlist', playlistId }
   }
 
-  const query = pathname.match(searchRegex)?.[1]
+  const searchPage = dailymotion.pages.readUrl(url)
 
-  if (query) {
-    return { kind: 'search', query }
+  if (searchPage?.key === 'search') {
+    return { kind: 'search', query: searchPage.values.query }
   }
 
   const channel = pathname.match(channelRegex)?.groups?.channel
@@ -88,24 +87,30 @@ export const dailymotionHandler: PlatformHandler = {
 
     if (parsed.kind === 'playlist') {
       return [
-        feeds.getFeedEntry('playlist', { id: parsed.playlistId }),
+        feeds.getFeedEntry('playlist', { values: { id: parsed.playlistId } }),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     if (parsed.kind === 'search') {
-      return [feeds.getFeedEntry('search', { query: parsed.query }), feeds.getFeedEntry('trending')]
+      return [
+        feeds.getFeedEntry('search', {
+          values: { query: parsed.query },
+          rawValues: dailymotion.pages.readUrl(url)?.rawValues,
+        }),
+        feeds.getFeedEntry('trending'),
+      ]
     }
 
     if (parsed.kind === 'channel') {
       return [
-        feeds.getFeedEntry('channel', { channel: parsed.channel }),
+        feeds.getFeedEntry('channel', { values: { channel: parsed.channel } }),
         feeds.getFeedEntry('trending'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('videos', { username: parsed.username }),
+      feeds.getFeedEntry('videos', { values: { username: parsed.username } }),
       feeds.getFeedEntry('trending'),
     ]
   },

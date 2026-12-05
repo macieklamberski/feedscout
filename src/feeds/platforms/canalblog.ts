@@ -1,4 +1,4 @@
-import { canalblog } from 'feedintel'
+import { canalblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type CanalblogUrl = { kind: 'blog' }
 
-const domains = canalblog.hosts.tenants
+const domains = canalblog.hosts.tenant
 
 const feeds = withHintLabels(canalblog.feeds)
 
@@ -27,7 +27,7 @@ export const canalblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseCanalblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

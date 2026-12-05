@@ -51,6 +51,17 @@ describe('ghostHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://alice.ghost.io/tag/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.ghost.io/tag/c+plus/rss/',
+        hint: { key: 'ghost:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await ghostHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Ghost', () => {
       expect(ghostHandler.resolve('https://example.com/')).toEqual([])
     })

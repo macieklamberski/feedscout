@@ -1,5 +1,5 @@
-import { ojs } from 'feedintel'
 import { getPathSegments, isAnyOf } from 'trousse'
+import { ojs } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -62,12 +62,12 @@ export const ojsHandler: PlatformHandler = {
     const params = { root: page.journalUrl }
 
     return [
-      feeds.getFeedEntry('articles', params, 'atom'),
-      feeds.getFeedEntry('articles', params, 'rdf'),
-      feeds.getFeedEntry('articles', params, 'rss'),
-      feeds.getFeedEntry('announcements', params, 'atom'),
-      feeds.getFeedEntry('announcements', params, 'rdf'),
-      feeds.getFeedEntry('announcements', params, 'rss'),
+      feeds.getFeedEntry('articles', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('articles', { values: params, format: 'rdf' }),
+      feeds.getFeedEntry('articles', { values: params, format: 'rss' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'rdf' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'rss' }),
     ]
   },
 }

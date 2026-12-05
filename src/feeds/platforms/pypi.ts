@@ -1,5 +1,5 @@
-import { pypi } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { pypi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -46,7 +46,7 @@ export const pypiHandler: PlatformHandler = {
     // `-`, `_` and `.` in the project name.
     if (parsed.kind === 'project') {
       return [
-        feeds.getFeedEntry('releases', { project: parsed.project }),
+        feeds.getFeedEntry('releases', { values: { project: parsed.project } }),
         feeds.getFeedEntry('new-packages'),
         feeds.getFeedEntry('updates'),
       ]

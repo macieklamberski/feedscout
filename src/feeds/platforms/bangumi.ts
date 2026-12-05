@@ -1,5 +1,5 @@
-import { bangumi } from 'feedintel'
-import { isHostOf, parseUrl } from 'trousse'
+import { isHostOf } from 'trousse'
+import { bangumi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -12,26 +12,19 @@ export type BangumiUrl = { kind: 'user'; username: string } | { kind: 'home' }
 // chii.in serves the same site, but answers a plain fetch of its feeds with a Cloudflare challenge,
 // so its pages get the bgm.tv feeds.
 const challengedHosts = ['chii.in']
-const hosts = bangumi.hosts.exact
-
-const userRegex = /^\/user\/([^/]+)/i
 
 const feeds = withHintLabels(bangumi.feeds)
 
 export const parseBangumiUrl = (url: string): BangumiUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = bangumi.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
-  const username = parsedUrl.pathname.match(userRegex)?.[1]
-
-  if (!username) {
+  if (page?.key === 'home') {
     return { kind: 'home' }
   }
-
-  return { kind: 'user', username }
 }
 
 export const bangumiHandler: PlatformHandler = {
@@ -41,16 +34,19 @@ export const bangumiHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBangumiUrl(url)
-    const pageFeeds = feeds.forUrl(isHostOf(url, challengedHosts) ? 'https://bgm.tv/' : url)
+    const pageFeeds = feeds.forSite(isHostOf(url, challengedHosts) ? 'https://bgm.tv/' : url)
 
     if (!parsed || !pageFeeds) {
       return []
     }
 
     if (parsed.kind === 'user') {
+      const values = { username: parsed.username }
+      const rawValues = bangumi.pages.readUrl(url)?.rawValues
+
       return [
-        pageFeeds.getFeedEntry('collections', { username: parsed.username }),
-        pageFeeds.getFeedEntry('timeline', { username: parsed.username }),
+        pageFeeds.getFeedEntry('collections', { values, rawValues }),
+        pageFeeds.getFeedEntry('timeline', { values, rawValues }),
       ]
     }
 

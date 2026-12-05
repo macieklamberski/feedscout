@@ -82,6 +82,17 @@ describe('plurkHandler', () => {
       expect(plurkHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://www.plurk.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.plurk.com/c+plus.xml',
+        hint: { key: 'plurk:plurks', label: 'Plurks' },
+      }
+      const [plurksFeed] = await plurkHandler.resolve(value)
+
+      expect(plurksFeed).toEqual(expected)
+    })
+
     it('should return the user feed for a user page without www', () => {
       const value = 'https://plurk.com/alice/'
       const expected = [

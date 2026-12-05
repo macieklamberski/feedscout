@@ -1,4 +1,4 @@
-import { tistory } from 'feedintel'
+import { tistory } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type TistoryUrl = { kind: 'blog' }
 
-const domains = tistory.hosts.tenants
+const domains = tistory.hosts.tenant
 
 const feeds = withHintLabels(tistory.feeds)
 
@@ -25,7 +25,7 @@ export const tistoryHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseTistoryUrl(url) || !page) {
       return []

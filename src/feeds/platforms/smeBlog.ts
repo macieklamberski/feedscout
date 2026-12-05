@@ -1,5 +1,4 @@
-import { smeBlog } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { smeBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,22 +6,18 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type SmeBlogUrl = { kind: 'blog'; username: string } | { kind: 'home' }
 
-const hosts = smeBlog.hosts.exact
-
 const feeds = withHintLabels(smeBlog.feeds)
 
 export const parseSmeBlogUrl = (url: string): SmeBlogUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
+  const page = smeBlog.pages.readUrl(url)
+
+  if (page?.key === 'blog') {
+    return { kind: 'blog', username: page.values.username }
   }
 
-  const [username] = getPathSegments(url)
-
-  if (!username) {
+  if (page?.key === 'home') {
     return { kind: 'home' }
   }
-
-  return { kind: 'blog', username }
 }
 
 export const smeBlogHandler: PlatformHandler = {
@@ -40,7 +35,10 @@ export const smeBlogHandler: PlatformHandler = {
     // The site feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'blog') {
       return [
-        feeds.getFeedEntry('posts', { username: parsed.username }),
+        feeds.getFeedEntry('posts', {
+          values: { username: parsed.username },
+          rawValues: smeBlog.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('site'),
       ]
     }

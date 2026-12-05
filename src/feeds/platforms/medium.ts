@@ -1,5 +1,5 @@
-import { medium } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { medium } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -14,10 +14,9 @@ export type MediumUrl =
   | { kind: 'publication'; publication: string; tag?: string }
   | { kind: 'subdomain'; subdomain: string; tag?: string }
 
-const domains = medium.hosts.tenants
+const domains = medium.hosts.tenant
 export const hosts = medium.hosts.exact
 
-const userRegex = /^\/@([^/]+)/
 const tagRegex = /^\/tag\/([^/]+)/i
 const publicationTagRegex = /^\/([^/@][^/]+)\/tagged\/([^/]+)/i
 const publicationRegex = /^\/([^/@][^/]+)/
@@ -50,10 +49,10 @@ export const parseMediumUrl = (url: string): MediumUrl | undefined => {
     return { kind: 'subdomain', subdomain }
   }
 
-  const username = pathname.match(userRegex)?.[1]
+  const page = medium.pages.readUrl(url)
 
-  if (username) {
-    return { kind: 'user', username }
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
   const tag = pathname.match(tagRegex)?.[1]
@@ -90,31 +89,33 @@ export const mediumHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('posts', { username: parsed.username })]
+      const rawValues = medium.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('posts', { values: { username: parsed.username }, rawValues })]
     }
 
     if (parsed.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { tag: parsed.tag })]
+      return [feeds.getFeedEntry('tag', { values: { tag: parsed.tag } })]
     }
 
     if (parsed.kind === 'publication' && parsed.tag) {
       const params = { publication: parsed.publication, tag: parsed.tag }
 
-      return [feeds.getFeedEntry('tagged', params)]
+      return [feeds.getFeedEntry('tagged', { values: params })]
     }
 
     if (parsed.kind === 'publication') {
-      return [feeds.getFeedEntry('publication', { publication: parsed.publication })]
+      return [feeds.getFeedEntry('publication', { values: { publication: parsed.publication } })]
     }
 
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
     }
 
     if (parsed.tag) {
-      return [page.getFeedEntry('tagged', { tag: parsed.tag })]
+      return [page.getFeedEntry('tagged', { values: { tag: parsed.tag } })]
     }
 
     return [page.getFeedEntry('publication')]

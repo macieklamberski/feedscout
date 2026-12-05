@@ -462,6 +462,17 @@ describe('redditHandler', () => {
       },
     )
 
+    it('should keep the + of a combined subreddit as the page writes it', async () => {
+      const value = 'https://www.reddit.com/r/programming+javascript'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.reddit.com/r/programming+javascript/.rss',
+        hint: { key: 'reddit:subreddit', label: 'Subreddit' },
+      }
+      const [subredditFeed] = await redditHandler.resolve(value)
+
+      expect(subredditFeed).toEqual(expected)
+    })
+
     it('should drop unknown ?t= values', () => {
       const value = 'https://reddit.com/r/programming/top?t=garbage'
       const expected = [

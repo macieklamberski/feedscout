@@ -1,6 +1,6 @@
-import { drupal } from 'feedintel'
 import { DomUtils } from 'htmlparser2'
 import { getOrigin, includesAnyOf, isString, parseJson } from 'trousse'
+import { drupal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -66,6 +66,6 @@ export const drupalHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('site', { root: page.baseUrl })]
+    return [feeds.getFeedEntry('site', { values: { root: page.baseUrl } })]
   },
 }

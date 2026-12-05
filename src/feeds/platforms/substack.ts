@@ -1,5 +1,5 @@
-import { substack } from 'feedintel'
 import { escapeRegex, getOrigin, isHostOf, isPresent, parseUrl } from 'trousse'
+import { substack } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain, wordOrHyphenRegex } from '../../common/utils.js'
@@ -10,7 +10,7 @@ import { getHostOrigin, getTenantSubdomain, wordOrHyphenRegex } from '../../comm
 export type SubstackUrl = { kind: 'newsletter' } | { kind: 'profile'; username: string }
 export type SubstackPage = { kind: 'newsletter' | 'profile'; origin: string }
 
-const domains = substack.hosts.tenants
+const domains = substack.hosts.tenant
 // The app host names a publication in the path and the API host serves podcast feeds, so neither
 // is a publication itself.
 const appHosts = ['open.substack.com', 'api.substack.com']
@@ -158,7 +158,7 @@ export const substackHandler: PlatformHandler = {
       return []
     }
 
-    const pageFeeds = feeds.forUrl(page.origin)
+    const pageFeeds = feeds.forSite(page.origin)
 
     if (!pageFeeds) {
       return []
@@ -171,7 +171,7 @@ export const substackHandler: PlatformHandler = {
     if (!record || !publication) {
       return [
         pageFeeds.getFeedEntry('newsletter'),
-        pageFeeds.getFeedEntry('newsletter-section', { section }),
+        pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
       ].filter(isPresent)
     }
 
@@ -182,19 +182,19 @@ export const substackHandler: PlatformHandler = {
     if (hasPodcast) {
       return [
         pageFeeds.getFeedEntry('newsletter'),
-        pageFeeds.getFeedEntry('newsletter-section', { section }),
-        pageFeeds.getFeedEntry('podcast', params),
+        pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
+        pageFeeds.getFeedEntry('podcast', { values: params }),
         ...getPodcastSections(content, publication).map((section) => {
-          return pageFeeds.getFeedEntry('podcast-section', { ...params, section })
+          return pageFeeds.getFeedEntry('podcast-section', { values: { ...params, section } })
         }),
       ].filter(isPresent)
     }
 
     return [
       pageFeeds.getFeedEntry('newsletter'),
-      pageFeeds.getFeedEntry('newsletter-section', { section }),
+      pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),
       ...getPodcastSections(content, publication).map((section) => {
-        return pageFeeds.getFeedEntry('podcast-section', { ...params, section })
+        return pageFeeds.getFeedEntry('podcast-section', { values: { ...params, section } })
       }),
     ].filter(isPresent)
   },

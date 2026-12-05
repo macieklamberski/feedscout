@@ -399,6 +399,17 @@ describe('insanejournalHandler', () => {
       expect(insanejournalHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of an asylum as the page writes it', async () => {
+      const value = 'https://asylums.insanejournal.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://asylums.insanejournal.com/c+plus/data/rss',
+        hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
+      }
+      const [postsFeed] = await insanejournalHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should build asylum feeds over https for an http page', () => {
       const value = 'http://asylums.insanejournal.com/carol'
       const expected: Array<DiscoverUriEntry> = [

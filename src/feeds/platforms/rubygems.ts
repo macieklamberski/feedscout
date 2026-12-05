@@ -1,5 +1,5 @@
-import { rubygems } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { rubygems } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -49,7 +49,7 @@ export const rubygemsHandler: PlatformHandler = {
     // 404s.
     if (parsed.kind === 'gem') {
       return [
-        feeds.getFeedEntry('versions', { gem: parsed.gem }),
+        feeds.getFeedEntry('versions', { values: { gem: parsed.gem } }),
         feeds.getFeedEntry('latest-gems'),
       ]
     }

@@ -1,5 +1,5 @@
-import { pchome } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { pchome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex, wordRegex } from '../../common/utils.js'
@@ -48,14 +48,16 @@ export const pchomeHandler: PlatformHandler = {
     if (parsed.kind === 'category') {
       return [
         feeds.getFeedEntry('category', {
-          username: parsed.username,
-          category: parsed.category,
+          values: {
+            username: parsed.username,
+            category: parsed.category,
+          },
         }),
-        feeds.getFeedEntry('posts', { username: parsed.username }),
+        feeds.getFeedEntry('posts', { values: { username: parsed.username } }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { username: parsed.username })]
+    return [feeds.getFeedEntry('posts', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

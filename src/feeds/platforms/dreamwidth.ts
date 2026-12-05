@@ -1,5 +1,5 @@
-import { dreamwidth } from 'feedintel'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { dreamwidth } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
@@ -11,7 +11,7 @@ import { getJournalName, getJournalTag } from './livejournal.js'
 
 export type DreamwidthUrl = { kind: 'journal'; username?: string; tag?: string }
 
-const domains = dreamwidth.hosts.tenants
+const domains = dreamwidth.hosts.tenant
 const wwwHosts = ['www.dreamwidth.org', 'dreamwidth.org']
 
 const usersPathRegex = /^\/(?:users\/|~)([^/]+)/i
@@ -51,7 +51,7 @@ export const dreamwidthHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseDreamwidthUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -79,18 +79,18 @@ export const dreamwidthHandler: PlatformHandler = {
       const tag = decodeSegment(parsed.tag) ?? parsed.tag
 
       return [
-        page.getFeedEntry('posts-tag', { host, tag }, 'rss'),
-        page.getFeedEntry('posts-tag', { host, tag }, 'atom'),
-        page.getFeedEntry('posts', { host }, 'rss'),
-        page.getFeedEntry('posts', { host }, 'atom'),
-        page.getFeedEntry('userpics', { host }, 'atom'),
+        page.getFeedEntry('posts-tag', { values: { host, tag }, format: 'rss' }),
+        page.getFeedEntry('posts-tag', { values: { host, tag }, format: 'atom' }),
+        page.getFeedEntry('posts', { values: { host }, format: 'rss' }),
+        page.getFeedEntry('posts', { values: { host }, format: 'atom' }),
+        page.getFeedEntry('userpics', { values: { host }, format: 'atom' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { host }, 'rss'),
-      page.getFeedEntry('posts', { host }, 'atom'),
-      page.getFeedEntry('userpics', { host }, 'atom'),
+      page.getFeedEntry('posts', { values: { host }, format: 'rss' }),
+      page.getFeedEntry('posts', { values: { host }, format: 'atom' }),
+      page.getFeedEntry('userpics', { values: { host }, format: 'atom' }),
     ]
   },
 

@@ -16,8 +16,8 @@ describe('parseStackExchangeUrl', () => {
     expect(parseStackExchangeUrl(value)).toEqual(expected)
   })
 
-  it('should return a percent-encoded tag whole', () => {
-    const expected: StackExchangeUrl = { kind: 'tag', tag: 'c%23', sort: undefined }
+  it('should return a percent-encoded tag decoded', () => {
+    const expected: StackExchangeUrl = { kind: 'tag', tag: 'c#', sort: undefined }
 
     expect(parseStackExchangeUrl('https://stackoverflow.com/questions/tagged/c%23')).toEqual(
       expected,
@@ -144,6 +144,22 @@ describe('stackExchangeHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://stackoverflow.com/feeds/tag/javascript',
+          hint: { key: 'stackexchange:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://stackoverflow.com/feeds',
+          hint: { key: 'stackexchange:newest', label: 'Newest questions' },
+        },
+      ]
+
+      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the %2B of a tag as the page writes it', () => {
+      const value = 'https://stackoverflow.com/questions/tagged/c%2B%2B'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://stackoverflow.com/feeds/tag/c%2B%2B',
           hint: { key: 'stackexchange:tag', label: 'Tag' },
         },
         {
@@ -337,6 +353,17 @@ describe('stackExchangeHandler', () => {
       ]
 
       expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a collective as the page writes it', async () => {
+      const value = 'https://stackoverflow.com/collectives/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://stackoverflow.com/feeds/collectives/c+plus',
+        hint: { key: 'stackexchange:collective', label: 'Collective' },
+      }
+      const [collectiveFeed] = await stackExchangeHandler.resolve(value)
+
+      expect(collectiveFeed).toEqual(expected)
     })
 
     it('should return collective feed for collectives page with a capitalized collectives segment', () => {

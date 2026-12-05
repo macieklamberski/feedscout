@@ -1,5 +1,5 @@
-import { blogger, blogspot } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { blogger, blogspot } from 'urlatlas'
 import type { DiscoverUriHint } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -24,9 +24,8 @@ export type BlogspotPage =
 // feeds. getTenantSubdomain then refuses www and nested subdomains.
 const domains = [getBrandDomainRegex('blogspot')]
 // The domains the feeds table reads a blog's name on.
-const namedDomains = blogspot.hosts.tenants
+const namedDomains = blogspot.hosts.tenant
 
-const labelRegex = /^\/search\/label\/([^/]+)/i
 const postRegex = /^\/\d{4}\/\d{2}\/[^/]+\.html$/i
 const postCommentsFeedRegex = /\/feeds\/(\d+)\/comments\/default/i
 const widgetsScriptRegex = /^(?:https?:)?\/\/www\.blogger\.com\/static\/v1\/widgets\//i
@@ -39,7 +38,7 @@ const feeds = withHintLabels(blogspot.feeds)
 const getBloggerFeedHint = (url: string): DiscoverUriHint | undefined => {
   const parsedUrl = parseUrl(url)
 
-  if (!parsedUrl || !blogger.feeds.read(url)) {
+  if (!parsedUrl || !blogger.feeds.readUrl(url)) {
     return
   }
 
@@ -65,16 +64,14 @@ export const parseBlogspotUrl = (url: string): BlogspotUrl | undefined => {
     return
   }
 
-  const { pathname } = parsedUrl
-  // Label page: /search/label/{label}
-  const label = pathname.match(labelRegex)?.[1]
+  const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 
-  if (label) {
-    return { kind: 'label', label }
+  if (page?.key === 'label') {
+    return { kind: 'label', label: page.values.label }
   }
 
   // Post page: /{year}/{month}/{slug}.html
-  if (postRegex.test(pathname)) {
+  if (postRegex.test(parsedUrl.pathname)) {
     return { kind: 'post' }
   }
 
@@ -111,7 +108,7 @@ export const blogspotHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBlogspotPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -123,46 +120,56 @@ export const blogspotHandler: PlatformHandler = {
     const params = { blog }
 
     if (page.kind === 'label') {
+      const rawLabel = blogspot.pages.readUrl(url, { isAnyHost: true })?.rawValues?.label
+      const values = { blog, labels: page.label }
+      const rawValues = { labels: rawLabel }
+
       return [
-        pageFeeds.getFeedEntry('label', { blog, labels: page.label }, 'atom'),
-        pageFeeds.getFeedEntry('label', { blog, labels: page.label }, 'rss'),
-        pageFeeds.getFeedEntry('label-summary', { blog, labels: page.label }, 'atom'),
-        pageFeeds.getFeedEntry('label-summary', { blog, labels: page.label }, 'rss'),
-        pageFeeds.getFeedEntry('posts', params, 'atom'),
-        pageFeeds.getFeedEntry('posts', params, 'rss'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-        pageFeeds.getFeedEntry('comments', params, 'atom'),
-        pageFeeds.getFeedEntry('comments', params, 'rss'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
       ]
     }
 
     if (page.kind === 'post' && page.postId) {
       return [
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }, 'atom'),
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }, 'rss'),
-        pageFeeds.getFeedEntry('posts', params, 'atom'),
-        pageFeeds.getFeedEntry('posts', params, 'rss'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-        pageFeeds.getFeedEntry('comments', params, 'atom'),
-        pageFeeds.getFeedEntry('comments', params, 'rss'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
-      pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-      pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-      pageFeeds.getFeedEntry('comments', params, 'atom'),
-      pageFeeds.getFeedEntry('comments', params, 'rss'),
-      pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-      pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
     ]
   },
 

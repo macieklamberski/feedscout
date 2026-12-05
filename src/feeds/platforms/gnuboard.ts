@@ -1,5 +1,5 @@
-import { gnuboard } from 'feedintel'
 import { getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'
@@ -86,6 +86,6 @@ export const gnuboardHandler: PlatformHandler = {
 
     const root = `${origin}${page.root}`
 
-    return [feeds.getFeedEntry('board', { root, board: page.board })]
+    return [feeds.getFeedEntry('board', { values: { root, board: page.board } })]
   },
 }

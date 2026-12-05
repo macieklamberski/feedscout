@@ -1,5 +1,5 @@
-import { soundon } from 'feedintel'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { soundon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hexOrHyphenRegex } from '../../common/utils.js'
@@ -47,7 +47,7 @@ export const soundonHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { podcastId: parsed.podcastId })]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: parsed.podcastId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

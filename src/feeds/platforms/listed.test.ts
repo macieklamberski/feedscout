@@ -67,6 +67,17 @@ describe('listedHandler', () => {
       expect(listedHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://listed.to/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://listed.to/@c+plus/feed.rss',
+        hint: { key: 'listed:blog', label: 'Blog' },
+      }
+      const [blogFeed] = await listedHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+
     it('should return empty array for root path', () => {
       const value = 'https://listed.to/'
 

@@ -1,5 +1,5 @@
-import { syosetu } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { syosetu } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -45,8 +45,8 @@ export const syosetuHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('author', { writerId: parsed.writerId }),
-      feeds.getFeedEntry('activity', { writerId: parsed.writerId }),
+      feeds.getFeedEntry('author', { values: { writerId: parsed.writerId } }),
+      feeds.getFeedEntry('activity', { values: { writerId: parsed.writerId } }),
       feeds.getFeedEntry('all-novels'),
     ]
   },

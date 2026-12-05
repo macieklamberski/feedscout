@@ -1,5 +1,4 @@
-import { togetter } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { togetter } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -10,26 +9,20 @@ export type TogetterUrl = { kind: 'user'; username: string } | { kind: 'recent' 
 
 export const hosts = togetter.hosts.exact
 
-const userPathRegex = /^\/id\/([^/]+)/i
-
 const feeds = withHintLabels(togetter.feeds)
 
 export const parseTogetterUrl = (url: string): TogetterUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = togetter.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const username = parsedUrl.pathname.match(userPathRegex)?.[1]
-
-  if (username) {
-    return { kind: 'user', username }
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
-  const [route] = getPathSegments(parsedUrl)
-
-  if (isAnyOf(route, 'recent')) {
+  if (page.key === 'recent') {
     return { kind: 'recent' }
   }
 
@@ -52,7 +45,10 @@ export const togetterHandler: PlatformHandler = {
     // after its own feeds.
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('curator', { username: parsed.username }),
+        feeds.getFeedEntry('curator', {
+          values: { username: parsed.username },
+          rawValues: togetter.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('news'),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('hot'),

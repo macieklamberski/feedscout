@@ -211,7 +211,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
         {
-          uri: 'https://rangeroverclub.com/external.php?forumids=28&type=RSS2',
+          uri: 'https://rangeroverclub.com/external.php?type=RSS2&forumids=28',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {
@@ -226,7 +226,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
         {
-          uri: 'https://example.com/external.php?forumids=28&type=RSS2',
+          uri: 'https://example.com/external.php?type=RSS2&forumids=28',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {
@@ -252,7 +252,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
         {
-          uri: 'https://www.vbforums.com/external.php?forumids=1&type=RSS2',
+          uri: 'https://www.vbforums.com/external.php?type=RSS2&forumids=1',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {
@@ -315,7 +315,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, content)).toEqual([
         {
-          uri: 'https://megomuseum.com/community/external?nodeid=19&type=rss2',
+          uri: 'https://megomuseum.com/community/external?type=rss2&nodeid=19',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {
@@ -339,7 +339,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, content)).toEqual([
         {
-          uri: 'https://www.miva.com/forums/external?nodeid=57&type=rss2',
+          uri: 'https://www.miva.com/forums/external?type=rss2&nodeid=57',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {
@@ -377,7 +377,7 @@ describe('vbulletinHandler', () => {
 
       expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
         {
-          uri: 'https://tennisforum.gr/external.php?forumids=22&type=RSS2',
+          uri: 'https://tennisforum.gr/external.php?type=RSS2&forumids=22',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
         },
         {

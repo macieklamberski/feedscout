@@ -118,7 +118,7 @@ describe('shinobiHandler', () => {
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.blog.shinobi.jp/ATOM/',
+          uri: 'https://example.blog.shinobi.jp/atom',
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'atom' },
         },
         {
@@ -138,7 +138,7 @@ describe('shinobiHandler', () => {
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.3rin.net/ATOM/',
+          uri: 'https://example.3rin.net/atom',
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'atom' },
         },
         {
@@ -158,7 +158,7 @@ describe('shinobiHandler', () => {
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'http://example.blog.shinobi.jp/ATOM/',
+          uri: 'http://example.blog.shinobi.jp/atom',
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'atom' },
         },
         {
@@ -194,7 +194,7 @@ describe('shinobiHandler', () => {
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.3rin.net/ATOM/',
+          uri: 'https://example.3rin.net/atom',
           hint: { key: 'shinobi:posts', label: 'Posts', format: 'atom' },
         },
         {

@@ -132,6 +132,17 @@ describe('webnodeHandler', () => {
       expect(webnodeHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a section as the page writes it', async () => {
+      const value = 'https://bob.webnode.page/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bob.webnode.page/rss/c+plus.xml',
+        hint: { key: 'webnode:section', label: 'Section articles' },
+      }
+      const [sectionFeed] = await webnodeHandler.resolve(value)
+
+      expect(sectionFeed).toEqual(expected)
+    })
+
     it('should return the site feed on the home page', () => {
       const value = 'https://prisovice.knihovna.cz/'
       const expected = [

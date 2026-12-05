@@ -1,5 +1,5 @@
-import { livedoorBlog } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { livedoorBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,7 +10,7 @@ export type LivedoorBlogUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'category'; blog: string; category: string }
 
-const domains = livedoorBlog.hosts.tenants
+const domains = livedoorBlog.hosts.tenant
 
 const categoryRegex = /^\/archives\/cat_(\d+)\.html$/i
 
@@ -40,7 +40,7 @@ export const livedoorBlogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseLivedoorBlogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -48,13 +48,16 @@ export const livedoorBlogHandler: PlatformHandler = {
 
     if (parsed.kind === 'category') {
       return [
-        page.getFeedEntry('category', { category: parsed.category }, 'rdf'),
-        page.getFeedEntry('posts', {}, 'rdf'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        page.getFeedEntry('category', { values: { category: parsed.category }, format: 'rdf' }),
+        page.getFeedEntry('posts', { format: 'rdf' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rdf'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

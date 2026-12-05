@@ -1,5 +1,5 @@
-import { textpattern } from 'feedintel'
 import { decodeSegment, getQueryParam, isAnyOf, parseUrl } from 'trousse'
+import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -106,10 +106,10 @@ export const textpatternHandler: PlatformHandler = {
       const params = { root: page.siteUrl, section: page.section }
 
       return [
-        feeds.getFeedEntry('section', params, 'rss'),
-        feeds.getFeedEntry('section', params, 'atom'),
-        feeds.getFeedEntry('posts', params, 'rss'),
-        feeds.getFeedEntry('posts', params, 'atom'),
+        feeds.getFeedEntry('section', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('section', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
       ]
     }
 
@@ -117,16 +117,16 @@ export const textpatternHandler: PlatformHandler = {
       const params = { root: page.siteUrl, category: page.category }
 
       return [
-        feeds.getFeedEntry('category', params, 'rss'),
-        feeds.getFeedEntry('category', params, 'atom'),
-        feeds.getFeedEntry('posts', params, 'rss'),
-        feeds.getFeedEntry('posts', params, 'atom'),
+        feeds.getFeedEntry('category', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('category', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { root: page.siteUrl }, 'rss'),
-      feeds.getFeedEntry('posts', { root: page.siteUrl }, 'atom'),
+      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
     ]
   },
 }

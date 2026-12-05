@@ -1,4 +1,3 @@
-import { goope } from 'feedintel'
 import {
   getPathSegments,
   isAnyOf,
@@ -8,6 +7,7 @@ import {
   resolveUrl,
   startsWithAnyOf,
 } from 'trousse'
+import { goope } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -117,30 +117,31 @@ export const goopeHandler: PlatformHandler = {
       return []
     }
 
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
     }
 
     const params = { site: parsed.site }
+    const rawValues = goope.pages.readUrl(url)?.rawValues
 
     // A chamber of commerce site collects its members' news under /shokokai/member.
     if (parsed.isMemberPage) {
       return [
-        pageFeeds.getFeedEntry('member-news', params, 'rdf'),
-        pageFeeds.getFeedEntry('news', params, 'rdf'),
+        pageFeeds.getFeedEntry('member-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
       ]
     }
 
     if (parsed.isAssociationPage) {
       return [
-        pageFeeds.getFeedEntry('association-news', params, 'rdf'),
-        pageFeeds.getFeedEntry('news', params, 'rdf'),
+        pageFeeds.getFeedEntry('association-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('news', params, 'rdf')]
+    return [pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' })]
   },
 
   getFeedHint: feeds.getFeedHint,

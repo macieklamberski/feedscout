@@ -95,6 +95,17 @@ describe('letterboxdHandler', () => {
       expect(letterboxdHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://letterboxd.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://letterboxd.com/c+plus/rss/',
+        hint: { key: 'letterboxd:diary', label: 'Diary' },
+      }
+      const [diaryFeed] = await letterboxdHandler.resolve(value)
+
+      expect(diaryFeed).toEqual(expected)
+    })
+
     it('should return Journal feed for /journal', () => {
       const value = 'https://letterboxd.com/journal'
       const expected = [

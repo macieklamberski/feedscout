@@ -1,5 +1,5 @@
-import { sverigesRadio } from 'feedintel'
 import { getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { sverigesRadio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { alphanumericOrHyphenRegex, digitsRegex } from '../../common/utils.js'
@@ -53,10 +53,10 @@ export const sverigesRadioHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'legacyProgram') {
-      return [feeds.getFeedEntry('program', { programId: parsed.programId })]
+      return [feeds.getFeedEntry('program', { values: { programId: parsed.programId } })]
     }
 
-    return [feeds.getFeedEntry('program', { slug: parsed.slug })]
+    return [feeds.getFeedEntry('program', { values: { slug: parsed.slug } })]
   },
 
   getFeedHint: feeds.getFeedHint,

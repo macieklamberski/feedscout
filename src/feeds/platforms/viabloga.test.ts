@@ -108,6 +108,17 @@ describe('viablogaHandler', () => {
       expect(viablogaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a category as the page writes it', async () => {
+      const value = 'http://alice.viabloga.com/c+plus.shtml'
+      const expected: DiscoverUriEntry = {
+        uri: 'http://alice.viabloga.com/c+plus.xml',
+        hint: { key: 'viabloga:category', label: 'Category', format: 'rss' },
+      }
+      const [categoryFeed] = await viablogaHandler.resolve(value)
+
+      expect(categoryFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Viabloga', () => {
       expect(viablogaHandler.resolve('http://example.com/')).toEqual([])
     })

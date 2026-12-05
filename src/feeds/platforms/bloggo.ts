@@ -1,5 +1,4 @@
-import { bloggo } from 'feedintel'
-import { getPathSegments, isAnyOf } from 'trousse'
+import { bloggo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -9,14 +8,11 @@ import { getTenantSubdomain } from '../../common/utils.js'
 export type BloggoUrl = { kind: 'blog' } | { kind: 'post'; slug: string }
 export type BloggoPage = BloggoUrl
 
-const domains = bloggo.hosts.tenants
+const domains = bloggo.hosts.tenant
 
 const postBodyRegex = /<body[^<>]*\bpost-id-\d+/
 
 const feeds = withHintLabels(bloggo.feeds)
-
-// The about page belongs to the blog, not to a post.
-const blogPaths = ['about']
 
 export const parseBloggoUrl = (url: string): BloggoUrl | undefined => {
   const subdomain = getTenantSubdomain(url, domains)
@@ -25,11 +21,10 @@ export const parseBloggoUrl = (url: string): BloggoUrl | undefined => {
     return
   }
 
-  const segments = getPathSegments(url)
-  const [slug] = segments
+  const page = bloggo.pages.readUrl(url)
 
-  if (segments.length === 1 && slug && !isAnyOf(slug, blogPaths)) {
-    return { kind: 'post', slug }
+  if (page?.key === 'post') {
+    return { kind: 'post', slug: page.values.slug }
   }
 
   return { kind: 'blog' }
@@ -58,15 +53,17 @@ export const bloggoHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBloggoPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     if (page.kind === 'post') {
+      const rawValues = bloggo.pages.readUrl(url)?.rawValues
+
       return [
-        pageFeeds.getFeedEntry('post-comments', { slug: page.slug }),
+        pageFeeds.getFeedEntry('post-comments', { values: { slug: page.slug }, rawValues }),
         pageFeeds.getFeedEntry('posts'),
       ]
     }

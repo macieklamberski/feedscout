@@ -1,5 +1,5 @@
-import { castopod } from 'feedintel'
 import { decodeSegment, getOrigin, getPathSegments, parseUrl } from 'trousse'
+import { castopod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, isRootOfPage } from '../../common/utils.js'
@@ -62,6 +62,6 @@ export const castopodHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { root: page.rootUrl, handle: page.handle })]
+    return [feeds.getFeedEntry('podcast', { values: { root: page.rootUrl, handle: page.handle } })]
   },
 }

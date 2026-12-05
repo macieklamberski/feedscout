@@ -1,4 +1,3 @@
-import { legistar } from 'feedintel'
 import {
   getQueryParam,
   getQueryParamValues,
@@ -7,6 +6,7 @@ import {
   parseUrl,
   resolveUrl,
 } from 'trousse'
+import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -26,7 +26,7 @@ export type LegistarUrl =
 type LegistarRecord = { id: string; guid: string }
 export type LegistarPage = { kind: 'legislation' | 'meeting'; feedUrl: string }
 
-const domains = legistar.hosts.tenants
+const domains = legistar.hosts.tenant
 
 // Legistar's load balancer sets this cookie on every page, on a client's custom domain too.
 const cookieName = 'BIGipServerinsite.legistar.com_443'
@@ -126,7 +126,7 @@ export const getLegistarPage = (
   content: string | undefined,
 ): LegistarPage | undefined => {
   const parsed = parseLegistarUrl(url)
-  const pageFeeds = feeds.forUrl(url)
+  const pageFeeds = feeds.forSite(url)
 
   if (!parsed || !pageFeeds) {
     return
@@ -135,7 +135,7 @@ export const getLegistarPage = (
   const { id, guid } = parsed
 
   if (parsed.kind === 'legislation') {
-    const feedUrl = pageFeeds.getFeedUrl('legislation', { id, guid })
+    const feedUrl = pageFeeds.getFeedUrl('legislation', { values: { id, guid } })
 
     if (!feedUrl) {
       return
@@ -144,7 +144,7 @@ export const getLegistarPage = (
     return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl) }
   }
 
-  const feedUrl = pageFeeds.getFeedUrl('meeting', { id, guid })
+  const feedUrl = pageFeeds.getFeedUrl('meeting', { values: { id, guid } })
 
   if (!feedUrl) {
     return

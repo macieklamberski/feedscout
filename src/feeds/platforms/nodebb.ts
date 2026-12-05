@@ -1,5 +1,5 @@
-import { nodebb } from 'feedintel'
 import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
+import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getNumericId, hasMarker } from '../../common/utils.js'
@@ -85,29 +85,32 @@ export const nodebbHandler: PlatformHandler = {
 
     if (page.kind === 'topic' && page.categoryId) {
       return [
-        feeds.getFeedEntry('topic', { root, topicId: page.topicId }),
-        feeds.getFeedEntry('category', { root, categoryId: page.categoryId }),
-        feeds.getFeedEntry('recent', { root }),
-        feeds.getFeedEntry('popular', { root }),
+        feeds.getFeedEntry('topic', { values: { root, topicId: page.topicId } }),
+        feeds.getFeedEntry('category', { values: { root, categoryId: page.categoryId } }),
+        feeds.getFeedEntry('recent', { values: { root } }),
+        feeds.getFeedEntry('popular', { values: { root } }),
       ]
     }
 
     if (page.kind === 'topic') {
       return [
-        feeds.getFeedEntry('topic', { root, topicId: page.topicId }),
-        feeds.getFeedEntry('recent', { root }),
-        feeds.getFeedEntry('popular', { root }),
+        feeds.getFeedEntry('topic', { values: { root, topicId: page.topicId } }),
+        feeds.getFeedEntry('recent', { values: { root } }),
+        feeds.getFeedEntry('popular', { values: { root } }),
       ]
     }
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { root, categoryId: page.categoryId }),
-        feeds.getFeedEntry('recent', { root }),
-        feeds.getFeedEntry('popular', { root }),
+        feeds.getFeedEntry('category', { values: { root, categoryId: page.categoryId } }),
+        feeds.getFeedEntry('recent', { values: { root } }),
+        feeds.getFeedEntry('popular', { values: { root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('recent', { root }), feeds.getFeedEntry('popular', { root })]
+    return [
+      feeds.getFeedEntry('recent', { values: { root } }),
+      feeds.getFeedEntry('popular', { values: { root } }),
+    ]
   },
 }

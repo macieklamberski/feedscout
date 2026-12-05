@@ -1,5 +1,4 @@
-import { vimeo } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { vimeo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -15,50 +14,35 @@ export type VimeoUrl =
   | { kind: 'likes'; username: string }
   | { kind: 'user'; username: string }
 
-const hosts = vimeo.hosts.exact
-
-const albumSegments = ['album', 'showcase']
-
 const feeds = withHintLabels(vimeo.feeds)
 
 export const parseVimeoUrl = (url: string): VimeoUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = vimeo.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const [routeOrUsername, nameOrRoute] = getPathSegments(url)
-
-  // Channel page: vimeo.com/channels/{channel}
-  if (isAnyOf(routeOrUsername, 'channels') && nameOrRoute) {
-    return { kind: 'channel', channel: nameOrRoute }
+  if (page.key === 'channel') {
+    return { kind: 'channel', channel: page.values.channel }
   }
 
-  // Group page: vimeo.com/groups/{group}
-  if (isAnyOf(routeOrUsername, 'groups') && nameOrRoute) {
-    return { kind: 'group', group: nameOrRoute }
+  if (page.key === 'group') {
+    return { kind: 'group', group: page.values.group }
   }
 
   // Album/showcase: vimeo.com/album/{id} or vimeo.com/showcase/{id}. Only /album/{id}/rss
   // returns RSS; /showcase/{id}/rss returns 404. /album/{id} 301-redirects to
   // /showcase/{id} in the browser, so users will most often paste the showcase URL.
-  if (isAnyOf(routeOrUsername, albumSegments) && nameOrRoute) {
-    if (!digitsRegex.test(nameOrRoute)) {
+  if (page.key === 'album') {
+    if (!digitsRegex.test(page.values.albumId)) {
       return
     }
 
-    return { kind: 'album', albumId: nameOrRoute }
+    return { kind: 'album', albumId: page.values.albumId }
   }
 
-  // A numeric first segment is a video id.
-  if (!routeOrUsername || digitsRegex.test(routeOrUsername)) {
-    return
-  }
-
-  if (isAnyOf(nameOrRoute, 'likes')) {
-    return { kind: 'likes', username: routeOrUsername }
-  }
-
-  return { kind: 'user', username: routeOrUsername }
+  return { kind: page.key, username: page.values.username }
 }
 
 export const vimeoHandler: PlatformHandler = {
@@ -73,26 +57,28 @@ export const vimeoHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = vimeo.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'channel') {
-      return [feeds.getFeedEntry('channel', { channel: parsed.channel })]
+      return [feeds.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
     }
 
     if (parsed.kind === 'group') {
-      return [feeds.getFeedEntry('group', { group: parsed.group })]
+      return [feeds.getFeedEntry('group', { values: { group: parsed.group }, rawValues })]
     }
 
     if (parsed.kind === 'album') {
-      return [feeds.getFeedEntry('album', { albumId: parsed.albumId })]
+      return [feeds.getFeedEntry('album', { values: { albumId: parsed.albumId }, rawValues })]
     }
 
     if (parsed.kind === 'likes') {
       return [
-        feeds.getFeedEntry('likes', { username: parsed.username }),
-        feeds.getFeedEntry('videos', { username: parsed.username }),
+        feeds.getFeedEntry('likes', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('videos', { values: { username: parsed.username }, rawValues }),
       ]
     }
 
-    return [feeds.getFeedEntry('videos', { username: parsed.username })]
+    return [feeds.getFeedEntry('videos', { values: { username: parsed.username }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

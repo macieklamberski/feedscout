@@ -1,5 +1,5 @@
-import { letterboxd } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { letterboxd } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -49,7 +49,10 @@ export const letterboxdHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('diary', { username: parsed.username }),
+      feeds.getFeedEntry('diary', {
+        values: { username: parsed.username },
+        rawValues: letterboxd.pages.readUrl(url)?.rawValues,
+      }),
       feeds.getFeedEntry('journal'),
     ]
   },

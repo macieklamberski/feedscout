@@ -1,5 +1,5 @@
-import { atypon } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { atypon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -42,7 +42,7 @@ export const atyponHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseAtyponUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -50,15 +50,15 @@ export const atyponHandler: PlatformHandler = {
 
     if (parsed.isWiley) {
       return [
-        page.getFeedEntry('journal', { code: parsed.code }, 'rss'),
-        page.getFeedEntry('ahead-of-print', { code: parsed.code }, 'rdf'),
-        page.getFeedEntry('most-cited', { code: parsed.code }, 'rss'),
+        page.getFeedEntry('journal', { values: { code: parsed.code }, format: 'rss' }),
+        page.getFeedEntry('ahead-of-print', { values: { code: parsed.code }, format: 'rdf' }),
+        page.getFeedEntry('most-cited', { values: { code: parsed.code }, format: 'rss' }),
       ]
     }
 
     return [
-      page.getFeedEntry('journal', { code: parsed.code }, 'rdf'),
-      page.getFeedEntry('ahead-of-print', { code: parsed.code }, 'rdf'),
+      page.getFeedEntry('journal', { values: { code: parsed.code }, format: 'rdf' }),
+      page.getFeedEntry('ahead-of-print', { values: { code: parsed.code }, format: 'rdf' }),
     ]
   },
 

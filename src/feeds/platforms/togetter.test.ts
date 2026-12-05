@@ -85,6 +85,17 @@ describe('togetterHandler', () => {
       expect(togetterHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://togetter.com/id/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://posfie.com/@c+plus/rss',
+        hint: { key: 'togetter:curator', label: 'Curator' },
+      }
+      const [curatorFeed] = await togetterHandler.resolve(value)
+
+      expect(curatorFeed).toEqual(expected)
+    })
+
     it('should return the recent, news and popular feeds for the recent listing', () => {
       const value = 'https://togetter.com/recent'
       const expected: Array<DiscoverUriEntry> = [

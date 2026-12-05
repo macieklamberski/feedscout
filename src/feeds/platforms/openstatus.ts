@@ -1,5 +1,5 @@
-import { openstatus } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMetaContent, isRootOfPage } from '../../common/utils.js'
@@ -41,15 +41,15 @@ export const openstatusHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
     }
 
     return [
-      pageFeeds.getFeedEntry('updates', {}, 'rss'),
-      pageFeeds.getFeedEntry('updates', {}, 'atom'),
+      pageFeeds.getFeedEntry('updates', { format: 'rss' }),
+      pageFeeds.getFeedEntry('updates', { format: 'atom' }),
     ]
   },
 

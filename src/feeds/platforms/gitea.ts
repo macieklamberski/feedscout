@@ -1,5 +1,5 @@
-import { gitea } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -100,12 +100,13 @@ export const giteaHandler: PlatformHandler = {
     }
 
     const { root, owner } = page
+    const rawValues = gitea.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // User or organization page: codeberg.org/{owner}.
     if (page.kind === 'user') {
       return [
-        feeds.getFeedEntry('activity', { root, owner }, 'atom'),
-        feeds.getFeedEntry('activity', { root, owner }, 'rss'),
+        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'rss' }),
       ]
     }
 
@@ -114,40 +115,74 @@ export const giteaHandler: PlatformHandler = {
 
     if (!branchPath) {
       return [
-        feeds.getFeedEntry('releases', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('releases', { root, owner, repo }, 'rss'),
-        feeds.getFeedEntry('tags', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('tags', { root, owner, repo }, 'rss'),
-        feeds.getFeedEntry('activity', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('activity', { root, owner, repo }, 'rss'),
+        feeds.getFeedEntry('releases', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
       ]
     }
 
     // Branch or file page and its history: {owner}/{repo}/{src|commits}/branch/{branch}/{path}.
     // gitea.com sends an anonymous /rss/branch request to its sign-in page, and Codeberg answers
     // /atom/branch with a cookie challenge, so both are emitted.
+    const branchRawValues = { ...rawValues, branch: branchPath, path: rawValues?.branchPath }
+
     if (branchPath.includes('/')) {
       return [
-        feeds.getFeedEntry('file-history', { root, owner, repo, path: branchPath }, 'atom'),
-        feeds.getFeedEntry('file-history', { root, owner, repo, path: branchPath }, 'rss'),
-        feeds.getFeedEntry('releases', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('releases', { root, owner, repo }, 'rss'),
-        feeds.getFeedEntry('tags', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('tags', { root, owner, repo }, 'rss'),
-        feeds.getFeedEntry('activity', { root, owner, repo }, 'atom'),
-        feeds.getFeedEntry('activity', { root, owner, repo }, 'rss'),
+        feeds.getFeedEntry('file-history', {
+          values: { root, owner, repo, path: branchPath.split('/') },
+          rawValues: branchRawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('file-history', {
+          values: { root, owner, repo, path: branchPath.split('/') },
+          rawValues: branchRawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('releases', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('branch-commits', { root, owner, repo, branch: branchPath }, 'atom'),
-      feeds.getFeedEntry('branch-commits', { root, owner, repo, branch: branchPath }, 'rss'),
-      feeds.getFeedEntry('releases', { root, owner, repo }, 'atom'),
-      feeds.getFeedEntry('releases', { root, owner, repo }, 'rss'),
-      feeds.getFeedEntry('tags', { root, owner, repo }, 'atom'),
-      feeds.getFeedEntry('tags', { root, owner, repo }, 'rss'),
-      feeds.getFeedEntry('activity', { root, owner, repo }, 'atom'),
-      feeds.getFeedEntry('activity', { root, owner, repo }, 'rss'),
+      feeds.getFeedEntry('branch-commits', {
+        values: { root, owner, repo, branch: branchPath },
+        rawValues: branchRawValues,
+        format: 'atom',
+      }),
+      feeds.getFeedEntry('branch-commits', {
+        values: { root, owner, repo, branch: branchPath },
+        rawValues: branchRawValues,
+        format: 'rss',
+      }),
+      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
     ]
   },
 

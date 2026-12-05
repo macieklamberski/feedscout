@@ -1,5 +1,5 @@
-import { redmine } from 'feedintel'
 import { encodePathSegment, isAnyOf, isPresent, parseUrl, resolveUrl } from 'trousse'
+import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -237,7 +237,7 @@ export const redmineHandler: PlatformHandler = {
       key: RedmineFeedKey,
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
-      const uri = feeds.getFeedUrl(key, { ...params, ...values })
+      const uri = feeds.getFeedUrl(key, { values: { ...params, ...values } })
 
       if (!uri) {
         return

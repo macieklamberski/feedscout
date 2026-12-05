@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import type { LemmyPage, LemmyUrl } from './lemmy.js'
 import { getLemmyPage, isLemmyHeaders, isLemmyHtml, lemmyHandler, parseLemmyUrl } from './lemmy.js'
 
@@ -251,6 +252,17 @@ describe('lemmyHandler', () => {
       expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a community as the page writes it', async () => {
+      const value = 'https://example.com/c/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/feeds/c/c+plus.xml',
+        hint: { key: 'lemmy:community', label: 'Community' },
+      }
+      const [communityFeed] = await lemmyHandler.resolve(value)
+
+      expect(communityFeed).toEqual(expected)
+    })
+
     it('should return user feed URL', () => {
       const value = 'https://example.com/u/alice'
       const expected = [
@@ -489,7 +501,7 @@ describe('lemmyHandler', () => {
       const value = 'https://example.com/c/programming?sort=Hot&limit=5'
       const expected = [
         {
-          uri: 'https://example.com/feeds/c/programming.xml?limit=5&sort=Hot',
+          uri: 'https://example.com/feeds/c/programming.xml?sort=Hot&limit=5',
           hint: { key: 'lemmy:community', label: 'Community' },
         },
       ]

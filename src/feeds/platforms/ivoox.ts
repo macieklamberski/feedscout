@@ -1,5 +1,5 @@
-import { ivoox } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { ivoox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -73,7 +73,7 @@ export const ivooxHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { podcastId: page.podcastId })]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: page.podcastId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

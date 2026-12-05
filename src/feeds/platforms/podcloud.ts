@@ -1,4 +1,4 @@
-import { podcloud } from 'feedintel'
+import { podcloud } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PodcloudUrl = { kind: 'show' }
 
-const domains = podcloud.hosts.tenants
+const domains = podcloud.hosts.tenant
 
 const feeds = withHintLabels(podcloud.feeds)
 
@@ -26,7 +26,7 @@ export const podcloudHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePodcloudUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []

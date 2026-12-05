@@ -137,6 +137,17 @@ describe('odooHandler', () => {
       expect(odooHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a blog as the page writes it', async () => {
+      const value = 'https://example.com/blog/c+plus-1'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blog/c+plus-1/feed',
+        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
+      }
+      const [blogFeed] = await odooHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+
     it('should return the bare blog feed for a page under a language prefix', () => {
       const value = 'https://example.com/fr_FR/blog/actualites-5'
       const expected: Array<DiscoverUriEntry> = [

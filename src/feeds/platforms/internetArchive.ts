@@ -1,5 +1,5 @@
-import { internetArchive } from 'feedintel'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { internetArchive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -75,16 +75,18 @@ export const internetArchiveHandler: PlatformHandler = {
 
     if (page.kind === 'collection') {
       return [
-        feeds.getFeedEntry('collection', { collection: page.collection }),
-        feeds.getFeedEntry('forum', { forum: page.collection }),
+        feeds.getFeedEntry('collection', { values: { collection: page.collection } }),
+        feeds.getFeedEntry('forum', { values: { forum: page.collection } }),
       ]
     }
 
     if (page.kind === 'account') {
-      return [feeds.getFeedEntry('bookmarks', { user: page.user })]
+      const rawValues = internetArchive.pages.readUrl(url)?.rawValues
+
+      return [feeds.getFeedEntry('bookmarks', { values: { user: page.user }, rawValues })]
     }
 
-    return [feeds.getFeedEntry('search', { query: page.query })]
+    return [feeds.getFeedEntry('search', { values: { query: page.query } })]
   },
 
   getFeedHint: feeds.getFeedHint,

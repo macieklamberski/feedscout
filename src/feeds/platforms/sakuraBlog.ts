@@ -1,5 +1,5 @@
-import { sakuraBlog } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { sakuraBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -8,18 +8,14 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type SakuraBlogUrl = { kind: 'blog'; hostname: string }
 
-const domains = sakuraBlog.hosts.tenants
+const domains = sakuraBlog.hosts.tenant
 
 const feeds = withHintLabels(sakuraBlog.feeds)
 
 export const parseSakuraBlogUrl = (url: string): SakuraBlogUrl | undefined => {
   const parsedUrl = parseUrl(url)
 
-  if (!parsedUrl) {
-    return
-  }
-
-  if (!getTenantSubdomain(parsedUrl, domains)) {
+  if (!parsedUrl || !getTenantSubdomain(parsedUrl, domains)) {
     return
   }
 
@@ -32,17 +28,20 @@ export const sakuraBlogHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseSakuraBlogUrl(url) || !page) {
       return []
     }
 
-    // Blogs on the classic engine answer over http only, as their alternate links spell it: https
-    // fails the TLS handshake with a certificate that names blog.sakura.ne.jp.
+    // A blog on the classic engine serves index20.rdf and a redesigned one rss.xml, and the page
+    // does not say which.
+    const classicUrl = page.getFeedUrl('posts', { format: 'rss' }) ?? []
+    const redesignUrl = page.getFeedUrl('posts', { format: 'rss', variant: 'redesign' }) ?? []
+
     return [
-      page.getFeedSpellings('posts', { scheme: 'http' }, 'rss'),
-      page.getFeedEntry('posts', { scheme: 'http' }, 'rdf'),
+      { ...page.getFeedEntry('posts', { format: 'rss' }), uri: [classicUrl, redesignUrl].flat() },
+      page.getFeedEntry('posts', { format: 'rdf' }),
     ]
   },
 

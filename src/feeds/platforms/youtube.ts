@@ -1,5 +1,5 @@
-import { youtube } from 'feedintel'
 import { getQueryParam, isAnyOf, isHostOf, isPresent, parseUrl } from 'trousse'
+import { youtube } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,6 +7,8 @@ import { composeHint, formatSuffixRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: all, live, member-live, member-videos, playlist, popular-live, popular-shorts, popular-videos, shorts, videos.
+
+type YoutubeFeedKey = Parameters<typeof youtube.feeds.getFeedEntry>[0]
 
 export type YoutubeUrl =
   | { kind: 'channel'; channelId?: string; playlistId?: string }
@@ -54,7 +56,7 @@ const uploadsPlaylistRegex = /^(UU(?:LF|SH|LV|LP|PS|PV|MO|MS|MV)?)[\w-]{22}$/
 // The playlists YouTube derives from a channel, the UC of its ID replaced by the prefix. The bare
 // UU list is the channel's uploads, the second spelling of the channel feed.
 // See: https://stackoverflow.com/a/77816885.
-const uploadsPlaylistKeys: Record<string, string> = {
+const uploadsPlaylistKeys: Record<string, YoutubeFeedKey> = {
   UULF: 'videos',
   UUSH: 'shorts',
   UULV: 'live',
@@ -83,7 +85,7 @@ const toUploadsPlaylistId = (prefix: string, channelId: string): string => {
 }
 
 // An uploads list is one of the channel's feeds, whether a page or a feed URL names it.
-const getPlaylistKey = (playlistId: string | undefined): string => {
+const getPlaylistKey = (playlistId: string | undefined): YoutubeFeedKey => {
   const uploadsPrefix = playlistId?.match(uploadsPlaylistRegex)?.[1]
 
   if (uploadsPrefix === 'UU') {
@@ -97,17 +99,25 @@ const getPlaylistKey = (playlistId: string | undefined): string => {
   return 'playlist'
 }
 
+// The table reads each kind of playlist under its own key, so a list is built under the key it
+// reads as.
+const getPlaylistUrl = (playlistId: string | undefined): string | undefined => {
+  return feeds.getFeedUrl(getPlaylistKey(playlistId), { values: { playlistId } })
+}
+
 const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> => {
+  const channel = channelId.replace(channelPrefixRegex, '')
+
   return [
     {
       uri: [
-        feeds.getFeedUrl('all', { channelId }),
-        feeds.getFeedUrl('playlist', { playlistId: toUploadsPlaylistId('UU', channelId) }),
+        feeds.getFeedUrl('all', { values: { channelId } }),
+        getPlaylistUrl(toUploadsPlaylistId('UU', channelId)),
       ].filter(isPresent),
       hint: composeHint('youtube:all'),
     },
-    ...Object.entries(uploadsPlaylistKeys).map(([prefix, key]) => {
-      return feeds.getFeedEntry(key, { playlistId: toUploadsPlaylistId(prefix, channelId) })
+    ...Object.values(uploadsPlaylistKeys).map((key) => {
+      return feeds.getFeedEntry(key, { values: { channel } })
     }),
   ]
 }
@@ -205,7 +215,7 @@ export const getYoutubePage = (
 }
 
 const getPlaylistEntry = (playlistId: string | undefined): DiscoverUriEntry | undefined => {
-  const uri = feeds.getFeedUrl('playlist', { playlistId })
+  const uri = getPlaylistUrl(playlistId)
 
   if (!uri) {
     return
@@ -233,13 +243,13 @@ export const youtubeHandler: PlatformHandler = {
     if (page.channelId) {
       return [
         ...getChannelUris(page.channelId),
-        feeds.getFeedEntry('all', { user: page.username }),
+        feeds.getFeedEntry('all', { values: { user: page.username } }),
         getPlaylistEntry(page.playlistId),
       ].filter(isPresent)
     }
 
     return [
-      feeds.getFeedEntry('all', { user: page.username }),
+      feeds.getFeedEntry('all', { values: { user: page.username } }),
       getPlaylistEntry(page.playlistId),
     ].filter(isPresent)
   },

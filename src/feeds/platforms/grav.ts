@@ -1,5 +1,5 @@
-import { grav } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { grav } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -74,14 +74,18 @@ export const gravHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseGravUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
-    const path = parsed.kind === 'page' ? parsed.path.slice(1) : undefined
+    const path = parsed.kind === 'page' ? parsed.path.slice(1).split('/') : undefined
+    const rawValues = grav.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    return [page.getFeedEntry('page', { path }, 'rss'), page.getFeedEntry('page', { path }, 'atom')]
+    return [
+      page.getFeedEntry('page', { values: { path }, rawValues, format: 'rss' }),
+      page.getFeedEntry('page', { values: { path }, rawValues, format: 'atom' }),
+    ]
   },
 }

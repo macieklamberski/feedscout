@@ -1,5 +1,5 @@
-import { estranky } from 'feedintel'
 import { getOrigin, getSubdomain, isAnyOf, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { estranky } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -12,7 +12,7 @@ export type EstrankyUrl = { kind: 'site' }
 
 export type EstrankyPage = { origin: string; sliceOrigin: string }
 
-const domains = estranky.hosts.tenants
+const domains = estranky.hosts.tenant
 
 const estrankyAssetRegex = /^(?:https?:)?\/\/s3[a-z]\.(?:estranky\.(?:cz|sk)|eoldal\.hu)\//i
 
@@ -83,8 +83,8 @@ export const estrankyHandler: PlatformHandler = {
       return []
     }
 
-    const siteFeeds = feeds.forUrl(page.origin)
-    const sliceFeeds = feeds.forUrl(page.sliceOrigin)
+    const siteFeeds = feeds.forSite(page.origin)
+    const sliceFeeds = feeds.forSite(page.sliceOrigin)
 
     if (!siteFeeds || !sliceFeeds) {
       return []

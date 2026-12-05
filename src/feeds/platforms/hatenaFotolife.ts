@@ -1,5 +1,5 @@
-import { hatenaFotolife } from 'feedintel'
 import { decodeSegment, getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { hatenaFotolife } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { letterThenWordOrHyphenRegex } from '../../common/utils.js'
@@ -122,30 +122,38 @@ export const hatenaFotolifeHandler: PlatformHandler = {
       return [feeds.getFeedEntry('recent')]
     }
 
+    const rawValues = hatenaFotolife.pages.readUrl(url)?.rawValues
+
     // A listing page links its feed with the value as the page URL spells it.
     if (parsed.kind === 'siteModel') {
       return [
-        feeds.getFeedEntry('site-model', { model: parsed.model }),
+        feeds.getFeedEntry('site-model', { values: { model: parsed.model }, rawValues }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
     if (parsed.kind === 'focalLength') {
       return [
-        feeds.getFeedEntry('focal-length', { focalLength: parsed.focalLength }),
+        feeds.getFeedEntry('focal-length', {
+          values: { focalLength: parsed.focalLength },
+          rawValues,
+        }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
     if (parsed.kind === 'color') {
-      return [feeds.getFeedEntry('color', { color: parsed.color }), feeds.getFeedEntry('recent')]
+      return [
+        feeds.getFeedEntry('color', { values: { color: parsed.color }, rawValues }),
+        feeds.getFeedEntry('recent'),
+      ]
     }
 
     const username = escapeSegment(parsed.username)
 
     if (parsed.kind === 'model') {
       return [
-        feeds.getFeedEntry('model', { username, model: parsed.model }),
+        feeds.getFeedEntry('model', { values: { username, model: parsed.model } }),
         feeds.getFeedEntry('recent'),
       ]
     }
@@ -153,30 +161,36 @@ export const hatenaFotolifeHandler: PlatformHandler = {
     if (parsed.kind === 'folder') {
       const folder = escapeSegment(parsed.folder)
 
-      return [feeds.getFeedEntry('folder', { username, folder }), feeds.getFeedEntry('recent')]
+      return [
+        feeds.getFeedEntry('folder', { values: { username, folder } }),
+        feeds.getFeedEntry('recent'),
+      ]
     }
 
     if (parsed.kind === 'tag') {
       const tag = escapeSegment(parsed.tag)
 
-      return [feeds.getFeedEntry('tag', { username, tag }), feeds.getFeedEntry('recent')]
+      return [
+        feeds.getFeedEntry('tag', { values: { username, tag } }),
+        feeds.getFeedEntry('recent'),
+      ]
     }
 
     if (parsed.kind === 'favorite') {
       return [
-        feeds.getFeedEntry('stars', { username: parsed.username }),
+        feeds.getFeedEntry('stars', { values: { username: parsed.username } }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
     if (parsed.kind === 'starfriends') {
       return [
-        feeds.getFeedEntry('star-friends', { username: parsed.username }),
+        feeds.getFeedEntry('star-friends', { values: { username: parsed.username } }),
         feeds.getFeedEntry('recent'),
       ]
     }
 
-    return [feeds.getFeedEntry('photos', { username }), feeds.getFeedEntry('recent')]
+    return [feeds.getFeedEntry('photos', { values: { username } }), feeds.getFeedEntry('recent')]
   },
 
   getFeedHint: feeds.getFeedHint,

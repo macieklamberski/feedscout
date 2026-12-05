@@ -1,5 +1,5 @@
-import { insanejournal } from 'feedintel'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { insanejournal } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,7 +14,7 @@ export type InsanejournalUrl =
   | { kind: 'asylum'; asylum: string; tag?: string }
   | { kind: 'syndicated'; feed: string; tag?: string }
 
-const domains = insanejournal.hosts.tenants
+const domains = insanejournal.hosts.tenant
 const wwwHosts = ['www.insanejournal.com', 'insanejournal.com']
 const asylumHosts = ['asylums.insanejournal.com']
 const feedHosts = ['feeds.insanejournal.com']
@@ -95,23 +95,24 @@ const getFeeds = (
   table: Pick<typeof feeds, 'getFeedEntry'>,
   params: PlatformFeedParams,
   tag: string | undefined,
+  rawValues: PlatformFeedParams | undefined,
 ): Array<DiscoverUriEntry | undefined> => {
   if (!tag) {
     return [
-      table.getFeedEntry('posts', params, 'rss'),
-      table.getFeedEntry('posts', params, 'atom'),
-      table.getFeedEntry('userpics', params, 'atom'),
+      table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
+      table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+      table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
     ]
   }
 
   const tagParams = { ...params, tag: decodeSegment(tag) ?? tag }
 
   return [
-    table.getFeedEntry('posts-tag', tagParams, 'rss'),
-    table.getFeedEntry('posts-tag', tagParams, 'atom'),
-    table.getFeedEntry('posts', params, 'rss'),
-    table.getFeedEntry('posts', params, 'atom'),
-    table.getFeedEntry('userpics', params, 'atom'),
+    table.getFeedEntry('posts-tag', { values: tagParams, rawValues, format: 'rss' }),
+    table.getFeedEntry('posts-tag', { values: tagParams, rawValues, format: 'atom' }),
+    table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
+    table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+    table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
   ]
 }
 
@@ -127,34 +128,37 @@ export const insanejournalHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = insanejournal.pages.readUrl(url)?.rawValues
+
     // An asylum named on www lives on the asylums host.
     if (parsed.kind === 'asylum') {
       return getFeeds(
         feeds,
         { scheme: 'https', host: asylumHosts[0], journal: parsed.asylum },
         parsed.tag,
+        rawValues,
       )
     }
 
     if (parsed.kind === 'syndicated') {
-      const pageFeeds = feeds.forUrl(url)
+      const pageFeeds = feeds.forSite(url)
 
       if (!pageFeeds) {
         return []
       }
 
-      return getFeeds(pageFeeds, { journal: parsed.feed }, parsed.tag)
+      return getFeeds(pageFeeds, { journal: parsed.feed }, parsed.tag, rawValues)
     }
 
     // A journal the users host serves by path keeps its feeds there.
     if (parsed.username && isHostOf(url, userHosts)) {
-      const pageFeeds = feeds.forUrl(url)
+      const pageFeeds = feeds.forSite(url)
 
       if (!pageFeeds) {
         return []
       }
 
-      return getFeeds(pageFeeds, { journal: parsed.username }, parsed.tag)
+      return getFeeds(pageFeeds, { journal: parsed.username }, parsed.tag, rawValues)
     }
 
     const journalUrl = parsed.username ? getHostOrigin(`${parsed.username}.insanejournal.com`) : url
@@ -163,13 +167,13 @@ export const insanejournalHandler: PlatformHandler = {
       return []
     }
 
-    const journalPageFeeds = feeds.forUrl(journalUrl)
+    const journalPageFeeds = feeds.forSite(journalUrl)
 
     if (!journalPageFeeds) {
       return []
     }
 
-    return getFeeds(journalPageFeeds, {}, parsed.tag)
+    return getFeeds(journalPageFeeds, {}, parsed.tag, rawValues)
   },
 
   // A path host names the journal in the first segment, so its root `/data/rss` is no feed: the
@@ -177,7 +181,7 @@ export const insanejournalHandler: PlatformHandler = {
   // a path host included, and a feed under a journal's path on `www` in front of a path host.
   getFeedHint: (url) => {
     const isPathHost = isHostOf(url, pathHosts)
-    const isPathFeed = insanejournal.feeds.read(url)?.params.journal !== undefined
+    const isPathFeed = insanejournal.feeds.readUrl(url)?.values.journal !== undefined
 
     if (isPathFeed !== isPathHost) {
       return

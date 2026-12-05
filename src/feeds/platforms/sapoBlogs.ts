@@ -1,5 +1,5 @@
-import { sapoBlogs } from 'feedintel'
 import { decodeSegment, getQueryParam, parseUrl } from 'trousse'
+import { sapoBlogs } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -14,7 +14,7 @@ export type SapoBlogsUrl =
   | { kind: 'tag'; blog: string; tag: string }
 export type SapoBlogsPage = SapoBlogsUrl
 
-const domains = sapoBlogs.hosts.tenants
+const domains = sapoBlogs.hosts.tenant
 
 const postRegex = /^\/(?:[^/]+-(\d+)|(\d+)\.html)\/?$/i
 const tagRegex = /^\/tag\/(.+?)\/?$/i
@@ -82,7 +82,7 @@ export const sapoBlogsHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSapoBlogsPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -92,26 +92,26 @@ export const sapoBlogsHandler: PlatformHandler = {
 
     if (page.kind === 'post') {
       return [
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }),
-        pageFeeds.getFeedEntry('posts', {}, 'rss'),
-        pageFeeds.getFeedEntry('posts', {}, 'atom'),
-        pageFeeds.getFeedEntry('comments', { blog }),
+        pageFeeds.getFeedEntry('post-comments', { values: { blog, postId: page.postId } }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
       ]
     }
 
     if (page.kind === 'tag') {
       return [
-        pageFeeds.getFeedEntry('tag', { tag: page.tag }),
-        pageFeeds.getFeedEntry('posts', {}, 'rss'),
-        pageFeeds.getFeedEntry('posts', {}, 'atom'),
-        pageFeeds.getFeedEntry('comments', { blog }),
+        pageFeeds.getFeedEntry('tag', { values: { tag: page.tag } }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', {}, 'rss'),
-      pageFeeds.getFeedEntry('posts', {}, 'atom'),
-      pageFeeds.getFeedEntry('comments', { blog }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: { blog } }),
     ]
   },
 

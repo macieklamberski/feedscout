@@ -1,5 +1,5 @@
-import { gancio } from 'feedintel'
 import { endsWithAnyOf, getAnyOf, getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { gancio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'
@@ -83,21 +83,24 @@ export const gancioHandler: PlatformHandler = {
     }
 
     const root = page.rootUrl
+    const rawValues = gancio.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // Gancio 1 ignores `?tags=` and `?places=` on an instance that sets a home collection,
     // and serves that collection in their place.
     if (page.kind === 'tag') {
-      return [feeds.getFeedEntry('tag', { root, tag: page.value })]
+      return [feeds.getFeedEntry('tag', { values: { root, tag: page.value }, rawValues })]
     }
 
     if (page.kind === 'place') {
-      return [feeds.getFeedEntry('place', { root, place: page.value })]
+      return [feeds.getFeedEntry('place', { values: { root, place: page.value }, rawValues })]
     }
 
     if (page.kind === 'collection') {
-      return [feeds.getFeedEntry('collection', { root, collection: page.value })]
+      return [
+        feeds.getFeedEntry('collection', { values: { root, collection: page.value }, rawValues }),
+      ]
     }
 
-    return [feeds.getFeedEntry('site', { root })]
+    return [feeds.getFeedEntry('site', { values: { root } })]
   },
 }

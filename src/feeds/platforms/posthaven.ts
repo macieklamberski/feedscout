@@ -1,5 +1,5 @@
-import { posthaven } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { posthaven } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,9 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PosthavenUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
-const domains = posthaven.hosts.tenants
-
-const tagRegex = /^\/tag\/([^/]+)/i
+const domains = posthaven.hosts.tenant
 
 const feeds = withHintLabels(posthaven.feeds)
 
@@ -23,10 +21,10 @@ export const parsePosthavenUrl = (url: string): PosthavenUrl | undefined => {
     return
   }
 
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
+  const page = posthaven.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
   return { kind: 'blog' }
@@ -39,14 +37,20 @@ export const posthavenHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePosthavenUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     if (parsed.kind === 'tag') {
-      return [page.getFeedEntry('tag', { tag: parsed.tag }), page.getFeedEntry('posts')]
+      return [
+        page.getFeedEntry('tag', {
+          values: { tag: parsed.tag },
+          rawValues: posthaven.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('posts'),
+      ]
     }
 
     return [page.getFeedEntry('posts')]

@@ -240,6 +240,17 @@ describe('steamHandler', () => {
       expect(steamHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://steamcommunity.com/groups/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://steamcommunity.com/groups/c+plus/rss',
+        hint: { key: 'steam:group', label: 'Group' },
+      }
+      const [groupFeed] = await steamHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
+    })
+
     it('should return the group news feed for a store group news page', () => {
       const value = 'https://store.steampowered.com/news/group/12345/'
       const expected: Array<DiscoverUriEntry> = [

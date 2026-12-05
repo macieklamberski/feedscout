@@ -1,5 +1,5 @@
-import { ausha } from 'feedintel'
 import { getPathSegments, isHostOf } from 'trousse'
+import { ausha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -53,7 +53,7 @@ export const aushaHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { feedId: page.feedId })]
+    return [feeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

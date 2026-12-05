@@ -1,5 +1,5 @@
-import { pika } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { pika } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,9 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
 
-const domains = pika.hosts.tenants
-
-const tagRegex = /^\/tag\/([^/]+)/i
+const domains = pika.hosts.tenant
 
 const feeds = withHintLabels(pika.feeds)
 
@@ -23,10 +21,10 @@ export const parsePikaUrl = (url: string): PikaUrl | undefined => {
     return
   }
 
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
+  const page = pika.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
   return { kind: 'blog' }
@@ -39,22 +37,28 @@ export const pikaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePikaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     if (parsed.kind === 'tag') {
+      const values = { tag: parsed.tag }
+      const rawValues = pika.pages.readUrl(url)?.rawValues
+
       return [
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'atom'),
-        page.getFeedEntry('tag', { tag: parsed.tag }, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
+        page.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        page.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'atom'), page.getFeedEntry('posts', {}, 'rss')]
+    return [
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

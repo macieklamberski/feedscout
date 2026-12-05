@@ -1,4 +1,4 @@
-import { hashnode } from 'feedintel'
+import { hashnode } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -7,7 +7,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type HashnodeUrl = { kind: 'blog' }
 
-const domains = hashnode.hosts.tenants
+const domains = hashnode.hosts.tenant
 
 const feeds = withHintLabels(hashnode.feeds)
 
@@ -25,7 +25,7 @@ export const hashnodeHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parseHashnodeUrl(url) || !page) {
       return []

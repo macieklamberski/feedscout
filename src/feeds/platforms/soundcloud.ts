@@ -1,5 +1,5 @@
-import { soundcloud } from 'feedintel'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { soundcloud } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'
@@ -71,10 +71,10 @@ export const soundcloudHandler: PlatformHandler = {
     }
 
     if (page.kind === 'playlist') {
-      return [feeds.getFeedEntry('playlist', { playlistId: page.playlistId })]
+      return [feeds.getFeedEntry('playlist', { values: { playlistId: page.playlistId } })]
     }
 
-    return [feeds.getFeedEntry('tracks', { userId: page.userId })]
+    return [feeds.getFeedEntry('tracks', { values: { userId: page.userId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

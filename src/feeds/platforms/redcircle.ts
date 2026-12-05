@@ -1,5 +1,5 @@
-import { redcircle } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { redcircle } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, uuidRegex } from '../../common/utils.js'
@@ -74,7 +74,7 @@ export const redcircleHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('show', { showUuid: page.showUuid })]
+    return [feeds.getFeedEntry('show', { values: { showUuid: page.showUuid } })]
   },
 
   getFeedHint: feeds.getFeedHint,

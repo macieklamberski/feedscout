@@ -1,5 +1,5 @@
-import { douban } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { douban } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -17,7 +17,6 @@ export type DoubanUrl =
 // as accounts and api.
 const hosts = douban.hosts.exact
 
-const userRegex = /^\/people\/([^/]+)/i
 const subjectRegex = /^\/subject\/(?<subjectId>[^/]+)/i
 
 const feeds = withHintLabels(douban.feeds)
@@ -34,11 +33,10 @@ export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
   }
 
   const { pathname } = parsedUrl
-  // User page: /people/{user}/
-  const username = pathname.match(userRegex)?.[1]
+  const userPage = douban.pages.readUrl(url)
 
-  if (username) {
-    return { kind: 'user', username }
+  if (userPage?.key === 'user') {
+    return { kind: 'user', username: userPage.values.username }
   }
 
   // Subject page: /subject/{id}/
@@ -68,12 +66,13 @@ export const doubanHandler: PlatformHandler = {
     // The category review feeds need no value from the page, so every page builds them after its
     // own feeds.
     if (parsed.kind === 'user') {
-      const params = { username: parsed.username }
+      const values = { username: parsed.username }
+      const rawValues = douban.pages.readUrl(url)?.rawValues
 
       return [
-        feeds.getFeedEntry('interests', params),
-        feeds.getFeedEntry('reviews', params),
-        feeds.getFeedEntry('notes', params),
+        feeds.getFeedEntry('interests', { values, rawValues }),
+        feeds.getFeedEntry('reviews', { values, rawValues }),
+        feeds.getFeedEntry('notes', { values, rawValues }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),
@@ -85,7 +84,7 @@ export const doubanHandler: PlatformHandler = {
 
     if (parsed.kind === 'subject') {
       return [
-        feeds.getFeedEntry('subject-reviews', { subjectId: parsed.subjectId }),
+        feeds.getFeedEntry('subject-reviews', { values: { subjectId: parsed.subjectId } }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),

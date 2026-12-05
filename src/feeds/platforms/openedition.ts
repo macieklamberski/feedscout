@@ -1,5 +1,4 @@
-import { openedition } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { openedition } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -9,23 +8,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type OpeneditionUrl = { kind: 'journal'; journal: string }
 
-const hosts = openedition.hosts.exact
-
 const feeds = withHintLabels(openedition.feeds)
 
 export const parseOpeneditionUrl = (url: string): OpeneditionUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = openedition.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const [journal] = getPathSegments(url)
-
-  // A dotted segment such as feed.php is a file of the site.
-  if (!journal || journal.includes('.')) {
-    return
-  }
-
-  return { kind: 'journal', journal }
+  return { kind: 'journal', journal: page.values.journal }
 }
 
 export const openeditionHandler: PlatformHandler = {
@@ -40,12 +32,13 @@ export const openeditionHandler: PlatformHandler = {
       return []
     }
 
-    const params = { journal: parsed.journal }
+    const values = { journal: parsed.journal }
+    const rawValues = openedition.pages.readUrl(url)?.rawValues
 
     return [
-      feeds.getFeedEntry('documents', params),
-      feeds.getFeedEntry('issues', params),
-      feeds.getFeedEntry('reviews', params),
+      feeds.getFeedEntry('documents', { values, rawValues }),
+      feeds.getFeedEntry('issues', { values, rawValues }),
+      feeds.getFeedEntry('reviews', { values, rawValues }),
     ]
   },
 

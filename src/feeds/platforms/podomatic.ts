@@ -1,5 +1,5 @@
-import { podomatic } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { podomatic } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
@@ -8,7 +8,7 @@ import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 
 export type PodomaticUrl = { kind: 'podcast'; show: string }
 
-const domains = podomatic.hosts.tenants
+const domains = podomatic.hosts.tenant
 const hosts = podomatic.hosts.exact
 
 const directoryPathRegex = /^\/podcasts\/([^/]+)/i
@@ -48,7 +48,7 @@ export const podomaticHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parsePodomaticUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -60,7 +60,7 @@ export const podomaticHandler: PlatformHandler = {
       return []
     }
 
-    return [page.getFeedEntry('show', { host })]
+    return [page.getFeedEntry('show', { values: { host } })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -1,5 +1,4 @@
-import { promodj } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { promodj } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,22 +6,16 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type PromodjUrl = { kind: 'profile'; username: string }
 
-const hosts = promodj.hosts.exact
-
 const feeds = withHintLabels(promodj.feeds)
 
 export const parsePromodjUrl = (url: string): PromodjUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = promodj.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'profile', username }
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const promodjHandler: PlatformHandler = {
@@ -38,13 +31,14 @@ export const promodjHandler: PlatformHandler = {
     }
 
     const params = { username: parsed.username }
+    const rawValues = promodj.pages.readUrl(url)?.rawValues
 
     return [
-      feeds.getFeedEntry('podcast', params),
-      feeds.getFeedEntry('content', params),
-      feeds.getFeedEntry('blog', params),
-      feeds.getFeedEntry('favorites', params),
-      feeds.getFeedEntry('events', params),
+      feeds.getFeedEntry('podcast', { values: params, rawValues }),
+      feeds.getFeedEntry('content', { values: params, rawValues }),
+      feeds.getFeedEntry('blog', { values: params, rawValues }),
+      feeds.getFeedEntry('favorites', { values: params, rawValues }),
+      feeds.getFeedEntry('events', { values: params, rawValues }),
     ]
   },
 

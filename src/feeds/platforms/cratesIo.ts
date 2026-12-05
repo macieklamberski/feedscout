@@ -1,5 +1,5 @@
-import { cratesIo } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { cratesIo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -54,7 +54,7 @@ export const cratesIoHandler: PlatformHandler = {
     // any other spelling answers 403, while the page URL accepts both.
     if (parsed.kind === 'crate') {
       return [
-        feeds.getFeedEntry('releases', { crate: parsed.crate }),
+        feeds.getFeedEntry('releases', { values: { crate: parsed.crate } }),
         feeds.getFeedEntry('new-crates'),
         feeds.getFeedEntry('updates'),
       ]

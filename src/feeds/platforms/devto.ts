@@ -1,5 +1,5 @@
-import { devto } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { devto } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -17,7 +17,6 @@ const hosts = devto.hosts.exact
 
 // An article lives under its author's name, a user or an organization: /{name}/{slug}.
 const ownerRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/i
-const tagRegex = /^\/t\/([^/]+)/i
 const latestRegex = /^\/latest\/?$/i
 
 const feeds = withHintLabels(devto.feeds)
@@ -39,10 +38,10 @@ export const parseDevtoUrl = (url: string): DevtoUrl | undefined => {
     return { kind: 'latest' }
   }
 
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
+  const tagPage = devto.pages.readUrl(url)
 
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (tagPage?.key === 'tag') {
+    return { kind: 'tag', tag: tagPage.values.tag }
   }
 
   const owner = parsedUrl.pathname.match(ownerRegex)?.[1]
@@ -78,14 +77,17 @@ export const devtoHandler: PlatformHandler = {
 
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tag: parsed.tag }),
+        feeds.getFeedEntry('tag', {
+          values: { tag: parsed.tag },
+          rawValues: devto.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('community'),
         feeds.getFeedEntry('latest'),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { owner: parsed.owner }),
+      feeds.getFeedEntry('posts', { values: { owner: parsed.owner } }),
       feeds.getFeedEntry('community'),
       feeds.getFeedEntry('latest'),
     ]

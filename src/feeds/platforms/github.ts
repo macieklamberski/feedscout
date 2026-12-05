@@ -1,5 +1,5 @@
-import { github } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { github } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -101,9 +101,11 @@ export const githubHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = github.pages.readUrl(url)?.rawValues
+
     // User or organization profile page: /{owner}.
     if (parsed.kind === 'user') {
-      return [feeds.getFeedEntry('activity', { owner: parsed.owner })]
+      return [feeds.getFeedEntry('activity', { values: { owner: parsed.owner }, rawValues })]
     }
 
     // Organization discussions page: /orgs/{org}/discussions.
@@ -112,12 +114,15 @@ export const githubHandler: PlatformHandler = {
 
       if (discussionCategory) {
         return [
-          feeds.getFeedEntry('discussions', { org }),
-          feeds.getFeedEntry('discussion-category', { org, category: discussionCategory }),
+          feeds.getFeedEntry('discussions', { values: { org }, rawValues }),
+          feeds.getFeedEntry('discussion-category', {
+            values: { org, category: discussionCategory },
+            rawValues,
+          }),
         ]
       }
 
-      return [feeds.getFeedEntry('discussions', { org })]
+      return [feeds.getFeedEntry('discussions', { values: { org }, rawValues })]
     }
 
     const { owner, repo, section, discussionCategory, branch, file } = parsed
@@ -125,61 +130,67 @@ export const githubHandler: PlatformHandler = {
 
     if (section === 'wiki') {
       return [
-        feeds.getFeedEntry('releases', params),
-        feeds.getFeedEntry('commits', params),
-        feeds.getFeedEntry('tags', params),
-        feeds.getFeedEntry('wiki', params),
+        feeds.getFeedEntry('releases', { values: params, rawValues }),
+        feeds.getFeedEntry('commits', { values: params, rawValues }),
+        feeds.getFeedEntry('tags', { values: params, rawValues }),
+        feeds.getFeedEntry('wiki', { values: params, rawValues }),
       ]
     }
 
     if (section === 'discussions' && discussionCategory) {
       return [
-        feeds.getFeedEntry('releases', params),
-        feeds.getFeedEntry('commits', params),
-        feeds.getFeedEntry('tags', params),
-        feeds.getFeedEntry('discussions', params),
+        feeds.getFeedEntry('releases', { values: params, rawValues }),
+        feeds.getFeedEntry('commits', { values: params, rawValues }),
+        feeds.getFeedEntry('tags', { values: params, rawValues }),
+        feeds.getFeedEntry('discussions', { values: params, rawValues }),
         feeds.getFeedEntry('discussion-category', {
-          ...params,
-          category: discussionCategory,
+          values: {
+            ...params,
+            category: discussionCategory,
+          },
+          rawValues,
         }),
       ]
     }
 
     if (section === 'discussions') {
       return [
-        feeds.getFeedEntry('releases', params),
-        feeds.getFeedEntry('commits', params),
-        feeds.getFeedEntry('tags', params),
-        feeds.getFeedEntry('discussions', params),
+        feeds.getFeedEntry('releases', { values: params, rawValues }),
+        feeds.getFeedEntry('commits', { values: params, rawValues }),
+        feeds.getFeedEntry('tags', { values: params, rawValues }),
+        feeds.getFeedEntry('discussions', { values: params, rawValues }),
       ]
     }
 
     if (branch) {
       return [
-        feeds.getFeedEntry('releases', params),
-        feeds.getFeedEntry('commits', params),
-        feeds.getFeedEntry('tags', params),
-        feeds.getFeedEntry('branch-commits', { ...params, branch }),
+        feeds.getFeedEntry('releases', { values: params, rawValues }),
+        feeds.getFeedEntry('commits', { values: params, rawValues }),
+        feeds.getFeedEntry('tags', { values: params, rawValues }),
+        feeds.getFeedEntry('branch-commits', { values: { ...params, branch }, rawValues }),
       ]
     }
 
     if (file) {
       return [
-        feeds.getFeedEntry('releases', params),
-        feeds.getFeedEntry('commits', params),
-        feeds.getFeedEntry('tags', params),
+        feeds.getFeedEntry('releases', { values: params, rawValues }),
+        feeds.getFeedEntry('commits', { values: params, rawValues }),
+        feeds.getFeedEntry('tags', { values: params, rawValues }),
         feeds.getFeedEntry('file-history', {
-          ...params,
-          branch: file.branch,
-          path: file.path,
+          values: {
+            ...params,
+            branch: file.branch,
+            path: file.path.split('/'),
+          },
+          rawValues,
         }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('releases', params),
-      feeds.getFeedEntry('commits', params),
-      feeds.getFeedEntry('tags', params),
+      feeds.getFeedEntry('releases', { values: params, rawValues }),
+      feeds.getFeedEntry('commits', { values: params, rawValues }),
+      feeds.getFeedEntry('tags', { values: params, rawValues }),
     ]
   },
 

@@ -1,5 +1,5 @@
-import { diaspora } from 'feedintel'
 import { isAnyOf, parseUrl, startsWithAnyOf } from 'trousse'
+import { diaspora } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { formatSuffixRegex, hasMarker } from '../../common/utils.js'
@@ -65,12 +65,14 @@ export const diasporaHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDiasporaPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { username: page.username })]
+    const rawValues = diaspora.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+    return [pageFeeds.getFeedEntry('posts', { values: { username: page.username }, rawValues })]
   },
 }

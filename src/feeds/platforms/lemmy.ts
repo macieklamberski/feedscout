@@ -1,5 +1,5 @@
-import { lemmy } from 'feedintel'
 import { getAnyOf, getPathSegments, getQueryParam, includesAnyOf, isAnyOf, parseUrl } from 'trousse'
+import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -107,25 +107,36 @@ export const lemmyHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getLemmyPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     const { sort, limit } = page
+    const rawValues = lemmy.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     if (page.kind === 'community') {
-      return [pageFeeds.getFeedEntry('community', { community: page.community, sort, limit })]
+      return [
+        pageFeeds.getFeedEntry('community', {
+          values: { community: page.community, sort, limit },
+          rawValues,
+        }),
+      ]
     }
 
     if (page.kind === 'user') {
-      return [pageFeeds.getFeedEntry('user', { username: page.username, sort, limit })]
+      return [
+        pageFeeds.getFeedEntry('user', {
+          values: { username: page.username, sort, limit },
+          rawValues,
+        }),
+      ]
     }
 
     return [
-      pageFeeds.getFeedEntry('all', { sort, limit }),
-      pageFeeds.getFeedEntry('local', { sort, limit }),
+      pageFeeds.getFeedEntry('all', { values: { sort, limit } }),
+      pageFeeds.getFeedEntry('local', { values: { sort, limit } }),
     ]
   },
 }

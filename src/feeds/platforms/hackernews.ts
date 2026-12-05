@@ -1,5 +1,5 @@
-import { hackernews } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { hackernews } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 

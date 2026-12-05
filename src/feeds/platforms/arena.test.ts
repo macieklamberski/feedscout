@@ -134,6 +134,17 @@ describe('arenaHandler', () => {
       expect(arenaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a channel as the page writes it', async () => {
+      const value = 'https://www.are.na/bob-jones/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.are.na/bob-jones/c+plus/feed/rss',
+        hint: { key: 'arena:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await arenaHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should return editorial feed for the editorial section', () => {
       const value = 'https://www.are.na/editorial'
       const expected = [

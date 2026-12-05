@@ -1,4 +1,3 @@
-import { hubspot } from 'feedintel'
 import {
   getAnyOf,
   getOrigin,
@@ -9,6 +8,7 @@ import {
   resolveUrl,
   stripWww,
 } from 'trousse'
+import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -150,37 +150,39 @@ export const hubspotHandler: PlatformHandler = {
     }
 
     const parsed = getHubspotPage(url, content, headers)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     const root = parsed.blog ? `${origin}/${parsed.blog}` : origin
+    const pageRawValues = hubspot.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const rawValues = { name: pageRawValues?.name, topic: pageRawValues?.topic }
 
     if (parsed.kind === 'author') {
       return [
-        page.getFeedEntry('author', { root, name: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('author', { values: { root, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { root } }),
       ]
     }
 
     // A topic listing takes its own row, so the name goes under the topic placeholder.
     if (parsed.kind === 'tag' && parsed.route === 'topic') {
       return [
-        page.getFeedEntry('tag', { root, topic: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('tag', { values: { root, topic: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { root, name: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('tag', { values: { root, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { root } }),
       ]
     }
 
-    return [page.getFeedEntry('blog', { root })]
+    return [page.getFeedEntry('blog', { values: { root } })]
   },
 
   getFeedHint: feeds.getFeedHint,

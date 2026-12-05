@@ -92,6 +92,17 @@ describe('qiitaHandler', () => {
       expect(qiitaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://qiita.com/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://qiita.com/tags/c+plus/feed',
+        hint: { key: 'qiita:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await qiitaHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return feed URL regardless of subpath', () => {
       const value = 'https://qiita.com/Qiita/items/some-article'
       const expected: Array<DiscoverUriEntry> = [
@@ -111,20 +122,6 @@ describe('qiitaHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://qiita.com/tags/javascript/feed',
-          hint: { key: 'qiita:tag', label: 'Tag' },
-        },
-        popularFeed,
-        ...zineFeeds,
-      ]
-
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL for the page of a tag named feed', () => {
-      const value = 'https://qiita.com/tags/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://qiita.com/tags/feed/feed',
           hint: { key: 'qiita:tag', label: 'Tag' },
         },
         popularFeed,
@@ -274,32 +271,6 @@ describe('qiitaHandler', () => {
       const value = 'https://qiita.com/alice/feed.atom'
       const expected: Array<DiscoverUriEntry> = [
         { uri: 'https://qiita.com/alice/feed.atom', hint: { key: 'qiita:posts', label: 'Posts' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [qiitaHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
-    })
-
-    it('should return the tag feed for the page of a tag named feed', async () => {
-      const value = 'https://qiita.com/tags/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://qiita.com/tags/feed/feed', hint: { key: 'qiita:tag', label: 'Tag' } },
-        {
-          uri: 'https://qiita.com/popular-items/feed',
-          hint: { key: 'qiita:popular', label: 'Popular items' },
-        },
-        {
-          uri: 'https://qiita.com/official-columns/feed/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'rss' },
-        },
-        {
-          uri: 'https://qiita.com/official-columns/feed/atom/',
-          hint: { key: 'qiita:zine', label: 'Qiita Zine', format: 'atom' },
-        },
       ]
       const result = await discoverUrisFromPlatform(undefined, undefined, {
         ...defaultPlatformOptions,

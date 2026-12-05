@@ -1,5 +1,5 @@
-import { plone } from 'feedintel'
-import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, decodeSegment, getPathSegments, parseUrl } from 'trousse'
+import { plone } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { type Element, findElement, hasMarker } from '../../common/utils.js'
@@ -124,32 +124,46 @@ export const ploneHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPlonePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     if (page.kind === 'search') {
-      return [pageFeeds.getFeedEntry('search', { root: page.portalUrl, query: page.query })]
+      const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+      const query = searchPage?.key === 'search' ? searchPage.values.query : undefined
+
+      return [pageFeeds.getFeedEntry('search', { values: { root: page.portalUrl, query } })]
     }
 
     if (page.kind === 'site') {
       const params = { root: page.portalUrl }
 
       return [
-        pageFeeds.getFeedEntry('site', params, 'rdf'),
-        pageFeeds.getFeedEntry('site', params, 'rss'),
-        pageFeeds.getFeedEntry('site', params, 'atom'),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'atom' }),
       ]
     }
 
-    const params = { root: page.folderUrl }
+    const folderUrl = parseUrl(page.folderUrl)
+
+    if (!folderUrl) {
+      return []
+    }
+
+    const rawPath = getPathSegments(folderUrl)
+    const params = {
+      root: folderUrl.origin,
+      path: rawPath.map((segment) => decodeSegment(segment) ?? segment),
+    }
+    const rawValues = { path: rawPath }
 
     return [
-      pageFeeds.getFeedEntry('folder', params, 'rdf'),
-      pageFeeds.getFeedEntry('folder', params, 'rss'),
-      pageFeeds.getFeedEntry('folder', params, 'atom'),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'atom' }),
     ]
   },
 }

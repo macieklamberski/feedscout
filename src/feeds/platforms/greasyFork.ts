@@ -1,5 +1,5 @@
-import { greasyFork } from 'feedintel'
 import { getPathSegments, isHostOf, isLocale, parseUrl } from 'trousse'
+import { greasyFork } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, getNumericId, hasClass } from '../../common/utils.js'
@@ -88,7 +88,7 @@ export const greasyForkHandler: PlatformHandler = {
     }
 
     const page = getGreasyForkPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -97,10 +97,13 @@ export const greasyForkHandler: PlatformHandler = {
     const params = { scheme: 'https', host: `api.${parsedUrl.hostname}`, locale: page.locale }
 
     if (page.kind === 'user') {
-      return [pageFeeds.getFeedEntry('user', { ...params, userId: page.userId })]
+      return [pageFeeds.getFeedEntry('user', { values: { ...params, userId: page.userId } })]
     }
 
-    return [pageFeeds.getFeedEntry('new', params), pageFeeds.getFeedEntry('updated', params)]
+    return [
+      pageFeeds.getFeedEntry('new', { values: params }),
+      pageFeeds.getFeedEntry('updated', { values: params }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

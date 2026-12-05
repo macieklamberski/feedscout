@@ -1,5 +1,5 @@
-import { bigcommerce } from 'feedintel'
 import { getQueryParam, isAnyOf, parseUrl } from 'trousse'
+import { bigcommerce } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
@@ -55,7 +55,7 @@ export const bigcommerceHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getBigcommercePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
@@ -65,45 +65,45 @@ export const bigcommerceHandler: PlatformHandler = {
       const params = { categoryId: page.categoryId }
 
       return [
-        pageFeeds.getFeedEntry('category-new-products', params, 'rss'),
-        pageFeeds.getFeedEntry('category-new-products', params, 'atom'),
-        pageFeeds.getFeedEntry('category-popular-products', params, 'rss'),
-        pageFeeds.getFeedEntry('category-popular-products', params, 'atom'),
-        pageFeeds.getFeedEntry('new-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('new-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('popular-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('popular-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('featured-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('featured-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('blog', undefined, 'rss'),
-        pageFeeds.getFeedEntry('blog', undefined, 'atom'),
+        pageFeeds.getFeedEntry('category-new-products', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('category-new-products', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('category-popular-products', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('category-popular-products', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+        pageFeeds.getFeedEntry('blog', { format: 'atom' }),
       ]
     }
 
     if (page.kind === 'search') {
       return [
-        pageFeeds.getFeedEntry('search', { query: page.query }, 'rss'),
-        pageFeeds.getFeedEntry('search', { query: page.query }, 'atom'),
-        pageFeeds.getFeedEntry('new-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('new-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('popular-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('popular-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('featured-products', undefined, 'rss'),
-        pageFeeds.getFeedEntry('featured-products', undefined, 'atom'),
-        pageFeeds.getFeedEntry('blog', undefined, 'rss'),
-        pageFeeds.getFeedEntry('blog', undefined, 'atom'),
+        pageFeeds.getFeedEntry('search', { values: { query: page.query }, format: 'rss' }),
+        pageFeeds.getFeedEntry('search', { values: { query: page.query }, format: 'atom' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+        pageFeeds.getFeedEntry('blog', { format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('new-products', undefined, 'rss'),
-      pageFeeds.getFeedEntry('new-products', undefined, 'atom'),
-      pageFeeds.getFeedEntry('popular-products', undefined, 'rss'),
-      pageFeeds.getFeedEntry('popular-products', undefined, 'atom'),
-      pageFeeds.getFeedEntry('featured-products', undefined, 'rss'),
-      pageFeeds.getFeedEntry('featured-products', undefined, 'atom'),
-      pageFeeds.getFeedEntry('blog', undefined, 'rss'),
-      pageFeeds.getFeedEntry('blog', undefined, 'atom'),
+      pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+      pageFeeds.getFeedEntry('blog', { format: 'atom' }),
     ]
   },
 

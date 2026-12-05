@@ -111,6 +111,18 @@ describe('blueskyHandler', () => {
       expect(blueskyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the plus of a handle as the page writes it', () => {
+      const value = 'https://bsky.app/profile/c+plus.example.com'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://bsky.app/profile/c+plus.example.com/rss',
+          hint: { key: 'bluesky:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(blueskyHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array when the URL names no profile', () => {
       expect(blueskyHandler.resolve('https://bsky.app/about')).toEqual([])
     })

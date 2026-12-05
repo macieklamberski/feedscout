@@ -1,5 +1,5 @@
-import { pukiwiki } from 'feedintel'
 import { endsWithAnyOf, parseUrl } from 'trousse'
+import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
@@ -67,7 +67,7 @@ export const pukiwikiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPukiwikiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -81,6 +81,6 @@ export const pukiwikiHandler: PlatformHandler = {
 
     const script = page.scriptUrl.slice(directoryUrl.length) || undefined
 
-    return [pageFeeds.getFeedEntry('recent-changes', { root: directoryUrl, script })]
+    return [pageFeeds.getFeedEntry('recent-changes', { values: { root: directoryUrl, script } })]
   },
 }

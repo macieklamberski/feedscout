@@ -1,5 +1,5 @@
-import { bing } from 'feedintel'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { bing } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -48,17 +48,17 @@ export const bingHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBingUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
     }
 
     if (parsed.kind === 'news') {
-      return [pageFeeds.getFeedEntry('news', { query: parsed.query })]
+      return [pageFeeds.getFeedEntry('news', { values: { query: parsed.query } })]
     }
 
-    return [pageFeeds.getFeedEntry('search', { query: parsed.query })]
+    return [pageFeeds.getFeedEntry('search', { values: { query: parsed.query } })]
   },
 
   getFeedHint: feeds.getFeedHint,

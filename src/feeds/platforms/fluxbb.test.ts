@@ -73,7 +73,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:forum', label: 'Forum' },
         },
         {
-          uri: 'https://example.com/extern.php?action=feed&type=RSS',
+          uri: 'https://example.com/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -103,7 +103,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:forum', label: 'Forum' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -119,7 +119,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/index.php'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -139,7 +139,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:forum', label: 'Forum' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -159,7 +159,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:topic', label: 'Topic' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -179,7 +179,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:topic', label: 'Topic' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -195,7 +195,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums/index.php'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -211,7 +211,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums/index.PHP'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -227,7 +227,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {

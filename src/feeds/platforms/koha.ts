@@ -1,5 +1,5 @@
-import { koha } from 'feedintel'
 import { getQueryParam, getQueryParamValues, isAnyOf, parseUrl } from 'trousse'
+import { koha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, digitsRegex, hasMarker } from '../../common/utils.js'
@@ -83,7 +83,7 @@ export const kohaHandler: PlatformHandler = {
   resolve: (url) => {
     const parsedUrl = parseUrl(url)
     const parsed = parseKohaUrl(url)
-    const page = ownFeeds.forUrl(url)
+    const page = ownFeeds.forSite(url)
 
     if (!parsedUrl || !parsed || !page) {
       return []
@@ -91,9 +91,7 @@ export const kohaHandler: PlatformHandler = {
 
     const { origin } = parsedUrl
 
-    // The table drops one trailing slash from a root, so a root printed with a doubled slash, as
-    // `https://example.edu//cgi-bin/koha/`, keeps it.
-    const root = `${origin}${parsed.root}/`
+    const root = `${origin}${parsed.root}`
 
     // The library's news feed needs no value from the page, so every page builds it after its own
     // feeds.
@@ -107,22 +105,25 @@ export const kohaHandler: PlatformHandler = {
           uri: [`${searchUrl}&format=rss`, `${searchUrl}&format=rss2`],
           hint: composeHint('koha:search'),
         },
-        page.getFeedEntry('news', { root }),
+        page.getFeedEntry('news', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'list') {
       return [
-        page.getFeedEntry('list', { root, shelfNumber: parsed.shelfNumber }),
-        page.getFeedEntry('news', { root }),
+        page.getFeedEntry('list', { values: { root, shelfNumber: parsed.shelfNumber } }),
+        page.getFeedEntry('news', { values: { root } }),
       ]
     }
 
     if (parsed.kind === 'comments') {
-      return [page.getFeedEntry('comments', { root }), page.getFeedEntry('news', { root })]
+      return [
+        page.getFeedEntry('comments', { values: { root } }),
+        page.getFeedEntry('news', { values: { root } }),
+      ]
     }
 
-    return [page.getFeedEntry('news', { root })]
+    return [page.getFeedEntry('news', { values: { root } })]
   },
 
   getFeedHint: ownFeeds.getFeedHint,

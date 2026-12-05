@@ -1,5 +1,5 @@
-import { librivox } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { librivox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -44,7 +44,7 @@ export const librivoxHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('audiobook', { audiobookId: page.audiobookId }),
+      feeds.getFeedEntry('audiobook', { values: { audiobookId: page.audiobookId } }),
       feeds.getFeedEntry('latest'),
     ]
   },

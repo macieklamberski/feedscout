@@ -1,5 +1,5 @@
-import { chambermaster } from 'feedintel'
 import { getPathSegments, isAnyOf, isSubdomainOf } from 'trousse'
+import { chambermaster } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -13,7 +13,7 @@ export type ChambermasterUrl = {
 
 // A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the sign-in
 // page over http and https alike, so the table only claims them there.
-const domains = chambermaster.hosts.tenants
+const domains = chambermaster.hosts.tenant
 
 const feeds = withHintLabels(chambermaster.feeds)
 
@@ -71,7 +71,7 @@ export const chambermasterHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseChambermasterUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []

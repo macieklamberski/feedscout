@@ -1,5 +1,5 @@
-import { lichess } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, isLocale, parseUrl } from 'trousse'
+import { lichess } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -69,14 +69,14 @@ export const lichessHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'blog') {
-      return [feeds.getFeedEntry('blog', { username: parsed.username })]
+      return [feeds.getFeedEntry('blog', { values: { username: parsed.username } })]
     }
 
     if (parsed.kind === 'community') {
-      return [feeds.getFeedEntry('community', { language: parsed.language })]
+      return [feeds.getFeedEntry('community', { values: { language: parsed.language } })]
     }
 
-    return [feeds.getFeedEntry('blog', { username: 'Lichess' })]
+    return [feeds.getFeedEntry('blog', { values: { username: 'Lichess' } })]
   },
 
   getFeedHint: feeds.getFeedHint,

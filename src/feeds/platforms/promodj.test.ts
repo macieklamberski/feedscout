@@ -80,6 +80,17 @@ describe('promodjHandler', () => {
       expect(promodjHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://promodj.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://promodj.com/c+plus/podcast.xml',
+        hint: { key: 'promodj:podcast', label: 'Podcast' },
+      }
+      const [podcastFeed] = await promodjHandler.resolve(value)
+
+      expect(podcastFeed).toEqual(expected)
+    })
+
     it('should keep the case of a capitalized username', () => {
       const value = 'https://promodj.com/SomeArtist'
       const expected: Array<DiscoverUriEntry> = [

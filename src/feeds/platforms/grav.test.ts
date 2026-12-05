@@ -96,6 +96,17 @@ describe('gravHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a page path as the page writes it', async () => {
+      const value = 'https://example.com/blog/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blog/c+plus.rss',
+        hint: { key: 'grav:page', label: 'Page', format: 'rss' },
+      }
+      const [pagePathFeed] = await gravHandler.resolve(value)
+
+      expect(pagePathFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
       expect(gravHandler.resolve('not-a-url')).toEqual([])
     })

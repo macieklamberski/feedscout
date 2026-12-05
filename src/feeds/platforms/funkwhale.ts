@@ -1,5 +1,5 @@
-import { funkwhale } from 'feedintel'
 import { decodeSegment, getOrigin, parseUrl } from 'trousse'
+import { funkwhale } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getHostOrigin, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -62,11 +62,16 @@ export const funkwhaleHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = funkwhale.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     // The name comes out of the path decoded, and the table encodes it back into one.
     return [
       feeds.getFeedEntry('channel', {
-        root: channelOrigin,
-        channel: domain ? name : channel,
+        values: {
+          root: channelOrigin,
+          channel: domain ? name : channel,
+        },
+        rawValues: { channel: rawValues?.name ?? rawValues?.channel },
       }),
     ]
   },

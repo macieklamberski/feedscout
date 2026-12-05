@@ -1,5 +1,5 @@
-import { hubzilla } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { hubzilla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -38,12 +38,14 @@ export const hubzillaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseHubzillaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
-    return [page.getFeedEntry('channel', { channel: parsed.channel })]
+    const rawValues = hubzilla.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+    return [page.getFeedEntry('channel', { values: { channel: parsed.channel }, rawValues })]
   },
 }

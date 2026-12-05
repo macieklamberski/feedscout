@@ -1,5 +1,4 @@
-import { misskey } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { misskey } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
@@ -8,11 +7,6 @@ import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
 // Handler needed for: posts.
 
 export type MisskeyUrl = { kind: 'profile'; username: string }
-
-const profileRegex = /^\/@(?<segment>[^/]+)/
-// suffixes: Misskey's own profile feed formats. A remote handle, @user@host.tld, holds dots, so
-// only these suffixes are stripped.
-const feedSuffixRegex = /\.(?:atom|rss|json)$/i
 
 const feeds = withHintLabels(misskey.feeds)
 
@@ -26,15 +20,13 @@ export const isMisskeyHtml = (content: string): boolean => {
 }
 
 export const parseMisskeyUrl = (url: string): MisskeyUrl | undefined => {
-  const segment = parseUrl(url)?.pathname.match(profileRegex)?.groups?.segment
-  // A feed URL, such as /@alice.atom, names its profile too.
-  const username = segment?.replace(feedSuffixRegex, '')
+  const page = misskey.pages.readUrl(url, { isAnyHost: true })
 
-  if (!username) {
+  if (!page) {
     return
   }
 
-  return { kind: 'profile', username }
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const misskeyHandler: PlatformHandler = {
@@ -48,16 +40,19 @@ export const misskeyHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMisskeyUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
     }
 
+    const values = { username: parsed.username }
+    const rawValues = misskey.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     return [
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'atom'),
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'rss'),
-      pageFeeds.getFeedEntry('posts', { username: parsed.username }, 'json'),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'json' }),
     ]
   },
 }

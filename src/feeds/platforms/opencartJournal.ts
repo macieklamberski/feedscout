@@ -1,5 +1,5 @@
-import { opencartJournal } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { opencartJournal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -72,7 +72,7 @@ export const opencartJournalHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getOpencartJournalPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -81,9 +81,16 @@ export const opencartJournalHandler: PlatformHandler = {
     const root = page.storeUrl
 
     if (page.version === 'journal2') {
-      return [pageFeeds.getFeedEntry('blog', { root, version: page.version }, 'rss')]
+      return [
+        pageFeeds.getFeedEntry('blog', { values: { root, version: page.version }, format: 'rss' }),
+      ]
     }
 
-    return [pageFeeds.getFeedSpellings('blog', { root, version: page.version }, 'rss')]
+    return [
+      pageFeeds.getFeedSpellings('blog', {
+        values: { root, version: page.version },
+        format: 'rss',
+      }),
+    ]
   },
 }

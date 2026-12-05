@@ -180,6 +180,17 @@ describe('tumblrHandler', () => {
       expect(tumblrHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.tumblr.com/tagged/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.tumblr.com/tagged/c+plus/rss',
+        hint: { key: 'tumblr:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await tumblrHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the blog subdomain feeds for www.tumblr.com blog path', () => {
       const value = 'https://www.tumblr.com/example/123/example-post'
       const expected = [

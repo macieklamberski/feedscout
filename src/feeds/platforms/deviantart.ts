@@ -1,5 +1,5 @@
-import { deviantart } from 'feedintel'
 import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { deviantart } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -84,20 +84,20 @@ export const deviantartHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'favourites') {
-      return [feeds.getFeedEntry('favorites', { username: parsed.username })]
+      return [feeds.getFeedEntry('favorites', { values: { username: parsed.username } })]
     }
 
     if (parsed.kind === 'folder') {
       const params = { username: parsed.username, folderId: parsed.folderId }
 
-      return [feeds.getFeedEntry('gallery', params)]
+      return [feeds.getFeedEntry('gallery', { values: params })]
     }
 
     if (parsed.kind === 'journal') {
-      return [feeds.getFeedEntry('journal', { username: parsed.username })]
+      return [feeds.getFeedEntry('journal', { values: { username: parsed.username } })]
     }
 
-    return [feeds.getFeedEntry('deviations', { username: parsed.username })]
+    return [feeds.getFeedEntry('deviations', { values: { username: parsed.username } })]
   },
 
   getFeedHint: feeds.getFeedHint,

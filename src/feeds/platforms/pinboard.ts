@@ -1,5 +1,5 @@
-import { pinboard } from 'feedintel'
 import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { pinboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -23,8 +23,10 @@ const recentRegex = /^\/recent\/?$/i
 
 const feeds = withHintLabels(pinboard.feeds)
 
-const joinTags = (tags: Array<string>): string => {
-  return tags.join('/t:')
+// urlatlas reads the tag segments case-sensitively, so `T:rust` is parsed here and written back
+// with the `t:` prefix the feed rows take.
+const toTagSegments = (tags: Array<string>): Array<string> => {
+  return tags.map((tag) => `t:${tag}`)
 }
 
 export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
@@ -89,13 +91,18 @@ export const pinboardHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinboard.pages.readUrl(url)?.rawValues
+
     // The recent and popular lists need no value from the page, so every page builds them after its
     // own feeds.
     if (parsed.kind === 'userTag') {
       return [
         feeds.getFeedEntry('user-tag', {
-          username: parsed.username,
-          tags: joinTags(parsed.tags),
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+          },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -105,9 +112,12 @@ export const pinboardHandler: PlatformHandler = {
     if (parsed.kind === 'userSource') {
       return [
         feeds.getFeedEntry('source', {
-          username: parsed.username,
-          tags: joinTags(parsed.tags),
-          source: parsed.source,
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+            source: parsed.source,
+          },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -116,7 +126,7 @@ export const pinboardHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('bookmarks', { username: parsed.username }),
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]
@@ -126,7 +136,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tags: joinTags(parsed.tags) }),
+        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]

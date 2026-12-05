@@ -1,5 +1,5 @@
-import { behance } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { behance } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -81,7 +81,7 @@ export const behanceHandler: PlatformHandler = {
     // The appreciated page gets the portfolio feed: Behance ignores
     // `content=appreciated` and serves the user's own projects for it.
     return [
-      feeds.getFeedEntry('portfolio', { username: parsed.username }),
+      feeds.getFeedEntry('portfolio', { values: { username: parsed.username } }),
       feeds.getFeedEntry('projects'),
     ]
   },

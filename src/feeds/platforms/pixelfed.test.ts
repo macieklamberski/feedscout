@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import type { PixelfedUrl } from './pixelfed.js'
 import { isPixelfedHtml, parsePixelfedUrl, pixelfedHandler } from './pixelfed.js'
 
@@ -109,6 +110,17 @@ describe('pixelfedHandler', () => {
       ]
 
       expect(pixelfedHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://example.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/users/c+plus.atom',
+        hint: { key: 'pixelfed:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await pixelfedHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {

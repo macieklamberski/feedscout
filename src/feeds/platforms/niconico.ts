@@ -1,5 +1,5 @@
-import { niconico } from 'feedintel'
 import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { niconico } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'
@@ -54,24 +54,24 @@ export const niconicoHandler: PlatformHandler = {
 
     if (parsed.kind === 'live') {
       return [
-        feeds.getFeedEntry('live', params),
-        feeds.getFeedEntry('videos', params),
-        feeds.getFeedEntry('blog', params),
+        feeds.getFeedEntry('live', { values: params }),
+        feeds.getFeedEntry('videos', { values: params }),
+        feeds.getFeedEntry('blog', { values: params }),
       ]
     }
 
     if (parsed.kind === 'blomaga') {
       return [
-        feeds.getFeedEntry('blog', params),
-        feeds.getFeedEntry('videos', params),
-        feeds.getFeedEntry('live', params),
+        feeds.getFeedEntry('blog', { values: params }),
+        feeds.getFeedEntry('videos', { values: params }),
+        feeds.getFeedEntry('live', { values: params }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('videos', params),
-      feeds.getFeedEntry('live', params),
-      feeds.getFeedEntry('blog', params),
+      feeds.getFeedEntry('videos', { values: params }),
+      feeds.getFeedEntry('live', { values: params }),
+      feeds.getFeedEntry('blog', { values: params }),
     ]
   },
 

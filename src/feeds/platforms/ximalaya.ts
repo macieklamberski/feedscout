@@ -1,5 +1,5 @@
-import { ximalaya } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { ximalaya } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { digitsRegex } from '../../common/utils.js'
@@ -44,7 +44,7 @@ export const ximalayaHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('album', { albumId: parsed.albumId })]
+    return [feeds.getFeedEntry('album', { values: { albumId: parsed.albumId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

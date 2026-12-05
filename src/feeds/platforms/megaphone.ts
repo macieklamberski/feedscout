@@ -1,5 +1,5 @@
-import { megaphone } from 'feedintel'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { megaphone } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { wordOrHyphenRegex } from '../../common/utils.js'
@@ -88,7 +88,7 @@ export const megaphoneHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('podcast', { showId: page.showId })]
+    return [feeds.getFeedEntry('podcast', { values: { showId: page.showId } })]
   },
 
   getFeedHint: feeds.getFeedHint,

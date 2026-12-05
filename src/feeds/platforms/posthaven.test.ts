@@ -59,6 +59,17 @@ describe('posthavenHandler', () => {
       expect(posthavenHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://alice.posthaven.com/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.posthaven.com/tag/c+plus.atom',
+        hint: { key: 'posthaven:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await posthavenHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return feed URL regardless of path', () => {
       const value = 'https://alice.posthaven.com/some-post-slug'
       const expected = [

@@ -1,5 +1,5 @@
-import { steam } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { steam } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -19,9 +19,7 @@ const hosts = [...storeHosts, ...communityHosts]
 
 // An age-gated store page redirects to /agecheck/app/{id}.
 const appRegex = /^\/(?:agecheck\/|news(?:hub)?\/)?app\/(\d+)(?:\/|$)/i
-const groupRegex = /^\/groups\/([^/]+)/i
 const groupNewsRegex = /^\/news\/group\/(\d+)(?:\/|$)/i
-const collectionRegex = /^\/news\/collection\/([^/]+)/i
 // The store front links to `/newshub/`, which redirects to `/news/`.
 const newsRegex = /^\/news(?:hub)?(?:\/|$)/i
 
@@ -40,10 +38,10 @@ export const parseSteamUrl = (url: string): SteamUrl | undefined => {
     return { kind: 'app', appId }
   }
 
-  const group = parsedUrl.pathname.match(groupRegex)?.[1]
+  const page = steam.pages.readUrl(url)
 
-  if (group && isHostOf(parsedUrl, communityHosts)) {
-    return { kind: 'group', group }
+  if (page?.key === 'group') {
+    return { kind: 'group', group: page.values.group }
   }
 
   const { pathname } = parsedUrl
@@ -55,10 +53,8 @@ export const parseSteamUrl = (url: string): SteamUrl | undefined => {
       return { kind: 'groupNews', clanId }
     }
 
-    const collection = pathname.match(collectionRegex)?.[1]
-
-    if (collection) {
-      return { kind: 'collection', collection }
+    if (page?.key === 'collection') {
+      return { kind: 'collection', collection: page.values.collection }
     }
   }
 
@@ -84,8 +80,8 @@ export const steamHandler: PlatformHandler = {
     // builds them after its own feeds. A community page is another site.
     if (parsed.kind === 'app') {
       return [
-        feeds.getFeedEntry('news', { appId: parsed.appId }),
-        feeds.getFeedEntry('community-news', { game: parsed.appId }),
+        feeds.getFeedEntry('news', { values: { appId: parsed.appId } }),
+        feeds.getFeedEntry('community-news', { values: { game: parsed.appId } }),
         ...(isHostOf(url, storeHosts)
           ? [
               feeds.getFeedEntry('daily-deals'),
@@ -97,12 +93,17 @@ export const steamHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'group') {
-      return [feeds.getFeedEntry('group', { group: parsed.group })]
+      return [
+        feeds.getFeedEntry('group', {
+          values: { group: parsed.group },
+          rawValues: steam.pages.readUrl(url)?.rawValues,
+        }),
+      ]
     }
 
     if (parsed.kind === 'groupNews') {
       return [
-        feeds.getFeedEntry('group-news', { clanId: parsed.clanId }),
+        feeds.getFeedEntry('group-news', { values: { clanId: parsed.clanId } }),
         feeds.getFeedEntry('daily-deals'),
         feeds.getFeedEntry('new-releases'),
         feeds.getFeedEntry('weekly-top-sellers'),
@@ -111,7 +112,10 @@ export const steamHandler: PlatformHandler = {
 
     if (parsed.kind === 'collection') {
       return [
-        feeds.getFeedEntry('news-collection', { collection: parsed.collection }),
+        feeds.getFeedEntry('news-collection', {
+          values: { collection: parsed.collection },
+          rawValues: steam.pages.readUrl(url)?.rawValues,
+        }),
         feeds.getFeedEntry('daily-deals'),
         feeds.getFeedEntry('new-releases'),
         feeds.getFeedEntry('weekly-top-sellers'),

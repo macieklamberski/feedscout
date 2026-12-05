@@ -1,5 +1,5 @@
-import { flickr } from 'feedintel'
 import { decodeSegment, getAnyOf, getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { flickr } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -117,12 +117,12 @@ export const flickrHandler: PlatformHandler = {
     // page, so every page builds them after its own feeds. Each feed comes in Atom and then in RSS.
     if (parsed.kind === 'forum') {
       return [
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
@@ -131,14 +131,14 @@ export const flickrHandler: PlatformHandler = {
       const tags = decodeSegment(parsed.tag) ?? parsed.tag
 
       return [
-        feeds.getFeedEntry('tag', { tags }, 'atom'),
-        feeds.getFeedEntry('tag', { tags }, 'rss'),
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('tag', { values: { tags }, format: 'atom' }),
+        feeds.getFeedEntry('tag', { values: { tags }, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
@@ -148,49 +148,49 @@ export const flickrHandler: PlatformHandler = {
 
       if (parsed.section === 'discuss') {
         return [
-          feeds.getFeedEntry('group-discuss', params, 'atom'),
-          feeds.getFeedEntry('group-discuss', params, 'rss'),
-          feeds.getFeedEntry('forum', {}, 'atom'),
-          feeds.getFeedEntry('forum', {}, 'rss'),
-          feeds.getFeedEntry('recent', {}, 'atom'),
-          feeds.getFeedEntry('recent', {}, 'rss'),
-          feeds.getFeedEntry('recent-geo', {}, 'atom'),
-          feeds.getFeedEntry('recent-geo', {}, 'rss'),
+          feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
+          feeds.getFeedEntry('group-discuss', { values: params, format: 'rss' }),
+          feeds.getFeedEntry('forum', { format: 'atom' }),
+          feeds.getFeedEntry('forum', { format: 'rss' }),
+          feeds.getFeedEntry('recent', { format: 'atom' }),
+          feeds.getFeedEntry('recent', { format: 'rss' }),
+          feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+          feeds.getFeedEntry('recent-geo', { format: 'rss' }),
         ]
       }
 
       if (parsed.section === 'pool') {
         return [
-          feeds.getFeedEntry('group-pool', params, 'atom'),
-          feeds.getFeedEntry('group-pool', params, 'rss'),
-          feeds.getFeedEntry('group-photos', params, 'atom'),
-          feeds.getFeedEntry('group-photos', params, 'rss'),
-          feeds.getFeedEntry('group-geo', params, 'atom'),
-          feeds.getFeedEntry('group-geo', params, 'rss'),
-          feeds.getFeedEntry('forum', {}, 'atom'),
-          feeds.getFeedEntry('forum', {}, 'rss'),
-          feeds.getFeedEntry('recent', {}, 'atom'),
-          feeds.getFeedEntry('recent', {}, 'rss'),
-          feeds.getFeedEntry('recent-geo', {}, 'atom'),
-          feeds.getFeedEntry('recent-geo', {}, 'rss'),
+          feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
+          feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
+          feeds.getFeedEntry('group-photos', { values: params, format: 'atom' }),
+          feeds.getFeedEntry('group-photos', { values: params, format: 'rss' }),
+          feeds.getFeedEntry('group-geo', { values: params, format: 'atom' }),
+          feeds.getFeedEntry('group-geo', { values: params, format: 'rss' }),
+          feeds.getFeedEntry('forum', { format: 'atom' }),
+          feeds.getFeedEntry('forum', { format: 'rss' }),
+          feeds.getFeedEntry('recent', { format: 'atom' }),
+          feeds.getFeedEntry('recent', { format: 'rss' }),
+          feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+          feeds.getFeedEntry('recent-geo', { format: 'rss' }),
         ]
       }
 
       return [
-        feeds.getFeedEntry('group-pool', params, 'atom'),
-        feeds.getFeedEntry('group-pool', params, 'rss'),
-        feeds.getFeedEntry('group-photos', params, 'atom'),
-        feeds.getFeedEntry('group-photos', params, 'rss'),
-        feeds.getFeedEntry('group-discuss', params, 'atom'),
-        feeds.getFeedEntry('group-discuss', params, 'rss'),
-        feeds.getFeedEntry('group-geo', params, 'atom'),
-        feeds.getFeedEntry('group-geo', params, 'rss'),
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('group-photos', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-photos', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-discuss', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('group-geo', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('group-geo', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
@@ -202,16 +202,16 @@ export const flickrHandler: PlatformHandler = {
 
     if (parsed.kind === 'album') {
       return [
-        feeds.getFeedEntry('photoset', { ...params, set: parsed.set }, 'atom'),
-        feeds.getFeedEntry('photoset', { ...params, set: parsed.set }, 'rss'),
-        feeds.getFeedEntry('photos', params, 'atom'),
-        feeds.getFeedEntry('photos', params, 'rss'),
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('photoset', { values: { ...params, set: parsed.set }, format: 'atom' }),
+        feeds.getFeedEntry('photoset', { values: { ...params, set: parsed.set }, format: 'rss' }),
+        feeds.getFeedEntry('photos', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('photos', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
@@ -219,41 +219,41 @@ export const flickrHandler: PlatformHandler = {
       const tags = decodeSegment(parsed.tag) ?? parsed.tag
 
       return [
-        feeds.getFeedEntry('photos-tag', { ...params, tags }, 'atom'),
-        feeds.getFeedEntry('photos-tag', { ...params, tags }, 'rss'),
-        feeds.getFeedEntry('photos', params, 'atom'),
-        feeds.getFeedEntry('photos', params, 'rss'),
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('photos-tag', { values: { ...params, tags }, format: 'atom' }),
+        feeds.getFeedEntry('photos-tag', { values: { ...params, tags }, format: 'rss' }),
+        feeds.getFeedEntry('photos', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('photos', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
     if (parsed.kind === 'favorites') {
       return [
-        feeds.getFeedEntry('faves', params, 'atom'),
-        feeds.getFeedEntry('faves', params, 'rss'),
-        feeds.getFeedEntry('forum', {}, 'atom'),
-        feeds.getFeedEntry('forum', {}, 'rss'),
-        feeds.getFeedEntry('recent', {}, 'atom'),
-        feeds.getFeedEntry('recent', {}, 'rss'),
-        feeds.getFeedEntry('recent-geo', {}, 'atom'),
-        feeds.getFeedEntry('recent-geo', {}, 'rss'),
+        feeds.getFeedEntry('faves', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('faves', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('forum', { format: 'atom' }),
+        feeds.getFeedEntry('forum', { format: 'rss' }),
+        feeds.getFeedEntry('recent', { format: 'atom' }),
+        feeds.getFeedEntry('recent', { format: 'rss' }),
+        feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+        feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('photos', params, 'atom'),
-      feeds.getFeedEntry('photos', params, 'rss'),
-      feeds.getFeedEntry('forum', {}, 'atom'),
-      feeds.getFeedEntry('forum', {}, 'rss'),
-      feeds.getFeedEntry('recent', {}, 'atom'),
-      feeds.getFeedEntry('recent', {}, 'rss'),
-      feeds.getFeedEntry('recent-geo', {}, 'atom'),
-      feeds.getFeedEntry('recent-geo', {}, 'rss'),
+      feeds.getFeedEntry('photos', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('photos', { values: params, format: 'rss' }),
+      feeds.getFeedEntry('forum', { format: 'atom' }),
+      feeds.getFeedEntry('forum', { format: 'rss' }),
+      feeds.getFeedEntry('recent', { format: 'atom' }),
+      feeds.getFeedEntry('recent', { format: 'rss' }),
+      feeds.getFeedEntry('recent-geo', { format: 'atom' }),
+      feeds.getFeedEntry('recent-geo', { format: 'rss' }),
     ]
   },
 

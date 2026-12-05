@@ -148,6 +148,17 @@ describe('vimeoHandler', () => {
       expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://vimeo.com/channels/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://vimeo.com/channels/c+plus/videos/rss',
+        hint: { key: 'vimeo:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await vimeoHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should return channel feed for channel page with a capitalized channels segment', () => {
       const value = 'https://vimeo.com/Channels/staffpicks'
       const expected = [

@@ -39,6 +39,17 @@ describe('hearthisHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://hearthis.at/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://hearthis.at/c+plus/podcast/',
+        hint: { key: 'hearthis:tracks', label: 'Tracks' },
+      }
+      const [usernameFeed] = await hearthisHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside hearthis.at', () => {
       expect(hearthisHandler.resolve('https://example.com/')).toEqual([])
     })

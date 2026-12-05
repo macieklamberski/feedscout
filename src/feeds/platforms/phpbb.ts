@@ -1,5 +1,5 @@
-import { phpbb } from 'feedintel'
 import { getQueryParam, parseUrl } from 'trousse'
+import { phpbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -78,7 +78,7 @@ export const phpbbHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPhpbbPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -88,44 +88,44 @@ export const phpbbHandler: PlatformHandler = {
 
     if (topicId && forumId) {
       return [
-        pageFeeds.getFeedEntry('topic', { root, topicId }),
-        pageFeeds.getFeedEntry('forum', { root, forumId }),
-        pageFeeds.getFeedEntry('site', { root }),
-        pageFeeds.getFeedEntry('news', { root }),
-        pageFeeds.getFeedEntry('new-topics', { root }),
-        pageFeeds.getFeedEntry('active-topics', { root }),
-        pageFeeds.getFeedEntry('forums', { root }),
+        pageFeeds.getFeedEntry('topic', { values: { root, topicId } }),
+        pageFeeds.getFeedEntry('forum', { values: { root, forumId } }),
+        pageFeeds.getFeedEntry('site', { values: { root } }),
+        pageFeeds.getFeedEntry('news', { values: { root } }),
+        pageFeeds.getFeedEntry('new-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('active-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('forums', { values: { root } }),
       ]
     }
 
     if (topicId) {
       return [
-        pageFeeds.getFeedEntry('topic', { root, topicId }),
-        pageFeeds.getFeedEntry('site', { root }),
-        pageFeeds.getFeedEntry('news', { root }),
-        pageFeeds.getFeedEntry('new-topics', { root }),
-        pageFeeds.getFeedEntry('active-topics', { root }),
-        pageFeeds.getFeedEntry('forums', { root }),
+        pageFeeds.getFeedEntry('topic', { values: { root, topicId } }),
+        pageFeeds.getFeedEntry('site', { values: { root } }),
+        pageFeeds.getFeedEntry('news', { values: { root } }),
+        pageFeeds.getFeedEntry('new-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('active-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('forums', { values: { root } }),
       ]
     }
 
     if (forumId) {
       return [
-        pageFeeds.getFeedEntry('forum', { root, forumId }),
-        pageFeeds.getFeedEntry('site', { root }),
-        pageFeeds.getFeedEntry('news', { root }),
-        pageFeeds.getFeedEntry('new-topics', { root }),
-        pageFeeds.getFeedEntry('active-topics', { root }),
-        pageFeeds.getFeedEntry('forums', { root }),
+        pageFeeds.getFeedEntry('forum', { values: { root, forumId } }),
+        pageFeeds.getFeedEntry('site', { values: { root } }),
+        pageFeeds.getFeedEntry('news', { values: { root } }),
+        pageFeeds.getFeedEntry('new-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('active-topics', { values: { root } }),
+        pageFeeds.getFeedEntry('forums', { values: { root } }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('site', { root }),
-      pageFeeds.getFeedEntry('news', { root }),
-      pageFeeds.getFeedEntry('new-topics', { root }),
-      pageFeeds.getFeedEntry('active-topics', { root }),
-      pageFeeds.getFeedEntry('forums', { root }),
+      pageFeeds.getFeedEntry('site', { values: { root } }),
+      pageFeeds.getFeedEntry('news', { values: { root } }),
+      pageFeeds.getFeedEntry('new-topics', { values: { root } }),
+      pageFeeds.getFeedEntry('active-topics', { values: { root } }),
+      pageFeeds.getFeedEntry('forums', { values: { root } }),
     ]
   },
 }

@@ -1,5 +1,4 @@
-import { mobilizon } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { mobilizon } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -10,8 +9,6 @@ import { hasMarker } from '../../common/utils.js'
 
 export type MobilizonUrl = { kind: 'group'; group: string } | { kind: 'instance' }
 
-const groupPathRegex = /^\/@([^/]+)/
-
 const feeds = withHintLabels(mobilizon.feeds)
 
 // The page is a JavaScript shell, and this notice is the only text the server renders on every page.
@@ -20,16 +17,14 @@ export const isMobilizonHtml = (content: string): boolean => {
 }
 
 export const parseMobilizonUrl = (url: string): MobilizonUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = mobilizon.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const group = parsedUrl.pathname.match(groupPathRegex)?.[1]
-
-  if (group) {
-    return { kind: 'group', group }
+  if (page.key === 'group') {
+    return { kind: 'group', group: page.values.group }
   }
 
   return { kind: 'instance' }
@@ -46,7 +41,7 @@ export const mobilizonHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseMobilizonUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!parsed || !pageFeeds) {
       return []
@@ -54,7 +49,10 @@ export const mobilizonHandler: PlatformHandler = {
 
     if (parsed.kind === 'group') {
       return [
-        pageFeeds.getFeedEntry('group', { group: parsed.group }),
+        pageFeeds.getFeedEntry('group', {
+          values: { group: parsed.group },
+          rawValues: mobilizon.pages.readUrl(url, { isAnyHost: true })?.rawValues,
+        }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }

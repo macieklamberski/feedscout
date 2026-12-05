@@ -126,6 +126,17 @@ describe('bloggoHandler', () => {
       expect(bloggoHandler.resolve('https://alice.bloggo.nu/')).toEqual(expected)
     })
 
+    it('should keep the plus of a slug as the page writes it', async () => {
+      const value = 'https://alice.bloggo.nu/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.bloggo.nu/c+plus/feed/',
+        hint: { key: 'bloggo:post-comments', label: 'Post comments' },
+      }
+      const [postCommentsFeed] = await bloggoHandler.resolve(value)
+
+      expect(postCommentsFeed).toEqual(expected)
+    })
+
     it('should return the post comments and posts feeds for a post page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

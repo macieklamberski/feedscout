@@ -1,5 +1,5 @@
-import { joomla } from 'feedintel'
-import { composeQuery, getQueryParam, parseUrl } from 'trousse'
+import { getQueryParam, parseUrl } from 'trousse'
+import { joomla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -22,22 +22,22 @@ export const isJoomlaHtml = (content: string): boolean => {
   )
 }
 
-const getRoutingQuery = (searchParams: URLSearchParams): string | undefined => {
-  if (getQueryParam(searchParams, 'option') === undefined) {
-    return
-  }
+const getRoutingParams = (searchParams: URLSearchParams): Record<string, string> => {
+  const params: Record<string, string> = {}
 
-  const query: Record<string, string> = {}
+  if (getQueryParam(searchParams, 'option') === undefined) {
+    return params
+  }
 
   for (const name of routingParams) {
     const value = getQueryParam(searchParams, name)
 
     if (value) {
-      query[name] = value
+      params[name] = value
     }
   }
 
-  return composeQuery(query)
+  return params
 }
 
 export const parseJoomlaUrl = (url: string): JoomlaUrl | undefined => {
@@ -61,25 +61,19 @@ export const joomlaHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsedUrl = parseUrl(url)
+    const view = joomla.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl) {
+    if (!parsedUrl || !view || !pageFeeds) {
       return []
     }
 
-    const parsed = parseJoomlaUrl(url)
-    const pageFeeds = feeds.forUrl(url)
-
-    if (!parsed || !pageFeeds) {
-      return []
-    }
-
-    const { origin, searchParams } = parsedUrl
-    // The table drops one trailing slash from a root, so a view path ending in one keeps it.
-    const params = { root: `${origin}${parsed.path}/`, query: getRoutingQuery(searchParams) }
+    // The table reads the routing parameters in their own case only.
+    const params = { ...view.values, ...getRoutingParams(parsedUrl.searchParams) }
 
     return [
-      pageFeeds.getFeedEntry('view', params, 'rss'),
-      pageFeeds.getFeedEntry('view', params, 'atom'),
+      pageFeeds.getFeedEntry('view', { values: params, rawValues: view.rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('view', { values: params, rawValues: view.rawValues, format: 'atom' }),
     ]
   },
 }

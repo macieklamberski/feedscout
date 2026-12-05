@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import {
   isMobilizonHtml,
   type MobilizonUrl,
@@ -72,6 +73,17 @@ describe('mobilizonHandler', () => {
       ]
 
       expect(mobilizonHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://example.org/@board+games'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/@board+games/feed/atom',
+        hint: { key: 'mobilizon:group', label: 'Group' },
+      }
+      const [groupFeed] = await mobilizonHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {

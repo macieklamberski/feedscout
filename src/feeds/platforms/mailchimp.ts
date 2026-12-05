@@ -1,5 +1,5 @@
-import { mailchimp } from 'feedintel'
 import { getQueryParam, isSubdomainOf, parseUrl } from 'trousse'
+import { mailchimp } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -10,7 +10,7 @@ export type MailchimpUrl =
   | { kind: 'campaign'; userId: string }
 export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; listId: string }
 
-const domains = mailchimp.hosts.tenants
+const domains = mailchimp.hosts.tenant
 
 const archivePathRegex = /^\/home\/?$/i
 // A campaign page links its archive and feed, whose id is the list the campaign went to.
@@ -75,7 +75,7 @@ export const mailchimpHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getMailchimpPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -86,7 +86,7 @@ export const mailchimpHandler: PlatformHandler = {
       listId: page.listId,
     }
 
-    return [pageFeeds.getFeedEntry('archive', params)]
+    return [pageFeeds.getFeedEntry('archive', { values: params })]
   },
 
   getFeedHint: feeds.getFeedHint,

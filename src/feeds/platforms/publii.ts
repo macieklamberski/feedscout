@@ -1,5 +1,5 @@
-import { publii } from 'feedintel'
 import { getOrigin } from 'trousse'
+import { publii } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
@@ -66,15 +66,15 @@ export const publiiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPubliiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { root: page.siteUrl }, 'atom'),
-      pageFeeds.getFeedEntry('posts', { root: page.siteUrl }, 'json'),
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'json' }),
     ]
   },
 }

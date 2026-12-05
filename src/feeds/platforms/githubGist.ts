@@ -1,5 +1,4 @@
-import { githubGist } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { githubGist } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -13,45 +12,28 @@ export type GithubGistUrl =
   | { kind: 'forks'; username: string }
   | { kind: 'discover' }
 
-const hosts = githubGist.hosts.exact
-
-const discoverRegex = /^\/discover(?:\.atom)?\/?$/i
-const feedSuffixRegex = /\.atom$/i
-
-const forksSections = ['forks', 'forked']
-
 const feeds = withHintLabels(githubGist.feeds)
 
 // A gist page, /{username}/{gist-id}, and the /public and /secret listings belong to the
 // user's gists.
 export const parseGithubGistUrl = (url: string): GithubGistUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
+  const page = githubGist.pages.readUrl(url)
 
-  // Discover page: /discover (global new gists feed).
-  if (discoverRegex.test(parseUrl(url)?.pathname ?? '')) {
+  if (page?.key === 'discover') {
     return { kind: 'discover' }
   }
 
-  const [name, section, ...rest] = getPathSegments(url)
-  // The favicon handler reads a user feed URL, /{username}.atom, as the user.
-  const username = section ? name : name?.replace(feedSuffixRegex, '')
-
-  // GitHub names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
+  if (page?.key === 'starred') {
+    return { kind: 'starred', username: page.values.username }
   }
 
-  if (isAnyOf(section, 'starred') && rest.length === 0) {
-    return { kind: 'starred', username }
+  if (page?.key === 'forks') {
+    return { kind: 'forks', username: page.values.username }
   }
 
-  if (isAnyOf(section, forksSections) && rest.length === 0) {
-    return { kind: 'forks', username }
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
-
-  return { kind: 'user', username }
 }
 
 export const githubGistHandler: PlatformHandler = {
@@ -71,24 +53,18 @@ export const githubGistHandler: PlatformHandler = {
       return [feeds.getFeedEntry('discover')]
     }
 
+    const values = { username: parsed.username }
+    const rawValues = githubGist.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'starred') {
-      return [
-        feeds.getFeedEntry('starred', { username: parsed.username }),
-        feeds.getFeedEntry('discover'),
-      ]
+      return [feeds.getFeedEntry('starred', { values, rawValues }), feeds.getFeedEntry('discover')]
     }
 
     if (parsed.kind === 'forks') {
-      return [
-        feeds.getFeedEntry('forks', { username: parsed.username }),
-        feeds.getFeedEntry('discover'),
-      ]
+      return [feeds.getFeedEntry('forks', { values, rawValues }), feeds.getFeedEntry('discover')]
     }
 
-    return [
-      feeds.getFeedEntry('gists', { username: parsed.username }),
-      feeds.getFeedEntry('discover'),
-    ]
+    return [feeds.getFeedEntry('gists', { values, rawValues }), feeds.getFeedEntry('discover')]
   },
 
   getFeedHint: feeds.getFeedHint,

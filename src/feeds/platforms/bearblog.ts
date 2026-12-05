@@ -1,5 +1,5 @@
-import { bearblog } from 'feedintel'
 import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { bearblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -10,7 +10,7 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type BearblogUrl = { kind: 'discover' } | { kind: 'blog'; blog: string; tag?: string }
 
-const domains = bearblog.hosts.tenants
+const domains = bearblog.hosts.tenant
 const apexHosts = ['bearblog.dev', 'www.bearblog.dev']
 
 const feeds = withHintLabels(bearblog.feeds)
@@ -40,28 +40,34 @@ export const bearblogHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBearblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     if (parsed.kind === 'discover') {
-      return [page.getFeedEntry('discover', {}, 'atom'), page.getFeedEntry('discover', {}, 'rss')]
+      return [
+        page.getFeedEntry('discover', { format: 'atom' }),
+        page.getFeedEntry('discover', { format: 'rss' }),
+      ]
     }
 
     if (parsed.tag) {
       const params = { tag: parsed.tag }
 
       return [
-        page.getFeedEntry('tag', params, 'atom'),
-        page.getFeedEntry('tag', params, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
+        page.getFeedEntry('tag', { values: params, format: 'atom' }),
+        page.getFeedEntry('tag', { values: params, format: 'rss' }),
+        page.getFeedEntry('posts', { format: 'atom' }),
+        page.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'atom'), page.getFeedEntry('posts', {}, 'rss')]
+    return [
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

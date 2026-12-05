@@ -1,8 +1,8 @@
-import { shopify } from 'feedintel'
-import { getPathSegments, includesAnyOf, isAnyOf, isLocale } from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { shopify } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { formatSuffixRegex, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,23 +15,15 @@ export const isShopifyHeaders = (headers: Headers): boolean => {
 }
 
 export const parseShopifyUrl = (url: string): ShopifyUrl | undefined => {
-  const segments = getPathSegments(url)
-  // A market's locale folder, as in `/en-us/blogs/news` or `/zh-hant-hk/blogs/news`.
-  const [localeOrRoute] = segments
-  const locale = localeOrRoute && isLocale(localeOrRoute) ? localeOrRoute : undefined
-  const [route, handleSegment, taggedWord, tag] = locale ? segments.slice(1) : segments
-  // A handle or a tag holds no dot, so a feed URL's `.atom` is a format, not part of either.
-  const handle = handleSegment?.replace(formatSuffixRegex, '')
+  const page = shopify.pages.readUrl(url, { isAnyHost: true })
 
-  if (!isAnyOf(route, 'blogs') || !handle) {
-    return
+  if (page?.key === 'blog-tag') {
+    return { kind: 'blog', handle: page.values.handle, tag: page.values.tag }
   }
 
-  if (isAnyOf(taggedWord, 'tagged') && tag) {
-    return { kind: 'blog', handle, tag: tag.replace(formatSuffixRegex, '') }
+  if (page?.key === 'blog') {
+    return { kind: 'blog', handle: page.values.handle }
   }
-
-  return { kind: 'blog', handle }
 }
 
 export const shopifyHandler: PlatformHandler = {
@@ -45,20 +37,25 @@ export const shopifyHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseShopifyUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
+    const rawValues = shopify.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     if (parsed.tag) {
       return [
-        page.getFeedEntry('blog', { handle: parsed.handle }),
-        page.getFeedEntry('blog-tag', { handle: parsed.handle, tag: parsed.tag }),
+        page.getFeedEntry('blog', { values: { handle: parsed.handle }, rawValues }),
+        page.getFeedEntry('blog-tag', {
+          values: { handle: parsed.handle, tag: parsed.tag },
+          rawValues,
+        }),
       ]
     }
 
-    return [page.getFeedEntry('blog', { handle: parsed.handle })]
+    return [page.getFeedEntry('blog', { values: { handle: parsed.handle }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,
