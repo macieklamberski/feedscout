@@ -1,19 +1,10 @@
-import { chambermaster } from 'feedintel'
-import { getPathSegments, isAnyOf, isSubdomainOf } from 'trousse'
+import { chambermaster } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: featured-events, featured-members, new-coupons, new-events, new-jobs, new-m2m-deals, new-market-items, new-members, news-releases, upcoming-events.
-
-export type ChambermasterUrl = {
-  kind: 'events' | 'directory' | 'jobs' | 'hotDeals' | 'marketSpace' | 'news' | 'memberToMember'
-}
-
-// A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the sign-in
-// page over http and https alike, so the table only claims them there.
-const domains = chambermaster.hosts.tenants
 
 const feeds = withHintLabels(chambermaster.feeds)
 
@@ -22,64 +13,28 @@ export const isChambermasterHeaders = (headers: Headers): boolean => {
   return (headers.get('x-source') ?? '').startsWith('cmdotnet')
 }
 
-export const parseChambermasterUrl = (url: string): ChambermasterUrl | undefined => {
-  const [section] = getPathSegments(url)
-
-  if (isAnyOf(section, 'events')) {
-    return { kind: 'events' }
-  }
-
-  if (isAnyOf(section, 'list')) {
-    return { kind: 'directory' }
-  }
-
-  if (isAnyOf(section, 'jobs')) {
-    return { kind: 'jobs' }
-  }
-
-  if (isAnyOf(section, 'hotdeals')) {
-    return { kind: 'hotDeals' }
-  }
-
-  // The market items feed links its items under /marketplace, which renders the same listing.
-  if (isAnyOf(section, ['marketspace', 'marketplace'])) {
-    return { kind: 'marketSpace' }
-  }
-
-  if (isAnyOf(section, 'news')) {
-    return { kind: 'news' }
-  }
-
-  if (isAnyOf(section, 'membertomember')) {
-    return { kind: 'memberToMember' }
-  }
-}
-
 export const chambermasterHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isChambermasterHeaders })) {
+    if (!hasMarker(content, headers, { headers: isChambermasterHeaders }, url)) {
       return false
     }
 
-    // A platform subdomain gets no feeds, so its page goes on to the other methods.
-    if (isSubdomainOf(url, domains)) {
-      return false
-    }
-
-    return parseChambermasterUrl(url) !== undefined
+    // A chamber's feeds on its chambermaster.com or memberzone.com subdomain redirect to the
+    // sign-in page, so the table reads no page there and the page goes on to the other methods.
+    return chambermaster.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseChambermasterUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const page = chambermaster.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     // The chamber's lists need no value from the page, so every page builds them after its own
     // feeds.
-    if (parsed.kind === 'events') {
+    if (page.key === 'events') {
       return [
         pageFeeds.getFeedEntry('upcoming-events'),
         pageFeeds.getFeedEntry('new-events'),
@@ -94,7 +49,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'directory') {
+    if (page.key === 'directory') {
       return [
         pageFeeds.getFeedEntry('new-members'),
         pageFeeds.getFeedEntry('featured-members'),
@@ -109,7 +64,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'jobs') {
+    if (page.key === 'jobs') {
       return [
         pageFeeds.getFeedEntry('new-jobs'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -124,7 +79,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'hotDeals') {
+    if (page.key === 'hotDeals') {
       return [
         pageFeeds.getFeedEntry('new-coupons'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -139,7 +94,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'marketSpace') {
+    if (page.key === 'marketSpace') {
       return [
         pageFeeds.getFeedEntry('new-market-items'),
         pageFeeds.getFeedEntry('upcoming-events'),
@@ -154,7 +109,7 @@ export const chambermasterHandler: PlatformHandler = {
       ]
     }
 
-    if (parsed.kind === 'news') {
+    if (page.key === 'news') {
       return [
         pageFeeds.getFeedEntry('news-releases'),
         pageFeeds.getFeedEntry('upcoming-events'),

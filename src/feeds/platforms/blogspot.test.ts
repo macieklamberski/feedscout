@@ -2,43 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type BlogspotPage,
-  type BlogspotUrl,
-  blogspotHandler,
-  getBlogspotPage,
-  parseBlogspotUrl,
-} from './blogspot.js'
-
-describe('parseBlogspotUrl', () => {
-  it('should return the label for a label page', () => {
-    const expected: BlogspotUrl = { kind: 'label', label: 'News' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.com/search/label/News')).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const expected: BlogspotUrl = { kind: 'post' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.com/2024/01/hello.html')).toEqual(expected)
-  })
-
-  it('should return the blog for any other page', () => {
-    const expected: BlogspotUrl = { kind: 'blog' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.co.uk/')).toEqual(expected)
-  })
-
-  it('should return the label for a label page on a custom domain', () => {
-    const expected: BlogspotUrl = { kind: 'label', label: 'News' }
-
-    expect(parseBlogspotUrl('https://example.com/search/label/News')).toEqual(expected)
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBlogspotUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { type BlogspotPage, blogspotHandler, getBlogspotPage } from './blogspot.js'
 
 describe('getBlogspotPage', () => {
   const value = 'https://example.blogspot.com/2024/01/some-post.html'
@@ -129,6 +93,17 @@ describe('blogspotHandler', () => {
   describe('resolve', () => {
     it('should return empty array for an unparsable URL', () => {
       expect(blogspotHandler.resolve('not-a-url')).toEqual([])
+    })
+
+    it('should keep the plus of a label as the page writes it', async () => {
+      const value = 'https://example.blogspot.com/search/label/Call+of+Cthulhu'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.blogspot.com/feeds/posts/default/-/Call+of+Cthulhu',
+        hint: { key: 'blogspot:label', label: 'Label', format: 'atom' },
+      }
+      const [labelFeed] = await blogspotHandler.resolve(value)
+
+      expect(labelFeed).toEqual(expected)
     })
 
     it('should return the label feed for a label page on a custom domain', () => {

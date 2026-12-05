@@ -1,69 +1,33 @@
-import { webtoons } from 'feedintel'
-import { getQueryParam, isAnyOf, isHostOf, isLocale, parseUrl } from 'trousse'
+import { webtoons } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: series.
 
-export type WebtoonsUrl = {
-  kind: 'series'
-  language: string
-  genre: string
-  name: string
-  titleNo: string
-}
-
-const hosts = webtoons.hosts.exact
-
-const seriesRegex = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(?:list|[^/]+\/viewer)\/?$/i
-
-const canvasGenres = ['canvas', 'challenge']
-
 const feeds = withHintLabels(webtoons.feeds)
-
-export const parseWebtoonsUrl = (url: string): WebtoonsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const [, language, genre, name] = parsedUrl.pathname.match(seriesRegex) ?? []
-  const titleNo = getQueryParam(parsedUrl.searchParams, 'title_no')
-
-  if (
-    !language ||
-    !isLocale(language) ||
-    !genre ||
-    !name ||
-    !titleNo ||
-    !digitsRegex.test(titleNo)
-  ) {
-    return
-  }
-
-  return { kind: 'series', language, genre, name, titleNo }
-}
 
 export const webtoonsHandler: PlatformHandler = {
   match: (url) => {
-    return parseWebtoonsUrl(url) !== undefined
+    return webtoons.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseWebtoonsUrl(url)
+    const page = webtoons.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
+    const { values, rawValues } = page
+
     // Canvas series serve their feed under /challenge/, and an original's feed answers
     // 500 unless its genre and name match the series.
-    const genre = isAnyOf(parsed.genre, canvasGenres) ? 'challenge' : parsed.genre
+    if (page.key === 'canvas') {
+      return [feeds.getFeedEntry('series', { values, rawValues, variant: 'canvas' })]
+    }
 
-    return [feeds.getFeedEntry('series', { ...parsed, genre })]
+    return [feeds.getFeedEntry('series', { values, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

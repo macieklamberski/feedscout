@@ -2,33 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseWriteasUrl, type WriteasUrl, writeasHandler } from './writeas.js'
-
-describe('parseWriteasUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const expected: WriteasUrl = { kind: 'tag', username: 'alice', tag: 'writing' }
-
-    expect(parseWriteasUrl('https://write.as/alice/tag:writing')).toEqual(expected)
-  })
-
-  it('should return the blog for a blog page', () => {
-    const expected: WriteasUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseWriteasUrl('https://write.as/alice')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseWriteasUrl('https://write.as/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseWriteasUrl('https://write.as/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWriteasUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { writeasHandler } from './writeas.js'
 
 describe('writeasHandler', () => {
   describe('match', () => {
@@ -36,6 +10,7 @@ describe('writeasHandler', () => {
       [true, 'https://write.as/alice'],
       [true, 'https://www.write.as/user'],
       [false, 'https://write.as'],
+      [false, 'https://write.as/robots.txt'],
       [false, 'https://example.com'],
     ]
 
@@ -91,6 +66,17 @@ describe('writeasHandler', () => {
       ]
 
       expect(writeasHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://write.as/alice/tag:c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://write.as/alice/tag:c+plus/feed/',
+        hint: { key: 'writeas:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await writeasHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should return tag and blog feeds for tag page with a capitalized tag segment', () => {

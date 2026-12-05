@@ -1,4 +1,5 @@
-import { b2evolution } from 'feedintel'
+import { resolveUrl } from 'trousse'
+import { b2evolution } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -19,14 +20,15 @@ const blogFeedHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)$/i
 const blogCommentsHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)&disp=comments$/i
 const postCommentsHrefRegex = /[?&]tempskin=_rss2&disp=comments&p=\d+$/i
 const notFoundClassRegex = /\b(?:disp_404|error_404)\b/
-// A feed link up to its skin, as `/index.php?blog=2&`, is the blog's root and the query naming it.
-const feedPrefixRegex = /^([^?]*)\?(.*)$/
+const skinParamRegex = /(?<=[?&])tempskin=[^&]*&/gi
 
 const feeds = withHintLabels(b2evolution.feeds)
 
+type B2evolutionFeedValues = NonNullable<ReturnType<typeof b2evolution.feeds.readUrl>>['values']
+
 export type B2evolutionPage =
-  | { kind: 'blog'; feedRoot: string; feedQuery: string }
-  | { kind: 'post'; feedRoot: string; feedQuery: string; postCommentsUrl: string }
+  | { kind: 'blog'; feedValues: B2evolutionFeedValues }
+  | { kind: 'post'; feedValues: B2evolutionFeedValues; postCommentsUrl: string }
 
 // Core scripts and styles load from the install's `rsc` directory whatever the skin.
 // Some installs before 4.1 load none from there, and kowsarblog.ir renames the generator.
@@ -50,7 +52,10 @@ const findHref = (content: string | undefined, name: string, regex: RegExp): str
 // The blog comes from the page, since an unknown blog path answers with the default blog's feeds.
 // Newer skins drop the alternate links and keep only the feed widget, whose comments anchor names
 // the blog where a category anchor beside it names a category feed.
-const getB2evolutionPage = (content: string | undefined): B2evolutionPage | undefined => {
+const getB2evolutionPage = (
+  url: string,
+  content: string | undefined,
+): B2evolutionPage | undefined => {
   // An unknown blog path answers 404 with the default blog's layout and feed links.
   const notFoundElement = findElement(content, (element) => {
     return notFoundClassRegex.test(element.attribs.class ?? '')
@@ -64,9 +69,17 @@ const getB2evolutionPage = (content: string | undefined): B2evolutionPage | unde
   const commentsHref = findHref(content, 'a', blogCommentsHrefRegex)
   const feedPrefix =
     alternateHref?.match(blogFeedHrefRegex)?.[1] ?? commentsHref?.match(blogCommentsHrefRegex)?.[1]
-  const [, feedRoot, feedQuery] = feedPrefix?.match(feedPrefixRegex) ?? []
 
-  if (feedRoot === undefined || feedQuery === undefined) {
+  if (feedPrefix === undefined) {
+    return
+  }
+
+  // A feed link up to its skin, as `/index.php?blog=2&`, names the blog. A skin repeated in front
+  // of it is no part of that, and a relative link is read against the page.
+  const feedUrl = resolveUrl(`${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`, url)
+  const feedValues = feedUrl && b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
+
+  if (!feedValues) {
     return
   }
 
@@ -74,47 +87,51 @@ const getB2evolutionPage = (content: string | undefined): B2evolutionPage | unde
   const postCommentsUrl = findHref(content, 'a', postCommentsHrefRegex)
 
   if (postCommentsUrl) {
-    return { kind: 'post', feedRoot, feedQuery, postCommentsUrl }
+    return { kind: 'post', feedValues, postCommentsUrl }
   }
 
-  return { kind: 'blog', feedRoot, feedQuery }
+  return { kind: 'blog', feedValues }
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders })) {
+  match: (url, content, headers) => {
+    if (
+      !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
+    ) {
       return false
     }
 
-    return getB2evolutionPage(content) !== undefined
+    return getB2evolutionPage(url, content) !== undefined
   },
 
   resolve: (url, content) => {
-    const page = getB2evolutionPage(content)
-    const pageFeeds = feeds.forUrl(url)
+    const page = getB2evolutionPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
-    // The table drops one trailing slash from a root, so a root ending in one keeps it.
-    const params = { root: `${page.feedRoot}/`, query: page.feedQuery }
+    const { feedValues } = page
+    // The comments rows write their own `disp`.
+    const { disp, ...commentsQuery } = feedValues.query ?? {}
+    const commentsValues = { ...feedValues, query: commentsQuery }
 
     if (page.kind === 'post') {
       return [
         { uri: page.postCommentsUrl, hint: composeHint('b2evolution:post-comments') },
-        pageFeeds.getFeedEntry('posts', params, 'rss'),
-        pageFeeds.getFeedEntry('posts', params, 'atom'),
-        pageFeeds.getFeedEntry('comments', params, 'rss'),
-        pageFeeds.getFeedEntry('comments', params, 'atom'),
+        pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('comments', params, 'rss'),
-      pageFeeds.getFeedEntry('comments', params, 'atom'),
+      pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
     ]
   },
 }

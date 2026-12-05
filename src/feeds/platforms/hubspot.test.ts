@@ -117,6 +117,17 @@ describe('hubspotHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.com/blog/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blog/tag/c+plus/rss.xml',
+        hint: { key: 'hubspot:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await hubspotHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the blog feed', () => {
       const value = 'https://example.com/blog'
       const expected = [

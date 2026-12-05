@@ -1,5 +1,5 @@
-import { isProgrammer } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { isProgrammer } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getTenantSubdomain } from '../../common/utils.js'
@@ -12,7 +12,7 @@ export type IsProgrammerUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'post'; blog: string; postId: string }
 
-const domains = isProgrammer.hosts.tenants
+const domains = isProgrammer.hosts.tenant
 
 const postRegex = /^\/posts\/(\d+)(?:\.html)?(?:\/|$)/i
 
@@ -55,7 +55,7 @@ export const isProgrammerHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseIsProgrammerUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
@@ -66,19 +66,19 @@ export const isProgrammerHandler: PlatformHandler = {
 
     if (parsed.kind === 'post') {
       return [
-        page.getFeedEntry('post-comments', { ...params, postId: parsed.postId }),
-        page.getFeedEntry('posts', params),
-        page.getFeedEntry('comments', params),
-        page.getFeedEntry('messages', params),
-        page.getFeedEntry('site', params),
+        page.getFeedEntry('post-comments', { values: { ...params, postId: parsed.postId } }),
+        page.getFeedEntry('posts', { values: params }),
+        page.getFeedEntry('comments', { values: params }),
+        page.getFeedEntry('messages', { values: params }),
+        page.getFeedEntry('site', { values: params }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', params),
-      page.getFeedEntry('comments', params),
-      page.getFeedEntry('messages', params),
-      page.getFeedEntry('site', params),
+      page.getFeedEntry('posts', { values: params }),
+      page.getFeedEntry('comments', { values: params }),
+      page.getFeedEntry('messages', { values: params }),
+      page.getFeedEntry('site', { values: params }),
     ]
   },
 

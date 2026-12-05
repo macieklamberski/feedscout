@@ -1,5 +1,4 @@
-import { jimdo } from 'feedintel'
-import { getQueryParam, parseUrl } from 'trousse'
+import { jimdo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -15,21 +14,26 @@ export const isJimdoHeaders = (headers: Headers): boolean => {
 }
 
 export const jimdoHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isJimdoHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isJimdoHeaders }, url)
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
     }
 
-    const tag = getQueryParam(parseUrl(url), 'tag')
+    const tagPage = jimdo.pages.readUrl(url, { isAnyHost: true })
 
-    if (tag) {
-      return [page.getFeedEntry('blog'), page.getFeedEntry('blog-tag', { tag })]
+    if (tagPage) {
+      const values = { tag: tagPage.values.tag }
+
+      return [
+        page.getFeedEntry('blog'),
+        page.getFeedEntry('blog-tag', { values, rawValues: tagPage.rawValues }),
+      ]
     }
 
     return [page.getFeedEntry('blog')]

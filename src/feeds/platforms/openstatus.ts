@@ -1,15 +1,11 @@
-import { openstatus } from 'feedintel'
 import { parseUrl } from 'trousse'
+import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMetaContent, isRootOfPage } from '../../common/utils.js'
+import { findElement, getMetaContent, isRootOfPage } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
-
-const previewImageUrl = 'https://www.openstatus.dev/api/og/page'
-
-const summaryHrefRegex = /^(?:https?:\/\/[^/]+)?\/api\/status\/summary\.json$/i
 
 const feeds = withHintLabels(openstatus.feeds)
 
@@ -19,12 +15,20 @@ export const isOpenstatusPage = (url: string, content: string | undefined): bool
     return false
   }
 
-  if (hasMetaContent(content, 'og:image', previewImageUrl)) {
+  const previewImage = getMetaContent(content, 'og:image')
+
+  if (previewImage && openstatus.pages.readUrl(previewImage)?.key === 'preview') {
     return true
   }
 
   const summaryLink = findElement(content, (element) => {
-    return element.name === 'link' && summaryHrefRegex.test(element.attribs.href ?? '')
+    if (element.name !== 'link' || !element.attribs.href) {
+      return false
+    }
+
+    const href = parseUrl(element.attribs.href, url)?.href ?? ''
+
+    return openstatus.pages.readUrl(href, { isAnyHost: true })?.key === 'summary'
   })
   const summaryUrl = summaryLink?.attribs.href ? parseUrl(summaryLink.attribs.href, url) : undefined
 
@@ -41,15 +45,15 @@ export const openstatusHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
     }
 
     return [
-      pageFeeds.getFeedEntry('updates', {}, 'rss'),
-      pageFeeds.getFeedEntry('updates', {}, 'atom'),
+      pageFeeds.getFeedEntry('updates', { format: 'rss' }),
+      pageFeeds.getFeedEntry('updates', { format: 'atom' }),
     ]
   },
 

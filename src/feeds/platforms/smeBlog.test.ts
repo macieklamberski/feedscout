@@ -2,43 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseSmeBlogUrl, type SmeBlogUrl, smeBlogHandler } from './smeBlog.js'
-
-describe('parseSmeBlogUrl', () => {
-  it('should return the blog for a profile without a trailing slash', () => {
-    const expected: SmeBlogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseSmeBlogUrl('https://blog.sme.sk/alice')).toEqual(expected)
-  })
-
-  it('should return the blog for a profile with a trailing slash', () => {
-    const expected: SmeBlogUrl = { kind: 'blog', username: 'bob' }
-
-    expect(parseSmeBlogUrl('https://blog.sme.sk/bob/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post', () => {
-    const value =
-      'https://blog.sme.sk/alice/cestovanie/nove-zazitky-mestskeho-chlapca-z-rakuskeho-gazdovstva-4-4'
-    const expected: SmeBlogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseSmeBlogUrl(value)).toEqual(expected)
-  })
-
-  it('should return home for the root', () => {
-    const expected: SmeBlogUrl = { kind: 'home' }
-
-    expect(parseSmeBlogUrl('https://blog.sme.sk/')).toEqual(expected)
-  })
-
-  it('should return undefined for the newspaper host', () => {
-    expect(parseSmeBlogUrl('https://www.sme.sk/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSmeBlogUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { smeBlogHandler } from './smeBlog.js'
 
 describe('smeBlogHandler', () => {
   describe('match', () => {
@@ -48,6 +12,10 @@ describe('smeBlogHandler', () => {
 
     it('should return false for another host', () => {
       expect(smeBlogHandler.match('https://example.com/alice')).toBe(false)
+    })
+
+    it('should return false for the newspaper host', () => {
+      expect(smeBlogHandler.match('https://www.sme.sk/')).toBe(false)
     })
   })
 
@@ -71,6 +39,17 @@ describe('smeBlogHandler', () => {
       ]
 
       expect(smeBlogHandler.resolve('https://blog.sme.sk/alice')).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://blog.sme.sk/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://blog.sme.sk/alice+bob/rss',
+        hint: { key: 'sme-blog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await smeBlogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should return the site feed for home', () => {

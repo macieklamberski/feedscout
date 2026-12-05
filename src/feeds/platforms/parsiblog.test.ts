@@ -2,48 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type ParsiblogUrl, parseParsiblogUrl, parsiblogHandler } from './parsiblog.js'
-
-describe('parseParsiblogUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: ParsiblogUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseParsiblogUrl('http://alice.parsiblog.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a parsiblog.ir subdomain', () => {
-    const expected: ParsiblogUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseParsiblogUrl('http://alice.parsiblog.ir/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page in any case', () => {
-    const value = 'http://Alice.ParsiBlog.com/Posts/12/%d8%b3%d9%84%d8%a7%d9%85/'
-    const expected: ParsiblogUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseParsiblogUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the portal', () => {
-    expect(parseParsiblogUrl('http://www.ParsiBlog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseParsiblogUrl('http://parsiblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseParsiblogUrl('http://x.alice.parsiblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested parsiblog.ir subdomain', () => {
-    expect(parseParsiblogUrl('http://x.alice.parsiblog.ir/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseParsiblogUrl('http://example.com/')).toBeUndefined()
-  })
-})
+import { parsiblogHandler } from './parsiblog.js'
 
 describe('parsiblogHandler', () => {
   describe('match', () => {
@@ -52,6 +11,11 @@ describe('parsiblogHandler', () => {
       [false, 'http://www.parsiblog.com/'],
       [true, 'http://alice.parsiblog.ir/'],
       [false, 'http://www.parsiblog.ir/'],
+      [true, 'http://Alice.ParsiBlog.com/Posts/12/%d8%b3%d9%84%d8%a7%d9%85/'],
+      [false, 'http://parsiblog.com/'],
+      [false, 'http://x.alice.parsiblog.com/'],
+      [false, 'http://x.alice.parsiblog.ir/'],
+      [false, 'http://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -1,5 +1,5 @@
-import { pinboard } from 'feedintel'
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { decodePercent, getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { pinboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -23,8 +23,10 @@ const recentRegex = /^\/recent\/?$/i
 
 const feeds = withHintLabels(pinboard.feeds)
 
-const joinTags = (tags: Array<string>): string => {
-  return tags.join('/t:')
+// urlatlas reads the tag segments case-sensitively, so `T:rust` is parsed here and written back
+// with the `t:` prefix the feed rows take.
+const toTagSegments = (tags: Array<string>): Array<string> => {
+  return tags.map((tag) => `t:${tag}`)
 }
 
 export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
@@ -35,10 +37,11 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
   }
 
   const [first, ...rest] = getPathSegments(parsedUrl)
-  const username = first?.match(userRegex)?.[1]
+  const rawUsername = first?.match(userRegex)?.[1]
 
   // User bookmarks, narrowed by one or more tags: /u:{user}/t:{tag}/t:{tag}/.
-  if (username) {
+  if (rawUsername) {
+    const username = decodePercent(rawUsername)
     const tags: Array<string> = []
     let source: string | undefined
 
@@ -46,10 +49,14 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
       const tag = tagRegex.exec(segment)?.[1]
 
       if (tag) {
-        tags.push(tag)
+        tags.push(decodePercent(tag))
       }
 
-      source = sourceRegex.exec(segment)?.[1] ?? source
+      const segmentSource = sourceRegex.exec(segment)?.[1]
+
+      if (segmentSource) {
+        source = decodePercent(segmentSource)
+      }
     }
 
     if (source) {
@@ -67,7 +74,7 @@ export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
   const siteTags = [first, ...rest].map((segment) => segment?.match(tagRegex)?.[1])
 
   if (siteTags.length > 0 && siteTags.every(Boolean)) {
-    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined) }
+    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined).map(decodePercent) }
   }
 
   if (recentRegex.test(parsedUrl.pathname)) {
@@ -89,13 +96,18 @@ export const pinboardHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinboard.pages.readUrl(url)?.rawValues
+
     // The recent and popular lists need no value from the page, so every page builds them after its
     // own feeds.
     if (parsed.kind === 'userTag') {
       return [
         feeds.getFeedEntry('user-tag', {
-          username: parsed.username,
-          tags: joinTags(parsed.tags),
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+          },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -105,9 +117,12 @@ export const pinboardHandler: PlatformHandler = {
     if (parsed.kind === 'userSource') {
       return [
         feeds.getFeedEntry('source', {
-          username: parsed.username,
-          tags: joinTags(parsed.tags),
-          source: parsed.source,
+          values: {
+            username: parsed.username,
+            tags: toTagSegments(parsed.tags),
+            source: parsed.source,
+          },
+          rawValues,
         }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
@@ -116,7 +131,7 @@ export const pinboardHandler: PlatformHandler = {
 
     if (parsed.kind === 'user') {
       return [
-        feeds.getFeedEntry('bookmarks', { username: parsed.username }),
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]
@@ -126,7 +141,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { tags: joinTags(parsed.tags) }),
+        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]

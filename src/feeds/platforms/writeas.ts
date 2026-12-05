@@ -1,64 +1,33 @@
-import { writeas } from 'feedintel'
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { writeas } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WriteasUrl =
-  | { kind: 'tag'; username: string; tag: string }
-  | { kind: 'blog'; username: string }
-
-const hosts = writeas.hosts.exact
-
-const tagRegex = /^\/([^/]+)\/tag:([^/]+)/i
-
 const feeds = withHintLabels(writeas.feeds)
-
-export const parseWriteasUrl = (url: string): WriteasUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  // Tag page: /{user}/tag:{tag}
-  const tagMatch = parsedUrl.pathname.match(tagRegex)
-
-  if (tagMatch?.[1] && tagMatch[2]) {
-    return { kind: 'tag', username: tagMatch[1], tag: tagMatch[2] }
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  // WriteFreely names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
-  }
-
-  return { kind: 'blog', username }
-}
 
 export const writeasHandler: PlatformHandler = {
   match: (url) => {
-    return parseWriteasUrl(url) !== undefined
+    return writeas.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseWriteasUrl(url)
+    const page = writeas.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'tag') {
+    const { values, rawValues } = page
+
+    if (page.key === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { username: parsed.username, tag: parsed.tag }),
-        feeds.getFeedEntry('blog', { username: parsed.username }),
+        feeds.getFeedEntry('tag', { values, rawValues }),
+        feeds.getFeedEntry('blog', { values, rawValues }),
       ]
     }
 
-    return [feeds.getFeedEntry('blog', { username: parsed.username })]
+    return [feeds.getFeedEntry('blog', { values, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

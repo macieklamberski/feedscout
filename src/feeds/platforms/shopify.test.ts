@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isShopifyHeaders, parseShopifyUrl, type ShopifyUrl, shopifyHandler } from './shopify.js'
+import { isShopifyHeaders, shopifyHandler } from './shopify.js'
 
 const shopifyHeaders = new Headers({ 'powered-by': 'Shopify' })
 
@@ -14,80 +14,6 @@ describe('isShopifyHeaders', () => {
   it('should return false when the header is absent', () => {
     expect(isShopifyHeaders(new Headers())).toBe(false)
     expect(isShopifyHeaders(new Headers({ 'x-powered-by': 'Express' }))).toBe(false)
-  })
-})
-
-describe('parseShopifyUrl', () => {
-  it('should return the blog for a blog page', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/blogs/news')).toEqual(expected)
-  })
-
-  it('should return the blog for an article page', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/blogs/news/first-post')).toEqual(expected)
-  })
-
-  it('should return the blog for a market page', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/en-us/blogs/news/first-post')).toEqual(expected)
-  })
-
-  it('should return the blog under a three-letter language', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/fil/blogs/news')).toEqual(expected)
-  })
-
-  it('should return the blog under a language, script and country', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'videos' }
-
-    expect(parseShopifyUrl('https://shop.example/zh-hant-hk/blogs/videos')).toEqual(expected)
-  })
-
-  it('should return undefined for a well-formed code that names no language', () => {
-    const value = 'https://shop.example/xx/blogs/news'
-
-    expect(parseShopifyUrl(value)).toBeUndefined()
-  })
-
-  it('should return the blog and tag for a blog tag page', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news', tag: 'travel' }
-
-    expect(parseShopifyUrl('https://shop.example/blogs/news/tagged/travel')).toEqual(expected)
-  })
-
-  it('should drop the format from the tag of a blog tag feed', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news', tag: 'travel' }
-
-    expect(parseShopifyUrl('https://shop.example/blogs/news/tagged/travel.atom')).toEqual(expected)
-  })
-
-  it('should drop the format from the handle of a blog feed', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/blogs/news.atom')).toEqual(expected)
-  })
-
-  it('should drop the format from the handle of a market blog feed', () => {
-    const expected: ShopifyUrl = { kind: 'blog', handle: 'news' }
-
-    expect(parseShopifyUrl('https://shop.example/en-us/blogs/news.atom')).toEqual(expected)
-  })
-
-  it('should return undefined for a format with no handle', () => {
-    expect(parseShopifyUrl('https://shop.example/blogs/.atom')).toBeUndefined()
-  })
-
-  it('should return undefined for a page outside a blog', () => {
-    expect(parseShopifyUrl('https://shop.example/products/shirt')).toBeUndefined()
-  })
-
-  it('should return undefined for the blogs index', () => {
-    expect(parseShopifyUrl('https://shop.example/blogs')).toBeUndefined()
   })
 })
 
@@ -153,6 +79,30 @@ describe('shopifyHandler', () => {
       ]
 
       expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the bare blog feed under a three-letter language', () => {
+      const value = 'https://example.com/fil/blogs/news'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array under a well-formed code that names no language', () => {
+      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toEqual([])
+    })
+
+    it('should return empty array for a format with no handle', () => {
+      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toEqual([])
+    })
+
+    it('should return empty array for the blogs index', () => {
+      expect(shopifyHandler.resolve('https://example.com/blogs')).toEqual([])
     })
 
     it('should return the bare blog feed for a language, script and country folder', () => {
@@ -233,6 +183,17 @@ describe('shopifyHandler', () => {
       ]
 
       expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a combined tag as the page writes it', async () => {
+      const value = 'https://example.com/blogs/news/tagged/travel+food'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
+        hint: { key: 'shopify:blog-tag', label: 'Tag' },
+      }
+      const [, tagFeed] = await shopifyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should return an empty array for a collection feed', () => {

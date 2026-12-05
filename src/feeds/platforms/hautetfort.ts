@@ -1,77 +1,42 @@
-import { hautetfort } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { hautetfort } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HautetfortUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'category'; blog: string; category: string }
-
-// Business blogs sit under blog.blogspirit-business.com, which comes before its parent so their
-// name reads as one label.
-const domains = hautetfort.hosts.tenants
-
-const categoryRegex = /^\/([^/.]+)\/?$/
-const archivesCategoryRegex = /^\/archives\/category\/([^/]+)(?:\/|$)/i
-
 const feeds = withHintLabels(hautetfort.feeds)
-
-export const parseHautetfortUrl = (url: string): HautetfortUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-
-  if (!pathname) {
-    return
-  }
-
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  const archivesCategory = pathname.match(archivesCategoryRegex)?.[1]
-
-  if (archivesCategory) {
-    return { kind: 'category', blog, category: archivesCategory }
-  }
-
-  const category = pathname.match(categoryRegex)?.[1]
-
-  if (category) {
-    return { kind: 'category', blog, category }
-  }
-
-  return { kind: 'blog', blog }
-}
 
 export const hautetfortHandler: PlatformHandler = {
   match: (url) => {
-    return parseHautetfortUrl(url) !== undefined
+    return hautetfort.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHautetfortUrl(url)
-    const page = feeds.forUrl(url)
+    const page = hautetfort.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     // Blog subdomains serve no certificate for their own name, so the feeds stay on http.
     const params = { scheme: 'http' }
 
-    if (parsed.kind === 'category') {
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', { ...params, category: parsed.category }),
-        page.getFeedEntry('posts', params, 'atom'),
-        page.getFeedEntry('posts', params, 'rss'),
+        pageFeeds.getFeedEntry('category', {
+          values: { ...page.values, ...params },
+          rawValues: page.rawValues,
+        }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', params, 'atom'), page.getFeedEntry('posts', params, 'rss')]
+    return [
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

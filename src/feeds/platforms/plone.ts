@@ -1,5 +1,5 @@
-import { plone } from 'feedintel'
-import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, decodeSegment, getPathSegments, parseUrl } from 'trousse'
+import { plone } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { type Element, findElement, hasMarker } from '../../common/utils.js'
@@ -11,10 +11,8 @@ export type PlonePage =
   | { kind: 'site'; portalUrl: string }
   | { kind: 'folder'; folderUrl: string }
 
-const searchPathRegex = /^(.*)\/(?:@@)?search\/?$/i
 const portalTypeRegex = /^portaltype-/
 const errorTemplateRegex = /^template-(?:default_)?error_message/
-const searchLinkRegex = /\/@@search$/i
 const trailingSlashRegex = /\/$/
 
 // Content types that hold no items, so Plone serves no syndication feed for them.
@@ -54,13 +52,13 @@ const getPortalUrl = (
   const searchLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'search'
   })
-  const searchHref = searchLink?.attribs.href ?? ''
+  const searchPage = plone.pages.readUrl(searchLink?.attribs.href ?? '', { isAnyHost: true })
 
-  if (!searchLinkRegex.test(searchHref)) {
+  if (searchPage?.key !== 'search') {
     return
   }
 
-  return searchHref.replace(searchLinkRegex, '')
+  return plone.pages.buildUrl('site', searchPage.values)
 }
 
 // Plone 5 and later print the context URL on the body, Plone 4 as `<base>`. The search page links
@@ -88,12 +86,14 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
     return
   }
 
-  const [, searchRoot] = parsedUrl.pathname.match(searchPathRegex) ?? []
+  const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+  const searchPortalUrl =
+    searchPage?.key === 'search' ? plone.pages.buildUrl('site', searchPage.values) : undefined
 
-  if (searchRoot !== undefined) {
+  if (searchPortalUrl) {
     return {
       kind: 'search',
-      portalUrl: portalUrl ?? `${parsedUrl.origin}${searchRoot}`,
+      portalUrl: portalUrl ?? searchPortalUrl,
       query: parsedUrl.search.slice(1),
     }
   }
@@ -115,7 +115,7 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 
 export const ploneHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPloneHtml })) {
+    if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
       return false
     }
 
@@ -124,32 +124,46 @@ export const ploneHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPlonePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     if (page.kind === 'search') {
-      return [pageFeeds.getFeedEntry('search', { root: page.portalUrl, query: page.query })]
+      const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
+      const query = searchPage?.key === 'search' ? searchPage.values.query : undefined
+
+      return [pageFeeds.getFeedEntry('search', { values: { root: page.portalUrl, query } })]
     }
 
     if (page.kind === 'site') {
       const params = { root: page.portalUrl }
 
       return [
-        pageFeeds.getFeedEntry('site', params, 'rdf'),
-        pageFeeds.getFeedEntry('site', params, 'rss'),
-        pageFeeds.getFeedEntry('site', params, 'atom'),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'atom' }),
       ]
     }
 
-    const params = { root: page.folderUrl }
+    const folderUrl = parseUrl(page.folderUrl)
+
+    if (!folderUrl) {
+      return []
+    }
+
+    const rawPath = getPathSegments(folderUrl)
+    const params = {
+      root: folderUrl.origin,
+      path: rawPath.map((segment) => decodeSegment(segment) ?? segment),
+    }
+    const rawValues = { path: rawPath }
 
     return [
-      pageFeeds.getFeedEntry('folder', params, 'rdf'),
-      pageFeeds.getFeedEntry('folder', params, 'rss'),
-      pageFeeds.getFeedEntry('folder', params, 'atom'),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'atom' }),
     ]
   },
 }

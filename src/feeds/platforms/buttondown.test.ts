@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type ButtondownUrl, buttondownHandler, parseButtondownUrl } from './buttondown.js'
-
-describe('parseButtondownUrl', () => {
-  it('should return the newsletter for a newsletter page', () => {
-    const expected: ButtondownUrl = { kind: 'newsletter', username: 'alice' }
-
-    expect(parseButtondownUrl('https://buttondown.com/alice')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseButtondownUrl('https://buttondown.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseButtondownUrl('https://example.com/alice')).toBeUndefined()
-  })
-})
+import { buttondownHandler } from './buttondown.js'
 
 describe('buttondownHandler', () => {
   describe('match', () => {
@@ -50,6 +34,18 @@ describe('buttondownHandler', () => {
       const expected = [
         {
           uri: 'https://buttondown.com/alice/rss',
+          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
+        },
+      ]
+
+      expect(buttondownHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://buttondown.com/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://buttondown.com/c+plus/rss',
           hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
         },
       ]

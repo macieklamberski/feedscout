@@ -2,61 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { BitchuteUrl } from './bitchute.js'
-import { bitchuteHandler, parseBitchuteUrl } from './bitchute.js'
-
-describe('parseBitchuteUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: BitchuteUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parseBitchuteUrl('https://www.bitchute.com/channel/example/')).toEqual(expected)
-  })
-
-  it('should return the channel for the host without www', () => {
-    const expected: BitchuteUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parseBitchuteUrl('https://bitchute.com/channel/example')).toEqual(expected)
-  })
-
-  it('should return the channel for a channel page on old.bitchute.com', () => {
-    const value = 'https://old.bitchute.com/channel/example/'
-    const expected: BitchuteUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parseBitchuteUrl(value)).toEqual(expected)
-  })
-
-  it('should return the channel for a channel subpage', () => {
-    const expected: BitchuteUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parseBitchuteUrl('https://www.bitchute.com/channel/example/videos/')).toEqual(expected)
-  })
-
-  it('should return undefined for a channel path without a slug', () => {
-    expect(parseBitchuteUrl('https://www.bitchute.com/channel/')).toBeUndefined()
-  })
-
-  it('should return the channel for a capitalized channel prefix', () => {
-    const expected: BitchuteUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parseBitchuteUrl('https://www.bitchute.com/Channel/example/')).toEqual(expected)
-  })
-
-  it('should return undefined for a video page', () => {
-    expect(parseBitchuteUrl('https://www.bitchute.com/video/abc123/')).toBeUndefined()
-  })
-
-  it('should return undefined for the homepage', () => {
-    expect(parseBitchuteUrl('https://www.bitchute.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBitchuteUrl('https://example.com/channel/example')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBitchuteUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { bitchuteHandler } from './bitchute.js'
 
 describe('bitchuteHandler', () => {
   describe('match', () => {
@@ -75,6 +21,18 @@ describe('bitchuteHandler', () => {
       const expected = [
         {
           uri: 'https://api.bitchute.com/feeds/rss/channel/example/',
+          hint: { key: 'bitchute:channel', label: 'Channel' },
+        },
+      ]
+
+      expect(bitchuteHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a channel as the page writes it', () => {
+      const value = 'https://www.bitchute.com/channel/c+plus/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://api.bitchute.com/feeds/rss/channel/c+plus/',
           hint: { key: 'bitchute:channel', label: 'Channel' },
         },
       ]

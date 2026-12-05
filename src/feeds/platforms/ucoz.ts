@@ -1,8 +1,8 @@
-import { ucoz } from 'feedintel'
-import { getAnyOf, getPathSegments, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { getAnyOf, getPathSegments, parseUrl } from 'trousse'
+import { ucoz } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: forum, forum-section, publ.
@@ -14,8 +14,6 @@ export type UcozUrl =
   | { kind: 'home' }
   | { kind: 'module'; module: UcozModule }
   | { kind: 'forumSection'; sectionId: string }
-
-const domains = ucoz.hosts.tenants
 
 // uCoz names its cookie `{cluster}{site}uCoz` after the site's system subdomain, custom domains
 // too, where the cluster is a digit or, on narod.ru, a letter.
@@ -38,7 +36,8 @@ export const parseUcozUrl = (url: string): UcozUrl | undefined => {
     return
   }
 
-  if (isHostOrSubdomainOf(parsedUrl, domains) && !getTenantSubdomain(parsedUrl, domains)) {
+  // uCoz's own pages are no site.
+  if (ucoz.pages.readUrl(url)?.key === 'platform') {
     return
   }
 
@@ -63,8 +62,8 @@ export const parseUcozUrl = (url: string): UcozUrl | undefined => {
 export const ucozHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
-      !getTenantSubdomain(url, domains) &&
-      !hasMarker(content, headers, { headers: isUcozHeaders })
+      ucoz.pages.readUrl(url)?.key !== 'site' &&
+      !hasMarker(content, headers, { headers: isUcozHeaders }, url)
     ) {
       return false
     }
@@ -79,7 +78,7 @@ export const ucozHandler: PlatformHandler = {
       return []
     }
 
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
@@ -89,7 +88,7 @@ export const ucozHandler: PlatformHandler = {
     // home page lists its news.
     if (parsed.kind === 'forumSection') {
       return [
-        pageFeeds.getFeedEntry('forum-section', { sectionId: parsed.sectionId }),
+        pageFeeds.getFeedEntry('forum-section', { values: { sectionId: parsed.sectionId } }),
         pageFeeds.getFeedEntry('forum'),
         pageFeeds.getFeedEntry('news'),
       ]

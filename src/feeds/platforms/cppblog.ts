@@ -1,5 +1,5 @@
-import { cppblog } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { decodePercent, getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { cppblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'
@@ -25,11 +25,13 @@ export const parseCppblogUrl = (url: string): CppblogUrl | undefined => {
     return
   }
 
-  const [username, section, page] = getPathSegments(url)
+  const [rawUsername, section, page] = getPathSegments(url)
 
-  if (!username || username.includes('.')) {
+  if (!rawUsername || rawUsername.includes('.')) {
     return
   }
+
+  const username = decodePercent(rawUsername)
 
   const listId = page?.match(listPageRegex)?.[1]
 
@@ -75,25 +77,37 @@ export const cppblogHandler: PlatformHandler = {
       return []
     }
 
-    const { username } = page
+    // ponytail: https://www.cppblog.com fails TLS, so the feeds stay on plain HTTP whatever scheme
+    // the page came in on. Drop this once urlatlas has an http-only row for cppblog.
+    const params = { scheme: 'http', username: page.username }
+    const rawValues = cppblog.pages.readUrl(url)?.rawValues
 
     if (page.kind === 'category') {
       return [
-        feeds.getFeedEntry('category', { username, categoryId: page.categoryId }),
-        feeds.getFeedEntry('posts', { username }),
-        feeds.getFeedEntry('comments', { username }),
+        feeds.getFeedEntry('category', {
+          values: { ...params, categoryId: page.categoryId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
       ]
     }
 
     if (page.kind === 'favorite') {
       return [
-        feeds.getFeedEntry('favorites', { username, favoriteId: page.favoriteId }),
-        feeds.getFeedEntry('posts', { username }),
-        feeds.getFeedEntry('comments', { username }),
+        feeds.getFeedEntry('favorites', {
+          values: { ...params, favoriteId: page.favoriteId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
       ]
     }
 
-    return [feeds.getFeedEntry('posts', { username }), feeds.getFeedEntry('comments', { username })]
+    return [
+      feeds.getFeedEntry('posts', { values: params, rawValues }),
+      feeds.getFeedEntry('comments', { values: params, rawValues }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

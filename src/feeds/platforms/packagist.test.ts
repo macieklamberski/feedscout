@@ -2,42 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PackagistUrl, packagistHandler, parsePackagistUrl } from './packagist.js'
-
-describe('parsePackagistUrl', () => {
-  it('should return undefined for the JSON API', () => {
-    expect(parsePackagistUrl('https://packagist.org/packages/list.json')).toBeUndefined()
-    expect(parsePackagistUrl('https://packagist.org/packages/monolog/monolog.json')).toBeUndefined()
-  })
-
-  it('should return the package for a package page', () => {
-    const expected: PackagistUrl = { kind: 'package', vendor: 'acme', name: 'logger' }
-
-    expect(parsePackagistUrl('https://packagist.org/packages/acme/logger')).toEqual(expected)
-  })
-
-  it('should return the vendor for a vendor page', () => {
-    const expected: PackagistUrl = { kind: 'vendor', vendor: 'acme' }
-
-    expect(parsePackagistUrl('https://packagist.org/packages/acme')).toEqual(expected)
-  })
-
-  it('should return the extensions page', () => {
-    const expected: PackagistUrl = { kind: 'extensions' }
-
-    expect(parsePackagistUrl('https://packagist.org/extensions')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: PackagistUrl = { kind: 'home' }
-
-    expect(parsePackagistUrl('https://packagist.org/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePackagistUrl('https://example.com/packages/acme/logger')).toBeUndefined()
-  })
-})
+import { packagistHandler } from './packagist.js'
 
 describe('packagistHandler', () => {
   describe('match', () => {
@@ -47,6 +12,13 @@ describe('packagistHandler', () => {
 
     it('should not match other hosts', () => {
       expect(packagistHandler.match('https://example.com/packages/acme/logger')).toBe(false)
+    })
+
+    it('should not match the JSON API', () => {
+      expect(packagistHandler.match('https://packagist.org/packages/list.json')).toBe(false)
+      expect(packagistHandler.match('https://packagist.org/packages/monolog/monolog.json')).toBe(
+        false,
+      )
     })
   })
 
@@ -85,6 +57,17 @@ describe('packagistHandler', () => {
       ]
 
       expect(packagistHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a package name as the page writes it', async () => {
+      const value = 'https://packagist.org/packages/acme/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://packagist.org/feeds/package.acme/c+plus.rss',
+        hint: { key: 'packagist:releases', label: 'Releases', format: 'rss' },
+      }
+      const [releasesFeed] = await packagistHandler.resolve(value)
+
+      expect(releasesFeed).toEqual(expected)
     })
 
     it('should return the releases and site-wide feeds for a package subpage', () => {

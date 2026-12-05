@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type HeyWorldUrl, heyWorldHandler, parseHeyWorldUrl } from './heyWorld.js'
-
-describe('parseHeyWorldUrl', () => {
-  it('should return the blog for a user page', () => {
-    const expected: HeyWorldUrl = { kind: 'blog', username: 'bob' }
-
-    expect(parseHeyWorldUrl('https://world.hey.com/bob')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseHeyWorldUrl('https://world.hey.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHeyWorldUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { heyWorldHandler } from './heyWorld.js'
 
 describe('heyWorldHandler', () => {
   describe('match', () => {
@@ -39,6 +23,17 @@ describe('heyWorldHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://world.hey.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://world.hey.com/c+plus/feed.atom',
+        hint: { key: 'hey-world:blog', label: 'Blog' },
+      }
+      const [usernameFeed] = await heyWorldHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside HEY World', () => {
       expect(heyWorldHandler.resolve('https://example.com/')).toEqual([])
     })

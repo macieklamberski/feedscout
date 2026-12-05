@@ -1,56 +1,54 @@
-import { cocolog } from 'feedintel'
 import { isHostOf, parseUrl } from 'trousse'
+import { cocolog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type CocologPage = { blog: string }
 
-const domains = cocolog.hosts.tenants
-
-// A first segment with a dot is an uploaded file or the `.shared` assets, never a blog.
-const blogRegex = /^\/([^/.]+)(?:\/|$)/
-const feedPathRegex = /^\/([^/.]+)\/(?:atom\.xml|index\.rdf|rss\.xml)$/i
-
 const feeds = withHintLabels(cocolog.feeds)
 
 const getCocologPage = (url: string, content: string | undefined): CocologPage | undefined => {
   const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
   // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
-  if (!getTenantSubdomain(parsedUrl, domains)) {
+  const urlPage = cocolog.pages.readUrl(url)
+
+  if (!parsedUrl || !urlPage) {
     return
   }
 
-  const { hostname, pathname } = parsedUrl
-  const blog = pathname.match(blogRegex)?.[1]
-
-  if (blog) {
-    return { blog }
+  if (urlPage.key === 'blog') {
+    return { blog: urlPage.values.blog }
   }
 
   // One account hosts several blogs, each under its own path, and the home page names only one
   // of them, in its feed links.
+  const readFeedBlog = (href: string | undefined): string | undefined => {
+    const feedUrl = parseUrl(href, url)
+
+    if (!feedUrl || !isHostOf(feedUrl, parsedUrl.hostname)) {
+      return
+    }
+
+    const feed = cocolog.feeds.readUrl(feedUrl.href)
+
+    if (feed?.key !== 'posts') {
+      return
+    }
+
+    return feed.values.blog
+  }
+
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
     }
 
-    const feedUrl = parseUrl(element.attribs.href, url)
-
-    if (!feedUrl) {
-      return false
-    }
-
-    return isHostOf(feedUrl, hostname) && feedPathRegex.test(feedUrl.pathname)
+    return readFeedBlog(element.attribs.href) !== undefined
   })
-  const linkedBlog = parseUrl(link?.attribs.href, url)?.pathname.match(feedPathRegex)?.[1]
+  const linkedBlog = readFeedBlog(link?.attribs.href)
 
   if (!linkedBlog) {
     return
@@ -66,20 +64,21 @@ export const cocologHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getCocologPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
-    const params = { blog: page.blog }
+    const values = { blog: page.blog }
+    const rawValues = cocolog.pages.readUrl(url)?.rawValues
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rdf'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
-      pageFeeds.getFeedEntry('comments', params, 'rdf'),
-      pageFeeds.getFeedEntry('comments', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('comments', { values, rawValues, format: 'rss' }),
     ]
   },
 

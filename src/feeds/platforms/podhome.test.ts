@@ -97,7 +97,7 @@ describe('podhomeHandler', () => {
 
   describe('getFeedHint', () => {
     it('should return the podcast hint for a show feed with an uppercase id', () => {
-      const value = 'https://serve.podhome.fm/RSS/ABCDEF00-0000-4000-8000-000000000000'
+      const value = 'https://serve.podhome.fm/rss/ABCDEF00-0000-4000-8000-000000000000'
       const expected: DiscoverUriHint = { key: 'podhome:podcast', label: 'Podcast' }
 
       expect(podhomeHandler.getFeedHint?.(value)).toEqual(expected)

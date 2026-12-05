@@ -1,5 +1,5 @@
-import { yeswiki } from 'feedintel'
 import { coerceArray, getOrigin, parseJson } from 'trousse'
+import { yeswiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -90,8 +90,8 @@ const getYeswikiPage = (content: string | undefined, headers: Headers | undefine
 }
 
 export const yeswikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isYeswikiHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isYeswikiHeaders }, url)
   },
 
   resolve: (url, content, headers) => {
@@ -105,9 +105,9 @@ export const yeswikiHandler: PlatformHandler = {
     const root = `${origin}${installPath}`
 
     return [
-      ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { root, formId })),
-      feeds.getFeedEntry('entries', { root }),
-      feeds.getFeedEntry('recent-changes', { root }),
+      ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { values: { root, formId } })),
+      feeds.getFeedEntry('entries', { values: { root } }),
+      feeds.getFeedEntry('recent-changes', { values: { root } }),
     ]
   },
 }

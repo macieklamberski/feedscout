@@ -2,64 +2,21 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AcomicsUrl, acomicsHandler, parseAcomicsUrl } from './acomics.js'
-
-describe('parseAcomicsUrl', () => {
-  it('should return the comic for a comic page', () => {
-    const expected: AcomicsUrl = { kind: 'comic', comic: 'DaveComic' }
-
-    expect(parseAcomicsUrl('https://acomics.ru/~DaveComic')).toEqual(expected)
-  })
-
-  it('should return the comic for an issue page', () => {
-    const expected: AcomicsUrl = { kind: 'comic', comic: 'carolcomic' }
-
-    expect(parseAcomicsUrl('https://acomics.ru/~carolcomic/819')).toEqual(expected)
-  })
-
-  it('should return the user for a profile page', () => {
-    const expected: AcomicsUrl = { kind: 'user', username: 'Alicecomic' }
-
-    expect(parseAcomicsUrl('https://acomics.ru/-Alicecomic')).toEqual(expected)
-  })
-
-  it('should return the user for a subscriptions page', () => {
-    const expected: AcomicsUrl = { kind: 'user', username: 'Alicecomic' }
-
-    expect(parseAcomicsUrl('https://acomics.ru/-Alicecomic/list2')).toEqual(expected)
-  })
-
-  it('should return the comic on the www host', () => {
-    const expected: AcomicsUrl = { kind: 'comic', comic: 'DaveComic' }
-
-    expect(parseAcomicsUrl('https://www.acomics.ru/~DaveComic')).toEqual(expected)
-  })
-
-  it('should return undefined for a bare prefix', () => {
-    expect(parseAcomicsUrl('https://acomics.ru/~')).toBeUndefined()
-  })
-
-  it('should return undefined for a site page', () => {
-    expect(parseAcomicsUrl('https://acomics.ru/comics')).toBeUndefined()
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseAcomicsUrl('https://acomics.ru/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAcomicsUrl('https://example.com/~DaveComic')).toBeUndefined()
-  })
-})
+import { acomicsHandler } from './acomics.js'
 
 describe('acomicsHandler', () => {
   describe('match', () => {
-    it('should return true for a comic page', () => {
-      expect(acomicsHandler.match('https://acomics.ru/~DaveComic')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://acomics.ru/~DaveComic'],
+      [true, 'https://acomics.ru/-Alicecomic/list2'],
+      [false, 'https://acomics.ru/~'],
+      [false, 'https://acomics.ru/comics'],
+      [false, 'https://acomics.ru/'],
+      [false, 'https://example.com/~DaveComic'],
+    ]
 
-    it('should return false for the home page', () => {
-      expect(acomicsHandler.match('https://acomics.ru/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(acomicsHandler.match(url)).toBe(expected)
     })
   })
 
@@ -77,6 +34,18 @@ describe('acomicsHandler', () => {
       ]
 
       expect(acomicsHandler.resolve('https://www.acomics.ru/~DaveComic/1')).toEqual(expected)
+    })
+
+    it('should keep the plus of a comic as the page writes it', () => {
+      const value = 'https://acomics.ru/~C+Plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acomics.ru/~C+Plus/rss',
+          hint: { key: 'acomics:issues', label: 'Issues' },
+        },
+      ]
+
+      expect(acomicsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the subscriptions feed for a user', () => {

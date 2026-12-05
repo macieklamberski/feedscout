@@ -1,5 +1,4 @@
-import { skycms } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { skycms } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
@@ -7,9 +6,6 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: page.
 
-export type SkycmsUrl = { kind: 'page'; pageId: string; slug: string }
-
-const pageRegex = /^\/(\d+)\/([^/]+)\.html$/i
 const rssListRegex = /\/\d+\/lista-kanalow-rss\.html$/i
 const templateRegex = /\/(?:cms\/public|clients\/cms_[^/]+)\/image\/default\/bip(?:_v\d+)?\//i
 
@@ -40,25 +36,9 @@ export const hasSkycmsRssList = (content: string | undefined): boolean => {
   return link !== undefined
 }
 
-export const parseSkycmsUrl = (url: string): SkycmsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const match = parsedUrl.pathname.match(pageRegex)
-
-  if (!match?.[1] || !match[2]) {
-    return
-  }
-
-  return { kind: 'page', pageId: match[1], slug: match[2] }
-}
-
 export const skycmsHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders })) {
+    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders }, url)) {
       return false
     }
 
@@ -66,19 +46,19 @@ export const skycmsHandler: PlatformHandler = {
       return false
     }
 
-    return parseSkycmsUrl(url) !== undefined
+    return skycms.pages.readUrl(url, { isAnyHost: true })?.key === 'page'
   },
 
   resolve: (url) => {
-    const skycmsUrl = parseSkycmsUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const page = skycms.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!skycmsUrl || !pageFeeds) {
+    if (page?.key !== 'page' || !pageFeeds) {
       return []
     }
 
-    const { pageId, slug } = skycmsUrl
+    const { values, rawValues } = page
 
-    return [pageFeeds.getFeedEntry('page', { pageId, slug }, 'rss')]
+    return [pageFeeds.getFeedEntry('page', { values, rawValues, format: 'rss' })]
   },
 }

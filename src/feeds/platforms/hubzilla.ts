@@ -1,14 +1,9 @@
-import { hubzilla } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { hubzilla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type HubzillaUrl = { kind: 'channel'; channel: string }
-
-const channelPathRegex = /^\/(?:(?:channel|feed|profile)\/|@)([^/]+)/i
 
 const feeds = withHintLabels(hubzilla.feeds)
 
@@ -17,33 +12,23 @@ export const isHubzillaHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'hubzilla') || content.includes('var zid =')
 }
 
-export const parseHubzillaUrl = (url: string): HubzillaUrl | undefined => {
-  const channel = parseUrl(url)?.pathname.match(channelPathRegex)?.[1]
-
-  if (!channel) {
-    return
-  }
-
-  return { kind: 'channel', channel }
-}
-
 export const hubzillaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHubzillaHtml })) {
+    if (!hasMarker(content, headers, { html: isHubzillaHtml }, url)) {
       return false
     }
 
-    return parseHubzillaUrl(url) !== undefined
+    return hubzilla.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHubzillaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = hubzilla.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    return [page.getFeedEntry('channel', { channel: parsed.channel })]
+    return [pageFeeds.getFeedEntry('channel', { values: page.values, rawValues: page.rawValues })]
   },
 }

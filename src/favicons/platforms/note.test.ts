@@ -111,6 +111,17 @@ describe('noteEnricher', () => {
     expect(await noteEnricher(ref, context)).toEqual([avatarUrl])
   })
 
+  it('should keep a plus in the username as written', async () => {
+    const context = createContext({
+      'https://note.com/api/v2/creators/alice+bob': JSON.stringify({
+        data: { urlname: 'alice+bob', profileImageUrl: avatarUrl },
+      }),
+    })
+    const value: DiscoverRef = { ...ref, id: 'alice+bob', url: 'https://note.com/alice+bob' }
+
+    expect(await noteEnricher(value, context)).toEqual([avatarUrl])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const otherRef: DiscoverRef = {
       platform: 'mastodon',
@@ -119,6 +130,11 @@ describe('noteEnricher', () => {
     }
 
     expect(await noteEnricher(otherRef, createContext({}))).toBeUndefined()
+  })
+  it('should return empty array for a ref without a username', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await noteEnricher(value, createContext({}))).toEqual([])
   })
 
   it('should return empty array when profileImageUrl is absent', async () => {

@@ -2,29 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AtyponUrl, atyponHandler, parseAtyponUrl } from './atypon.js'
-
-describe('parseAtyponUrl', () => {
-  it('should return the journal for a table of contents page', () => {
-    const expected: AtyponUrl = { kind: 'journal', code: 'rjhr20', isWiley: false }
-
-    expect(parseAtyponUrl('https://www.tandfonline.com/toc/rjhr20/current')).toEqual(expected)
-  })
-
-  it('should return the journal on Wiley', () => {
-    const expected: AtyponUrl = { kind: 'journal', code: '15214095', isWiley: true }
-
-    expect(parseAtyponUrl('https://onlinelibrary.wiley.com/journal/15214095')).toEqual(expected)
-  })
-
-  it('should return undefined for a page outside a journal', () => {
-    expect(parseAtyponUrl('https://www.science.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAtyponUrl('https://example.com/toc/rjhr20/current')).toBeUndefined()
-  })
-})
+import { atyponHandler } from './atypon.js'
 
 describe('atyponHandler', () => {
   describe('match', () => {
@@ -41,6 +19,10 @@ describe('atyponHandler', () => {
       [false, 'https://dl.acm.org/journals'],
       [false, 'https://www.science.org'],
       [false, 'https://example.com/toc/tog/current'],
+      [true, 'https://www.tandfonline.com/toc/rjhr20/current'],
+      [true, 'https://onlinelibrary.wiley.com/journal/15214095'],
+      [false, 'https://www.science.org/'],
+      [false, 'https://example.com/toc/rjhr20/current'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -61,11 +43,11 @@ describe('atyponHandler', () => {
       const value = 'https://www.tandfonline.com/toc/tprs20/current'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.tandfonline.com/action/showFeed?feed=rss&jc=tprs20&type=etoc',
+          uri: 'https://www.tandfonline.com/action/showFeed?type=etoc&feed=rss&jc=tprs20',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rdf' },
         },
         {
-          uri: 'https://www.tandfonline.com/action/showFeed?feed=rss&jc=tprs20&type=axatoc',
+          uri: 'https://www.tandfonline.com/action/showFeed?type=axatoc&feed=rss&jc=tprs20',
           hint: { key: 'atypon:ahead-of-print', label: 'Ahead of print', format: 'rdf' },
         },
       ]
@@ -77,11 +59,11 @@ describe('atyponHandler', () => {
       const value = 'https://onlinelibrary.wiley.com/journal/15406261'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=etoc',
+          uri: 'https://onlinelibrary.wiley.com/feed/15406261/most-recent',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rss' },
         },
         {
-          uri: 'https://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=axatoc',
+          uri: 'https://onlinelibrary.wiley.com/action/showFeed?type=axatoc&feed=rss&jc=15406261',
           hint: { key: 'atypon:ahead-of-print', label: 'Ahead of print', format: 'rdf' },
         },
         {
@@ -97,11 +79,11 @@ describe('atyponHandler', () => {
       const value = 'http://onlinelibrary.wiley.com/journal/15406261'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=etoc',
+          uri: 'https://onlinelibrary.wiley.com/feed/15406261/most-recent',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rss' },
         },
         {
-          uri: 'http://onlinelibrary.wiley.com/action/showFeed?feed=rss&jc=15406261&type=axatoc',
+          uri: 'http://onlinelibrary.wiley.com/action/showFeed?type=axatoc&feed=rss&jc=15406261',
           hint: { key: 'atypon:ahead-of-print', label: 'Ahead of print', format: 'rdf' },
         },
         {
@@ -117,11 +99,11 @@ describe('atyponHandler', () => {
       const value = 'http://www.tandfonline.com/toc/tprs20/current'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://www.tandfonline.com/action/showFeed?feed=rss&jc=tprs20&type=etoc',
+          uri: 'http://www.tandfonline.com/action/showFeed?type=etoc&feed=rss&jc=tprs20',
           hint: { key: 'atypon:journal', label: 'Journal', format: 'rdf' },
         },
         {
-          uri: 'http://www.tandfonline.com/action/showFeed?feed=rss&jc=tprs20&type=axatoc',
+          uri: 'http://www.tandfonline.com/action/showFeed?type=axatoc&feed=rss&jc=tprs20',
           hint: { key: 'atypon:ahead-of-print', label: 'Ahead of print', format: 'rdf' },
         },
       ]

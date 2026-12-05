@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import {
   getXenforoPage,
   isXenforoHtml,
@@ -155,6 +156,17 @@ describe('xenforoHandler', () => {
       ]
 
       expect(xenforoHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a forum path as the page writes it', async () => {
+      const value = 'https://forum.example/forums/c+plus.2/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://forum.example/forums/c+plus.2/index.rss',
+        hint: { key: 'xenforo:forum', label: 'Forum' },
+      }
+      const [forumFeed] = await xenforoHandler.resolve(value)
+
+      expect(forumFeed).toEqual(expected)
     })
 
     it('should return the forum feed for a capitalized f segment', () => {

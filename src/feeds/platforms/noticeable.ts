@@ -1,19 +1,11 @@
-import { noticeable } from 'feedintel'
-import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
+import { noticeable } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
 // Handler needed for: label.
-
-export type NoticeableUrl = { kind: 'newspage' } | { kind: 'label'; label: string }
-
-const domains = noticeable.hosts.tenants
-
-// A page combining labels, `/labels/{a},{b}`, has no feed of its own: `/{a},{b}.rss` answers 404.
-const labelPathRegex = /^\/labels\/([^/,]+)\/?$/i
 
 const feeds = withHintLabels(noticeable.feeds)
 
@@ -22,60 +14,51 @@ export const isNoticeableHtml = (content: string): boolean => {
   return content.includes('assets.noticeable.news/templates/')
 }
 
-export const parseNoticeableUrl = (url: string): NoticeableUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  if (isHostOrSubdomainOf(parsedUrl, domains) && !getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  const label = parsedUrl.pathname.match(labelPathRegex)?.[1]
-
-  if (label) {
-    return { kind: 'label', label }
-  }
-
-  return { kind: 'newspage' }
+// A custom domain reads only with any host allowed, and a noticeable.news host off a newspage
+// reads as the platform.
+const readNoticeablePage = (url: string) => {
+  return noticeable.pages.readUrl(url) ?? noticeable.pages.readUrl(url, { isAnyHost: true })
 }
 
 export const noticeableHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isSubdomainOf(url, domains) && !hasMarker(content, headers, { html: isNoticeableHtml })) {
+    if (
+      !noticeable.isOwnHost(url) &&
+      !hasMarker(content, headers, { html: isNoticeableHtml }, url)
+    ) {
       return false
     }
 
-    return parseNoticeableUrl(url) !== undefined
+    const page = readNoticeablePage(url)
+
+    return page !== undefined && page.key !== 'platform'
   },
 
   resolve: (url) => {
-    const parsed = parseNoticeableUrl(url)
-    const page = feeds.forUrl(url)
+    const page = readNoticeablePage(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || page.key === 'platform' || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'label') {
-      const labelParams = { label: parsed.label }
+    if (page.key === 'label') {
+      const { values, rawValues } = page
 
       return [
-        page.getFeedEntry('label', labelParams, 'rss'),
-        page.getFeedEntry('label', labelParams, 'atom'),
-        page.getFeedEntry('label', labelParams, 'json'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
-        page.getFeedEntry('posts', {}, 'json'),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'json' }),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', {}, 'rss'),
-      page.getFeedEntry('posts', {}, 'atom'),
-      page.getFeedEntry('posts', {}, 'json'),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'json' }),
     ]
   },
 

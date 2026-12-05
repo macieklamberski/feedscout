@@ -2,97 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { ObservableUrl } from './observable.js'
-import { observableHandler, parseObservableUrl } from './observable.js'
-
-describe('parseObservableUrl', () => {
-  it('should return the user for a profile page', () => {
-    const expected: ObservableUrl = { kind: 'user', owner: 'alice' }
-
-    expect(parseObservableUrl('https://observablehq.com/@alice')).toEqual(expected)
-  })
-
-  it('should return the user for a notebook page', () => {
-    const expected: ObservableUrl = { kind: 'user', owner: 'alice' }
-
-    expect(parseObservableUrl('https://observablehq.com/@alice/some-notebook')).toEqual(expected)
-  })
-
-  it('should return the user for the www host', () => {
-    const expected: ObservableUrl = { kind: 'user', owner: 'alice' }
-
-    expect(parseObservableUrl('https://www.observablehq.com/@alice')).toEqual(expected)
-  })
-
-  it('should return the collection for a collection page', () => {
-    const value = 'https://observablehq.com/@observablehq/collection/visualization'
-    const expected: ObservableUrl = {
-      kind: 'collection',
-      owner: 'observablehq',
-      collection: 'visualization',
-    }
-
-    expect(parseObservableUrl(value)).toEqual(expected)
-  })
-
-  it('should return the collection for a collection page with a capitalized collection segment', () => {
-    const value = 'https://observablehq.com/@observablehq/Collection/visualization'
-    const expected: ObservableUrl = {
-      kind: 'collection',
-      owner: 'observablehq',
-      collection: 'visualization',
-    }
-
-    expect(parseObservableUrl(value)).toEqual(expected)
-  })
-
-  it('should return the collection for a collection page in the live form', () => {
-    const value = 'https://observablehq.com/@observablehq/-/collection/working-with-data'
-    const expected: ObservableUrl = {
-      kind: 'collection',
-      owner: 'observablehq',
-      collection: 'working-with-data',
-    }
-
-    expect(parseObservableUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for paths without @ prefix', () => {
-    expect(parseObservableUrl('https://observablehq.com/about')).toBeUndefined()
-  })
-
-  it('should return recent for the recent page', () => {
-    const expected: ObservableUrl = { kind: 'recent' }
-
-    expect(parseObservableUrl('https://observablehq.com/recent')).toEqual(expected)
-  })
-
-  it('should return recent for the public page sorted by publish time', () => {
-    const value = 'https://observablehq.com/public?sort=publish_time'
-    const expected: ObservableUrl = { kind: 'recent' }
-
-    expect(parseObservableUrl(value)).toEqual(expected)
-  })
-
-  it('should return trending for the trending and public pages', () => {
-    const expected: ObservableUrl = { kind: 'trending' }
-
-    expect(parseObservableUrl('https://observablehq.com/trending')).toEqual(expected)
-    expect(parseObservableUrl('https://observablehq.com/public')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseObservableUrl('https://observablehq.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseObservableUrl('https://example.com/@alice')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseObservableUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { observableHandler } from './observable.js'
 
 describe('observableHandler', () => {
   describe('match', () => {
@@ -102,6 +12,16 @@ describe('observableHandler', () => {
 
     it('should not match another host', () => {
       expect(observableHandler.match('https://example.com')).toBe(false)
+    })
+
+    const unclaimedUrls = [
+      'https://observablehq.com/about',
+      'https://observablehq.com/',
+      'https://example.com/@alice',
+    ]
+
+    it.each(unclaimedUrls)('should not match %s', (value) => {
+      expect(observableHandler.match(value)).toBe(false)
     })
   })
 
@@ -144,6 +64,17 @@ describe('observableHandler', () => {
       ]
 
       expect(observableHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a collection as the page writes it', async () => {
+      const value = 'https://observablehq.com/@observablehq/collection/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://api.observablehq.com/collection/@observablehq/c+plus.rss',
+        hint: { key: 'observable:collection', label: 'Collection' },
+      }
+      const [collectionFeed] = await observableHandler.resolve(value)
+
+      expect(collectionFeed).toEqual(expected)
     })
 
     it('should return recent feed for /public sorted by publish time', () => {

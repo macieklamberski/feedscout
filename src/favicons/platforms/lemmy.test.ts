@@ -138,13 +138,13 @@ describe('lemmyEnricher', () => {
       expect(await lemmyEnricher(ref, createContext({}))).toBeUndefined()
     })
 
-    it('should return undefined for a ref url that does not parse', async () => {
+    it('should return empty array for a ref url that does not parse', async () => {
       const value = createRef('http://[', 'c/technology')
 
-      expect(await lemmyEnricher(value, createContext({}))).toBeUndefined()
+      expect(await lemmyEnricher(value, createContext({}))).toEqual([])
     })
 
-    it('should return empty array for an id of unknown kind', async () => {
+    it('should return empty array for a ref url with no community or user', async () => {
       const ref = createRef('https://example.com/post/123', 'x/technology')
 
       expect(await lemmyEnricher(ref, createContext({}))).toEqual([])

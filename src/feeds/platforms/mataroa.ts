@@ -1,34 +1,20 @@
-import { mataroa } from 'feedintel'
+import { mataroa } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type MataroaUrl = { kind: 'blog' }
-
-const domains = mataroa.hosts.tenants
-
 const feeds = withHintLabels(mataroa.feeds)
-
-export const parseMataroaUrl = (url: string): MataroaUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const mataroaHandler: PlatformHandler = {
   match: (url) => {
-    return parseMataroaUrl(url) !== undefined
+    return mataroa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMataroaUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!mataroa.pages.readUrl(url) || !page) {
       return []
     }
 

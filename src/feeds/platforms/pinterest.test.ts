@@ -125,6 +125,17 @@ describe('pinterestHandler', () => {
       expect(pinterestHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a board as the page writes it', async () => {
+      const value = 'https://www.pinterest.com/nasa/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.pinterest.com/nasa/c+plus.rss',
+        hint: { key: 'pinterest:board', label: 'Board' },
+      }
+      const [boardFeed] = await pinterestHandler.resolve(value)
+
+      expect(boardFeed).toEqual(expected)
+    })
+
     it('should return an https user feed for an http profile page', () => {
       const value = 'http://www.pinterest.com/nasa'
       const expected = [

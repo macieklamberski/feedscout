@@ -1,9 +1,10 @@
-import { getOrigin, isNonEmptyString, parseUrl, startsWithAnyOf } from 'trousse'
+import { getOrigin, isNonEmptyString, parseUrl } from 'trousse'
+import { peertube } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, hasMarker } from '../../common/utils.js'
-import { isPeertubeHeaders, parsePeertubeUrl } from '../../feeds/platforms/peertube.js'
+import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointerValue, parseResponseJson } from '../utils.js'
 
 type Avatar = {
   width?: number
@@ -12,24 +13,27 @@ type Avatar = {
 
 const platform = 'peertube'
 
-const apiPaths: Record<string, string> = {
-  c: 'video-channels',
-  a: 'accounts',
+// The id prefix names the `api` row variant.
+const apiVariants: Record<string, string> = {
+  c: 'channel',
+  a: 'account',
 }
 
 const getProfileId = (url: string): string | undefined => {
-  const parsed = parsePeertubeUrl(url)
+  const page = peertube.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsed || parsed.kind === 'instance') {
-    return
+  if (page?.key === 'channel') {
+    return `c/${page.values.name}`
   }
 
-  return `${parsed.kind === 'channel' ? 'c' : 'a'}/${parsed.name}`
+  if (page?.key === 'account') {
+    return `a/${page.values.name}`
+  }
 }
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
       return false
     }
 
@@ -45,11 +49,11 @@ export const peertubeHandler: PlatformHandler = {
 
     const ogImage = content ? getMetaContent(content, 'og:image') : undefined
 
-    if (ogImage && startsWithAnyOf(parseUrl(ogImage)?.pathname, '/lazy-static/avatars/')) {
-      return [{ uri: ogImage }]
+    if (!ogImage) {
+      return [{ platform, id, url }]
     }
 
-    return [{ platform, id, url }]
+    return [{ uri: peertube.favicons.getMainFaviconUrl(ogImage) ?? ogImage }]
   },
 }
 
@@ -58,22 +62,32 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const origin = getOrigin(ref.url)
+  const parsedUrl = parseUrl(ref.url)
+  const origin = getOrigin(parsedUrl)
 
-  if (!origin) {
+  if (!parsedUrl || !origin) {
     return
   }
 
   const [kind, name] = ref.id.split('/')
-  const apiPath = apiPaths[kind]
+  const variant = apiVariants[kind]
 
-  if (!apiPath || !name) {
+  if (!variant) {
     return []
   }
 
-  const response = await context.fetchFn(`${origin}/api/v1/${apiPath}/${name}`)
-  const data = parseResponseJson(response)
-  const avatars: Array<Avatar> = Array.isArray(data?.avatars) ? data.avatars : []
+  const values = { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host, name }
+  const rawValues = peertube.pages.readUrl(ref.url, { isAnyHost: true })?.rawValues
+  const api = peertube.favicons.getFaviconEntry('api', { values, rawValues, variant })
+  const [pointer] = api?.pointers ?? []
+
+  if (!api || !pointer) {
+    return []
+  }
+
+  const response = await context.fetchFn(api.uri)
+  const data = getPointerValue(parseResponseJson(response), pointer)
+  const avatars: Array<Avatar> = Array.isArray(data) ? data : []
 
   const largest = avatars
     .filter((avatar) => isNonEmptyString(avatar.path))

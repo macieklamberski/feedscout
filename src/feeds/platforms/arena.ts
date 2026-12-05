@@ -1,5 +1,4 @@
-import { arena } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { arena } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,78 +6,33 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: channel, profile.
 // Handler needed for: editorial.
 
-export type ArenaUrl =
-  | { kind: 'profile'; username: string }
-  | { kind: 'channel'; username: string; channel: string }
-  | { kind: 'editorial' }
-
-const hosts = arena.hosts.exact
-
-// Views of a profile. The profile feed sits at /{username}/feed/rss, so `feed` names no channel.
-const profilePaths = [
-  'all',
-  'blocks',
-  'channels',
-  'feed',
-  'followers',
-  'following',
-  'groups',
-  'index',
-  'table',
-]
-
 const feeds = withHintLabels(arena.feeds)
-
-export const parseArenaUrl = (url: string): ArenaUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username, channel] = getPathSegments(url)
-
-  // Article pages under /editorial have no feed of their own.
-  if (isAnyOf(username, 'editorial')) {
-    return { kind: 'editorial' }
-  }
-
-  if (!username) {
-    return
-  }
-
-  if (channel && !isAnyOf(channel, profilePaths)) {
-    return { kind: 'channel', username, channel }
-  }
-
-  return { kind: 'profile', username }
-}
 
 export const arenaHandler: PlatformHandler = {
   match: (url) => {
-    return parseArenaUrl(url) !== undefined
+    return arena.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseArenaUrl(url)
+    const page = arena.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    // The editorial feed needs no value from the page, so every page builds it after its own feeds.
-    if (parsed.kind === 'editorial') {
+    // Article pages under /editorial have no feed of their own, and the editorial feed needs no
+    // value from the page, so every page builds it after its own feeds.
+    if (page.key === 'editorial') {
       return [feeds.getFeedEntry('editorial')]
     }
 
-    if (parsed.kind === 'channel') {
-      const params = { username: parsed.username, channel: parsed.channel }
+    const { values, rawValues } = page
 
-      return [feeds.getFeedEntry('channel', params), feeds.getFeedEntry('editorial')]
+    if (page.key === 'channel') {
+      return [feeds.getFeedEntry('channel', { values, rawValues }), feeds.getFeedEntry('editorial')]
     }
 
-    return [
-      feeds.getFeedEntry('profile', { username: parsed.username }),
-      feeds.getFeedEntry('editorial'),
-    ]
+    return [feeds.getFeedEntry('profile', { values, rawValues }), feeds.getFeedEntry('editorial')]
   },
 
   getFeedHint: feeds.getFeedHint,

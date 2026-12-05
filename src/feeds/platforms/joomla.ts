@@ -1,16 +1,9 @@
-import { joomla } from 'feedintel'
-import { composeQuery, getQueryParam, parseUrl } from 'trousse'
+import { joomla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type JoomlaUrl = { kind: 'view'; path: string }
-
-// A site without search-engine friendly URLs names the view in the query, as in
-// `index.php?option=com_content&view=category&id=8`.
-const routingParams = ['option', 'view', 'layout', 'id', 'catid', 'Itemid', 'lang']
 
 const feeds = withHintLabels(joomla.feeds)
 
@@ -22,64 +15,34 @@ export const isJoomlaHtml = (content: string): boolean => {
   )
 }
 
-const getRoutingQuery = (searchParams: URLSearchParams): string | undefined => {
-  if (getQueryParam(searchParams, 'option') === undefined) {
-    return
-  }
-
-  const query: Record<string, string> = {}
-
-  for (const name of routingParams) {
-    const value = getQueryParam(searchParams, name)
-
-    if (value) {
-      query[name] = value
-    }
-  }
-
-  return composeQuery(query)
-}
-
-export const parseJoomlaUrl = (url: string): JoomlaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  return { kind: 'view', path: parsedUrl.pathname }
-}
-
 export const joomlaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isJoomlaHtml })) {
+    if (!hasMarker(content, headers, { html: isJoomlaHtml }, url)) {
       return false
     }
 
-    return parseJoomlaUrl(url) !== undefined
+    return joomla.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsedUrl = parseUrl(url)
+    const page = joomla.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl) {
+    if (!page || !pageFeeds) {
       return []
     }
-
-    const parsed = parseJoomlaUrl(url)
-    const pageFeeds = feeds.forUrl(url)
-
-    if (!parsed || !pageFeeds) {
-      return []
-    }
-
-    const { origin, searchParams } = parsedUrl
-    // The table drops one trailing slash from a root, so a view path ending in one keeps it.
-    const params = { root: `${origin}${parsed.path}/`, query: getRoutingQuery(searchParams) }
 
     return [
-      pageFeeds.getFeedEntry('view', params, 'rss'),
-      pageFeeds.getFeedEntry('view', params, 'atom'),
+      pageFeeds.getFeedEntry('view', {
+        values: page.values,
+        rawValues: page.rawValues,
+        format: 'rss',
+      }),
+      pageFeeds.getFeedEntry('view', {
+        values: page.values,
+        rawValues: page.rawValues,
+        format: 'atom',
+      }),
     ]
   },
 }

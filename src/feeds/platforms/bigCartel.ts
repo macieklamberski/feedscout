@@ -1,15 +1,13 @@
-import { bigCartel } from 'feedintel'
 import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
+import { bigCartel } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: products.
 
-export type BigCartelUrl = { kind: 'store' }
-
-const domains = bigCartel.hosts.tenants
+const domains = bigCartel.hosts.tenant
 
 const frameOptionsRegex = /https:\/\/my\.bigcartel\.com/i
 const themeStylesheetRegex = /^\/theme_stylesheets\/\d+\/\d+\/theme\.css$/i
@@ -32,25 +30,17 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
   return frameOptionsRegex.test(headers.get('x-frame-options') ?? '')
 }
 
-export const parseBigCartelUrl = (url: string): BigCartelUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'store' }
-}
-
 export const bigCartelHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseBigCartelUrl(url) !== undefined
+      return bigCartel.pages.readUrl(url)?.key === 'store'
     }
 
-    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders })
+    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders }, url)
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []

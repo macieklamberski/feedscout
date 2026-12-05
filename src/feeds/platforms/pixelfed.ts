@@ -1,14 +1,9 @@
-import { pixelfed } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { pixelfed } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasAnyMeta, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type PixelfedUrl = { kind: 'user'; username: string }
-
-const profileRegex = /^\/(?:users\/)?([^/]+)\/?$/i
 
 const metaMarkers: Array<[string, string]> = [
   ['generator', 'pixelfed'],
@@ -21,39 +16,28 @@ export const isPixelfedHtml = (content: string): boolean => {
   return hasAnyMeta(content, metaMarkers)
 }
 
-export const parsePixelfedUrl = (url: string): PixelfedUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const username = parsedUrl.pathname.match(profileRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'user', username }
-}
-
 export const pixelfedHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
 
-    return parsePixelfedUrl(url) !== undefined
+    return pixelfed.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePixelfedUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const page = pixelfed.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('posts', { username: parsed.username })]
+    return [
+      pageFeeds.getFeedEntry('posts', {
+        values: { username: page.values.username },
+        rawValues: page.rawValues,
+      }),
+    ]
   },
 }

@@ -1,44 +1,25 @@
-import { bitchute } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { bitchute } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: channel.
 
-export type BitchuteUrl = { kind: 'channel'; channel: string }
-
-const hosts = bitchute.hosts.exact
-
 const feeds = withHintLabels(bitchute.feeds)
-
-export const parseBitchuteUrl = (url: string): BitchuteUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [section, channel] = getPathSegments(url)
-
-  if (!isAnyOf(section, 'channel') || !channel) {
-    return
-  }
-
-  return { kind: 'channel', channel }
-}
 
 export const bitchuteHandler: PlatformHandler = {
   match: (url) => {
-    return parseBitchuteUrl(url) !== undefined
+    return bitchute.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBitchuteUrl(url)
+    const page = bitchute.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [feeds.getFeedEntry('channel', { channel: parsed.channel })]
+    return [feeds.getFeedEntry('channel', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

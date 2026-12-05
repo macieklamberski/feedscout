@@ -1,86 +1,62 @@
-import { hatenablog } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { hatenablog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HatenablogUrl =
-  | { kind: 'category'; category: string }
-  | { kind: 'author'; author: string }
-  | { kind: 'blog' }
-
-const domains = hatenablog.hosts.tenants
-
-const categoryRegex = /^\/archive\/category\/([^/]+)/i
-const authorRegex = /^\/archive\/author\/([^/]+)/i
-
 const feeds = withHintLabels(hatenablog.feeds)
-
-export const parseHatenablogUrl = (url: string): HatenablogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  if (!getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const category = pathname.match(categoryRegex)?.[1]
-
-  if (category) {
-    return { kind: 'category', category }
-  }
-
-  const author = pathname.match(authorRegex)?.[1]
-
-  if (author) {
-    return { kind: 'author', author }
-  }
-
-  return { kind: 'blog' }
-}
 
 export const hatenablogHandler: PlatformHandler = {
   match: (url) => {
-    return parseHatenablogUrl(url) !== undefined
+    return hatenablog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHatenablogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = hatenablog.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'category') {
-      const params = { category: parsed.category }
-
+    if (page.key === 'category') {
       return [
-        page.getFeedEntry('category', params, 'rss'),
-        page.getFeedEntry('category', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'author') {
-      const params = { author: parsed.author }
-
+    if (page.key === 'author') {
       return [
-        page.getFeedEntry('author', params, 'rss'),
-        page.getFeedEntry('author', params, 'atom'),
-        page.getFeedEntry('posts', {}, 'rss'),
-        page.getFeedEntry('posts', {}, 'atom'),
+        pageFeeds.getFeedEntry('author', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('author', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
       ]
     }
 
-    return [page.getFeedEntry('posts', {}, 'rss'), page.getFeedEntry('posts', {}, 'atom')]
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

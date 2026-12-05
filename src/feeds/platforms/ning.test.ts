@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isNingHtml, type NingUrl, ningHandler, parseNingUrl } from './ning.js'
+import { isNingHtml, ningHandler } from './ning.js'
 
 const ningHtml = `
   <link
@@ -33,50 +33,6 @@ describe('isNingHtml', () => {
 
   it('should return false for empty content', () => {
     expect(isNingHtml('')).toBe(false)
-  })
-})
-
-describe('parseNingUrl', () => {
-  it('should return the topic of a forum topic page', () => {
-    const expected: NingUrl = { kind: 'topic', topic: 'tour-and-travel' }
-
-    expect(parseNingUrl('https://example.ning.com/forum/topics/tour-and-travel')).toEqual(expected)
-  })
-
-  it('should return the topic and group of a group topic page', () => {
-    const value = 'https://example.ning.com/group/hikers/forum/topics/a-trail'
-    const expected: NingUrl = { kind: 'topic', topic: 'a-trail', group: 'hikers' }
-
-    expect(parseNingUrl(value)).toEqual(expected)
-  })
-
-  it('should return the group of a group page', () => {
-    const value = 'https://example.ning.com/group/hikers/forum'
-    const expected: NingUrl = { kind: 'group', group: 'hikers' }
-
-    expect(parseNingUrl(value)).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: NingUrl = { kind: 'home' }
-
-    expect(parseNingUrl('https://example.ning.com/')).toEqual(expected)
-  })
-
-  it('should return the home page for a blog post', () => {
-    const expected: NingUrl = { kind: 'home' }
-
-    expect(parseNingUrl('https://example.com/profiles/blogs/a-post')).toEqual(expected)
-  })
-
-  it('should return the home page for the topic list', () => {
-    const expected: NingUrl = { kind: 'home' }
-
-    expect(parseNingUrl('https://example.com/forum/topics/')).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseNingUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -122,7 +78,7 @@ describe('ningHandler', () => {
         hint: { key: 'ning:members', label: 'Members' },
       },
       {
-        uri: 'https://example.ning.com/profiles/friend/feed?featured=1&xn_auth=no',
+        uri: 'https://example.ning.com/profiles/friend/feed?xn_auth=no&featured=1',
         hint: { key: 'ning:members-featured', label: 'Featured members' },
       },
       {
@@ -138,7 +94,7 @@ describe('ningHandler', () => {
         hint: { key: 'ning:videos', label: 'Videos' },
       },
       {
-        uri: 'https://example.ning.com/video/video/rss?featured=1&xn_auth=no',
+        uri: 'https://example.ning.com/video/video/rss?xn_auth=no&featured=1',
         hint: { key: 'ning:videos-featured', label: 'Featured videos' },
       },
       {
@@ -150,7 +106,7 @@ describe('ningHandler', () => {
         hint: { key: 'ning:groups', label: 'Groups' },
       },
       {
-        uri: 'https://example.ning.com/groups/group/feed?featured=1&xn_auth=no',
+        uri: 'https://example.ning.com/groups/group/feed?xn_auth=no&featured=1',
         hint: { key: 'ning:groups-featured', label: 'Featured groups' },
       },
       {
@@ -195,7 +151,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:members', label: 'Members' },
         },
         {
-          uri: 'https://example.com/profiles/friend/feed?featured=1&xn_auth=no',
+          uri: 'https://example.com/profiles/friend/feed?xn_auth=no&featured=1',
           hint: { key: 'ning:members-featured', label: 'Featured members' },
         },
         {
@@ -211,7 +167,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:videos', label: 'Videos' },
         },
         {
-          uri: 'https://example.com/video/video/rss?featured=1&xn_auth=no',
+          uri: 'https://example.com/video/video/rss?xn_auth=no&featured=1',
           hint: { key: 'ning:videos-featured', label: 'Featured videos' },
         },
         {
@@ -223,7 +179,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:groups', label: 'Groups' },
         },
         {
-          uri: 'https://example.com/groups/group/feed?featured=1&xn_auth=no',
+          uri: 'https://example.com/groups/group/feed?xn_auth=no&featured=1',
           hint: { key: 'ning:groups-featured', label: 'Featured groups' },
         },
         {
@@ -237,6 +193,16 @@ describe('ningHandler', () => {
       ]
 
       expect(ningHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return only the site feeds and lists for a blog post', () => {
+      expect(ningHandler.resolve('https://example.ning.com/profiles/blogs/a-post')).toEqual(
+        siteFeeds,
+      )
+    })
+
+    it('should return only the site feeds and lists for the topic list', () => {
+      expect(ningHandler.resolve('https://example.ning.com/forum/topics/')).toEqual(siteFeeds)
     })
 
     it('should return the topic feed before the site feeds and lists for a topic page', () => {
@@ -271,7 +237,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:members', label: 'Members' },
         },
         {
-          uri: 'https://example.ning.com/profiles/friend/feed?featured=1&xn_auth=no',
+          uri: 'https://example.ning.com/profiles/friend/feed?xn_auth=no&featured=1',
           hint: { key: 'ning:members-featured', label: 'Featured members' },
         },
         {
@@ -287,7 +253,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:videos', label: 'Videos' },
         },
         {
-          uri: 'https://example.ning.com/video/video/rss?featured=1&xn_auth=no',
+          uri: 'https://example.ning.com/video/video/rss?xn_auth=no&featured=1',
           hint: { key: 'ning:videos-featured', label: 'Featured videos' },
         },
         {
@@ -299,7 +265,7 @@ describe('ningHandler', () => {
           hint: { key: 'ning:groups', label: 'Groups' },
         },
         {
-          uri: 'https://example.ning.com/groups/group/feed?featured=1&xn_auth=no',
+          uri: 'https://example.ning.com/groups/group/feed?xn_auth=no&featured=1',
           hint: { key: 'ning:groups-featured', label: 'Featured groups' },
         },
         {
@@ -315,15 +281,26 @@ describe('ningHandler', () => {
       expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a topic as the page writes it', async () => {
+      const value = 'https://example.ning.com/forum/topics/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.ning.com/forum/topics/c+plus?feed=yes&xn_auth=no',
+        hint: { key: 'ning:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await ningHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
+    })
+
     it('should return the topic and group forum feeds for a group topic page', () => {
       const value = 'https://example.ning.com/group/hikers/forum/topics/a-trail'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.ning.com/forum/topics/a-trail?feed=yes&groupUrl=hikers&xn_auth=no',
+          uri: 'https://example.ning.com/forum/topics/a-trail?groupUrl=hikers&feed=yes&xn_auth=no',
           hint: { key: 'ning:topic', label: 'Topic' },
         },
         {
-          uri: 'https://example.ning.com/groups/group/forum?feed=yes&groupUrl=hikers&xn_auth=no',
+          uri: 'https://example.ning.com/group/hikers/forum?feed=yes&xn_auth=no',
           hint: { key: 'ning:forum-group', label: 'Group forum' },
         },
         ...siteFeeds,
@@ -336,7 +313,7 @@ describe('ningHandler', () => {
       const value = 'https://example.ning.com/group/hikers'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.ning.com/groups/group/forum?feed=yes&groupUrl=hikers&xn_auth=no',
+          uri: 'https://example.ning.com/group/hikers/forum?feed=yes&xn_auth=no',
           hint: { key: 'ning:forum-group', label: 'Group forum' },
         },
         ...siteFeeds,

@@ -1,5 +1,5 @@
-import { xenforo } from 'feedintel'
-import { getAnyOf, getOrigin, parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
+import { xenforo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -13,12 +13,6 @@ export type XenforoPage =
   | { kind: 'forum'; basePath: string; route: string; forumPath: string }
   | { kind: 'board'; basePath: string }
 
-// The board feed sits under the same route prefix as the forums. A page outside a
-// forum does not carry the prefix, and a board that renamed its route can answer on both.
-const routePrefixes = ['forums', 'f']
-
-// XF2 serves a forum at `/f/{slug.id}` or, on the default route, `/forums/{slug.id}`.
-const forumPathRegex = /\/(?<route>f|forums)\/(?<forumPath>[^/]+\.\d+)(?:\/|$)/i
 // XF2 prints the path the board is mounted under in its script config.
 const basePathRegex = /\bbasePath:\s*'(?<basePath>(?:\/[^'/]+)*)\/?'/
 
@@ -49,21 +43,19 @@ const getConfigBasePath = (url: string, content: string | undefined): string => 
 }
 
 export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
-  const forumMatch = parsedUrl.pathname.match(forumPathRegex)
-  const route = getAnyOf(forumMatch?.groups?.route, routePrefixes)
-  const forumPath = forumMatch?.groups?.forumPath
+  const page = xenforo.pages.readUrl(url, { isAnyHost: true })
 
   // A board is routinely mounted under a sub-path such as `/community`, in front of the route.
-  if (forumMatch && route && forumPath) {
-    const basePath = parsedUrl.pathname.slice(0, forumMatch.index)
+  // The board feed sits under the same route prefix as the forums, which the row names.
+  if (page?.key === 'forum' && page.row.variant) {
+    const base = page.rawValues?.base
+    const basePath = Array.isArray(base) ? `/${base.join('/')}` : ''
 
-    return { kind: 'forum', basePath, route, forumPath }
+    return { kind: 'forum', basePath, route: page.row.variant, forumPath: page.values.forumPath }
   }
 
   return { kind: 'board' }
@@ -88,7 +80,7 @@ export const getXenforoPage = (
 
 export const xenforoHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isXenforoHtml })) {
+    if (!hasMarker(content, headers, { html: isXenforoHtml }, url)) {
       return false
     }
 
@@ -108,15 +100,16 @@ export const xenforoHandler: PlatformHandler = {
       return []
     }
 
-    const root = `${origin}${page.basePath}`
-
     if (page.kind === 'forum') {
+      const match = xenforo.pages.readUrl(url, { isAnyHost: true })
+      const values = { ...match?.values, route: page.route }
+
       return [
-        feeds.getFeedEntry('forum', { root, route: page.route, forumPath: page.forumPath }),
-        feeds.getFeedEntry('site', { root, route: page.route }),
+        feeds.getFeedEntry('forum', { values, rawValues: match?.rawValues }),
+        feeds.getFeedEntry('site', { values }),
       ]
     }
 
-    return [feeds.getFeedSpellings('site', { root })]
+    return [feeds.getFeedSpellings('site', { values: { root: `${origin}${page.basePath}` } })]
   },
 }

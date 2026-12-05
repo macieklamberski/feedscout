@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import type { PeertubeUrl } from './peertube.js'
-import { isPeertubeHeaders, parsePeertubeUrl, peertubeHandler } from './peertube.js'
+import { isPeertubeHeaders, peertubeHandler } from './peertube.js'
 
 const peertubeHeaders = new Headers({ 'x-powered-by': 'PeerTube' })
 
@@ -13,78 +12,6 @@ describe('isPeertubeHeaders', () => {
   it('should return false when the header is absent', () => {
     expect(isPeertubeHeaders(new Headers())).toBe(false)
     expect(isPeertubeHeaders(new Headers({ 'x-powered-by': 'Express' }))).toBe(false)
-  })
-})
-
-describe('parsePeertubeUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: PeertubeUrl = { kind: 'channel', name: 'news' }
-
-    expect(parsePeertubeUrl('https://example.org/c/news')).toEqual(expected)
-  })
-
-  it('should return the channel for a channel subpage', () => {
-    const expected: PeertubeUrl = { kind: 'channel', name: 'news' }
-
-    expect(parsePeertubeUrl('https://example.org/c/news/videos')).toEqual(expected)
-  })
-
-  it('should return the channel with its remote handle', () => {
-    const expected: PeertubeUrl = { kind: 'channel', name: 'news@example.com' }
-
-    expect(parsePeertubeUrl('https://example.org/c/news@example.com')).toEqual(expected)
-  })
-
-  it('should return the channel for the legacy /video-channels/ route', () => {
-    const expected: PeertubeUrl = { kind: 'channel', name: 'news' }
-
-    expect(parsePeertubeUrl('https://example.org/video-channels/news')).toEqual(expected)
-  })
-
-  it('should return the account for the legacy /accounts/ route', () => {
-    const expected: PeertubeUrl = { kind: 'account', name: 'alice' }
-
-    expect(parsePeertubeUrl('https://example.org/accounts/alice')).toEqual(expected)
-  })
-
-  it('should return the account for an account page', () => {
-    const expected: PeertubeUrl = { kind: 'account', name: 'alice' }
-
-    expect(parsePeertubeUrl('https://example.org/a/alice')).toEqual(expected)
-  })
-
-  it('should return the account for a capitalized prefix', () => {
-    const expected: PeertubeUrl = { kind: 'account', name: 'alice' }
-
-    expect(parsePeertubeUrl('https://example.org/A/alice')).toEqual(expected)
-  })
-
-  it('should return the account for an account subpage', () => {
-    const expected: PeertubeUrl = { kind: 'account', name: 'alice' }
-
-    expect(parsePeertubeUrl('https://example.org/a/alice/video-channels')).toEqual(expected)
-  })
-
-  it('should return the channel for a capitalized prefix', () => {
-    const expected: PeertubeUrl = { kind: 'channel', name: 'news' }
-
-    expect(parsePeertubeUrl('https://example.org/C/news')).toEqual(expected)
-  })
-
-  it('should return the instance for a video page', () => {
-    const expected: PeertubeUrl = { kind: 'instance' }
-
-    expect(parsePeertubeUrl('https://example.org/w/abc123')).toEqual(expected)
-  })
-
-  it('should return the instance for the instance home', () => {
-    const expected: PeertubeUrl = { kind: 'instance' }
-
-    expect(parsePeertubeUrl('https://example.org/')).toEqual(expected)
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parsePeertubeUrl('not-a-url')).toBeUndefined()
   })
 })
 

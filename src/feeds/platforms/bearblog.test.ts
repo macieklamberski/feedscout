@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BearblogUrl, bearblogHandler, parseBearblogUrl } from './bearblog.js'
-
-describe('parseBearblogUrl', () => {
-  it('should return the discover page for the apex host', () => {
-    const expected: BearblogUrl = { kind: 'discover' }
-
-    expect(parseBearblogUrl('https://bearblog.dev/')).toEqual(expected)
-  })
-
-  it('should return the blog for a subdomain', () => {
-    const expected: BearblogUrl = {
-      kind: 'blog',
-      blog: 'bob',
-      tag: undefined,
-    }
-
-    expect(parseBearblogUrl('https://bob.bearblog.dev/')).toEqual(expected)
-  })
-
-  it('should return the blog with its tag for a tag filter', () => {
-    const expected: BearblogUrl = {
-      kind: 'blog',
-      blog: 'bob',
-      tag: 'python',
-    }
-
-    expect(parseBearblogUrl('https://bob.bearblog.dev/blog/?q=python')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBearblogUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { bearblogHandler } from './bearblog.js'
 
 describe('bearblogHandler', () => {
   describe('match', () => {
@@ -45,6 +13,8 @@ describe('bearblogHandler', () => {
       [true, 'https://bearblog.dev'],
       [true, 'https://www.bearblog.dev'],
       [false, 'https://example.com'],
+      [true, 'https://bob.bearblog.dev/'],
+      [true, 'https://bob.bearblog.dev/blog/?q=python'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -133,7 +103,7 @@ describe('bearblogHandler', () => {
           hint: { key: 'bearblog:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: 'https://alice.bearblog.dev/feed/?q=tips&type=rss',
+          uri: 'https://alice.bearblog.dev/feed/?type=rss&q=tips',
           hint: { key: 'bearblog:tag', label: 'Tag', format: 'rss' },
         },
         {

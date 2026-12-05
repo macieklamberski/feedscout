@@ -1,33 +1,20 @@
-import { weblogLol } from 'feedintel'
+import { weblogLol } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WeblogLolUrl = { kind: 'blog' }
-
-const domains = weblogLol.hosts.tenants
-
 const feeds = withHintLabels(weblogLol.feeds)
-
-export const parseWeblogLolUrl = (url: string): WeblogLolUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const weblogLolHandler: PlatformHandler = {
   match: (url) => {
-    return parseWeblogLolUrl(url) !== undefined
+    return weblogLol.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parseWeblogLolUrl(url) || !page) {
+    if (!weblogLol.pages.readUrl(url) || !page) {
       return []
     }
 
@@ -35,9 +22,9 @@ export const weblogLolHandler: PlatformHandler = {
     const params = { scheme: 'https' }
 
     return [
-      page.getFeedEntry('posts', params, 'rss'),
-      page.getFeedEntry('posts', params, 'atom'),
-      page.getFeedEntry('posts', params, 'json'),
+      page.getFeedEntry('posts', { values: params, format: 'rss' }),
+      page.getFeedEntry('posts', { values: params, format: 'atom' }),
+      page.getFeedEntry('posts', { values: params, format: 'json' }),
     ]
   },
 

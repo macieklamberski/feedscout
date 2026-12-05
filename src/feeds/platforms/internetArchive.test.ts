@@ -68,6 +68,17 @@ describe('internetArchiveHandler', () => {
       expect(internetArchiveHandler.resolve(value, shellHtml)).toEqual(expected)
     })
 
+    it('should keep the plus of an account as the page writes it', async () => {
+      const value = 'https://archive.org/details/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://archive.org/bookmarks/c+plus?output=rss',
+        hint: { key: 'internet-archive:bookmarks', label: 'Bookmarks' },
+      }
+      const [bookmarksFeed] = await internetArchiveHandler.resolve(value, shellHtml)
+
+      expect(bookmarksFeed).toEqual(expected)
+    })
+
     it('should return the collection feed', () => {
       const value = 'https://archive.org/details/oldtimeradio'
       const expected = [
@@ -105,7 +116,7 @@ describe('internetArchiveHandler', () => {
         'https://archive.org/search?query=creator%3A%22Elf+Eldridge+and+Aimee+Whitcroft%22'
       const expected = [
         {
-          uri: 'https://archive.org/services/collection-rss.php?query=creator:"Elf%20Eldridge%20and%20Aimee%20Whitcroft"',
+          uri: 'https://archive.org/services/collection-rss.php?query=creator:%22Elf%20Eldridge%20and%20Aimee%20Whitcroft%22',
           hint: { key: 'internet-archive:search', label: 'Search' },
         },
       ]

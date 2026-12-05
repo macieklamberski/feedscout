@@ -2,44 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  parseSverigesRadioUrl,
-  type SverigesRadioUrl,
-  sverigesRadioHandler,
-} from './sverigesRadio.js'
-
-describe('parseSverigesRadioUrl', () => {
-  it('should return the legacy program for a programid query', () => {
-    const value = 'https://sverigesradio.se/sida/default.aspx?programid=2519'
-    const expected: SverigesRadioUrl = { kind: 'legacyProgram', programId: '2519' }
-
-    expect(parseSverigesRadioUrl(value)).toEqual(expected)
-  })
-
-  it('should return the program for a program slug', () => {
-    const expected: SverigesRadioUrl = { kind: 'program', slug: 'ekot' }
-
-    expect(parseSverigesRadioUrl('https://sverigesradio.se/ekot')).toEqual(expected)
-  })
-
-  it('should return the program for a podcast page', () => {
-    const expected: SverigesRadioUrl = { kind: 'program', slug: 'p3-dokumentar' }
-
-    expect(parseSverigesRadioUrl('https://www.sverigesradio.se/poddar/p3-dokumentar')).toEqual(
-      expected,
-    )
-  })
-
-  it('should keep the slug case', () => {
-    const expected: SverigesRadioUrl = { kind: 'program', slug: 'Ekot' }
-
-    expect(parseSverigesRadioUrl('https://sverigesradio.se/Ekot')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSverigesRadioUrl('https://example.com/ekot')).toBeUndefined()
-  })
-})
+import { sverigesRadioHandler } from './sverigesRadio.js'
 
 describe('sverigesRadioHandler', () => {
   describe('match', () => {

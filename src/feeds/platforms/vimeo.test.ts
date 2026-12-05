@@ -2,47 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseVimeoUrl, type VimeoUrl, vimeoHandler } from './vimeo.js'
-
-describe('parseVimeoUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: VimeoUrl = { kind: 'channel', channel: 'staffpicks' }
-
-    expect(parseVimeoUrl('https://vimeo.com/channels/staffpicks')).toEqual(expected)
-  })
-
-  it('should return the group for a group page', () => {
-    const expected: VimeoUrl = { kind: 'group', group: 'motion' }
-
-    expect(parseVimeoUrl('https://vimeo.com/groups/motion')).toEqual(expected)
-  })
-
-  it('should return the album for a showcase page', () => {
-    const expected: VimeoUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseVimeoUrl('https://vimeo.com/showcase/12345')).toEqual(expected)
-  })
-
-  it('should return the likes for a likes page', () => {
-    const expected: VimeoUrl = { kind: 'likes', username: 'someone' }
-
-    expect(parseVimeoUrl('https://vimeo.com/someone/likes')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: VimeoUrl = { kind: 'user', username: 'someone' }
-
-    expect(parseVimeoUrl('https://vimeo.com/someone')).toEqual(expected)
-  })
-
-  it('should return undefined for a video page', () => {
-    expect(parseVimeoUrl('https://vimeo.com/123456')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseVimeoUrl('https://example.com/someone')).toBeUndefined()
-  })
-})
+import { vimeoHandler } from './vimeo.js'
 
 describe('vimeoHandler', () => {
   describe('match', () => {
@@ -146,6 +106,17 @@ describe('vimeoHandler', () => {
       ]
 
       expect(vimeoHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://vimeo.com/channels/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://vimeo.com/channels/c+plus/videos/rss',
+        hint: { key: 'vimeo:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await vimeoHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
     })
 
     it('should return channel feed for channel page with a capitalized channels segment', () => {

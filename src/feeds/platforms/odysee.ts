@@ -1,8 +1,7 @@
-import { odysee } from 'feedintel'
-import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { decodeSegment, isString } from 'trousse'
+import { odysee } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hexRegex } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: videos.
@@ -11,32 +10,18 @@ export type OdyseeUrl = { kind: 'channel'; name: string; claimId?: string }
 
 export const hosts = odysee.hosts.exact
 
-const channelRegex = /^\/@(?<name>[^/:]+)(?::(?<claimId>[^/]+))?/
-
 const feeds = withHintLabels(odysee.feeds)
 
 export const parseOdyseeUrl = (url: string): OdyseeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = odysee.pages.readUrl(url)
+  const rawName = page?.rawValues?.name
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  // A name with a malformed escape names no channel.
+  if (!page || !isString(rawName) || !decodeSegment(rawName)) {
     return
   }
 
-  // Odysee's share code percent-encodes the path, `@` and `:` included.
-  const pathname = decodeSegment(parsedUrl.pathname)
-  const groups = pathname?.match(channelRegex)?.groups
-
-  if (!groups?.name) {
-    return
-  }
-
-  const { name, claimId } = groups
-
-  if (claimId !== undefined && !hexRegex.test(claimId)) {
-    return
-  }
-
-  return { kind: 'channel', name, claimId }
+  return { kind: 'channel', name: page.values.name, claimId: page.values.claimId }
 }
 
 export const odyseeHandler: PlatformHandler = {
@@ -52,7 +37,12 @@ export const odyseeHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('videos', { name: parsed.name, claimId: parsed.claimId })]
+    return [
+      feeds.getFeedEntry('videos', {
+        values: { name: parsed.name, claimId: parsed.claimId },
+        rawValues: odysee.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

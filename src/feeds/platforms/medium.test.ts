@@ -12,6 +12,13 @@ describe('parseMediumUrl', () => {
     expect(parseMediumUrl('https://medium.com/@bob')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded tag', () => {
+    const value = 'https://medium.com/tag/caf%C3%A9'
+    const expected: MediumUrl = { kind: 'tag', tag: 'café' }
+
+    expect(parseMediumUrl(value)).toEqual(expected)
+  })
+
   it('should return the user for a profile article', () => {
     const expected: MediumUrl = { kind: 'user', username: 'bob' }
 
@@ -151,6 +158,17 @@ describe('mediumHandler', () => {
       expect(mediumHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://medium.com/@bob+smith'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://medium.com/@bob+smith/feed',
+        hint: { key: 'medium:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await mediumHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return RSS feed URL for publication', () => {
       const value = 'https://medium.com/towards-data-science'
       const expected = [
@@ -241,7 +259,7 @@ describe('mediumHandler', () => {
 
   describe('own feeds through the Platform method', () => {
     it('should return a feed URL as itself', async () => {
-      const value = 'http://www.medium.com/@alice/feed/'
+      const value = 'http://www.medium.com/@alice/feed'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: value,

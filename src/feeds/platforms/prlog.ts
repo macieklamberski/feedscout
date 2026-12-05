@@ -1,5 +1,5 @@
-import { prlog } from 'feedintel'
-import { getPathSegments, isHostOf, isLooseMatch, parseUrl } from 'trousse'
+import { isLooseMatch } from 'trousse'
+import { prlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'
@@ -9,24 +9,16 @@ import { findElement } from '../../common/utils.js'
 export type PrlogUrl = { kind: 'pressroom'; pressroomId: string }
 export type PrlogPage = PrlogUrl
 
-const hosts = prlog.hosts.exact
-
 const feeds = withHintLabels(prlog.feeds)
 
 export const parsePrlogUrl = (url: string): PrlogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = prlog.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [pressroomId] = getPathSegments(parsedUrl)
-
-  if (!pressroomId) {
-    return
-  }
-
-  return { kind: 'pressroom', pressroomId }
+  return { kind: 'pressroom', pressroomId: page.values.pressroomId }
 }
 
 // The pressroom id answers in any case, and the page's feed alternate spells it as registered,
@@ -66,7 +58,12 @@ export const prlogHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('press-releases', { pressroomId: page.pressroomId })]
+    return [
+      feeds.getFeedEntry('press-releases', {
+        values: { pressroomId: page.pressroomId },
+        rawValues: prlog.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

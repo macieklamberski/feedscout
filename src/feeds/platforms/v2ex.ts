@@ -1,5 +1,4 @@
-import { v2ex } from 'feedintel'
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { v2ex } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -11,37 +10,25 @@ export type V2exUrl =
   | { kind: 'tab'; tab: string }
   | { kind: 'home' }
 
-const hosts = v2ex.hosts.exact
-
-const nodeRegex = /^\/go\/([^/]+)/i
-const memberRegex = /^\/member\/([^/]+)/i
-
 const feeds = withHintLabels(v2ex.feeds)
 
 export const parseV2exUrl = (url: string): V2exUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = v2ex.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname, searchParams } = parsedUrl
-  const node = pathname.match(nodeRegex)?.[1]
-
-  if (node) {
-    return { kind: 'node', node }
+  if (page.key === 'node') {
+    return { kind: 'node', node: page.values.node }
   }
 
-  const username = pathname.match(memberRegex)?.[1]
-
-  if (username) {
-    return { kind: 'member', username }
+  if (page.key === 'member') {
+    return { kind: 'member', username: page.values.username }
   }
 
-  const tab = getQueryParam(searchParams, 'tab')
-
-  if (tab) {
-    return { kind: 'tab', tab }
+  if (page.key === 'tab') {
+    return { kind: 'tab', tab: page.values.tab }
   }
 
   return { kind: 'home' }
@@ -59,20 +46,28 @@ export const v2exHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = v2ex.pages.readUrl(url)?.rawValues
+
     // The index feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'node') {
-      return [feeds.getFeedEntry('node', { node: parsed.node }), feeds.getFeedEntry('index')]
+      return [
+        feeds.getFeedEntry('node', { values: { node: parsed.node }, rawValues }),
+        feeds.getFeedEntry('index'),
+      ]
     }
 
     if (parsed.kind === 'member') {
       return [
-        feeds.getFeedEntry('member', { username: parsed.username }),
+        feeds.getFeedEntry('member', { values: { username: parsed.username }, rawValues }),
         feeds.getFeedEntry('index'),
       ]
     }
 
     if (parsed.kind === 'tab') {
-      return [feeds.getFeedEntry('tab', { tab: parsed.tab }), feeds.getFeedEntry('index')]
+      return [
+        feeds.getFeedEntry('tab', { values: { tab: parsed.tab }, rawValues }),
+        feeds.getFeedEntry('index'),
+      ]
     }
 
     return [feeds.getFeedEntry('index')]

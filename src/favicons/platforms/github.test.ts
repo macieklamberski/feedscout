@@ -32,5 +32,12 @@ describe('githubHandler', () => {
 
       expect(githubHandler.resolve('https://github.com/orgs/acme')).toEqual(expected)
     })
+
+    it('should keep a plus in the owner as written', () => {
+      const value = 'https://github.com/alice+bob'
+      const expected = [{ uri: 'https://github.com/alice+bob.png' }]
+
+      expect(githubHandler.resolve(value)).toEqual(expected)
+    })
   })
 })

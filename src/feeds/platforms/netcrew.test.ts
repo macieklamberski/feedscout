@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isNetcrewHtml, netcrewHandler, parseNetcrewUrl } from './netcrew.js'
+import { isNetcrewHtml, netcrewHandler } from './netcrew.js'
 
 const netcrewHtml = `
   <head>
@@ -88,28 +88,6 @@ describe('isNetcrewHtml', () => {
   })
 })
 
-describe('parseNetcrewUrl', () => {
-  it('should return the home page for the root', () => {
-    expect(parseNetcrewUrl('https://example.com/')).toEqual({ kind: 'home' })
-  })
-
-  it('should return the home page for the index file', () => {
-    expect(parseNetcrewUrl('https://example.com/index.html')).toEqual({ kind: 'home' })
-  })
-
-  it('should return undefined for a section page', () => {
-    expect(parseNetcrewUrl('https://example.com/soshiki/12/')).toBeUndefined()
-  })
-
-  it('should return undefined for an article page', () => {
-    expect(parseNetcrewUrl('https://example.com/site/news/1234.html')).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseNetcrewUrl('not-a-url')).toBeUndefined()
-  })
-})
-
 describe('netcrewHandler', () => {
   describe('match', () => {
     it('should match a NetCrew CMS home page', () => {
@@ -118,6 +96,16 @@ describe('netcrewHandler', () => {
 
     it('should not match a NetCrew CMS section page', () => {
       expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
+    })
+
+    it('should match the index file', () => {
+      expect(netcrewHandler.match('https://example.com/index.html', netcrewHtml)).toBe(true)
+    })
+
+    it('should not match an article page', () => {
+      expect(netcrewHandler.match('https://example.com/site/news/1234.html', netcrewHtml)).toBe(
+        false,
+      )
     })
 
     it('should not match without content', () => {

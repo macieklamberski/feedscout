@@ -1,5 +1,5 @@
-import { dspace } from 'feedintel'
 import { endsWithAnyOf, isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
+import { dspace } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -10,7 +10,6 @@ import {
   getScriptText,
   hasElementWithId,
   hasMarker,
-  hexOrHyphenRegex,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -35,7 +34,6 @@ export type DspacePage =
   | { kind: 'home'; restUrl: string }
   | { kind: LegacyKind; feeds: Array<LegacyFeed> }
 
-const scopePathRegex = /\/(?<route>collections|communities)\/(?<uuid>[^/]+)(?:\/|$)/i
 const transferStateEntityRegex = /&([aglqs]);/g
 const legacyFeedPathRegex =
   /\/feed\/(?<format>rss_1\.0|rss_2\.0|atom_1\.0)\/(?<scope>site|[^/]+\/[^/]+)$/i
@@ -199,28 +197,24 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
   }
 
   const restUrl = getRestUrl(parsedUrl.origin, content)
-  const { route, uuid } = parsedUrl.pathname.match(scopePathRegex)?.groups ?? {}
+  const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
-  if (!route || !uuid || !hexOrHyphenRegex.test(uuid) || isNotFoundHtml(content)) {
+  if (!urlPage || urlPage.key === 'home' || isNotFoundHtml(content)) {
     return { kind: 'home', restUrl }
   }
 
-  if (isAnyOf(route, 'collections')) {
-    return { kind: 'collection', restUrl, uuid }
-  }
-
-  return { kind: 'community', restUrl, uuid }
+  return { kind: urlPage.key, restUrl, uuid: urlPage.values.uuid }
 }
 
 export const dspaceHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (hasMarker(content, headers, { html: isDspaceHtml })) {
+    if (hasMarker(content, headers, { html: isDspaceHtml }, url)) {
       return true
     }
 
     const legacyMarkers = { html: isLegacyDspaceHtml, headers: isLegacyDspaceHeaders }
 
-    if (!content || !hasMarker(content, headers, legacyMarkers)) {
+    if (!content || !hasMarker(content, headers, legacyMarkers, url)) {
       return false
     }
 
@@ -246,25 +240,25 @@ export const dspaceHandler: PlatformHandler = {
 
     if (page.kind === 'collection') {
       return [
-        feeds.getFeedEntry('collection', { root, uuid: page.uuid }, 'atom'),
-        feeds.getFeedEntry('collection', { root, uuid: page.uuid }, 'rss'),
-        feeds.getFeedEntry('site', { root }, 'atom'),
-        feeds.getFeedEntry('site', { root }, 'rss'),
+        feeds.getFeedEntry('collection', { values: { root, uuid: page.uuid }, format: 'atom' }),
+        feeds.getFeedEntry('collection', { values: { root, uuid: page.uuid }, format: 'rss' }),
+        feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
+        feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
       ]
     }
 
     if (page.kind === 'community') {
       return [
-        feeds.getFeedEntry('community', { root, uuid: page.uuid }, 'atom'),
-        feeds.getFeedEntry('community', { root, uuid: page.uuid }, 'rss'),
-        feeds.getFeedEntry('site', { root }, 'atom'),
-        feeds.getFeedEntry('site', { root }, 'rss'),
+        feeds.getFeedEntry('community', { values: { root, uuid: page.uuid }, format: 'atom' }),
+        feeds.getFeedEntry('community', { values: { root, uuid: page.uuid }, format: 'rss' }),
+        feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
+        feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('site', { root }, 'atom'),
-      feeds.getFeedEntry('site', { root }, 'rss'),
+      feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
+      feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
     ]
   },
 }

@@ -272,6 +272,17 @@ describe('giteaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a file path as the page writes it', async () => {
+      const value = 'https://codeberg.org/alice/repo/src/branch/main/c+plus.md'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://codeberg.org/alice/repo/atom/branch/main/c+plus.md',
+        hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
+      }
+      const [filePathFeed] = await giteaHandler.resolve(value)
+
+      expect(filePathFeed).toEqual(expected)
+    })
+
     it('should return activity feed for user page', () => {
       const value = 'https://codeberg.org/forgejo'
       const expected: Array<DiscoverUriEntry> = [
@@ -477,8 +488,8 @@ describe('giteaHandler', () => {
   })
 
   describe('own feeds through the Platform method', () => {
-    it('should return a branch commits feed with a trailing slash as itself', async () => {
-      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label/'
+    it('should return a branch commits feed as itself', async () => {
+      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label'
       const options = {
         ...defaultPlatformOptions,
         handlers: [giteaHandler],

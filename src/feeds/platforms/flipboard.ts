@@ -1,80 +1,35 @@
-import { flipboard } from 'feedintel'
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { flipboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type FlipboardUrl =
-  | { kind: 'profile'; username: string }
-  | { kind: 'magazine'; username: string; magazine: string }
-  | { kind: 'topic'; topic: string }
-
 export const hosts = flipboard.hosts.exact
-
-// Flipboard redirects these profile tabs to the profile itself.
-const profileSubpaths = ['followers', 'following', 'magazines']
 
 const feeds = withHintLabels(flipboard.feeds)
 
-export const parseFlipboardUrl = (url: string): FlipboardUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [routeOrHandle, topicOrMagazine, article] = getPathSegments(url)
-
-  // A third segment is an article flipped into a magazine, which has no feed.
-  if (!routeOrHandle || article) {
-    return
-  }
-
-  if (isAnyOf(routeOrHandle, 'topic')) {
-    if (!topicOrMagazine) {
-      return
-    }
-
-    return { kind: 'topic', topic: topicOrMagazine }
-  }
-
-  // Only a leading @ marks a user, so site routes like /explore never read as one.
-  if (!routeOrHandle.startsWith('@') || routeOrHandle.length === 1) {
-    return
-  }
-
-  const username = routeOrHandle.slice(1)
-
-  if (!topicOrMagazine || isAnyOf(topicOrMagazine, profileSubpaths)) {
-    return { kind: 'profile', username }
-  }
-
-  // Storyboards share the magazine URL shape and its .rss feed.
-  return { kind: 'magazine', username, magazine: topicOrMagazine }
-}
-
 export const flipboardHandler: PlatformHandler = {
   match: (url) => {
-    return parseFlipboardUrl(url) !== undefined
+    return flipboard.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseFlipboardUrl(url)
+    const page = flipboard.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'profile') {
-      return [feeds.getFeedEntry('profile', { username: parsed.username })]
+    if (page.key === 'profile') {
+      return [feeds.getFeedEntry('profile', { values: page.values, rawValues: page.rawValues })]
     }
 
-    if (parsed.kind === 'magazine') {
-      const { username, magazine } = parsed
-
-      return [feeds.getFeedEntry('magazine', { username, magazine })]
+    // Storyboards share the magazine URL shape and its .rss feed.
+    if (page.key === 'magazine') {
+      return [feeds.getFeedEntry('magazine', { values: page.values, rawValues: page.rawValues })]
     }
 
-    return [feeds.getFeedEntry('topic', { topic: parsed.topic })]
+    return [feeds.getFeedEntry('topic', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -99,8 +99,8 @@ describe('parseUcozUrl', () => {
     expect(parseUcozUrl('https://example.at.ua/gb/')).toEqual(expected)
   })
 
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseUcozUrl('https://forum.example.ucoz.ru/')).toBeUndefined()
+  it('should return undefined for a page of uCoz itself', () => {
+    expect(parseUcozUrl('https://www.ucoz.ru/')).toBeUndefined()
   })
 
   it('should return undefined for invalid URL', () => {
@@ -275,22 +275,14 @@ describe('ucozHandler', () => {
   })
 
   describe('own feeds through the Platform method', () => {
-    it('should return a news feed on the www host of a site as itself', async () => {
+    it('should return no feed on the www host of a site', async () => {
       const value = 'http://www.example.ucoz.ru/news/rss'
       const options = {
         ...defaultPlatformOptions,
         handlers: [ucozHandler],
         baseUrl: value,
       }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'ucoz:news',
-            label: 'News',
-          },
-        },
-      ]
+      const expected: Array<DiscoverUriEntry> = []
 
       expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })

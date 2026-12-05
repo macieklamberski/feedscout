@@ -2,20 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type MataroaUrl, mataroaHandler, parseMataroaUrl } from './mataroa.js'
-
-describe('parseMataroaUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const value = 'https://jane.mataroa.blog/'
-    const expected: MataroaUrl = { kind: 'blog' }
-
-    expect(parseMataroaUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseMataroaUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { mataroaHandler } from './mataroa.js'
 
 describe('mataroaHandler', () => {
   describe('match', () => {

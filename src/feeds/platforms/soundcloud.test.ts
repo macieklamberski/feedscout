@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { SoundcloudPage, SoundcloudUrl } from './soundcloud.js'
-import { getSoundcloudPage, parseSoundcloudUrl, soundcloudHandler } from './soundcloud.js'
+import type { SoundcloudPage } from './soundcloud.js'
+import { getSoundcloudPage, soundcloudHandler } from './soundcloud.js'
 
 const userIdHtml = `
   <meta property="twitter:app:url:googleplay" content="soundcloud://users:24680">
@@ -13,61 +13,6 @@ const playlistIdHtml = `
   <meta property="twitter:app:url:googleplay" content="soundcloud://playlists:12345">
   <meta property="al:ios:url" content="soundcloud://playlists:12345">
 `
-
-describe('parseSoundcloudUrl', () => {
-  it('should return the user for a profile page', () => {
-    const expected: SoundcloudUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice')).toEqual(expected)
-  })
-
-  it('should return the user for a trailing slash', () => {
-    const expected: SoundcloudUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice/')).toEqual(expected)
-  })
-
-  it('should return the user for the www and mobile hosts', () => {
-    const expected: SoundcloudUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseSoundcloudUrl('https://www.soundcloud.com/alice')).toEqual(expected)
-    expect(parseSoundcloudUrl('https://m.soundcloud.com/alice')).toEqual(expected)
-  })
-
-  it('should return the user for user subpages', () => {
-    const expected: SoundcloudUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice/tracks')).toEqual(expected)
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice/likes')).toEqual(expected)
-  })
-
-  it('should return the user for track and playlist pages', () => {
-    const expected: SoundcloudUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice/first-song')).toEqual(expected)
-    expect(parseSoundcloudUrl('https://soundcloud.com/alice/sets/summer')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseSoundcloudUrl('https://soundcloud.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseSoundcloudUrl('https://soundcloud.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for a first segment outside the permalink alphabet', () => {
-    expect(parseSoundcloudUrl('https://soundcloud.com/%40alice')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSoundcloudUrl('https://example.com/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseSoundcloudUrl('not-a-url')).toBeUndefined()
-  })
-})
 
 describe('getSoundcloudPage', () => {
   const value = 'https://soundcloud.com/alice'
@@ -102,8 +47,22 @@ describe('getSoundcloudPage', () => {
 
 describe('soundcloudHandler', () => {
   describe('match', () => {
-    it('should match a profile page', () => {
-      expect(soundcloudHandler.match('https://soundcloud.com/alice')).toBe(true)
+    const values: Array<[boolean, string]> = [
+      [true, 'https://soundcloud.com/alice'],
+      [true, 'https://soundcloud.com/alice/'],
+      [true, 'https://www.soundcloud.com/alice'],
+      [true, 'https://m.soundcloud.com/alice'],
+      [true, 'https://soundcloud.com/alice/tracks'],
+      [true, 'https://soundcloud.com/alice/sets/summer'],
+      [false, 'https://soundcloud.com'],
+      [false, 'https://soundcloud.com/robots.txt'],
+      [false, 'https://soundcloud.com/%40alice'],
+      [false, 'https://example.com/alice'],
+      [false, 'not-a-url'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(soundcloudHandler.match(url)).toBe(expected)
     })
   })
 

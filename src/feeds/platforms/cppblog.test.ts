@@ -11,6 +11,13 @@ describe('parseCppblogUrl', () => {
     expect(parseCppblogUrl('http://www.cppblog.com/alice/')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded username', () => {
+    const value = 'http://www.cppblog.com/j%C3%B6rg/'
+    const expected: CppblogUrl = { kind: 'blog', username: 'jörg' }
+
+    expect(parseCppblogUrl(value)).toEqual(expected)
+  })
+
   it('should return the blog for a post page', () => {
     const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
 
@@ -84,6 +91,17 @@ describe('cppblogHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'http://www.cppblog.com/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'http://www.cppblog.com/c+plus/rss.aspx',
+        hint: { key: 'cppblog:posts', label: 'Posts' },
+      }
+      const [feed] = await cppblogHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside the platform', () => {
       expect(cppblogHandler.resolve('https://example.com/')).toEqual([])
     })

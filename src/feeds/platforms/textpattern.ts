@@ -1,5 +1,5 @@
-import { textpattern } from 'feedintel'
-import { decodeSegment, getQueryParam, isAnyOf, parseUrl } from 'trousse'
+import { getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -10,9 +10,6 @@ export type TextpatternPage =
   | { kind: 'site'; siteUrl: string }
   | { kind: 'section'; siteUrl: string; section: string }
   | { kind: 'category'; siteUrl: string; category: string }
-
-const feedPathRegex = /\/(?:atom|rss)\/?$/i
-const trailingSlashRegex = /\/$/
 
 // The routes Textpattern puts in front of a value in place of a section.
 const reservedRoutes = ['author', 'category', 'file_download']
@@ -31,7 +28,9 @@ const getSiteUrl = (parsedUrl: URL, content: string | undefined): string | undef
       return false
     }
 
-    return feedPathRegex.test(parseUrl(element.attribs.href, parsedUrl)?.pathname ?? '')
+    const href = parseUrl(element.attribs.href, parsedUrl)?.href ?? ''
+
+    return textpattern.feeds.readUrl(href, { isAnyHost: true }) !== undefined
   })
 
   if (!feedLink) {
@@ -44,7 +43,8 @@ const getSiteUrl = (parsedUrl: URL, content: string | undefined): string | undef
     return
   }
 
-  const sitePath = feedUrl.pathname.replace(feedPathRegex, '')
+  const base = textpattern.feeds.readUrl(feedUrl.href, { isAnyHost: true })?.rawValues?.base
+  const sitePath = Array.isArray(base) ? `/${base.join('/')}` : ''
 
   if (!`${parsedUrl.pathname}/`.startsWith(`${sitePath}/`)) {
     return
@@ -66,33 +66,23 @@ export const getTextpatternPage = (
   }
 
   const siteUrl = getSiteUrl(parsedUrl, content) ?? parsedUrl.origin
-  const sitePath = parseUrl(siteUrl)?.pathname.replace(trailingSlashRegex, '') ?? ''
-  const [route, value] = parsedUrl.pathname.slice(sitePath.length).split('/').filter(Boolean)
-  const queryCategory = getQueryParam(parsedUrl, 'c')
-  const querySection = getQueryParam(parsedUrl, 's')
+  const base = getPathSegments(siteUrl)
+  const page = textpattern.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (queryCategory) {
-    return { kind: 'category', siteUrl, category: queryCategory }
+  if (page?.key === 'category') {
+    return { kind: 'category', siteUrl, category: page.values.category }
   }
 
-  if (querySection) {
-    return { kind: 'section', siteUrl, section: querySection }
+  if (page?.key === 'section' && !isAnyOf(page.values.section, reservedRoutes)) {
+    return { kind: 'section', siteUrl, section: page.values.section }
   }
 
-  if (isAnyOf(route, 'category') && value) {
-    return { kind: 'category', siteUrl, category: decodeSegment(value) ?? value }
-  }
-
-  if (!route || isAnyOf(route, reservedRoutes) || route.includes('.')) {
-    return { kind: 'site', siteUrl }
-  }
-
-  return { kind: 'section', siteUrl, section: decodeSegment(route) ?? route }
+  return { kind: 'site', siteUrl }
 }
 
 export const textpatternHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isTextpatternHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isTextpatternHtml }, url)
   },
 
   resolve: (url, content) => {
@@ -106,10 +96,10 @@ export const textpatternHandler: PlatformHandler = {
       const params = { root: page.siteUrl, section: page.section }
 
       return [
-        feeds.getFeedEntry('section', params, 'rss'),
-        feeds.getFeedEntry('section', params, 'atom'),
-        feeds.getFeedEntry('posts', params, 'rss'),
-        feeds.getFeedEntry('posts', params, 'atom'),
+        feeds.getFeedEntry('section', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('section', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
       ]
     }
 
@@ -117,16 +107,16 @@ export const textpatternHandler: PlatformHandler = {
       const params = { root: page.siteUrl, category: page.category }
 
       return [
-        feeds.getFeedEntry('category', params, 'rss'),
-        feeds.getFeedEntry('category', params, 'atom'),
-        feeds.getFeedEntry('posts', params, 'rss'),
-        feeds.getFeedEntry('posts', params, 'atom'),
+        feeds.getFeedEntry('category', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('category', { values: params, format: 'atom' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { root: page.siteUrl }, 'rss'),
-      feeds.getFeedEntry('posts', { root: page.siteUrl }, 'atom'),
+      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
     ]
   },
 }

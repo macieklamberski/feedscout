@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isLagetHtml, type LagetUrl, lagetHandler, parseLagetUrl } from './laget.js'
+import { isLagetHtml, lagetHandler } from './laget.js'
 
 const classicPage = `
   <link
@@ -84,55 +84,24 @@ describe('isLagetHtml', () => {
   })
 })
 
-describe('parseLagetUrl', () => {
-  it('should return the team for a team home page', () => {
-    const expected: LagetUrl = { kind: 'team', team: 'ExempelIF' }
-
-    expect(parseLagetUrl('https://www.laget.se/ExempelIF')).toEqual(expected)
-  })
-
-  it('should return the team for a news page', () => {
-    const value = 'https://www.laget.se/ExempelIF-P14/News/1234567/Valkomna-till-traningen'
-    const expected: LagetUrl = { kind: 'team', team: 'ExempelIF-P14' }
-
-    expect(parseLagetUrl(value)).toEqual(expected)
-  })
-
-  it('should return the team for the apex host', () => {
-    const expected: LagetUrl = { kind: 'team', team: 'exempelif' }
-
-    expect(parseLagetUrl('https://laget.se/exempelif')).toEqual(expected)
-  })
-
-  it('should keep the case of the team', () => {
-    const expected: LagetUrl = { kind: 'team', team: 'EXEMPELIF_F12' }
-
-    expect(parseLagetUrl('https://www.laget.se/EXEMPELIF_F12/')).toEqual(expected)
-  })
-
-  const sitePaths = ['https://www.laget.se/Price.html', 'https://www.laget.se/Search.html']
-
-  it.each(sitePaths)('should return undefined for site path %s', (value) => {
-    expect(parseLagetUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the host root', () => {
-    expect(parseLagetUrl('https://www.laget.se/')).toBeUndefined()
-  })
-
-  const otherHosts = [
-    'https://bloggen.laget.se/exempelif',
-    'https://www.exempelif.laget.se/exempelif',
-    'https://example.com/exempelif',
-  ]
-
-  it.each(otherHosts)('should return undefined for %s', (value) => {
-    expect(parseLagetUrl(value)).toBeUndefined()
-  })
-})
-
 describe('lagetHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.laget.se/ExempelIF-P14/News/1234567/Valkomna-till-traningen'],
+      [true, 'https://laget.se/exempelif'],
+      [true, 'https://www.laget.se/EXEMPELIF_F12/'],
+      [false, 'https://www.laget.se/Price.html'],
+      [false, 'https://www.laget.se/Search.html'],
+      [false, 'https://www.laget.se/'],
+      [false, 'https://bloggen.laget.se/exempelif'],
+      [false, 'https://www.exempelif.laget.se/exempelif'],
+      [false, 'https://example.com/exempelif'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(lagetHandler.match(url)).toBe(expected)
+    })
+
     it('should match a team page', () => {
       expect(lagetHandler.match('https://www.laget.se/ExempelIF')).toBe(true)
     })
@@ -161,6 +130,17 @@ describe('lagetHandler', () => {
       ]
 
       expect(lagetHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a team as the page writes it', async () => {
+      const value = 'https://www.laget.se/ExempelIF+P14'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.laget.se/ExempelIF+P14/Home/NewsRss',
+        hint: { key: 'laget:news', label: 'News' },
+      }
+      const [newsFeed] = await lagetHandler.resolve(value)
+
+      expect(newsFeed).toEqual(expected)
     })
 
     it('should return the news feed at the root of a club on its own domain', () => {

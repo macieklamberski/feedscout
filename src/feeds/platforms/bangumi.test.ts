@@ -1,68 +1,22 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import type { BangumiUrl } from './bangumi.js'
-import { bangumiHandler, parseBangumiUrl } from './bangumi.js'
-
-describe('parseBangumiUrl', () => {
-  it('should return the user for a user page', () => {
-    const expected: BangumiUrl = { kind: 'user', username: 'sai' }
-
-    expect(parseBangumiUrl('https://bgm.tv/user/sai')).toEqual(expected)
-  })
-
-  it('should return the user for a user page on bangumi.tv', () => {
-    const expected: BangumiUrl = { kind: 'user', username: 'animeing' }
-
-    expect(parseBangumiUrl('https://bangumi.tv/user/animeing')).toEqual(expected)
-  })
-
-  it('should return the user for a user subpage', () => {
-    const expected: BangumiUrl = { kind: 'user', username: 'sai' }
-
-    expect(parseBangumiUrl('https://bgm.tv/user/sai/timeline')).toEqual(expected)
-  })
-
-  it('should keep the case of a username', () => {
-    const expected: BangumiUrl = { kind: 'user', username: 'Sai' }
-
-    expect(parseBangumiUrl('https://bgm.tv/user/Sai')).toEqual(expected)
-  })
-
-  it('should return the user for a user page with a capitalized user segment', () => {
-    const expected: BangumiUrl = { kind: 'user', username: 'sai' }
-
-    expect(parseBangumiUrl('https://bgm.tv/User/sai')).toEqual(expected)
-  })
-
-  it('should return the home page for any other page', () => {
-    const expected: BangumiUrl = { kind: 'home' }
-
-    expect(parseBangumiUrl('https://bgm.tv/subject/253')).toEqual(expected)
-  })
-
-  it('should return the home page for the user route without a username', () => {
-    const expected: BangumiUrl = { kind: 'home' }
-
-    expect(parseBangumiUrl('https://bgm.tv/user/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBangumiUrl('https://example.com/user/sai')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBangumiUrl('not a url')).toBeUndefined()
-  })
-})
+import { bangumiHandler } from './bangumi.js'
 
 describe('bangumiHandler', () => {
   describe('match', () => {
-    it('should match a Bangumi page', () => {
-      expect(bangumiHandler.match('https://bgm.tv/user/sai')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://bgm.tv/user/sai'],
+      [true, 'https://bangumi.tv/user/animeing'],
+      [true, 'https://bgm.tv/user/sai/timeline'],
+      [true, 'https://bgm.tv/User/sai'],
+      [true, 'https://bgm.tv/subject/253'],
+      [true, 'https://bgm.tv/user/'],
+      [false, 'https://example.com/user/sai'],
+      [false, 'not a url'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(bangumiHandler.match('https://example.com/user/sai')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bangumiHandler.match(url)).toBe(expected)
     })
   })
 
@@ -86,6 +40,28 @@ describe('bangumiHandler', () => {
       expect(bangumiHandler.resolve('https://bgm.tv/user/sai')).toEqual(expected)
     })
 
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://bgm.tv/user/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bgm.tv/feed/user/c+plus/interests',
+        hint: { key: 'bangumi:collections', label: 'Collections' },
+      }
+      const [collectionsFeed] = await bangumiHandler.resolve(value)
+
+      expect(collectionsFeed).toEqual(expected)
+    })
+
+    it('should keep the case of a username', async () => {
+      const value = 'https://bgm.tv/user/Sai'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bgm.tv/feed/user/Sai/interests',
+        hint: { key: 'bangumi:collections', label: 'Collections' },
+      }
+      const [collectionsFeed] = await bangumiHandler.resolve(value)
+
+      expect(collectionsFeed).toEqual(expected)
+    })
+
     it('should return the bgm.tv feeds for a chii.in user page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
@@ -101,10 +77,10 @@ describe('bangumiHandler', () => {
       expect(bangumiHandler.resolve('https://chii.in/user/sai')).toEqual(expected)
     })
 
-    it('should return the blog feed for any other page', () => {
+    it('should return the bgm.tv blog feed for any other page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://bangumi.tv/feed/blog/all',
+          uri: 'https://bgm.tv/feed/blog/all',
           hint: { key: 'bangumi:blog', label: 'Blog' },
         },
       ]

@@ -1,5 +1,5 @@
-import { dokuwiki } from 'feedintel'
 import { getOrigin, parseUrl } from 'trousse'
+import { dokuwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
@@ -44,8 +44,8 @@ const getDokuwikiPage = (url: string, content?: string, headers?: Headers): Doku
 }
 
 export const dokuwikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isDokuwikiHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isDokuwikiHeaders }, url)
   },
 
   resolve: (url, content, headers) => {
@@ -60,12 +60,12 @@ export const dokuwikiHandler: PlatformHandler = {
 
     if (namespace) {
       return [
-        feeds.getFeedEntry('namespace', { root, namespace }),
-        feeds.getFeedEntry('namespace-pages', { root, namespace }),
-        feeds.getFeedEntry('recent-changes', { root }),
+        feeds.getFeedEntry('namespace', { values: { root, namespace } }),
+        feeds.getFeedEntry('namespace-pages', { values: { root, namespace } }),
+        feeds.getFeedEntry('recent-changes', { values: { root } }),
       ]
     }
 
-    return [feeds.getFeedEntry('recent-changes', { root })]
+    return [feeds.getFeedEntry('recent-changes', { values: { root } })]
   },
 }

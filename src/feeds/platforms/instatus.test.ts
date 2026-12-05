@@ -2,13 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type InstatusUrl,
-  instatusHandler,
-  isInstatusHeaders,
-  isInstatusHtml,
-  parseInstatusUrl,
-} from './instatus.js'
+import { instatusHandler, isInstatusHeaders, isInstatusHtml } from './instatus.js'
 
 const instatusHtml = `
   <div class="custom-html-above-header"></div>
@@ -23,26 +17,6 @@ const otherHtml = `
 const instatusHeaders = new Headers({ 'x-matched-path': '/[lang]/[url]/[type]/[userId]' })
 const incidentHeaders = new Headers({ 'x-matched-path': '/[lang]/[url]/[type]/[userId]/[id]' })
 const otherHeaders = new Headers({ 'x-matched-path': '/[slug]' })
-
-describe('parseInstatusUrl', () => {
-  it('should return the status page for a translated page', () => {
-    const expected: InstatusUrl = { kind: 'status' }
-
-    expect(parseInstatusUrl('https://status.example.com/zh-tw')).toEqual(expected)
-  })
-
-  it('should return the status page for the root', () => {
-    const expected: InstatusUrl = { kind: 'status' }
-
-    expect(parseInstatusUrl('https://status.example.com/')).toEqual(expected)
-  })
-
-  it('should return the status page for another path', () => {
-    const expected: InstatusUrl = { kind: 'status' }
-
-    expect(parseInstatusUrl('https://status.example.com/history')).toEqual(expected)
-  })
-})
 
 describe('isInstatusHtml', () => {
   it('should return true for the custom HTML slots of the page template', () => {

@@ -2,48 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type OmnystudioUrl, omnystudioHandler, parseOmnystudioUrl } from './omnystudio.js'
-
-describe('parseOmnystudioUrl', () => {
-  it('should return the show for a show page', () => {
-    const expected: OmnystudioUrl = { kind: 'show', show: 'example-show' }
-
-    expect(parseOmnystudioUrl('https://omny.fm/shows/example-show')).toEqual(expected)
-  })
-
-  it('should return the playlist for a playlist page', () => {
-    const value = 'https://omny.fm/shows/example-show/playlists/example-playlist'
-    const expected: OmnystudioUrl = {
-      kind: 'playlist',
-      show: 'example-show',
-      playlist: 'example-playlist',
-    }
-
-    expect(parseOmnystudioUrl(value)).toEqual(expected)
-  })
-
-  it('should return the show for the page of its own playlist', () => {
-    const value = 'https://omny.fm/shows/example-show/playlists/podcast'
-    const expected: OmnystudioUrl = { kind: 'show', show: 'example-show' }
-
-    expect(parseOmnystudioUrl(value)).toEqual(expected)
-  })
-
-  it('should return the show for the playlist list of a show', () => {
-    const value = 'https://omny.fm/shows/example-show/playlists'
-    const expected: OmnystudioUrl = { kind: 'show', show: 'example-show' }
-
-    expect(parseOmnystudioUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the site root', () => {
-    expect(parseOmnystudioUrl('https://omny.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseOmnystudioUrl('https://example.com/shows/example-show')).toBeUndefined()
-  })
-})
+import { omnystudioHandler } from './omnystudio.js'
 
 describe('omnystudioHandler', () => {
   describe('match', () => {
@@ -133,8 +92,31 @@ describe('omnystudioHandler', () => {
       expect(omnystudioHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a playlist as the page writes it', async () => {
+      const value = 'https://omny.fm/shows/example-show/playlists/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://omny.fm/shows/example-show/playlists/c+plus.rss',
+        hint: { key: 'omnystudio:playlist', label: 'Playlist' },
+      }
+      const [playlistFeed] = await omnystudioHandler.resolve(value)
+
+      expect(playlistFeed).toEqual(expected)
+    })
+
     it('should return only the show feed for the page of its own playlist', () => {
       const value = 'https://omny.fm/shows/example-show/playlists/podcast'
+      const expected = [
+        {
+          uri: 'https://omny.fm/shows/example-show/playlists/podcast.rss',
+          hint: { key: 'omnystudio:show', label: 'Show' },
+        },
+      ]
+
+      expect(omnystudioHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return only the show feed for the playlist list of a show', () => {
+      const value = 'https://omny.fm/shows/example-show/playlists'
       const expected = [
         {
           uri: 'https://omny.fm/shows/example-show/playlists/podcast.rss',

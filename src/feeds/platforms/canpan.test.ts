@@ -2,51 +2,21 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CanpanUrl, canpanHandler, parseCanpanUrl } from './canpan.js'
-
-describe('parseCanpanUrl', () => {
-  it('should return the blog for a blog home page', () => {
-    const expected: CanpanUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseCanpanUrl('https://blog.canpan.info/alice/')).toEqual(expected)
-  })
-
-  it('should return the blog for an entry page', () => {
-    const expected: CanpanUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseCanpanUrl('https://blog.canpan.info/alice/archive/573')).toEqual(expected)
-  })
-
-  it('should keep the blog case', () => {
-    const expected: CanpanUrl = { kind: 'blog', blog: 'Alice_Blog' }
-
-    expect(parseCanpanUrl('https://blog.canpan.info/Alice_Blog/')).toEqual(expected)
-  })
-
-  it('should return the blog for an http URL', () => {
-    const expected: CanpanUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseCanpanUrl('http://blog.canpan.info/alice/')).toEqual(expected)
-  })
-
-  it('should return undefined for the host root', () => {
-    expect(parseCanpanUrl('https://blog.canpan.info/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCanpanUrl('https://fields.canpan.info/alice/')).toBeUndefined()
-    expect(parseCanpanUrl('https://example.com/alice/')).toBeUndefined()
-  })
-})
+import { canpanHandler } from './canpan.js'
 
 describe('canpanHandler', () => {
   describe('match', () => {
-    it('should match a blog URL', () => {
-      expect(canpanHandler.match('https://blog.canpan.info/alice/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://blog.canpan.info/alice/'],
+      [true, 'https://blog.canpan.info/alice/archive/573'],
+      [true, 'http://blog.canpan.info/alice/'],
+      [false, 'https://example.com/alice/'],
+      [false, 'https://blog.canpan.info/'],
+      [false, 'https://fields.canpan.info/alice/'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(canpanHandler.match('https://example.com/alice/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(canpanHandler.match(url)).toBe(expected)
     })
   })
 
@@ -76,6 +46,22 @@ describe('canpanHandler', () => {
         },
         {
           uri: 'https://blog.canpan.info/Alice/index1_0.rdf',
+          hint: { key: 'canpan:posts', label: 'Posts', format: 'rdf' },
+        },
+      ]
+
+      expect(canpanHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a blog as the page writes it', () => {
+      const value = 'https://blog.canpan.info/c+plus/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://blog.canpan.info/c+plus/index2_0.xml',
+          hint: { key: 'canpan:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.canpan.info/c+plus/index1_0.rdf',
           hint: { key: 'canpan:posts', label: 'Posts', format: 'rdf' },
         },
       ]

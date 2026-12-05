@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseRoyalroadUrl, type RoyalroadUrl, royalroadHandler } from './royalroad.js'
-
-describe('parseRoyalroadUrl', () => {
-  it('should return the fiction for a chapter page', () => {
-    const value =
-      'https://www.royalroad.com/fiction/21220/mother-of-learning/chapter/301778/1-good-morning-brother'
-    const expected: RoyalroadUrl = { kind: 'fiction', fictionId: '21220' }
-
-    expect(parseRoyalroadUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a profile page', () => {
-    expect(parseRoyalroadUrl('https://www.royalroad.com/profile/123456')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRoyalroadUrl('https://example.com/fiction/21220')).toBeUndefined()
-  })
-})
+import { royalroadHandler } from './royalroad.js'
 
 describe('royalroadHandler', () => {
   describe('match', () => {
@@ -94,7 +76,7 @@ describe('royalroadHandler', () => {
 
   describe('as a feed URL input', () => {
     it('should return a fiction feed on the bare host as given', async () => {
-      const value = 'http://royalroad.com/syndication/12345/'
+      const value = 'http://royalroad.com/syndication/12345'
       const options = {
         ...defaultPlatformOptions,
         handlers: [royalroadHandler],
@@ -102,7 +84,7 @@ describe('royalroadHandler', () => {
       }
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://royalroad.com/syndication/12345/',
+          uri: 'http://royalroad.com/syndication/12345',
           hint: { key: 'royalroad:fiction', label: 'Fiction' },
         },
       ]

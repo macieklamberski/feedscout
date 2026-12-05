@@ -1,5 +1,5 @@
-import { sourceforge } from 'feedintel'
-import { decodePercent, getPathSegments, isAnyOf, isHostOf, isPresent, parseUrl } from 'trousse'
+import { isPresent } from 'trousse'
+import { sourceforge } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,63 +7,12 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: bugs.
 // Handler needed for: activity, discussion, files, news, project-feed.
 
-// A discussion page names its forum and thread, a tool page its tool and page, and a files page its
-// folder.
-export type SourceforgeUrl = {
-  kind: 'project'
-  project: string
-  forum?: string
-  thread?: string
-  tool?: string
-  page?: string
-  path?: string
-}
-
-const hosts = sourceforge.hosts.exact
-const projectPrefixes = ['projects', 'p']
-
 const feeds = withHintLabels(sourceforge.feeds)
-
-export const parseSourceforgeUrl = (url: string): SourceforgeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const segments = getPathSegments(parsedUrl)
-  const [prefix, project, tool, page, threadWord, thread] = segments
-
-  if (!project || !isAnyOf(prefix, projectPrefixes)) {
-    return
-  }
-
-  // A files page links the feed of its folder, as `rss?path=/Win64` on `files/Win64/`.
-  if (isAnyOf(prefix, 'projects') && isAnyOf(tool, 'files') && page) {
-    return { kind: 'project', project, path: `/${segments.slice(3).map(decodePercent).join('/')}` }
-  }
-
-  if (!isAnyOf(prefix, 'p') || !tool) {
-    return { kind: 'project', project }
-  }
-
-  if (isAnyOf(tool, 'discussion') && page) {
-    if (isAnyOf(threadWord, 'thread') && thread) {
-      return { kind: 'project', project, forum: page, thread }
-    }
-
-    return { kind: 'project', project, forum: page }
-  }
-
-  // A page feed sits one segment below its tool, as a wiki page or a ticket. A deeper path, as a
-  // code tree, links the tool feed only.
-  return { kind: 'project', project, tool, page: segments.length === 4 ? page : undefined }
-}
 
 // A tool with rows of its own, as `bugs` or `news`, is read by them, and its feeds are among the
 // project's.
 const isGenericTool = (project: string, tool: string): boolean => {
-  const toolFeedUrl = feeds.getFeedUrl('tool', { project, tool }, 'rss')
+  const toolFeedUrl = feeds.getFeedUrl('tool', { values: { project, tool }, format: 'rss' })
 
   if (!toolFeedUrl) {
     return false
@@ -74,106 +23,151 @@ const isGenericTool = (project: string, tool: string): boolean => {
 
 export const sourceforgeHandler: PlatformHandler = {
   match: (url) => {
-    return parseSourceforgeUrl(url) !== undefined
+    return sourceforge.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSourceforgeUrl(url)
+    const page = sourceforge.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { project, forum, thread, tool, page, path } = parsed
+    const { project } = page.values
+    const { rawValues } = page
 
-    if (path) {
+    // A files page links the feed of its folder, as `rss?path=/Win64` on `files/Win64/`.
+    if (page.key === 'files') {
+      const { path } = page.values
+
       return [
-        feeds.getFeedEntry('activity', { project }, 'rss'),
-        feeds.getFeedEntry('activity', { project }, 'atom'),
-        feeds.getFeedEntry('project-feed', { project }, 'rss'),
-        feeds.getFeedEntry('project-feed', { project }, 'atom'),
-        feeds.getFeedEntry('files', { project }),
-        feeds.getFeedEntry('news', { project }, 'rss'),
-        feeds.getFeedEntry('news', { project }, 'atom'),
-        feeds.getFeedEntry('discussion', { project }, 'rss'),
-        feeds.getFeedEntry('discussion', { project }, 'atom'),
-        feeds.getFeedEntry('bugs', { project }, 'rss'),
-        feeds.getFeedEntry('bugs', { project }, 'atom'),
-        feeds.getFeedEntry('files-folder', { project, path }),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('files', { values: { project }, rawValues }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('files-folder', { values: { project, path }, rawValues }),
       ].filter(isPresent)
     }
 
-    if (thread) {
+    if (page.key === 'thread') {
+      const { forum, thread } = page.values
+
       return [
-        feeds.getFeedEntry('activity', { project }, 'rss'),
-        feeds.getFeedEntry('activity', { project }, 'atom'),
-        feeds.getFeedEntry('project-feed', { project }, 'rss'),
-        feeds.getFeedEntry('project-feed', { project }, 'atom'),
-        feeds.getFeedEntry('files', { project }),
-        feeds.getFeedEntry('news', { project }, 'rss'),
-        feeds.getFeedEntry('news', { project }, 'atom'),
-        feeds.getFeedEntry('discussion', { project }, 'rss'),
-        feeds.getFeedEntry('discussion', { project }, 'atom'),
-        feeds.getFeedEntry('bugs', { project }, 'rss'),
-        feeds.getFeedEntry('bugs', { project }, 'atom'),
-        feeds.getFeedEntry('discussion-thread', { project, forum, thread }, 'rss'),
-        feeds.getFeedEntry('discussion-thread', { project, forum, thread }, 'atom'),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('files', { values: { project }, rawValues }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion-thread', {
+          values: { project, forum, thread },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('discussion-thread', {
+          values: { project, forum, thread },
+          rawValues,
+          format: 'atom',
+        }),
       ].filter(isPresent)
     }
 
-    if (forum) {
+    if (page.key === 'forum') {
+      const { forum } = page.values
+
       return [
-        feeds.getFeedEntry('activity', { project }, 'rss'),
-        feeds.getFeedEntry('activity', { project }, 'atom'),
-        feeds.getFeedEntry('project-feed', { project }, 'rss'),
-        feeds.getFeedEntry('project-feed', { project }, 'atom'),
-        feeds.getFeedEntry('files', { project }),
-        feeds.getFeedEntry('news', { project }, 'rss'),
-        feeds.getFeedEntry('news', { project }, 'atom'),
-        feeds.getFeedEntry('discussion', { project }, 'rss'),
-        feeds.getFeedEntry('discussion', { project }, 'atom'),
-        feeds.getFeedEntry('bugs', { project }, 'rss'),
-        feeds.getFeedEntry('bugs', { project }, 'atom'),
-        feeds.getFeedEntry('discussion-forum', { project, forum }, 'rss'),
-        feeds.getFeedEntry('discussion-forum', { project, forum }, 'atom'),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('files', { values: { project }, rawValues }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion-forum', {
+          values: { project, forum },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('discussion-forum', {
+          values: { project, forum },
+          rawValues,
+          format: 'atom',
+        }),
       ].filter(isPresent)
     }
+
+    const tool = page.key === 'tool' || page.key === 'tool-page' ? page.values.tool : undefined
+    // A page feed sits one segment below its tool, as a wiki page or a ticket. A deeper path, as a
+    // code tree, links the tool feed only.
+    const toolPage = page.key === 'tool-page' ? page.values.page : undefined
 
     // A tool every project has serves its own feed, and a page of any tool serves the page's.
     if (tool && isGenericTool(project, tool)) {
       return [
-        feeds.getFeedEntry('activity', { project }, 'rss'),
-        feeds.getFeedEntry('activity', { project }, 'atom'),
-        feeds.getFeedEntry('project-feed', { project }, 'rss'),
-        feeds.getFeedEntry('project-feed', { project }, 'atom'),
-        feeds.getFeedEntry('files', { project }),
-        feeds.getFeedEntry('news', { project }, 'rss'),
-        feeds.getFeedEntry('news', { project }, 'atom'),
-        feeds.getFeedEntry('discussion', { project }, 'rss'),
-        feeds.getFeedEntry('discussion', { project }, 'atom'),
-        feeds.getFeedEntry('bugs', { project }, 'rss'),
-        feeds.getFeedEntry('bugs', { project }, 'atom'),
-        feeds.getFeedEntry('tool', { project, tool }, 'rss'),
-        feeds.getFeedEntry('tool', { project, tool }, 'atom'),
-        feeds.getFeedEntry('tool-page', { project, tool, page }, 'rss'),
-        feeds.getFeedEntry('tool-page', { project, tool, page }, 'atom'),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('files', { values: { project }, rawValues }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tool', { values: { project, tool }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tool', { values: { project, tool }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tool-page', {
+          values: { project, tool, page: toolPage },
+          rawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('tool-page', {
+          values: { project, tool, page: toolPage },
+          rawValues,
+          format: 'atom',
+        }),
       ].filter(isPresent)
     }
 
     return [
-      feeds.getFeedEntry('activity', { project }, 'rss'),
-      feeds.getFeedEntry('activity', { project }, 'atom'),
-      feeds.getFeedEntry('project-feed', { project }, 'rss'),
-      feeds.getFeedEntry('project-feed', { project }, 'atom'),
-      feeds.getFeedEntry('files', { project }),
-      feeds.getFeedEntry('news', { project }, 'rss'),
-      feeds.getFeedEntry('news', { project }, 'atom'),
-      feeds.getFeedEntry('discussion', { project }, 'rss'),
-      feeds.getFeedEntry('discussion', { project }, 'atom'),
-      feeds.getFeedEntry('bugs', { project }, 'rss'),
-      feeds.getFeedEntry('bugs', { project }, 'atom'),
-      feeds.getFeedEntry('tool-page', { project, tool, page }, 'rss'),
-      feeds.getFeedEntry('tool-page', { project, tool, page }, 'atom'),
+      feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('activity', { values: { project }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('project-feed', { values: { project }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('files', { values: { project }, rawValues }),
+      feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('news', { values: { project }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('discussion', { values: { project }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('bugs', { values: { project }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('tool-page', {
+        values: { project, tool, page: toolPage },
+        rawValues,
+        format: 'rss',
+      }),
+      feeds.getFeedEntry('tool-page', {
+        values: { project, tool, page: toolPage },
+        rawValues,
+        format: 'atom',
+      }),
     ].filter(isPresent)
   },
 

@@ -1,30 +1,18 @@
-import { tischtennislive } from 'feedintel'
-import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
+import { tischtennislive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: dates, documents, news, tournaments.
-
-export type TischtennisliveUrl = { kind: 'association' }
 
 export type TischtennislivePage =
   | { kind: 'association' }
   | { kind: 'group'; group: string }
   | { kind: 'league'; league: string }
 
-const domains = tischtennislive.hosts.tenants
-
 const feeds = withHintLabels(tischtennislive.feeds)
-
-export const parseTischtennisliveUrl = (url: string): TischtennisliveUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'association' }
-}
 
 // A results feed answers 200 to any id, and a made-up group id with another group's matches, so
 // the id is read from the feed link the page prints and never from the page url.
@@ -32,60 +20,50 @@ export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
 ): TischtennislivePage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!tischtennislive.pages.readUrl(url)) {
     return
   }
 
-  const parsed = parseTischtennisliveUrl(url)
+  const hostname = parseUrl(url)?.hostname ?? ''
+  const readLink = (href: string | undefined) => {
+    const linkUrl = parseUrl(href, url)
 
-  if (!parsed) {
-    return
+    if (!linkUrl || !isHostOf(linkUrl, hostname)) {
+      return
+    }
+
+    const feed = tischtennislive.pages.readUrl(linkUrl.href)
+
+    if (feed?.key === 'association') {
+      return
+    }
+
+    return feed
   }
-
-  const { hostname } = parsedUrl
   const link = findElement(content, (element) => {
-    if (element.name !== 'a') {
-      return false
-    }
-
-    const linkUrl = parseUrl(element.attribs.href, url)
-
-    if (!linkUrl) {
-      return false
-    }
-
-    return isHostOf(linkUrl, hostname) && isAnyOf(linkUrl.pathname, '/Export/Tischtennis/RSS.aspx')
+    return element.name === 'a' && readLink(element.attribs.href) !== undefined
   })
-  const feedUrl = parseUrl(link?.attribs.href, url)
-  const id = getQueryParam(feedUrl?.searchParams, 'id') ?? ''
+  const feed = readLink(link?.attribs.href)
 
-  if (!digitsRegex.test(id)) {
-    return parsed
+  if (feed?.key === 'group') {
+    return { kind: 'group', group: feed.values.group }
   }
 
-  const type = getQueryParam(feedUrl?.searchParams, 'typ')
-
-  if (isAnyOf(type, 'Gruppe')) {
-    return { kind: 'group', group: id }
+  if (feed?.key === 'league') {
+    return { kind: 'league', league: feed.values.league }
   }
 
-  if (isAnyOf(type, 'Wett')) {
-    return { kind: 'league', league: id }
-  }
-
-  return parsed
+  return { kind: 'association' }
 }
 
 export const tischtennisliveHandler: PlatformHandler = {
   match: (url) => {
-    return parseTischtennisliveUrl(url) !== undefined
+    return tischtennislive.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
     const page = getTischtennislivePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -95,8 +73,8 @@ export const tischtennisliveHandler: PlatformHandler = {
     // every page builds them after its own feeds.
     if (page.kind === 'group') {
       return [
-        pageFeeds.getFeedEntry('group-results', { group: page.group }),
-        pageFeeds.getFeedEntry('group-fixtures', { group: page.group }),
+        pageFeeds.getFeedEntry('group-results', { values: { group: page.group } }),
+        pageFeeds.getFeedEntry('group-fixtures', { values: { group: page.group } }),
         pageFeeds.getFeedEntry('news'),
         pageFeeds.getFeedEntry('dates'),
         pageFeeds.getFeedEntry('documents'),
@@ -106,8 +84,8 @@ export const tischtennisliveHandler: PlatformHandler = {
 
     if (page.kind === 'league') {
       return [
-        pageFeeds.getFeedEntry('league-results', { league: page.league }),
-        pageFeeds.getFeedEntry('league-fixtures', { league: page.league }),
+        pageFeeds.getFeedEntry('league-results', { values: { league: page.league } }),
+        pageFeeds.getFeedEntry('league-fixtures', { values: { league: page.league } }),
         pageFeeds.getFeedEntry('news'),
         pageFeeds.getFeedEntry('dates'),
         pageFeeds.getFeedEntry('documents'),

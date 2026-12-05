@@ -1,5 +1,5 @@
-import { bookwyrm } from 'feedintel'
-import { getAnyOf, getPathSegments, isAnyOf } from 'trousse'
+import { decodePercent, getAnyOf, getPathSegments, isAnyOf } from 'trousse'
+import { bookwyrm } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -25,11 +25,13 @@ export const isBookwyrmHtml = (content: string): boolean => {
 }
 
 export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
-  const [prefix, username, section, shelf] = getPathSegments(url)
+  const [prefix, rawUsername, section, shelf] = getPathSegments(url)
 
-  if (!isAnyOf(prefix, 'user') || !username) {
+  if (!isAnyOf(prefix, 'user') || !rawUsername) {
     return
   }
+
+  const username = decodePercent(rawUsername)
 
   if (!section) {
     return { kind: 'profile', username }
@@ -38,7 +40,7 @@ export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
   const shelfSection = getAnyOf(section, shelfSections)
 
   if (shelfSection && shelf) {
-    return { kind: 'shelf', username, section: shelfSection, shelf }
+    return { kind: 'shelf', username, section: shelfSection, shelf: decodePercent(shelf) }
   }
 
   return { kind: 'subpage', username }
@@ -46,7 +48,7 @@ export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
 
 export const bookwyrmHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isBookwyrmHtml })) {
+    if (!hasMarker(content, headers, { html: isBookwyrmHtml }, url)) {
       return false
     }
 
@@ -55,34 +57,38 @@ export const bookwyrmHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseBookwyrmUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
     const { username } = parsed
+    const rawValues = bookwyrm.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // Shelf page: /user/{username}/(shelf|books)/{shelf-id}, so the shelf feed goes first.
     if (parsed.kind === 'shelf') {
       return [
         page.getFeedEntry('shelf', {
-          username,
-          section: parsed.section,
-          shelf: parsed.shelf,
+          values: {
+            username,
+            section: parsed.section,
+            shelf: parsed.shelf,
+          },
+          rawValues,
         }),
-        page.getFeedEntry('activity', { username }),
-        page.getFeedEntry('reviews', { username }),
-        page.getFeedEntry('quotes', { username }),
-        page.getFeedEntry('comments', { username }),
+        page.getFeedEntry('activity', { values: { username }, rawValues }),
+        page.getFeedEntry('reviews', { values: { username }, rawValues }),
+        page.getFeedEntry('quotes', { values: { username }, rawValues }),
+        page.getFeedEntry('comments', { values: { username }, rawValues }),
       ]
     }
 
     return [
-      page.getFeedEntry('activity', { username }),
-      page.getFeedEntry('reviews', { username }),
-      page.getFeedEntry('quotes', { username }),
-      page.getFeedEntry('comments', { username }),
+      page.getFeedEntry('activity', { values: { username }, rawValues }),
+      page.getFeedEntry('reviews', { values: { username }, rawValues }),
+      page.getFeedEntry('quotes', { values: { username }, rawValues }),
+      page.getFeedEntry('comments', { values: { username }, rawValues }),
     ]
   },
 }

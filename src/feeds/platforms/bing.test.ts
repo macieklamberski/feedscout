@@ -1,68 +1,21 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import type { BingUrl } from './bing.js'
-import { bingHandler, parseBingUrl } from './bing.js'
-
-describe('parseBingUrl', () => {
-  it('should return a web search for a search page', () => {
-    const expected: BingUrl = { kind: 'search', query: 'feedscout' }
-
-    expect(parseBingUrl('https://www.bing.com/search?q=feedscout&form=QBLH')).toEqual(expected)
-  })
-
-  it('should return a web search for a search page on the apex host', () => {
-    const expected: BingUrl = { kind: 'search', query: 'feedscout' }
-
-    expect(parseBingUrl('https://bing.com/search?q=feedscout')).toEqual(expected)
-  })
-
-  it('should return a web search for a search page with a capitalized search segment', () => {
-    const expected: BingUrl = { kind: 'search', query: 'feedscout' }
-
-    expect(parseBingUrl('https://www.bing.com/Search?q=feedscout')).toEqual(expected)
-  })
-
-  it('should return the decoded query of a search page', () => {
-    const expected: BingUrl = { kind: 'search', query: 'site:github.io rss' }
-
-    expect(parseBingUrl('https://www.bing.com/search?q=site%3Agithub.io+rss')).toEqual(expected)
-  })
-
-  it('should return a news search for a news search page', () => {
-    const expected: BingUrl = { kind: 'news', query: 'rss' }
-
-    expect(parseBingUrl('https://www.bing.com/news/search?q=rss&FORM=HDRSC6')).toEqual(expected)
-  })
-
-  it('should return undefined for a search page without a query', () => {
-    expect(parseBingUrl('https://www.bing.com/search?form=QBLH')).toBeUndefined()
-  })
-
-  it('should return undefined for an image search page', () => {
-    expect(parseBingUrl('https://www.bing.com/images/search?q=cat')).toBeUndefined()
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseBingUrl('https://www.bing.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBingUrl('https://example.com/search?q=feedscout')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBingUrl('not a url')).toBeUndefined()
-  })
-})
+import { bingHandler } from './bing.js'
 
 describe('bingHandler', () => {
   describe('match', () => {
-    it('should match a Bing search page', () => {
-      expect(bingHandler.match('https://www.bing.com/search?q=feedscout')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.bing.com/search?q=feedscout'],
+      [true, 'https://bing.com/search?q=feedscout'],
+      [true, 'https://www.bing.com/Search?q=feedscout'],
+      [false, 'https://example.com/search?q=feedscout'],
+      [false, 'https://www.bing.com/search?form=QBLH'],
+      [false, 'https://www.bing.com/images/search?q=cat'],
+      [false, 'https://www.bing.com/'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(bingHandler.match('https://example.com/search?q=feedscout')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bingHandler.match(url)).toBe(expected)
     })
   })
 
@@ -99,7 +52,7 @@ describe('bingHandler', () => {
       const value = 'https://www.bing.com/news/search?q=rss&FORM=HDRSC6'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.bing.com/news/search?format=rss&q=rss',
+          uri: 'https://www.bing.com/news/search?q=rss&format=rss',
           hint: { key: 'bing:news', label: 'News search' },
         },
       ]
@@ -111,7 +64,7 @@ describe('bingHandler', () => {
       const value = 'https://cn.bing.com/news/search?q=rss'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://cn.bing.com/news/search?format=rss&q=rss',
+          uri: 'https://cn.bing.com/news/search?q=rss&format=rss',
           hint: { key: 'bing:news', label: 'News search' },
         },
       ]

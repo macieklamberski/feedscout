@@ -2,73 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type LivejournalUrl, livejournalHandler, parseLivejournalUrl } from './livejournal.js'
-
-describe('parseLivejournalUrl', () => {
-  it('should return the journal for a journal subdomain', () => {
-    const expected: LivejournalUrl = { kind: 'journal' }
-
-    expect(parseLivejournalUrl('https://example.livejournal.com/')).toEqual(expected)
-  })
-
-  it('should return the user and tag for a tag page on the www host', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'alice', tag: 'books' }
-
-    expect(parseLivejournalUrl('https://www.livejournal.com/users/alice/tag/books')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the user and tag for a tag page on the users host', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'alice', tag: 'books' }
-
-    expect(parseLivejournalUrl('https://users.livejournal.com/alice/tag/books')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const expected: LivejournalUrl = { kind: 'journal', tag: 'books' }
-
-    expect(parseLivejournalUrl('https://example.livejournal.com/tag/books')).toEqual(expected)
-  })
-
-  it('should return the user for a www users path', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'news' }
-
-    expect(parseLivejournalUrl('https://www.livejournal.com/users/news')).toEqual(expected)
-  })
-
-  it('should return the user for a legacy users host page', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'news' }
-
-    expect(parseLivejournalUrl('https://users.livejournal.com/news')).toEqual(expected)
-  })
-
-  it('should return the journal of a user named static', () => {
-    const expected: LivejournalUrl = { kind: 'journal' }
-
-    expect(parseLivejournalUrl('https://static.livejournal.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for the mobile host', () => {
-    expect(parseLivejournalUrl('https://m.livejournal.com/read/user/someuser/')).toBeUndefined()
-  })
-
-  it('should return undefined for the syndication host', () => {
-    expect(parseLivejournalUrl('https://syndicated.livejournal.com/somefeed/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted www users path', () => {
-    expect(parseLivejournalUrl('https://www.livejournal.com/users/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted legacy users host path', () => {
-    expect(parseLivejournalUrl('https://users.livejournal.com/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLivejournalUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { livejournalHandler } from './livejournal.js'
 
 describe('livejournalHandler', () => {
   describe('match', () => {
@@ -84,6 +18,17 @@ describe('livejournalHandler', () => {
       [false, 'https://community.livejournal.com'],
       [false, 'https://livejournal.com'],
       [false, 'https://example.com'],
+      [true, 'https://example.livejournal.com/'],
+      [true, 'https://www.livejournal.com/users/alice/tag/books'],
+      [true, 'https://users.livejournal.com/alice/tag/books'],
+      [true, 'https://example.livejournal.com/tag/books'],
+      [true, 'https://www.livejournal.com/users/news'],
+      [true, 'https://users.livejournal.com/news'],
+      [true, 'https://static.livejournal.com/'],
+      [false, 'https://m.livejournal.com/read/user/someuser/'],
+      [false, 'https://syndicated.livejournal.com/somefeed/'],
+      [false, 'https://www.livejournal.com/users/robots.txt'],
+      [false, 'https://users.livejournal.com/robots.txt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -2,78 +2,23 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BlogHuUrl, blogHuHandler, parseBlogHuUrl } from './blogHu.js'
-
-describe('parseBlogHuUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: BlogHuUrl = { kind: 'blog', blog: 'bob' }
-
-    expect(parseBlogHuUrl('https://bob.blog.hu/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post on a blog subdomain', () => {
-    const value = 'https://carol.blog.hu/2026/09/30/blog_vs_imdb'
-    const expected: BlogHuUrl = {
-      kind: 'blog',
-      blog: 'carol',
-      post: { year: '2026', month: '09', day: '30', slug: 'blog_vs_imdb' },
-    }
-
-    expect(parseBlogHuUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const value = 'https://example.blog.hu/tags/example%20tag'
-    const expected: BlogHuUrl = { kind: 'blog', blog: 'example', tag: 'example tag' }
-
-    expect(parseBlogHuUrl(value)).toEqual(expected)
-  })
-
-  it('should return the user for a user profile', () => {
-    const expected: BlogHuUrl = { kind: 'user', userId: '654321' }
-
-    expect(parseBlogHuUrl('https://blog.hu/user/654321')).toEqual(expected)
-  })
-
-  it('should return the user for a user profile on www', () => {
-    const expected: BlogHuUrl = { kind: 'user', userId: '654321' }
-
-    expect(parseBlogHuUrl('https://www.blog.hu/User/654321/')).toEqual(expected)
-  })
-
-  it('should return undefined for a non-numeric user path', () => {
-    expect(parseBlogHuUrl('https://blog.hu/user/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex home page', () => {
-    expect(parseBlogHuUrl('https://blog.hu/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www home page', () => {
-    expect(parseBlogHuUrl('https://www.blog.hu/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBlogHuUrl('https://a.bob.blog.hu/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBlogHuUrl('https://example.com/user/654321')).toBeUndefined()
-  })
-
-  it('should return undefined for invalid URL', () => {
-    expect(parseBlogHuUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { blogHuHandler } from './blogHu.js'
 
 describe('blogHuHandler', () => {
   describe('match', () => {
-    it('should return true for a blog', () => {
-      expect(blogHuHandler.match('https://bob.blog.hu/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://bob.blog.hu/'],
+      [true, 'https://www.blog.hu/User/654321/'],
+      [false, 'https://blog.hu/user/alice'],
+      [false, 'https://blog.hu/'],
+      [false, 'https://www.blog.hu/'],
+      [false, 'https://a.bob.blog.hu/'],
+      [false, 'https://example.com/user/654321'],
+      [false, 'not-a-url'],
+    ]
 
-    it('should return false for the apex home page', () => {
-      expect(blogHuHandler.match('https://blog.hu/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(blogHuHandler.match(url)).toBe(expected)
     })
   })
 
@@ -168,6 +113,17 @@ describe('blogHuHandler', () => {
       ]
 
       expect(blogHuHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.blog.hu/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.blog.hu/rss/tags/c+plus',
+        hint: { key: 'blog-hu:tag', label: 'Tag', format: 'rss' },
+      }
+      const [tagFeed] = await blogHuHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should return the user feed for a user profile', () => {

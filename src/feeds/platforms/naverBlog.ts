@@ -1,64 +1,33 @@
-import { naverBlog } from 'feedintel'
-import { getPathSegments, getQueryParam, isHostOf, parseUrl } from 'trousse'
+import { naverBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
 
-export type NaverBlogUrl = { kind: 'blog'; blogId: string } | { kind: 'post'; blogId: string }
-
 export const hosts = naverBlog.hosts.exact
 
 const feeds = withHintLabels(naverBlog.feeds)
 
-export const parseNaverBlogUrl = (url: string): NaverBlogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const [blogIdOrScript, logNo] = getPathSegments(parsedUrl)
-
-  if (!blogIdOrScript) {
-    return
-  }
-
-  // A dotted segment is a script such as /PostView.naver, which names the blog in its `blogId`
-  // query, and /BlogList.naver names none.
-  const blogId = blogIdOrScript.includes('.')
-    ? getQueryParam(parsedUrl.searchParams, 'blogId')
-    : blogIdOrScript
-
-  if (!blogId) {
-    return
-  }
-
-  // A script page such as /PostView.naver shows a post, as does /{blogId}/{logNo}.
-  if (logNo || blogIdOrScript.includes('.')) {
-    return { kind: 'post', blogId }
-  }
-
-  return { kind: 'blog', blogId }
-}
-
 export const naverBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseNaverBlogUrl(url) !== undefined
+    return naverBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNaverBlogUrl(url)
+    const page = naverBlog.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
+    const values = { blogId: page.values.blogId }
+    const { rawValues } = page
+
     return [
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rss'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'rdf'),
-      feeds.getFeedEntry('blog', { blogId: parsed.blogId }, 'atom'),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'rdf' }),
+      feeds.getFeedEntry('blog', { values, rawValues, format: 'atom' }),
     ]
   },
 

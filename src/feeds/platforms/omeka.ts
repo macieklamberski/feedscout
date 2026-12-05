@@ -1,5 +1,5 @@
-import { omeka } from 'feedintel'
-import { decodePercent, isAnyOf, parseUrl } from 'trousse'
+import { isAnyOf, parseUrl } from 'trousse'
+import { omeka } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -26,7 +26,6 @@ export type OmekaPage =
 const assetRootRegex =
   /^((?:(?!\/wp-content\/)[^\s])*?)\/(?:plugins\/[^/\s]+\/views\/(?:public|shared)\/|application\/views\/scripts\/(?:css\/(?:public|iconfonts)\.css|javascripts\/globals\.js))/i
 const itemsBrowseRegex = /^\/items(?:\/browse)?\/?$/i
-const tagBrowseRegex = /^\/items\/browse\/tag\/(?<tag>[^/]+)\/?$/i
 // An item is shown on its own page or inside an exhibit, under the same id.
 const itemShowRegex = /^\/(?:items\/show|exhibits\/show\/[^/]+\/item)\/(?<id>\d+)\/?$/i
 const trailingSlashRegex = /\/$/
@@ -106,10 +105,10 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
     return { kind: 'item', rootUrl, id: itemId }
   }
 
-  const tag = tagBrowseRegex.exec(routePath)?.groups?.tag
+  const routePage = omeka.pages.readUrl(url, { isAnyHost: true })
 
-  if (tag) {
-    return { kind: 'tag', rootUrl, tag: decodePercent(tag) }
+  if (routePage?.key === 'tag') {
+    return { kind: 'tag', rootUrl, tag: routePage.values.tag }
   }
 
   if (!itemsBrowseRegex.test(routePath)) {
@@ -127,7 +126,7 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
 
 export const omekaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOmekaHtml })) {
+    if (!hasMarker(content, headers, { html: isOmekaHtml }, url)) {
       return false
     }
 
@@ -154,25 +153,28 @@ export const omekaHandler: PlatformHandler = {
     }
 
     if (page.kind === 'tag') {
+      const values = { root: page.rootUrl, tag: page.tag }
+      const rawValues = omeka.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
       return [
-        feeds.getFeedEntry('filtered-items', { root: page.rootUrl, tag: page.tag }, 'rss'),
-        feeds.getFeedEntry('filtered-items', { root: page.rootUrl, tag: page.tag }, 'atom'),
-        feeds.getFeedEntry('items', { root: page.rootUrl }, 'rss'),
-        feeds.getFeedEntry('items', { root: page.rootUrl }, 'atom'),
+        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
       ]
     }
 
     if (page.kind === 'item') {
       return [
-        feeds.getFeedEntry('item', { root: page.rootUrl, id: page.id }, 'atom'),
-        feeds.getFeedEntry('items', { root: page.rootUrl }, 'rss'),
-        feeds.getFeedEntry('items', { root: page.rootUrl }, 'atom'),
+        feeds.getFeedEntry('item', { values: { root: page.rootUrl, id: page.id }, format: 'atom' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('items', { root: page.rootUrl }, 'rss'),
-      feeds.getFeedEntry('items', { root: page.rootUrl }, 'atom'),
+      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
     ]
   },
 

@@ -2,31 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PodbeanUrl, parsePodbeanUrl, podbeanHandler } from './podbean.js'
-
-describe('parsePodbeanUrl', () => {
-  it('should return the podcast for a show subdomain', () => {
-    const expected: PodbeanUrl = { kind: 'podcast', show: 'example' }
-
-    expect(parsePodbeanUrl('https://example.podbean.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parsePodbeanUrl('https://www.podbean.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the feed host', () => {
-    expect(parsePodbeanUrl('https://feed.podbean.com/myshow/feed.xml')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePodbeanUrl('https://www.example.podbean.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePodbeanUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { podbeanHandler } from './podbean.js'
 
 describe('podbeanHandler', () => {
   describe('match', () => {
@@ -36,6 +12,7 @@ describe('podbeanHandler', () => {
       [false, 'https://podbean.com'],
       [false, 'https://example.com'],
       [false, 'https://www.podbean.com'],
+      [false, 'https://feed.podbean.com/myshow/feed.xml'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

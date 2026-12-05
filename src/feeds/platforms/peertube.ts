@@ -1,5 +1,5 @@
-import { peertube } from 'feedintel'
-import { decodeSegment, getQueryParam, includesAnyOf, parseUrl } from 'trousse'
+import { includesAnyOf, parseUrl } from 'trousse'
+import { peertube } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
@@ -8,106 +8,83 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: channel, channel-podcast, instance.
 // Handler needed for: account.
 
-export type PeertubeUrl = { kind: 'channel' | 'account'; name: string } | { kind: 'instance' }
-
-const channelPathRegex = /^\/(?:c|video-channels)\/([^/]+)/i
-const accountPathRegex = /^\/(?:a|accounts)\/([^/]+)/i
-
-const podcastFeedPath = '/feeds/podcast/videos.xml'
-
 const feeds = withHintLabels(peertube.feeds)
 
 export const isPeertubeHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'peertube')
 }
 
+const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | undefined => {
+  const feedUrl = parseUrl(href, parsedUrl)
+
+  if (feedUrl?.origin !== parsedUrl.origin) {
+    return
+  }
+
+  const feed = peertube.feeds.readUrl(feedUrl.href, { isAnyHost: true })
+
+  if (feed?.key !== 'channel-podcast') {
+    return
+  }
+
+  return feed.values.channelId
+}
+
 // The podcast feed takes only the numeric channel id, which the channel page carries in its link
 // to that feed. An instance too old to serve the feed links none.
 const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
-    if (element.name !== 'link') {
-      return false
-    }
-
-    const feedUrl = parseUrl(element.attribs.href, parsedUrl)
-
     return (
-      feedUrl?.origin === parsedUrl.origin &&
-      feedUrl.pathname === podcastFeedPath &&
-      getQueryParam(feedUrl.searchParams, 'videoChannelId') !== undefined
+      element.name === 'link' && readPodcastFeedId(element.attribs.href, parsedUrl) !== undefined
     )
   })
 
-  if (!link) {
-    return
-  }
-
-  return getQueryParam(parseUrl(link.attribs.href, parsedUrl)?.searchParams, 'videoChannelId')
-}
-
-export const parsePeertubeUrl = (url: string): PeertubeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const channel = pathname.match(channelPathRegex)?.[1]
-
-  if (channel) {
-    return { kind: 'channel', name: channel }
-  }
-
-  const account = pathname.match(accountPathRegex)?.[1]
-
-  if (account) {
-    return { kind: 'account', name: account }
-  }
-
-  return { kind: 'instance' }
+  return readPodcastFeedId(link?.attribs.href, parsedUrl)
 }
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
       return false
     }
 
-    return parsePeertubeUrl(url) !== undefined
+    return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
     const parsedUrl = parseUrl(url)
-    const parsed = parsePeertubeUrl(url)
-    const pageFeeds = feeds.forUrl(url)
+    const page = peertube.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl || !parsed || !pageFeeds) {
+    if (!parsedUrl || !page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'channel') {
+    const { rawValues } = page
+
+    if (page.key === 'channel') {
       const params = {
-        name: decodeSegment(parsed.name) ?? parsed.name,
+        name: page.values.name,
         channelId: getPodcastChannelId(parsedUrl, content),
       }
 
       if (!params.channelId) {
-        return [pageFeeds.getFeedEntry('channel', params), pageFeeds.getFeedEntry('instance')]
+        return [
+          pageFeeds.getFeedEntry('channel', { values: params, rawValues }),
+          pageFeeds.getFeedEntry('instance'),
+        ]
       }
 
       return [
-        pageFeeds.getFeedEntry('channel', params),
-        pageFeeds.getFeedEntry('channel-podcast', params),
+        pageFeeds.getFeedEntry('channel', { values: params, rawValues }),
+        pageFeeds.getFeedEntry('channel-podcast', { values: params }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }
 
-    if (parsed.kind === 'account') {
+    if (page.key === 'account') {
       return [
-        pageFeeds.getFeedEntry('account', {
-          name: decodeSegment(parsed.name) ?? parsed.name,
-        }),
+        pageFeeds.getFeedEntry('account', { values: page.values, rawValues }),
         pageFeeds.getFeedEntry('instance'),
       ]
     }

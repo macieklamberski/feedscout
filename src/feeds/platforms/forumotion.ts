@@ -1,8 +1,8 @@
-import { forumotion } from 'feedintel'
-import { isHostOrSubdomainOf, isPlainObject, parseUrl } from 'trousse'
+import { isPlainObject, parseUrl } from 'trousse'
+import { forumotion } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getJsonLd, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: latest-topics.
@@ -13,11 +13,6 @@ export type ForumotionPage =
   | { kind: 'topic'; forumId: string }
   | { kind: 'home' }
 
-const forumPathRegex = /^\/f(\d+)(?:p\d+)?-/i
-const topicPathRegex = /^\/t\d+(?:p\d+)?-/i
-
-const domains = forumotion.hosts.tenants
-
 const feeds = withHintLabels(forumotion.feeds)
 
 // Core prints the `_userdata` script in every page head, on every template and domain.
@@ -25,8 +20,8 @@ export const isForumotionHtml = (content: string): boolean => {
   return content.includes('_userdata["session_logged_in"]')
 }
 
-const getBreadcrumbPaths = (url: string, content: string): Array<string> => {
-  const paths: Array<string> = []
+const getBreadcrumbUrls = (url: string, content: string): Array<string> => {
+  const urls: Array<string> = []
 
   for (const data of getJsonLd(content)) {
     if (!isPlainObject(data) || data['@type'] !== 'BreadcrumbList') {
@@ -38,15 +33,15 @@ const getBreadcrumbPaths = (url: string, content: string): Array<string> => {
     }
 
     for (const element of data.itemListElement) {
-      const pathname = parseUrl(element?.item?.['@id'], url)?.pathname
+      const itemUrl = parseUrl(element?.item?.['@id'], url)?.href
 
-      if (pathname) {
-        paths.push(pathname)
+      if (itemUrl) {
+        urls.push(itemUrl)
       }
     }
   }
 
-  return paths
+  return urls
 }
 
 // Forumotion answers a forum id that does not exist with the site-wide feed, and its page with
@@ -56,18 +51,17 @@ export const getForumotionPage = (url: string, content: string | undefined): For
     return { kind: 'home' }
   }
 
-  const paths = getBreadcrumbPaths(url, content)
-  const lastPath = paths.at(-1) ?? ''
-  const forumId = lastPath.match(forumPathRegex)?.[1]
+  const urls = getBreadcrumbUrls(url, content)
+  const lastPage = forumotion.pages.readUrl(urls.at(-1) ?? '', { isAnyHost: true })
 
-  if (forumId) {
-    return { kind: 'forum', forumId }
+  if (lastPage?.key === 'forum') {
+    return { kind: 'forum', forumId: lastPage.values.forumId }
   }
 
-  const topicForumId = paths.at(-2)?.match(forumPathRegex)?.[1]
+  const parentPage = forumotion.pages.readUrl(urls.at(-2) ?? '', { isAnyHost: true })
 
-  if (topicPathRegex.test(lastPath) && topicForumId) {
-    return { kind: 'topic', forumId: topicForumId }
+  if (lastPage?.key === 'topic' && parentPage?.key === 'forum') {
+    return { kind: 'topic', forumId: parentPage.values.forumId }
   }
 
   return { kind: 'home' }
@@ -75,16 +69,18 @@ export const getForumotionPage = (url: string, content: string | undefined): For
 
 export const forumotionHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (isHostOrSubdomainOf(url, domains)) {
-      return getTenantSubdomain(url, domains) !== undefined
+    const pageKey = forumotion.pages.readUrl(url)?.key
+
+    if (pageKey) {
+      return pageKey === 'board'
     }
 
-    return hasMarker(content, headers, { html: isForumotionHtml })
+    return hasMarker(content, headers, { html: isForumotionHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getForumotionPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
@@ -95,16 +91,16 @@ export const forumotionHandler: PlatformHandler = {
       const params = { forumId: page.forumId }
 
       return [
-        pageFeeds.getFeedEntry('forum', params, 'rss'),
-        pageFeeds.getFeedEntry('forum', params, 'atom'),
-        pageFeeds.getFeedEntry('latest-topics', {}, 'rss'),
-        pageFeeds.getFeedEntry('latest-topics', {}, 'atom'),
+        pageFeeds.getFeedEntry('forum', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('forum', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('latest-topics', { format: 'rss' }),
+        pageFeeds.getFeedEntry('latest-topics', { format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('latest-topics', {}, 'rss'),
-      pageFeeds.getFeedEntry('latest-topics', {}, 'atom'),
+      pageFeeds.getFeedEntry('latest-topics', { format: 'rss' }),
+      pageFeeds.getFeedEntry('latest-topics', { format: 'atom' }),
     ]
   },
 

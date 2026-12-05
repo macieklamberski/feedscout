@@ -1,4 +1,4 @@
-import { statuspage } from 'feedintel'
+import { statuspage } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
@@ -16,19 +16,27 @@ export const isStatuspageHeaders = (headers: Headers): boolean => {
 }
 
 export const statuspageHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isStatuspageHtml, headers: isStatuspageHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(
+      content,
+      headers,
+      { html: isStatuspageHtml, headers: isStatuspageHeaders },
+      url,
+    )
   },
 
   // Every page of a status page, an incident included, advertises the page's incident history.
   resolve: (url) => {
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!page) {
       return []
     }
 
-    return [page.getFeedEntry('history', {}, 'rss'), page.getFeedEntry('history', {}, 'atom')]
+    return [
+      page.getFeedEntry('history', { format: 'rss' }),
+      page.getFeedEntry('history', { format: 'atom' }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -2,72 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { MicroblogUrl } from './microblog.js'
-import { microblogHandler, parseMicroblogUrl } from './microblog.js'
-
-describe('parseMicroblogUrl', () => {
-  it('should return the user for a blog subdomain', () => {
-    const expected: MicroblogUrl = { kind: 'blog', username: 'example' }
-
-    expect(parseMicroblogUrl('https://example.micro.blog')).toEqual(expected)
-  })
-
-  it('should return the user for a post on a blog subdomain', () => {
-    const value = 'https://example.micro.blog/2026/09/24/hello.html'
-    const expected: MicroblogUrl = { kind: 'blog', username: 'example' }
-
-    expect(parseMicroblogUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category for a category page', () => {
-    const value = 'https://example.micro.blog/categories/Tech/'
-    const expected: MicroblogUrl = { kind: 'category', username: 'example', category: 'Tech' }
-
-    expect(parseMicroblogUrl(value)).toEqual(expected)
-  })
-
-  it('should return the archive for an archive page', () => {
-    const expected: MicroblogUrl = { kind: 'archive', username: 'example' }
-
-    expect(parseMicroblogUrl('https://example.micro.blog/archive/')).toEqual(expected)
-  })
-
-  it('should return the photos for a photos page', () => {
-    const expected: MicroblogUrl = { kind: 'photos', username: 'example' }
-
-    expect(parseMicroblogUrl('https://example.micro.blog/photos')).toEqual(expected)
-  })
-
-  it('should return the blog for a replies page', () => {
-    const expected: MicroblogUrl = { kind: 'blog', username: 'example' }
-
-    expect(parseMicroblogUrl('https://example.micro.blog/replies/')).toEqual(expected)
-  })
-
-  it('should return undefined for the micro.blog apex', () => {
-    expect(parseMicroblogUrl('https://micro.blog/example')).toBeUndefined()
-  })
-
-  it('should return undefined for www.micro.blog', () => {
-    expect(parseMicroblogUrl('https://www.micro.blog')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseMicroblogUrl('https://blog.example.micro.blog')).toBeUndefined()
-  })
-
-  it('should return undefined for a lookalike host', () => {
-    expect(parseMicroblogUrl('https://example.notmicro.blog')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseMicroblogUrl('https://example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseMicroblogUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { microblogHandler } from './microblog.js'
 
 describe('microblogHandler', () => {
   describe('match', () => {
@@ -80,6 +15,17 @@ describe('microblogHandler', () => {
     it('should not match the micro.blog apex', () => {
       const value = 'https://micro.blog/alice'
 
+      expect(microblogHandler.match(value)).toBe(false)
+    })
+
+    const unclaimedUrls = [
+      'https://www.micro.blog',
+      'https://blog.example.micro.blog',
+      'https://example.notmicro.blog',
+      'https://example.com',
+    ]
+
+    it.each(unclaimedUrls)('should not match %s', (value) => {
       expect(microblogHandler.match(value)).toBe(false)
     })
   })
@@ -199,6 +145,17 @@ describe('microblogHandler', () => {
       ]
 
       expect(microblogHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a category as the page writes it', async () => {
+      const value = 'https://example.micro.blog/categories/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.micro.blog/categories/c+plus/feed.xml',
+        hint: { key: 'microblog:category', label: 'Category', format: 'rss' },
+      }
+      const [categoryFeed] = await microblogHandler.resolve(value)
+
+      expect(categoryFeed).toEqual(expected)
     })
 
     it('should keep the case of a capitalized category', () => {

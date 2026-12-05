@@ -1,5 +1,4 @@
-import { homeland } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { homeland } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -7,10 +6,6 @@ import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js
 // Discoverability: Partially discoverable without handler.
 // Generic finds: topics.
 // Handler needed for: node.
-
-export type HomelandUrl = { kind: 'node'; node: string } | { kind: 'topics' }
-
-const nodePathRegex = /\/topics\/node(\d+)(?:\/|$)/i
 
 const feeds = withHintLabels(homeland.feeds)
 
@@ -22,43 +17,30 @@ export const isHomelandHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('_homeland_session')
 }
 
-export const parseHomelandUrl = (url: string): HomelandUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const node = parsedUrl.pathname.match(nodePathRegex)?.[1]
-
-  if (node) {
-    return { kind: 'node', node }
-  }
-
-  return { kind: 'topics' }
-}
-
 export const homelandHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders })) {
+    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders }, url)) {
       return false
     }
 
-    return parseHomelandUrl(url) !== undefined
+    return homeland.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHomelandUrl(url)
-    const page = feeds.forUrl(url)
+    const page = homeland.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (parsed.kind === 'node') {
-      return [page.getFeedEntry('node', { node: parsed.node }), page.getFeedEntry('topics')]
+    if (page.key === 'node') {
+      return [
+        pageFeeds.getFeedEntry('node', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('topics'),
+      ]
     }
 
-    return [page.getFeedEntry('topics')]
+    return [pageFeeds.getFeedEntry('topics')]
   },
 }

@@ -1,15 +1,14 @@
+import { isAnyOf } from 'trousse'
+import { myanimelist } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
-import { type MyanimelistUrl, parseMyanimelistUrl } from '../../feeds/platforms/myanimelist.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
 const platform = 'myanimelist'
 
-const userImageRegex = /^https:\/\/cdn\.myanimelist\.net\/s\/common\/userimages\//i
-
-// The kinds that name a user, while news and featured pages belong to the site.
-const handledKinds: Array<MyanimelistUrl['kind']> = ['profile', 'user']
+// The keys that name a user, while news and featured pages belong to the site.
+const userKeys = ['profile', 'user']
 
 // A user without an avatar gets a "No Picture" block and no image.
 const parseAvatar = (html: string): Array<string> => {
@@ -22,34 +21,28 @@ const parseAvatar = (html: string): Array<string> => {
   })
   const src = avatar?.attribs['data-src']
 
-  if (!src || !userImageRegex.test(src)) {
+  if (!src || myanimelist.favicons.readUrl(src)?.key === 'placeholder') {
     return []
   }
 
-  return [src]
+  return [myanimelist.favicons.getMainFaviconUrl(src) ?? src]
 }
 
 export const myanimelistHandler: PlatformHandler = {
   match: (url) => {
-    const parsed = parseMyanimelistUrl(url)
-
-    if (!parsed) {
-      return false
-    }
-
-    return handledKinds.includes(parsed.kind)
+    return isAnyOf(myanimelist.pages.readUrl(url)?.key, userKeys)
   },
 
   resolve: (url, content) => {
-    const parsed = parseMyanimelistUrl(url)
+    const page = myanimelist.pages.readUrl(url)
 
-    if (parsed?.kind !== 'profile' && parsed?.kind !== 'user') {
+    if (page?.key !== 'profile' && page?.key !== 'user') {
       return []
     }
 
     // List and history pages carry no avatar, while the user's profile page does.
-    if (parsed.kind !== 'profile' || !content) {
-      return [{ platform, id: parsed.username, url }]
+    if (page.key !== 'profile' || !content) {
+      return [{ platform, id: page.values.username, url }]
     }
 
     return parseAvatar(content).map((uri) => ({ uri }))
@@ -61,7 +54,14 @@ export const myanimelistEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://myanimelist.net/profile/${ref.id}`)
+  const rawValues = myanimelist.pages.readUrl(ref.url)?.rawValues
+  const profileUrl = myanimelist.pages.buildUrl('profile', { username: ref.id }, { rawValues })
+
+  if (!profileUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(profileUrl)
 
   return parseAvatar(getResponseText(response))
 }

@@ -2,39 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseViablogaUrl, type ViablogaUrl, viablogaHandler } from './viabloga.js'
-
-describe('parseViablogaUrl', () => {
-  it('should return the blog for a blog home page', () => {
-    const expected: ViablogaUrl = { kind: 'blog' }
-
-    expect(parseViablogaUrl('http://alice.viabloga.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: ViablogaUrl = { kind: 'blog' }
-
-    expect(parseViablogaUrl('http://alice.viabloga.com/news/canal-du-midi')).toEqual(expected)
-  })
-
-  it('should return the category for a category page', () => {
-    const value = 'http://alice.viabloga.com/cinema.shtml'
-    const expected: ViablogaUrl = { kind: 'category', category: 'cinema' }
-
-    expect(parseViablogaUrl(value)).toEqual(expected)
-  })
-
-  const otherUrls = [
-    'http://www.viabloga.com/',
-    'http://www.alice.viabloga.com/',
-    'http://viabloga.com/',
-    'http://example.com/',
-  ]
-
-  it.each(otherUrls)('should return undefined for %s', (url) => {
-    expect(parseViablogaUrl(url)).toBeUndefined()
-  })
-})
+import { viablogaHandler } from './viabloga.js'
 
 describe('viablogaHandler', () => {
   describe('match', () => {
@@ -44,6 +12,16 @@ describe('viablogaHandler', () => {
 
     it('should not match other hosts', () => {
       expect(viablogaHandler.match('http://example.com/')).toBe(false)
+    })
+
+    const otherUrls = [
+      'http://www.viabloga.com/',
+      'http://www.alice.viabloga.com/',
+      'http://viabloga.com/',
+    ]
+
+    it.each(otherUrls)('should not match %s', (url) => {
+      expect(viablogaHandler.match(url)).toBe(false)
     })
   })
 
@@ -106,6 +84,17 @@ describe('viablogaHandler', () => {
       ]
 
       expect(viablogaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a category as the page writes it', async () => {
+      const value = 'http://alice.viabloga.com/c+plus.shtml'
+      const expected: DiscoverUriEntry = {
+        uri: 'http://alice.viabloga.com/c+plus.xml',
+        hint: { key: 'viabloga:category', label: 'Category', format: 'rss' },
+      }
+      const [categoryFeed] = await viablogaHandler.resolve(value)
+
+      expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Viabloga', () => {

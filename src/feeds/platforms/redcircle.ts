@@ -1,41 +1,23 @@
-import { redcircle } from 'feedintel'
-import { isHostOf, parseUrl } from 'trousse'
+import { redcircle } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent, uuidRegex } from '../../common/utils.js'
+import { getMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type RedcirclePage = { showUuid: string }
 
-const hosts = redcircle.hosts.exact
-
-const showRegex = /^\/shows\/([^/]+)(?:\/|$)/i
-
 const feeds = withHintLabels(redcircle.feeds)
 
-const getUuidFromPath = (pathname: string): string | undefined => {
-  const segment = showRegex.exec(pathname)?.[1]
-
-  // length: keeps a show slug out, since only the uuid builds feeds.redcircle.com/{uuid}
-  if (!segment || !uuidRegex.test(segment)) {
-    return
-  }
-
-  return segment
-}
-
 const findShowUuid = (url: string, content: string | undefined): string | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = redcircle.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts) || !showRegex.test(parsedUrl.pathname)) {
+  if (!page) {
     return
   }
 
-  const showUuid = getUuidFromPath(parsedUrl.pathname)
-
-  if (showUuid) {
-    return showUuid
+  if (page.key === 'show') {
+    return page.values.showUuid
   }
 
   if (!content) {
@@ -43,13 +25,15 @@ const findShowUuid = (url: string, content: string | undefined): string | undefi
   }
 
   // A show or episode page under a slug names the show uuid in its `og:url`.
-  const pageUrl = parseUrl(getMetaContent(content, 'og:url'))
+  const ogPage = redcircle.pages.readUrl(getMetaContent(content, 'og:url') ?? '', {
+    isAnyHost: true,
+  })
 
-  if (!pageUrl) {
+  if (ogPage?.key !== 'show') {
     return
   }
 
-  return getUuidFromPath(pageUrl.pathname)
+  return ogPage.values.showUuid
 }
 
 const getRedcirclePage = (url: string, content: string | undefined): RedcirclePage | undefined => {
@@ -74,7 +58,7 @@ export const redcircleHandler: PlatformHandler = {
       return []
     }
 
-    return [feeds.getFeedEntry('show', { showUuid: page.showUuid })]
+    return [feeds.getFeedEntry('show', { values: { showUuid: page.showUuid } })]
   },
 
   getFeedHint: feeds.getFeedHint,

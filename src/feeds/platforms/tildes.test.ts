@@ -2,37 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseTildesUrl, type TildesUrl, tildesHandler } from './tildes.js'
-
-describe('parseTildesUrl', () => {
-  it('should return the group for a group page', () => {
-    const expected: TildesUrl = { kind: 'group', group: 'comp', tag: undefined }
-
-    expect(parseTildesUrl('https://tildes.net/~comp')).toEqual(expected)
-  })
-
-  it('should return the group with its tag', () => {
-    const expected: TildesUrl = { kind: 'group', group: 'comp', tag: 'python' }
-
-    expect(parseTildesUrl('https://tildes.net/~comp?tag=python')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: TildesUrl = { kind: 'home', tag: undefined }
-
-    expect(parseTildesUrl('https://tildes.net/')).toEqual(expected)
-  })
-
-  it('should read another page as the home page', () => {
-    const expected: TildesUrl = { kind: 'home' }
-
-    expect(parseTildesUrl('https://tildes.net/groups')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTildesUrl('https://example.com/~comp')).toBeUndefined()
-  })
-})
+import { tildesHandler } from './tildes.js'
 
 describe('tildesHandler', () => {
   describe('match', () => {
@@ -102,6 +72,17 @@ describe('tildesHandler', () => {
       expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://tildes.net/~c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://tildes.net/~c+plus/topics.rss',
+        hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
+      }
+      const [groupFeed] = await tildesHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
+    })
+
     it('should return global topics feeds for root path', () => {
       const value = 'https://tildes.net/'
       const expected: Array<DiscoverUriEntry> = [
@@ -114,6 +95,13 @@ describe('tildesHandler', () => {
           hint: { key: 'tildes:topics', label: 'Topics', format: 'atom' },
         },
       ]
+
+      expect(tildesHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return global topics feeds for a page outside a group', () => {
+      const value = 'https://tildes.net/groups'
+      const expected: Array<DiscoverUriEntry> = [topicsRssFeed, topicsAtomFeed]
 
       expect(tildesHandler.resolve(value)).toEqual(expected)
     })

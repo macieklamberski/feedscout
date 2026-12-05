@@ -1,5 +1,4 @@
-import { learnku } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { learnku } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,41 +6,23 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: site.
 // Handler needed for: community.
 
-export type LearnkuUrl = { kind: 'community'; community: string } | { kind: 'home' }
-
-const hosts = learnku.hosts.exact
-
 const feeds = withHintLabels(learnku.feeds)
-
-export const parseLearnkuUrl = (url: string): LearnkuUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [community] = getPathSegments(url)
-
-  if (!community) {
-    return { kind: 'home' }
-  }
-
-  return { kind: 'community', community }
-}
 
 export const learnkuHandler: PlatformHandler = {
   match: (url) => {
-    return parseLearnkuUrl(url) !== undefined
+    return learnku.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLearnkuUrl(url)
+    const page = learnku.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'community') {
+    if (page.key === 'community') {
       return [
-        feeds.getFeedEntry('community', { community: parsed.community }),
+        feeds.getFeedEntry('community', { values: page.values, rawValues: page.rawValues }),
         feeds.getFeedEntry('site'),
       ]
     }

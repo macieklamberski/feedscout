@@ -1,34 +1,20 @@
-import { overblog } from 'feedintel'
+import { overblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type OverblogUrl = { kind: 'blog' }
-
-const domains = overblog.hosts.tenants
-
 const feeds = withHintLabels(overblog.feeds)
-
-export const parseOverblogUrl = (url: string): OverblogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
 
 export const overblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseOverblogUrl(url) !== undefined
+    return overblog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
-    const parsed = parseOverblogUrl(url)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed || !page) {
+    if (overblog.pages.readUrl(url)?.key !== 'blog' || !page) {
       return []
     }
 

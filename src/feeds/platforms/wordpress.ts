@@ -1,7 +1,7 @@
-import { wordpress } from 'feedintel'
-import { getOrigin, getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
+import { decodePercent, getQueryParam, isAnyOf, isSubdomainOf, parseUrl } from 'trousse'
+import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, findElement, getTenantSubdomain } from '../../common/utils.js'
 
@@ -14,7 +14,7 @@ export type WordpressUrl =
   | { kind: 'post'; path: string }
   | { kind: 'home' }
 
-const domains = wordpress.hosts.tenants
+const domains = wordpress.hosts.tenant
 const postIdDomains = ['hypotheses.org']
 
 // A nested category's path holds every parent slug and ends at WordPress's endpoint words.
@@ -180,12 +180,22 @@ export const getWordpressFeedHint = (url: string): DiscoverUriHint | undefined =
 // The site-wide feeds, which every page gets after its own.
 const getSiteFeeds = (root: string): Array<DiscoverUriEntry | undefined> => {
   return [
-    feeds.getFeedSpellings('posts', { root }, 'rss'),
-    feeds.getFeedSpellings('posts', { root }, 'atom'),
-    feeds.getFeedSpellings('posts', { root }, 'rdf'),
-    feeds.getFeedSpellings('comments', { root }, 'rss'),
-    feeds.getFeedSpellings('comments', { root }, 'atom'),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'rss' }),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'atom' }),
+    feeds.getFeedSpellings('posts', { values: { root }, format: 'rdf' }),
+    feeds.getFeedSpellings('comments', { values: { root }, format: 'rss' }),
+    feeds.getFeedSpellings('comments', { values: { root }, format: 'atom' }),
   ]
+}
+
+// The path's segments as values and as the page wrote them, so a `+` keeps its spelling.
+const getPathOptions = (origin: string, path: string): PlatformFeedOptions => {
+  const rawPath = path.split('/').slice(1)
+
+  return {
+    values: { root: origin, path: rawPath.map(decodePercent) },
+    rawValues: { path: rawPath },
+  }
 }
 
 export const composeWordpressFeeds = (
@@ -193,22 +203,31 @@ export const composeWordpressFeeds = (
   parsed: WordpressUrl,
 ): Array<DiscoverUriEntry | undefined> => {
   if (parsed.kind === 'archive') {
-    const params = { root: origin, path: parsed.path }
+    const options = getPathOptions(origin, parsed.path)
 
     return [
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'rss'),
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'atom'),
-      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), params, 'rdf'),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        ...options,
+        format: 'rss',
+      }),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        ...options,
+        format: 'atom',
+      }),
+      feeds.getFeedSpellings(parsed.hintKey.slice(hintPrefix.length), {
+        ...options,
+        format: 'rdf',
+      }),
       ...getSiteFeeds(origin),
     ]
   }
 
   if (parsed.kind === 'post') {
-    const params = { root: origin, path: parsed.path }
+    const options = getPathOptions(origin, parsed.path)
 
     return [
-      feeds.getFeedSpellings('post-comments', params, 'rss'),
-      feeds.getFeedSpellings('post-comments', params, 'atom'),
+      feeds.getFeedSpellings('post-comments', { ...options, format: 'rss' }),
+      feeds.getFeedSpellings('post-comments', { ...options, format: 'atom' }),
       ...getSiteFeeds(origin),
     ]
   }
@@ -235,18 +254,13 @@ export const wordpressHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseWordpressUrl(url)
+    const parsedUrl = parseUrl(url)
 
-    if (!parsed) {
+    if (!parsed || !parsedUrl) {
       return []
     }
 
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
-
-    return composeWordpressFeeds(origin, parsed)
+    return composeWordpressFeeds(parsedUrl.origin, parsed)
   },
 
   getFeedHint: (url) => {

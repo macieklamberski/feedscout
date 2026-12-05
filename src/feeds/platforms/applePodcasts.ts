@@ -1,16 +1,13 @@
-import { isHostOf, parseJson, parseUrl } from 'trousse'
+import { parseJson } from 'trousse'
+import { applePodcasts } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
 
-export type ApplePodcastsUrl = { kind: 'podcast' }
 export type ApplePodcastsPage = { kind: 'podcast'; feedUrl: string }
 
-const hosts = ['podcasts.apple.com']
-
-const podcastRegex = /^(?:\/[^/]+)?\/podcast\/(?:[^/]+\/)?id\d+(?:\/|$)/i
 const feedUrlRegex = /"feedUrl"\s*:\s*"([^"]+)"/
 
 // The value is a JSON string, which may write `/` as `\/` and `&` as `\u0026`.
@@ -24,20 +21,11 @@ const extractFeedUrlFromContent = (content: string): string | undefined => {
   return parseJson<string>(`"${value}"`) ?? value
 }
 
-// Podcast pages: /{locale}/podcast/{name}/id{number}, locale and name optional.
-export const parseApplePodcastsUrl = (url: string): ApplePodcastsUrl | undefined => {
-  if (!isHostOf(url, hosts) || !podcastRegex.test(parseUrl(url)?.pathname ?? '')) {
-    return
-  }
-
-  return { kind: 'podcast' }
-}
-
 export const getApplePodcastsPage = (
   url: string,
   content: string | undefined,
 ): ApplePodcastsPage | undefined => {
-  if (!parseApplePodcastsUrl(url) || !content) {
+  if (applePodcasts.pages.readUrl(url)?.key !== 'podcast' || !content) {
     return
   }
 
@@ -52,7 +40,7 @@ export const getApplePodcastsPage = (
 
 export const applePodcastsHandler: PlatformHandler = {
   match: (url) => {
-    return parseApplePodcastsUrl(url) !== undefined
+    return applePodcasts.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url, content) => {

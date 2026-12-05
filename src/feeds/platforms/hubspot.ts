@@ -1,7 +1,5 @@
-import { hubspot } from 'feedintel'
 import {
   getAnyOf,
-  getOrigin,
   getPathSegments,
   isString,
   parseJson,
@@ -9,6 +7,7 @@ import {
   resolveUrl,
   stripWww,
 } from 'trousse'
+import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
@@ -25,13 +24,16 @@ export type HubspotUrl =
 type HubspotMeta = { contentType?: unknown }
 
 const listingPathRegex = /^\/(?<route>[^/]+)\/(?<name>[^/]+)/
-const feedPathRegex = /\/rss\.xml$/i
 
 const listingRoutes = ['author', 'tag', 'topic']
 
 const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR', 'TAG']
 
 const feeds = withHintLabels(hubspot.feeds)
+
+const readFeedLink = (url: string, href: string | undefined) => {
+  return hubspot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+}
 
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
 // sit at the host root or several segments deep.
@@ -40,17 +42,20 @@ const getBlogPath = (url: string, content: string | undefined): string | undefin
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      feedPathRegex.test(element.attribs.href ?? '')
+      readFeedLink(url, element.attribs.href)?.key === 'blog'
     )
   })
+  const feed = readFeedLink(url, link?.attribs.href)
   const feedUrl = parseUrl(resolveUrl(link?.attribs.href ?? '', url))
   const pageUrl = parseUrl(url)
 
-  if (!feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
+  if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return
   }
 
-  return feedUrl.pathname.replace(feedPathRegex, '')
+  const base = feed.rawValues?.base
+
+  return Array.isArray(base) ? `/${base.join('/')}` : ''
 }
 
 // HubSpot names the page type in `x-hs-cfworker-meta`, and only blog pages have a feed.
@@ -131,7 +136,7 @@ const isNonBlogPage = (headers: Headers): boolean => {
 
 export const hubspotHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders })) {
+    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
       return false
     }
 
@@ -143,44 +148,40 @@ export const hubspotHandler: PlatformHandler = {
   },
 
   resolve: (url, content, headers) => {
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
-
     const parsed = getHubspotPage(url, content, headers)
-    const page = feeds.forUrl(url)
+    const page = feeds.forSite(url)
 
     if (!parsed || !page) {
       return []
     }
 
-    const root = parsed.blog ? `${origin}/${parsed.blog}` : origin
+    const base = parsed.blog.split('/')
+    const pageRawValues = hubspot.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const rawValues = { name: pageRawValues?.name, topic: pageRawValues?.topic }
 
     if (parsed.kind === 'author') {
       return [
-        page.getFeedEntry('author', { root, name: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('author', { values: { base, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
       ]
     }
 
     // A topic listing takes its own row, so the name goes under the topic placeholder.
     if (parsed.kind === 'tag' && parsed.route === 'topic') {
       return [
-        page.getFeedEntry('tag', { root, topic: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('tag', { values: { base, topic: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
       ]
     }
 
     if (parsed.kind === 'tag') {
       return [
-        page.getFeedEntry('tag', { root, name: parsed.name }),
-        page.getFeedEntry('blog', { root }),
+        page.getFeedEntry('tag', { values: { base, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
       ]
     }
 
-    return [page.getFeedEntry('blog', { root })]
+    return [page.getFeedEntry('blog', { values: { base } })]
   },
 
   getFeedHint: feeds.getFeedHint,

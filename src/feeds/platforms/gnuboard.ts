@@ -1,5 +1,5 @@
-import { gnuboard } from 'feedintel'
-import { getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
+import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'
@@ -9,7 +9,6 @@ import { getCookieNames, hasMarker } from '../../common/utils.js'
 // Gnuboard names each cookie with the md5 of its name, and this is `ck_visit_ip`.
 const visitCookieName = '2a0d2363701f23f8a75028924a3af643'
 
-const boardScriptRegex = /^(.*)\/bbs\/board\.php$/i
 const boardVariableRegex = /var g[45]_bo_table\s*=\s*"(\w+)"/
 const installUrlRegex = /var g5_url\s*=\s*"([^"]+)"/
 const trailingSlashRegex = /\/$/
@@ -30,21 +29,25 @@ export const getGnuboardPage = (
   url: string,
   content: string | undefined,
 ): GnuboardPage | undefined => {
-  const parsedUrl = parseUrl(url)
   const board = content?.match(boardVariableRegex)?.[1]
+  const page = gnuboard.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl || !board) {
+  if (!page || !board) {
     return
   }
 
-  const scriptRoot = parsedUrl.pathname.match(boardScriptRegex)?.[1]
+  if (page.key === 'boardScript') {
+    return
+  }
 
-  if (scriptRoot !== undefined) {
-    if (getQueryParam(parsedUrl.searchParams, 'bo_table') !== board) {
+  if (page.key === 'board') {
+    if (page.values.board !== board) {
       return
     }
 
-    return { kind: 'board', root: scriptRoot, board }
+    const root = (page.values.base ?? []).map((segment) => `/${segment}`).join('')
+
+    return { kind: 'board', root, board }
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
@@ -64,7 +67,7 @@ export const getGnuboardPage = (
 
 export const gnuboardHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isGnuboardHeaders })) {
+    if (!hasMarker(content, headers, { headers: isGnuboardHeaders }, url)) {
       return false
     }
 
@@ -86,6 +89,6 @@ export const gnuboardHandler: PlatformHandler = {
 
     const root = `${origin}${page.root}`
 
-    return [feeds.getFeedEntry('board', { root, board: page.board })]
+    return [feeds.getFeedEntry('board', { values: { root, board: page.board } })]
   },
 }

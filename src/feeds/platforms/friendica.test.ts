@@ -1,46 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  type FriendicaUrl,
-  friendicaHandler,
-  isFriendicaHeaders,
-  isFriendicaHtml,
-  parseFriendicaUrl,
-} from './friendica.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { friendicaHandler, isFriendicaHeaders, isFriendicaHtml } from './friendica.js'
 
 const friendicaHtml =
   '<html><head><meta name="generator" content="Friendica 2026.01"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
 const friendicaHeaders = new Headers({ 'x-friendica-version': '2026.05' })
-
-describe('parseFriendicaUrl', () => {
-  it('should return the profile for a profile page', () => {
-    const expected: FriendicaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseFriendicaUrl('https://example.com/profile/alice')).toEqual(expected)
-  })
-
-  it('should return the profile for a profile page with a capitalized segment', () => {
-    const expected: FriendicaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseFriendicaUrl('https://example.com/Profile/alice')).toEqual(expected)
-  })
-
-  it('should return the profile for the /u/ spelling', () => {
-    const expected: FriendicaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseFriendicaUrl('https://example.com/u/alice')).toEqual(expected)
-  })
-
-  it('should return the profile for the /~ spelling', () => {
-    const expected: FriendicaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseFriendicaUrl('https://example.com/~alice')).toEqual(expected)
-  })
-
-  it('should return undefined for a page the parser does not name', () => {
-    expect(parseFriendicaUrl('https://example.com/about')).toBeUndefined()
-  })
-})
 
 describe('friendicaHandler', () => {
   describe('isFriendicaHtml', () => {
@@ -82,6 +47,14 @@ describe('friendicaHandler', () => {
       expect(friendicaHandler.match('https://example.com/Profile/admin', friendicaHtml)).toBe(true)
     })
 
+    it('should return true for the /u/ spelling of a profile URL with Friendica content', () => {
+      expect(friendicaHandler.match('https://example.com/u/alice', friendicaHtml)).toBe(true)
+    })
+
+    it('should return true for the /~ spelling of a profile URL with Friendica content', () => {
+      expect(friendicaHandler.match('https://example.com/~alice', friendicaHtml)).toBe(true)
+    })
+
     it('should return true for profile URL with Friendica headers', () => {
       const value = 'https://example.com/profile/admin'
 
@@ -106,6 +79,17 @@ describe('friendicaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://example.com/profile/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/feed/c+plus',
+        hint: { key: 'friendica:posts', label: 'Posts' },
+      }
+      const [usernameFeed] = await friendicaHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return posts/comments/replies/activity feeds for profile', () => {
       const value = 'https://example.com/profile/admin'
       const expected = [

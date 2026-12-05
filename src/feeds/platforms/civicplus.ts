@@ -1,5 +1,5 @@
-import { civicplus } from 'feedintel'
 import { startsWithAnyOf } from 'trousse'
+import { civicplus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
@@ -53,13 +53,13 @@ const getCivicplusPage = (content: string | undefined): CivicplusPage => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
   },
 
   resolve: (url, content) => {
     const page = getCivicplusPage(content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []

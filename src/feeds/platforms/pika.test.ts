@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PikaUrl, parsePikaUrl, pikaHandler } from './pika.js'
-
-describe('parsePikaUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const expected: PikaUrl = { kind: 'tag', tag: 'books' }
-
-    expect(parsePikaUrl('https://example.pika.page/tag/books')).toEqual(expected)
-  })
-
-  it('should return the blog for any other page', () => {
-    const expected: PikaUrl = { kind: 'blog' }
-
-    expect(parsePikaUrl('https://example.pika.page/posts/hello')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePikaUrl('https://example.com/tag/books')).toBeUndefined()
-  })
-})
+import { pikaHandler } from './pika.js'
 
 describe('pikaHandler', () => {
   describe('match', () => {
@@ -68,6 +50,17 @@ describe('pikaHandler', () => {
       ]
 
       expect(pikaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.pika.page/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.pika.page/tag/c+plus/feed',
+        hint: { key: 'pika:tag', label: 'Tag', format: 'atom' },
+      }
+      const [tagFeed] = await pikaHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should return Atom and RSS feeds for blog', () => {

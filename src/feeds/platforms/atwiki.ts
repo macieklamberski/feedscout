@@ -1,49 +1,39 @@
-import { atwiki } from 'feedintel'
-import { getPathSegments, isHostOf } from 'trousse'
+import { atwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Discoverable without handler.
 
-export type AtwikiUrl = { kind: 'wiki'; wiki: string }
-
-// Legacy wwwNN.atwiki.jp hosts redirect every wiki path to w.atwiki.jp.
-const hosts = atwiki.hosts.exact
-
 const feeds = withHintLabels(atwiki.feeds)
-
-export const parseAtwikiUrl = (url: string): AtwikiUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [wiki] = getPathSegments(url)
-
-  if (!wiki) {
-    return
-  }
-
-  return { kind: 'wiki', wiki }
-}
 
 export const atwikiHandler: PlatformHandler = {
   match: (url) => {
-    return parseAtwikiUrl(url) !== undefined
+    return atwiki.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAtwikiUrl(url)
+    const page = atwiki.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { wiki } = parsed
-
     return [
-      feeds.getFeedEntry('updated-pages', { wiki }, 'rdf'),
-      feeds.getFeedEntry('updated-pages', { wiki }, 'atom'),
-      feeds.getFeedEntry('new-pages', { wiki }, 'rdf'),
+      feeds.getFeedEntry('updated-pages', {
+        values: page.values,
+        rawValues: page.rawValues,
+        format: 'rdf',
+      }),
+      feeds.getFeedEntry('updated-pages', {
+        values: page.values,
+        rawValues: page.rawValues,
+        format: 'atom',
+      }),
+      feeds.getFeedEntry('new-pages', {
+        values: page.values,
+        rawValues: page.rawValues,
+        format: 'rdf',
+      }),
     ]
   },
 

@@ -1,17 +1,11 @@
-import { fluxbb } from 'feedintel'
-import { endsWithAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { fluxbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getScriptDirectory, hasElementWithId, hasMarker } from '../../common/utils.js'
+import { hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: forum, topic.
 // Handler needed for: posts.
-
-export type FluxbbUrl =
-  | { kind: 'forum'; boardPath: string; forumId: string }
-  | { kind: 'topic'; boardPath: string; topicId: string }
-  | { kind: 'board'; boardPath: string }
 
 // Each id of a pair alone is a plausible id on an unrelated page.
 const templateIds = ['brdheader', 'brdmain']
@@ -27,71 +21,43 @@ export const isFluxbbHtml = (content: string): boolean => {
   )
 }
 
-export const parseFluxbbUrl = (url: string): FluxbbUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const { pathname, searchParams } = parsedUrl
-  const boardPath = getScriptDirectory(pathname)
-  const id = getQueryParam(searchParams, 'id')
-
-  if (id && endsWithAnyOf(pathname, '/viewforum.php')) {
-    return { kind: 'forum', boardPath, forumId: id }
-  }
-
-  if (id && endsWithAnyOf(pathname, '/viewtopic.php')) {
-    return { kind: 'topic', boardPath, topicId: id }
-  }
-
-  return { kind: 'board', boardPath }
-}
-
 export const fluxbbHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isFluxbbHtml })) {
+    if (!hasMarker(content, headers, { html: isFluxbbHtml }, url)) {
       return false
     }
 
-    return parseFluxbbUrl(url) !== undefined
+    return fluxbb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseFluxbbUrl(url)
+    const page = fluxbb.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const origin = getOrigin(url)
+    const { values, rawValues } = page
 
-    if (!origin) {
-      return []
-    }
-
-    const root = `${origin}${parsed.boardPath}`
-
-    if (parsed.kind === 'forum') {
+    if (page.key === 'forum') {
       return [
-        feeds.getFeedEntry('forum', { root, forumId: parsed.forumId }),
-        feeds.getFeedEntry('posts', { root }, 'rss'),
-        feeds.getFeedEntry('posts', { root }, 'atom'),
+        feeds.getFeedEntry('forum', { values, rawValues }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'topic') {
+    if (page.key === 'topic') {
       return [
-        feeds.getFeedEntry('topic', { root, topicId: parsed.topicId }),
-        feeds.getFeedEntry('posts', { root }, 'rss'),
-        feeds.getFeedEntry('posts', { root }, 'atom'),
+        feeds.getFeedEntry('topic', { values, rawValues }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { root }, 'rss'),
-      feeds.getFeedEntry('posts', { root }, 'atom'),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
     ]
   },
 }

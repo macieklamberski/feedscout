@@ -1,36 +1,37 @@
-import { mediawiki } from 'feedintel'
-import { getOrigin, parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getScriptDirectory, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
 // Handler needed for: history.
 
-export type MediawikiPage = { scriptRoot: string; pageName?: string }
+export type MediawikiPage = { base?: Array<string>; pageName?: string }
 
-const rsdHrefRegex = /\/api\.php\?action=rsd$/i
 const pageNameRegex = /"wgPageName":("(?:[^"\\]|\\.)*")/
 const namespaceNumberRegex = /"wgNamespaceNumber":(-?\d+)/
 
 const feeds = withHintLabels(mediawiki.feeds)
 
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
-const getRsdHref = (content: string | undefined): string | undefined => {
+const getRsdUrl = (content: string | undefined, url: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
-    return (
-      element.name === 'link' &&
-      element.attribs.rel === 'EditURI' &&
-      rsdHrefRegex.test(element.attribs.href ?? '')
-    )
+    if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
+      return false
+    }
+
+    const rsdUrl = resolveUrl(element.attribs.href ?? '', url)
+
+    return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return link?.attribs.href
+  return resolveUrl(link?.attribs.href ?? '', url)
 }
 
-export const isMediawikiHtml = (content: string): boolean => {
-  return getRsdHref(content) !== undefined
+export const isMediawikiHtml = (content: string, url?: string): boolean => {
+  return getRsdUrl(content, url) !== undefined
 }
 
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
@@ -52,52 +53,39 @@ const getPageName = (content: string | undefined): string | undefined => {
 }
 
 const getMediawikiPage = (url: string, content: string | undefined): MediawikiPage | undefined => {
-  const rsdHref = getRsdHref(content)
+  // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
+  // path is kept.
+  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url) ?? '', { isAnyHost: true })
 
-  if (!rsdHref) {
+  if (!rsd) {
     return
   }
 
-  // The RSD link is often protocol-relative and names the wiki's canonical server.
-  const origin = getOrigin(url)
-
-  if (!origin) {
-    return
-  }
-
-  const rsdUrl = parseUrl(rsdHref, url)
-
-  if (!rsdUrl) {
-    return
-  }
-
-  const scriptPath = getScriptDirectory(rsdUrl.pathname)
-
-  return { scriptRoot: `${origin}${scriptPath}`, pageName: getPageName(content) }
+  return { base: rsd.values.base, pageName: getPageName(content) }
 }
 
 export const mediawikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isMediawikiHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isMediawikiHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getMediawikiPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
-    const params = { root: page.scriptRoot, title: page.pageName }
+    const params = { base: page.base, title: page.pageName }
 
     if (!page.pageName) {
-      return [pageFeeds.getFeedEntry('recent-changes', params, 'atom')]
+      return [pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' })]
     }
 
     return [
-      pageFeeds.getFeedEntry('history', params, 'atom'),
-      pageFeeds.getFeedEntry('recent-changes', params, 'atom'),
+      pageFeeds.getFeedEntry('history', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' }),
     ]
   },
 }

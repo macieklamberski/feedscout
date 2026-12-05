@@ -1,7 +1,7 @@
-import { typecho } from 'feedintel'
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl, resolveUrl } from 'trousse'
+import { typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   type Element,
@@ -19,13 +19,6 @@ export type TypechoPage =
   | { kind: 'home'; siteUrl: string }
   | { kind: 'page'; siteUrl: string; path: string }
 
-// Typecho serves theme and plugin assets under the site root, as in
-// `https://example.com/blog/usr/themes/default/style.css`, so the asset names the root.
-const assetUrlRegex = /^(?:https?:)?(?:\/\/[^/]+)?(?<rootPath>.*?)\/usr\/(?:themes|plugins)\//i
-const indexScriptRegex = /^\/index\.php(?=\/|$)/i
-// The home page and its pagination, `/page/2/`, whose own feed redirects to the posts feed.
-const homePathRegex = /^(?:\/|\/page\/\d+\/?)?$/i
-
 const assetTags = ['link', 'script']
 const formats: Array<DiscoverUriHint['format']> = ['rss', 'rdf', 'atom']
 
@@ -33,18 +26,24 @@ const feeds = withHintLabels(typecho.feeds)
 
 type TypechoFeedKey = Parameters<typeof feeds.getFeedSpellings>[0]
 
-const getAssetUrl = (element: Element): string => {
-  return element.attribs.href ?? element.attribs.src ?? ''
+const getAssetUrl = (element: Element, url: string | undefined): string | undefined => {
+  return resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
 }
 
-const findAsset = (content: string | undefined): Element | undefined => {
+const isAssetUrl = (assetUrl: string | undefined): boolean => {
+  return typecho.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
+}
+
+// Typecho serves theme and plugin assets under the site root, as in
+// `https://example.com/blog/usr/themes/default/style.css`, so the asset names the root.
+const findAsset = (content: string | undefined, url: string | undefined): Element | undefined => {
   return findElement(content, (element) => {
-    return assetTags.includes(element.name) && assetUrlRegex.test(getAssetUrl(element))
+    return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, url))
   })
 }
 
-export const isTypechoHtml = (content: string): boolean => {
-  return findAsset(content) !== undefined
+export const isTypechoHtml = (content: string, url?: string): boolean => {
+  return findAsset(content, url) !== undefined
 }
 
 export const getTypechoPage = (
@@ -57,15 +56,20 @@ export const getTypechoPage = (
     return
   }
 
-  const asset = findAsset(content)
-  const assetUrl = asset ? parseUrl(getAssetUrl(asset), parsedUrl) : undefined
-  const rootPath = assetUrl?.pathname.match(assetUrlRegex)?.groups?.rootPath
+  const asset = findAsset(content, url)
+  const assetUrl = asset ? parseUrl(getAssetUrl(asset, url)) : undefined
+  const assetMatch = assetUrl
+    ? typecho.pages.readUrl(assetUrl.href, { isAnyHost: true })
+    : undefined
 
-  if (!content || !assetUrl || rootPath === undefined) {
+  if (!content || !assetUrl || assetMatch?.key !== 'asset') {
     return
   }
 
-  const { origin, pathname } = parsedUrl
+  const rawBase = assetMatch.rawValues?.base
+  const base = Array.isArray(rawBase) ? rawBase : []
+  const rootPath = base.map((segment) => `/${segment}`).join('')
+  const { origin } = parsedUrl
   // A site can load its theme from a second domain of its own, and the generator tag still names
   // the page as Typecho.
   const rootOrigin = hasMetaContent(content, 'generator', 'Typecho') ? origin : assetUrl.origin
@@ -75,39 +79,57 @@ export const getTypechoPage = (
   }
 
   const siteUrl = `${origin}${rootPath}`
-  // A site without URL rewriting routes every page through `/index.php`.
-  const path = pathname.slice(rootPath.length).replace(indexScriptRegex, '')
+  // A site without URL rewriting routes every page through `/index.php`, and the home page's
+  // pagination, `/page/2/`, redirects its own feed to the posts feed.
+  const page = typecho.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (homePathRegex.test(path)) {
+  if (page?.key !== 'page') {
     return { kind: 'home', siteUrl }
   }
 
-  return { kind: 'page', siteUrl, path }
-}
+  const { directory, path } = page.rawValues ?? {}
 
-const getPathParams = (path: string): PlatformFeedParams => {
-  const segments = path.slice(1)
-
-  if (segments.endsWith('/')) {
-    return { directory: segments.slice(0, -1) }
+  if (Array.isArray(directory)) {
+    return { kind: 'page', siteUrl, path: `/${directory.join('/')}/` }
   }
 
-  return { path: segments }
+  return { kind: 'page', siteUrl, path: `/${Array.isArray(path) ? path.join('/') : ''}` }
+}
+
+// The page's path, read off the site root, as values and as the page wrote them.
+const getPathOptions = (page: TypechoPage): PlatformFeedOptions | undefined => {
+  const origin = getOrigin(page.siteUrl)
+
+  if (page.kind !== 'page' || !origin) {
+    return
+  }
+
+  const match = typecho.pages.readUrl(`${origin}${page.path}`, { isAnyHost: true })
+
+  if (match?.key !== 'page') {
+    return
+  }
+
+  return { values: match.values, rawValues: match.rawValues }
 }
 
 const getFeedEntries = (
   siteUrl: string,
   key: TypechoFeedKey,
-  params?: PlatformFeedParams,
+  options?: PlatformFeedOptions,
 ): Array<DiscoverUriEntry | undefined> => {
   return formats.map((format) => {
-    return feeds.getFeedSpellings(key, { ...params, root: siteUrl }, format)
+    return feeds.getFeedSpellings(key, {
+      values: { ...options?.values, root: siteUrl },
+      rawValues: options?.rawValues,
+      format,
+    })
   })
 }
 
 export const typechoHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isTypechoHtml })) {
+    if (!hasMarker(content, headers, { html: isTypechoHtml }, url)) {
       return false
     }
 
@@ -126,7 +148,7 @@ export const typechoHandler: PlatformHandler = {
     }
 
     return [
-      ...getFeedEntries(page.siteUrl, 'page', getPathParams(page.path)),
+      ...getFeedEntries(page.siteUrl, 'page', getPathOptions(page)),
       ...getFeedEntries(page.siteUrl, 'posts'),
       ...getFeedEntries(page.siteUrl, 'comments'),
     ]

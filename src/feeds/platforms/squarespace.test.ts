@@ -2,12 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  isSquarespaceHeaders,
-  parseSquarespaceUrl,
-  type SquarespaceUrl,
-  squarespaceHandler,
-} from './squarespace.js'
+import { isSquarespaceHeaders, squarespaceHandler } from './squarespace.js'
 
 const squarespaceHeaders = new Headers({ server: 'Squarespace' })
 
@@ -23,67 +18,6 @@ describe('isSquarespaceHeaders', () => {
   it('should return false when the header is absent', () => {
     expect(isSquarespaceHeaders(new Headers())).toBe(false)
     expect(isSquarespaceHeaders(new Headers({ server: 'nginx' }))).toBe(false)
-  })
-})
-
-describe('parseSquarespaceUrl', () => {
-  it('should return the collection for a collection page', () => {
-    const expected: SquarespaceUrl = { kind: 'collection', collection: 'blog' }
-
-    expect(parseSquarespaceUrl('https://site.example/blog')).toEqual(expected)
-  })
-
-  it('should return the collection for a post page', () => {
-    const expected: SquarespaceUrl = { kind: 'collection', collection: 'blog' }
-
-    expect(parseSquarespaceUrl('https://site.example/blog/first-post')).toEqual(expected)
-  })
-
-  it('should return the category of a category page', () => {
-    const value = 'https://site.example/blog/category/News'
-    const expected: SquarespaceUrl = { kind: 'category', collection: 'blog', category: 'News' }
-
-    expect(parseSquarespaceUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category of a collection page filtered by query', () => {
-    const value = 'https://site.example/blog?category=Bible+Talks'
-    const expected: SquarespaceUrl = {
-      kind: 'category',
-      collection: 'blog',
-      category: 'Bible Talks',
-    }
-
-    expect(parseSquarespaceUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category of a category page with a plus in the name', () => {
-    const value = 'https://site.example/blog/category/Example+Talks'
-    const expected: SquarespaceUrl = {
-      kind: 'category',
-      collection: 'blog',
-      category: 'Example Talks',
-    }
-
-    expect(parseSquarespaceUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag of a tag page', () => {
-    const value = 'https://site.example/blog/tag/podcast'
-    const expected: SquarespaceUrl = { kind: 'tag', collection: 'blog', tag: 'podcast' }
-
-    expect(parseSquarespaceUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag of a collection page filtered by query', () => {
-    const value = 'https://site.example/blog?tag=podcast'
-    const expected: SquarespaceUrl = { kind: 'tag', collection: 'blog', tag: 'podcast' }
-
-    expect(parseSquarespaceUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseSquarespaceUrl('https://site.example/')).toBeUndefined()
   })
 })
 
@@ -129,6 +63,17 @@ describe('squarespaceHandler', () => {
       ]
 
       expect(squarespaceHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a collection as the page writes it', async () => {
+      const value = 'https://example.com/news+events'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/news+events?format=rss',
+        hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+      }
+      const [collectionFeed] = await squarespaceHandler.resolve(value)
+
+      expect(collectionFeed).toEqual(expected)
     })
 
     it('should use the first path segment of a deeper page', () => {
@@ -202,11 +147,59 @@ describe('squarespaceHandler', () => {
       expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the category and collection feeds for a page filtered by query', () => {
+      const value = 'https://site.example/blog?category=Bible+Talks'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://site.example/blog?category=Bible%20Talks&format=rss',
+          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
+        },
+        {
+          uri: 'https://site.example/blog?format=rss',
+          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+        },
+      ]
+
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should read a plus in a category path as a space', () => {
+      const value = 'https://site.example/blog/category/Example+Talks'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://site.example/blog?category=Example%20Talks&format=rss',
+          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
+        },
+        {
+          uri: 'https://site.example/blog?format=rss',
+          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+        },
+      ]
+
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the tag and collection feeds for a tag path', () => {
+      const value = 'https://site.example/blog/tag/podcast'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://site.example/blog?tag=podcast&format=rss',
+          hint: { key: 'squarespace:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://site.example/blog?format=rss',
+          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+        },
+      ]
+
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the tag and collection feeds for a tag page', () => {
       const value = 'https://alice.squarespace.com/blog?tag=podcast'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://alice.squarespace.com/blog?format=rss&tag=podcast',
+          uri: 'https://alice.squarespace.com/blog?tag=podcast&format=rss',
           hint: { key: 'squarespace:tag', label: 'Tag' },
         },
         {

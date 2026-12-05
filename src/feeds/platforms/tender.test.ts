@@ -220,6 +220,18 @@ describe('tenderHandler', () => {
       expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
     })
 
+    it('should keep the plus of a category as the page writes it', () => {
+      const value = 'https://help.example.com/help/discussions/c+plus/12-hello'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://help.example.com/help/discussions/c+plus/12-hello.atom?discussion_id=12-hello',
+          hint: { key: 'tender:discussion', label: 'Discussion comments' },
+        },
+      ]
+
+      expect(tenderHandler.resolve(value, helpSettingsHtml)).toEqual(expected)
+    })
+
     it('should return the discussions and comments feeds for the home page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

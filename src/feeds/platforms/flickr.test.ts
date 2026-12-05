@@ -2,219 +2,52 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { FlickrUrl } from './flickr.js'
-import { flickrHandler, parseFlickrUrl } from './flickr.js'
+import { flickrHandler } from './flickr.js'
 
 const feedsBase = 'https://www.flickr.com/services/feeds'
 
-describe('parseFlickrUrl', () => {
-  it('should return the tag for a tag page', () => {
-    const expected: FlickrUrl = { kind: 'tag', tag: 'cats' }
-
-    expect(parseFlickrUrl('https://flickr.com/photos/tags/cats')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page with a capitalized photos segment', () => {
-    const expected: FlickrUrl = { kind: 'tag', tag: 'cats' }
-
-    expect(parseFlickrUrl('https://flickr.com/Photos/tags/cats')).toEqual(expected)
-  })
-
-  it('should return the photostream for an NSID photostream page', () => {
-    const expected: FlickrUrl = { kind: 'photostream', userId: '87654321@N07' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/87654321@N07')).toEqual(expected)
-  })
-
-  it('should return the photostream for a path alias', () => {
-    const expected: FlickrUrl = { kind: 'photostream', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/alice')).toEqual(expected)
-  })
-
-  it('should return the photostream for a path alias with a capitalized photos segment', () => {
-    const expected: FlickrUrl = { kind: 'photostream', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/Photos/alice')).toEqual(expected)
-  })
-
-  it('should return the photostream for the bare host', () => {
-    const expected: FlickrUrl = { kind: 'photostream', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://flickr.com/photos/alice')).toEqual(expected)
-  })
-
-  it('should return the favorites for a favorites page', () => {
-    const value = 'https://www.flickr.com/photos/87654321@N07/favorites'
-    const expected: FlickrUrl = { kind: 'favorites', userId: '87654321@N07' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the favorites for a favorites page with a capitalized favorites segment', () => {
-    const value = 'https://www.flickr.com/photos/87654321@N07/Favorites'
-    const expected: FlickrUrl = { kind: 'favorites', userId: '87654321@N07' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the favorites for a later favorites page', () => {
-    const value = 'https://www.flickr.com/photos/87654321@N07/favorites/page2'
-    const expected: FlickrUrl = { kind: 'favorites', userId: '87654321@N07' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the albums for an albums page', () => {
-    const expected: FlickrUrl = { kind: 'albums', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/alice/albums')).toEqual(expected)
-  })
-
-  it('should return the albums for an albums page with a capitalized albums segment', () => {
-    const expected: FlickrUrl = { kind: 'albums', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/alice/Albums')).toEqual(expected)
-  })
-
-  it('should return the galleries for a galleries page', () => {
-    const expected: FlickrUrl = { kind: 'galleries', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/alice/galleries')).toEqual(expected)
-  })
-
-  it('should return the galleries for a galleries page with a capitalized galleries segment', () => {
-    const expected: FlickrUrl = { kind: 'galleries', userId: 'alice' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/photos/alice/Galleries')).toEqual(expected)
-  })
-
-  it('should return a subpage for a photo page', () => {
-    const value = 'https://www.flickr.com/photos/alice/53012345678'
-    const expected: FlickrUrl = { kind: 'subpage', userId: 'alice' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the album for an album page', () => {
-    const value = 'https://www.flickr.com/photos/alice/albums/72177720335744738'
-    const expected: FlickrUrl = { kind: 'album', userId: 'alice', set: '72177720335744738' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the album for a legacy set page', () => {
-    const value = 'https://www.flickr.com/photos/alice/sets/72177720335744738/'
-    const expected: FlickrUrl = { kind: 'album', userId: 'alice', set: '72177720335744738' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the user tag for a photostream tag page', () => {
-    const value = 'https://www.flickr.com/photos/alice/tags/florida/'
-    const expected: FlickrUrl = { kind: 'userTag', userId: 'alice', tag: 'florida' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the group for an NSID group page', () => {
-    const expected: FlickrUrl = { kind: 'group', group: '42097308@N00' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/groups/42097308@N00/')).toEqual(expected)
-  })
-
-  it('should return the group for an NSID group page with a capitalized groups segment', () => {
-    const expected: FlickrUrl = { kind: 'group', group: '42097308@N00' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/Groups/42097308@N00/')).toEqual(expected)
-  })
-
-  it('should return undefined for a group NSID with a lowercase marker', () => {
-    expect(parseFlickrUrl('https://www.flickr.com/groups/42097308@n00/pool')).toBeUndefined()
-  })
-
-  it('should return the canonical section for a capitalized group section', () => {
-    const value = 'https://www.flickr.com/groups/42097308@N00/Discuss'
-    const expected: FlickrUrl = { kind: 'group', group: '42097308@N00', section: 'discuss' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return the section for a group discussion page', () => {
-    const value = 'https://www.flickr.com/groups/42097308@N00/discuss'
-    const expected: FlickrUrl = { kind: 'group', group: '42097308@N00', section: 'discuss' }
-
-    expect(parseFlickrUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the tags landing page', () => {
-    expect(parseFlickrUrl('https://www.flickr.com/photos/tags/')).toBeUndefined()
-  })
-
-  it('should return undefined for the tags landing page with a capitalized tags segment', () => {
-    expect(parseFlickrUrl('https://www.flickr.com/photos/Tags/')).toBeUndefined()
-  })
-
-  it('should return undefined for a group path alias', () => {
-    expect(parseFlickrUrl('https://www.flickr.com/groups/mygroup')).toBeUndefined()
-  })
-
-  it('should return undefined for other site-wide pages', () => {
-    expect(parseFlickrUrl('https://www.flickr.com')).toBeUndefined()
-    expect(parseFlickrUrl('https://www.flickr.com/explore')).toBeUndefined()
-  })
-
-  it('should return the help forum', () => {
-    const expected: FlickrUrl = { kind: 'forum' }
-
-    expect(parseFlickrUrl('https://www.flickr.com/Help/forum/en-us/')).toEqual(expected)
-  })
-
-  it('should return undefined for a host that only ends in the Flickr host', () => {
-    expect(parseFlickrUrl('https://flickr.com.example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseFlickrUrl('https://example.com/photos/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseFlickrUrl('not-a-url')).toBeUndefined()
-  })
-})
-
 describe('flickrHandler', () => {
   describe('match', () => {
-    it('should match a tag page', () => {
-      expect(flickrHandler.match('https://flickr.com/photos/tags/cats')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://flickr.com/photos/tags/cats'],
+      [true, 'https://flickr.com/Photos/tags/cats'],
+      [true, 'https://www.flickr.com/photos/87654321@N07'],
+      [false, 'https://www.flickr.com/photos/alice'],
+      [true, 'https://www.flickr.com/Photos/87654321@N07'],
+      [false, 'https://flickr.com/photos/alice'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/favorites'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/Favorites'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/favorites/page2'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/albums'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/Albums'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/galleries'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/Galleries'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/53012345678'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/albums/72177720335744738'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/sets/72177720335744738/'],
+      [true, 'https://www.flickr.com/photos/87654321@N07/tags/florida/'],
+      [true, 'https://www.flickr.com/groups/42097308@N00/'],
+      [true, 'https://www.flickr.com/Groups/42097308@N00/'],
+      [false, 'https://www.flickr.com/groups/42097308@n00/pool'],
+      [true, 'https://www.flickr.com/groups/42097308@N00/Discuss'],
+      [true, 'https://www.flickr.com/groups/42097308@N00/discuss'],
+      [false, 'https://www.flickr.com/photos/tags/'],
+      [false, 'https://www.flickr.com/photos/Tags/'],
+      [false, 'https://www.flickr.com/groups/mygroup'],
+      [false, 'https://www.flickr.com'],
+      [false, 'https://www.flickr.com/explore'],
+      [true, 'https://www.flickr.com/Help/forum/en-us/'],
+      [false, 'https://flickr.com.example.com'],
+      [false, 'https://example.com/photos/alice'],
+      [false, 'not-a-url'],
+      [true, 'https://www.flickr.com/help/forum/en-us/'],
+      [false, 'https://www.flickr.com/help/forums'],
+      [true, 'https://www.flickr.com/photos/12345678@N00'],
+      [false, 'https://www.flickr.com/photos/nasacommons'],
+    ]
 
-    it('should match a group page', () => {
-      expect(flickrHandler.match('https://www.flickr.com/groups/42097308@N00/')).toBe(true)
-    })
-
-    it('should match a help forum page', () => {
-      expect(flickrHandler.match('https://www.flickr.com/help/forum/en-us/')).toBe(true)
-    })
-
-    it('should match a help forum page with a capitalized help segment', () => {
-      expect(flickrHandler.match('https://www.flickr.com/Help/forum/en-us/')).toBe(true)
-    })
-
-    it('should not match the help forums link to another site', () => {
-      expect(flickrHandler.match('https://www.flickr.com/help/forums')).toBe(false)
-    })
-
-    it('should not match the explore page', () => {
-      expect(flickrHandler.match('https://www.flickr.com/explore')).toBe(false)
-    })
-
-    it('should match a photostream named by NSID', () => {
-      expect(flickrHandler.match('https://www.flickr.com/photos/12345678@N00')).toBe(true)
-    })
-
-    it('should not match a photostream named by path alias', () => {
-      expect(flickrHandler.match('https://www.flickr.com/photos/nasacommons')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(flickrHandler.match(url)).toBe(expected)
     })
   })
 
@@ -227,7 +60,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?format=rss_200&tags=rock',
+          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock&format=rss_200',
           hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
         },
         {
@@ -275,7 +108,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?format=rss_200&tags=rock%26roll',
+          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock%26roll&format=rss_200',
           hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
         },
         {
@@ -323,7 +156,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?format=rss_200&tags=c%2B%2B',
+          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=c%2B%2B&format=rss_200',
           hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
         },
         {
@@ -371,7 +204,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&tags=cats`,
+          uri: `${feedsBase}/photos_public.gne?tags=cats&format=rss_200`,
           hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
         },
         {
@@ -419,7 +252,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&id=87654321@N07`,
+          uri: `${feedsBase}/photos_public.gne?id=87654321@N07&format=rss_200`,
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'rss' },
         },
         {
@@ -467,7 +300,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:faves', label: 'Favorites', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_faves.gne?format=rss_200&id=87654321@N07`,
+          uri: `${feedsBase}/photos_faves.gne?id=87654321@N07&format=rss_200`,
           hint: { key: 'flickr:faves', label: 'Favorites', format: 'rss' },
         },
         {
@@ -515,7 +348,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:photoset', label: 'Album', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photoset.gne?format=rss_200&nsid=87654321@N07&set=72177720336891667`,
+          uri: `${feedsBase}/photoset.gne?nsid=87654321@N07&set=72177720336891667&format=rss_200`,
           hint: { key: 'flickr:photoset', label: 'Album', format: 'rss' },
         },
         {
@@ -523,7 +356,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&id=87654321@N07`,
+          uri: `${feedsBase}/photos_public.gne?id=87654321@N07&format=rss_200`,
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'rss' },
         },
         {
@@ -571,7 +404,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:photos-tag', label: 'Tagged photostream', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&id=87654321@N07&tags=c%2B%2B`,
+          uri: `${feedsBase}/photos_public.gne?id=87654321@N07&tags=c%2B%2B&format=rss_200`,
           hint: { key: 'flickr:photos-tag', label: 'Tagged photostream', format: 'rss' },
         },
         {
@@ -579,7 +412,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&id=87654321@N07`,
+          uri: `${feedsBase}/photos_public.gne?id=87654321@N07&format=rss_200`,
           hint: { key: 'flickr:photos', label: 'Photostream', format: 'rss' },
         },
         {
@@ -635,7 +468,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-pool', label: 'Group pool', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/groups_pool.gne?format=rss_200&id=42097308@N00`,
+          uri: `${feedsBase}/groups_pool.gne?id=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-pool', label: 'Group pool', format: 'rss' },
         },
         {
@@ -643,7 +476,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-photos', label: 'Group photos', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&g=42097308@N00`,
+          uri: `${feedsBase}/photos_public.gne?g=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-photos', label: 'Group photos', format: 'rss' },
         },
         {
@@ -651,7 +484,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-discuss', label: 'Group discussions', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/groups_discuss.gne?format=rss_200&id=42097308@N00`,
+          uri: `${feedsBase}/groups_discuss.gne?id=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-discuss', label: 'Group discussions', format: 'rss' },
         },
         {
@@ -659,7 +492,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-geo', label: 'Group pool with location', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/geo/?format=rss_200&g=42097308@N00`,
+          uri: `${feedsBase}/geo/?g=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-geo', label: 'Group pool with location', format: 'rss' },
         },
         {
@@ -707,7 +540,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-pool', label: 'Group pool', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/groups_pool.gne?format=rss_200&id=42097308@N00`,
+          uri: `${feedsBase}/groups_pool.gne?id=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-pool', label: 'Group pool', format: 'rss' },
         },
         {
@@ -715,7 +548,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-photos', label: 'Group photos', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200&g=42097308@N00`,
+          uri: `${feedsBase}/photos_public.gne?g=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-photos', label: 'Group photos', format: 'rss' },
         },
         {
@@ -723,7 +556,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-geo', label: 'Group pool with location', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/geo/?format=rss_200&g=42097308@N00`,
+          uri: `${feedsBase}/geo/?g=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-geo', label: 'Group pool with location', format: 'rss' },
         },
         {
@@ -771,7 +604,7 @@ describe('flickrHandler', () => {
           hint: { key: 'flickr:group-discuss', label: 'Group discussions', format: 'atom' },
         },
         {
-          uri: `${feedsBase}/groups_discuss.gne?format=rss_200&id=42097308@N00`,
+          uri: `${feedsBase}/groups_discuss.gne?id=42097308@N00&format=rss_200`,
           hint: { key: 'flickr:group-discuss', label: 'Group discussions', format: 'rss' },
         },
         {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { gancioHandler } from './gancio.js'
 
 const eventsScript = '<script src="/gancio-events.es.js"></script>'
@@ -62,6 +63,17 @@ describe('gancioHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.org/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/feed/rss/tag/c+plus',
+        hint: { key: 'gancio:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await gancioHandler.resolve(value, content)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
     it('should return the site feed for the home page', () => {
       const expected = [
         {

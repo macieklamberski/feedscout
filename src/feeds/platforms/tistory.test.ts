@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseTistoryUrl, type TistoryUrl, tistoryHandler } from './tistory.js'
-
-describe('parseTistoryUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: TistoryUrl = { kind: 'blog' }
-
-    expect(parseTistoryUrl('https://example.tistory.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseTistoryUrl('https://tistory.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTistoryUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { tistoryHandler } from './tistory.js'
 
 describe('tistoryHandler', () => {
   describe('match', () => {

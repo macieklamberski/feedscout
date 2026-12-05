@@ -2,27 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CnblogsUrl, cnblogsHandler, parseCnblogsUrl } from './cnblogs.js'
-
-describe('parseCnblogsUrl', () => {
-  it('should return the blog for a post page', () => {
-    const expected: CnblogsUrl = { kind: 'blog', username: 'someuser' }
-
-    expect(parseCnblogsUrl('https://www.cnblogs.com/someuser/p/123.html')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseCnblogsUrl('https://www.cnblogs.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseCnblogsUrl('https://www.cnblogs.com/skins.aspx')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCnblogsUrl('https://example.com/someuser')).toBeUndefined()
-  })
-})
+import { cnblogsHandler } from './cnblogs.js'
 
 describe('cnblogsHandler', () => {
   describe('match', () => {
@@ -33,6 +13,10 @@ describe('cnblogsHandler', () => {
 
     it('should not match the site root', () => {
       expect(cnblogsHandler.match('https://www.cnblogs.com/')).toBe(false)
+    })
+
+    it('should not match a dotted first segment', () => {
+      expect(cnblogsHandler.match('https://www.cnblogs.com/skins.aspx')).toBe(false)
     })
 
     it('should not match other hosts', () => {
@@ -78,6 +62,18 @@ describe('cnblogsHandler', () => {
       const expected = [
         {
           uri: 'https://www.cnblogs.com/example/rss',
+          hint: { key: 'cnblogs:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(cnblogsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://www.cnblogs.com/c+plus/p/1.html'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.cnblogs.com/c+plus/rss',
           hint: { key: 'cnblogs:posts', label: 'Posts' },
         },
       ]

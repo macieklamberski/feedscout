@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseRubygemsUrl, type RubygemsUrl, rubygemsHandler } from './rubygems.js'
-
-describe('parseRubygemsUrl', () => {
-  it('should return the gem for a gem page', () => {
-    const expected: RubygemsUrl = { kind: 'gem', gem: 'RedCloth' }
-
-    expect(parseRubygemsUrl('https://rubygems.org/gems/RedCloth')).toEqual(expected)
-  })
-
-  it('should return the home page for any other page', () => {
-    const expected: RubygemsUrl = { kind: 'home' }
-
-    expect(parseRubygemsUrl('https://rubygems.org/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRubygemsUrl('https://example.com/gems/example')).toBeUndefined()
-  })
-})
+import { rubygemsHandler } from './rubygems.js'
 
 describe('rubygemsHandler', () => {
   describe('match', () => {

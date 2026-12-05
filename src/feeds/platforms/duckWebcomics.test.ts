@@ -1,63 +1,19 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import {
-  type DuckWebcomicsUrl,
-  duckWebcomicsHandler,
-  parseDuckWebcomicsUrl,
-} from './duckWebcomics.js'
-
-describe('parseDuckWebcomicsUrl', () => {
-  it('should return the comic for a comic home page', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/Alice_Tales/')).toEqual(expected)
-  })
-
-  it('should return the comic for a strip page', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/Alice_Tales/1234567/')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the comic for the bare host', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'Alice_Tales' }
-
-    expect(parseDuckWebcomicsUrl('https://theduckwebcomics.com/Alice_Tales')).toEqual(expected)
-  })
-
-  it('should keep the comic case', () => {
-    const expected: DuckWebcomicsUrl = { kind: 'comic', comic: 'AlIcE' }
-
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/AlIcE/')).toEqual(expected)
-  })
-
-  it('should return undefined for a segment that is not a comic name', () => {
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/favicon.ico')).toBeUndefined()
-  })
-
-  it('should return undefined for the homepage', () => {
-    expect(parseDuckWebcomicsUrl('https://www.theduckwebcomics.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDuckWebcomicsUrl('https://example.com/Alice_Tales/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseDuckWebcomicsUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { duckWebcomicsHandler } from './duckWebcomics.js'
 
 describe('duckWebcomicsHandler', () => {
   describe('match', () => {
-    it('should match a comic URL', () => {
-      expect(duckWebcomicsHandler.match('https://www.theduckwebcomics.com/Alice_Tales/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.theduckwebcomics.com/Alice_Tales/'],
+      [false, 'https://www.theduckwebcomics.com/favicon.ico'],
+      [false, 'https://www.theduckwebcomics.com/'],
+      [false, 'https://example.com/Alice_Tales/'],
+      [false, 'not-a-url'],
+    ]
 
-    it('should not match other hosts', () => {
-      expect(duckWebcomicsHandler.match('https://example.com/Alice_Tales/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(duckWebcomicsHandler.match(url)).toBe(expected)
     })
   })
 
@@ -66,7 +22,7 @@ describe('duckWebcomicsHandler', () => {
       const value = 'https://theduckwebcomics.com/Alice_Tales/1234567/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://theduckwebcomics.com/Alice_Tales/rss/',
+          uri: 'https://theduckwebcomics.com/alice_tales/rss/',
           hint: { key: 'duck-webcomics:comic', label: 'Comic' },
         },
       ]
@@ -78,38 +34,12 @@ describe('duckWebcomicsHandler', () => {
       const value = 'http://www.theduckwebcomics.com/Alice_Tales/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://www.theduckwebcomics.com/Alice_Tales/rss/',
+          uri: 'http://www.theduckwebcomics.com/alice_tales/rss/',
           hint: { key: 'duck-webcomics:comic', label: 'Comic' },
         },
       ]
 
       expect(duckWebcomicsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should spell the comic as the page links its feed', () => {
-      const value = 'https://www.theduckwebcomics.com/alice_tales/'
-      const content = '<a href="/Other_Comic/rss/">rss</a><a href="/Alice_Tales/rss/">rss</a>'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.theduckwebcomics.com/Alice_Tales/rss/',
-          hint: { key: 'duck-webcomics:comic', label: 'Comic' },
-        },
-      ]
-
-      expect(duckWebcomicsHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should spell the comic as a feed link with an uppercase route word does', () => {
-      const value = 'https://www.theduckwebcomics.com/alice_tales/'
-      const content = '<a href="/Alice_Tales/RSS/">rss</a>'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.theduckwebcomics.com/Alice_Tales/rss/',
-          hint: { key: 'duck-webcomics:comic', label: 'Comic' },
-        },
-      ]
-
-      expect(duckWebcomicsHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return empty array when the URL names no comic', () => {

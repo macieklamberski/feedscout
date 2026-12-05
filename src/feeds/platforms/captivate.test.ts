@@ -2,27 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CaptivateUrl, captivateHandler, parseCaptivateUrl } from './captivate.js'
-
-describe('parseCaptivateUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const expected: CaptivateUrl = { kind: 'show', slug: 'myshow' }
-
-    expect(parseCaptivateUrl('https://myshow.captivate.fm/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseCaptivateUrl('https://www.captivate.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseCaptivateUrl('https://a.b.captivate.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCaptivateUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { captivateHandler } from './captivate.js'
 
 describe('captivateHandler', () => {
   describe('match', () => {
@@ -31,6 +11,7 @@ describe('captivateHandler', () => {
       [true, 'https://alice-podcast.captivate.fm/listen'],
       [false, 'https://captivate.fm'],
       [false, 'https://www.captivate.fm'],
+      [false, 'https://a.b.captivate.fm/'],
       [false, 'https://example.com'],
     ]
 

@@ -113,6 +113,17 @@ describe('velogHandler', () => {
       expect(velogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://velog.io/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://v2.velog.io/rss/c+plus',
+        hint: { key: 'velog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await velogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return trending feed for root path', () => {
       const value = 'https://velog.io/'
       const expected = [

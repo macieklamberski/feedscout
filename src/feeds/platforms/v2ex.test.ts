@@ -92,6 +92,17 @@ describe('v2exHandler', () => {
       expect(v2exHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a node as the page writes it', async () => {
+      const value = 'https://www.v2ex.com/go/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.v2ex.com/feed/c+plus.xml',
+        hint: { key: 'v2ex:node', label: 'Node' },
+      }
+      const [nodeFeed] = await v2exHandler.resolve(value)
+
+      expect(nodeFeed).toEqual(expected)
+    })
+
     it('should keep the case of a capitalized node', () => {
       const value = 'https://www.v2ex.com/go/Python'
       const expected: Array<DiscoverUriEntry> = [

@@ -7,7 +7,14 @@ import { type ItchioUrl, itchioHandler, parseItchioUrl } from './itchio.js'
 describe('parseItchioUrl', () => {
   it('should return the filters for a listing with two filters', () => {
     const value = 'https://itch.io/games/tag-horror/tag-pixel-art'
-    const expected: ItchioUrl = { kind: 'listing', filters: 'tag-horror/tag-pixel-art' }
+    const expected: ItchioUrl = { kind: 'listing', filters: ['tag-horror', 'tag-pixel-art'] }
+
+    expect(parseItchioUrl(value)).toEqual(expected)
+  })
+
+  it('should decode a percent-encoded tag', () => {
+    const value = 'https://itch.io/games/tag-caf%C3%A9'
+    const expected: ItchioUrl = { kind: 'tag', tag: 'café' }
 
     expect(parseItchioUrl(value)).toEqual(expected)
   })
@@ -189,6 +196,17 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep an encoded slash inside a listing filter', async () => {
+      const value = 'https://itch.io/games/tag-horror%2Fgore/tag-pixel-art'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://itch.io/games/tag-horror%2Fgore/tag-pixel-art.xml',
+        hint: { key: 'itchio:games', label: 'Games' },
+      }
+      const [listingFeed] = await itchioHandler.resolve(value)
+
+      expect(listingFeed).toEqual(expected)
+    })
+
     it('should return the tag feed of a sorted tag listing', () => {
       const value = 'https://itch.io/games/newest/tag-horror'
       const expected: Array<DiscoverUriEntry> = [
@@ -362,6 +380,17 @@ describe('itchioHandler', () => {
       ]
 
       expect(itchioHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://itch.io/games/tag-c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://itch.io/games/tag-c+plus.xml',
+        hint: { key: 'itchio:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await itchioHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should return tag feed for tag path with a capitalized games segment', () => {

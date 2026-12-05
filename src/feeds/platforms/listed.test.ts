@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type ListedUrl, listedHandler, parseListedUrl } from './listed.js'
-
-describe('parseListedUrl', () => {
-  it('should return the blog for a user page', () => {
-    const expected: ListedUrl = { kind: 'blog', username: 'writer' }
-
-    expect(parseListedUrl('https://listed.to/@writer')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseListedUrl('https://listed.to/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseListedUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import { listedHandler } from './listed.js'
 
 describe('listedHandler', () => {
   describe('match', () => {
@@ -65,6 +49,17 @@ describe('listedHandler', () => {
       ]
 
       expect(listedHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://listed.to/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://listed.to/@c+plus/feed.rss',
+        hint: { key: 'listed:blog', label: 'Blog' },
+      }
+      const [blogFeed] = await listedHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import type { BookwyrmUrl } from './bookwyrm.js'
 import { bookwyrmHandler, isBookwyrmHtml, parseBookwyrmUrl } from './bookwyrm.js'
 
@@ -10,6 +11,18 @@ describe('parseBookwyrmUrl', () => {
     const expected: BookwyrmUrl = { kind: 'profile', username: 'mouse' }
 
     expect(parseBookwyrmUrl('https://books.example.com/user/mouse')).toEqual(expected)
+  })
+
+  it('should decode the shelf for a percent-encoded shelf page', () => {
+    const value = 'https://books.example.com/user/mouse/books/to%20read'
+    const expected: BookwyrmUrl = {
+      kind: 'shelf',
+      username: 'mouse',
+      section: 'books',
+      shelf: 'to read',
+    }
+
+    expect(parseBookwyrmUrl(value)).toEqual(expected)
   })
 
   it('should return the profile for a profile page with a capitalized user segment', () => {
@@ -173,6 +186,17 @@ describe('bookwyrmHandler', () => {
       ]
 
       expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a shelf as the page writes it', async () => {
+      const value = 'https://books.example.com/user/mouse/books/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://books.example.com/user/mouse/books/c+plus/rss',
+        hint: { key: 'bookwyrm:shelf', label: 'Shelf' },
+      }
+      const [shelfFeed] = await bookwyrmHandler.resolve(value)
+
+      expect(shelfFeed).toEqual(expected)
     })
 
     it('should return all four feeds for a user subpage', () => {

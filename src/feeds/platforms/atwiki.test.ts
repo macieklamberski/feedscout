@@ -2,23 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type AtwikiUrl, atwikiHandler, parseAtwikiUrl } from './atwiki.js'
-
-describe('parseAtwikiUrl', () => {
-  it('should return the wiki for a wiki page', () => {
-    const expected: AtwikiUrl = { kind: 'wiki', wiki: 'mywiki' }
-
-    expect(parseAtwikiUrl('https://w.atwiki.jp/mywiki/pages/1.html')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAtwikiUrl('https://w.atwiki.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAtwikiUrl('https://example.com/mywiki')).toBeUndefined()
-  })
-})
+import { atwikiHandler } from './atwiki.js'
 
 describe('atwikiHandler', () => {
   describe('match', () => {
@@ -39,6 +23,17 @@ describe('atwikiHandler', () => {
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
       expect(atwikiHandler.resolve('https://example.com/')).toEqual([])
+    })
+
+    it('should keep the plus of a wiki as the page writes it', async () => {
+      const value = 'https://w.atwiki.jp/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://w.atwiki.jp/c+plus/rss10.xml',
+        hint: { key: 'atwiki:updated-pages', label: 'Updated pages', format: 'rdf' },
+      }
+      const [updatedPagesFeed] = await atwikiHandler.resolve(value)
+
+      expect(updatedPagesFeed).toEqual(expected)
     })
 
     it('should return wiki feeds for any page of the wiki', () => {

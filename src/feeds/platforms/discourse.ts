@@ -1,8 +1,9 @@
-import { discourse } from 'feedintel'
-import { getAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { decodePercent, getAnyOf, getOrigin, getQueryParam, parseUrl } from 'trousse'
+import { discourse } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  decodeSegments,
   digitsRegex,
   findElement,
   formatSuffixRegex,
@@ -18,8 +19,8 @@ import {
 export type DiscourseUrl =
   | { kind: 'topic'; slug: string; topicId: string }
   | { kind: 'user'; username: string }
-  | { kind: 'category'; category: string }
-  | { kind: 'tag'; tag: string }
+  | { kind: 'category'; category: Array<string> }
+  | { kind: 'tag'; tag: Array<string> }
   | { kind: 'top'; period?: string }
   | { kind: 'latest' }
 export type DiscoursePage = DiscourseUrl & { siteUrl: string }
@@ -60,26 +61,26 @@ export const parseDiscourseUrl = (url: string): DiscourseUrl | undefined => {
   const topicId = topicMatch?.topicId?.replace(formatSuffixRegex, '')
 
   if (topicMatch?.slug && topicId && digitsRegex.test(topicId)) {
-    return { kind: 'topic', slug: topicMatch.slug, topicId }
+    return { kind: 'topic', slug: decodePercent(topicMatch.slug), topicId }
   }
 
   const username = pathname.match(userRegex)?.[1]
 
   if (username) {
-    return { kind: 'user', username }
+    return { kind: 'user', username: decodePercent(username) }
   }
 
   const category = pathname.match(categoryRegex)?.[1]
 
   if (category) {
-    return { kind: 'category', category }
+    return { kind: 'category', category: decodeSegments(category) }
   }
 
   // A tag also answers with a format extension, as `.rss`.
   const tag = pathname.match(tagRegex)?.[1]?.replace(formatSuffixRegex, '')
 
   if (tag) {
-    return { kind: 'tag', tag }
+    return { kind: 'tag', tag: decodeSegments(tag) }
   }
 
   // Top topics: /top or /top/{period}
@@ -143,7 +144,7 @@ export const getDiscoursePage = (
 
 export const discourseHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders })) {
+    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders }, url)) {
       return false
     }
 
@@ -152,63 +153,77 @@ export const discourseHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDiscoursePage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
     }
 
     const root = page.siteUrl
+    const pathUrl = stripBasePath(url, getBasePath(content))
+    const rawValues = discourse.pages.readUrl(pathUrl, { isAnyHost: true })?.rawValues
 
     // The latest topics and posts need no value from the page, so every page builds them after its
     // own feeds.
     if (page.kind === 'topic') {
       return [
         pageFeeds.getFeedEntry('topic', {
-          root,
-          slug: page.slug,
-          topicId: page.topicId,
+          values: {
+            root,
+            slug: page.slug,
+            topicId: page.topicId,
+          },
+          rawValues,
         }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'user') {
       return [
-        pageFeeds.getFeedEntry('activity', { root, username: page.username }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { root, username: page.username },
+          rawValues,
+        }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'category') {
       return [
-        pageFeeds.getFeedEntry('category', { root, category: page.category }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('category', {
+          values: { root, category: page.category },
+          rawValues,
+        }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'tag') {
-      const [slug, id] = page.tag.split('/')
+      const [slug, id] = page.tag
 
       return [
-        pageFeeds.getFeedEntry('tag', { root, slug, id }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('tag', { values: { root, slug, id }, rawValues }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
     if (page.kind === 'top') {
       return [
-        pageFeeds.getFeedEntry('top', { root, period: page.period }),
-        pageFeeds.getFeedEntry('latest', { root }),
-        pageFeeds.getFeedEntry('posts', { root }),
+        pageFeeds.getFeedEntry('top', { values: { root, period: page.period } }),
+        pageFeeds.getFeedEntry('latest', { values: { root } }),
+        pageFeeds.getFeedEntry('posts', { values: { root } }),
       ]
     }
 
-    return [pageFeeds.getFeedEntry('latest', { root }), pageFeeds.getFeedEntry('posts', { root })]
+    return [
+      pageFeeds.getFeedEntry('latest', { values: { root } }),
+      pageFeeds.getFeedEntry('posts', { values: { root } }),
+    ]
   },
 
   getFeedHint: feeds.getFeedHint,

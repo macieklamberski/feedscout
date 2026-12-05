@@ -2,67 +2,24 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { PostypeUrl } from './postype.js'
-import { parsePostypeUrl, postypeHandler } from './postype.js'
-
-describe('parsePostypeUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: PostypeUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parsePostypeUrl('https://www.postype.com/@example')).toEqual(expected)
-  })
-
-  it('should return the channel for the bare host', () => {
-    const expected: PostypeUrl = { kind: 'channel', channel: 'example' }
-
-    expect(parsePostypeUrl('https://postype.com/@example')).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const expected: PostypeUrl = { kind: 'post', channel: 'example' }
-
-    expect(parsePostypeUrl('https://www.postype.com/@example/post/23216701')).toEqual(expected)
-  })
-
-  it('should return the channel for a channel subdomain', () => {
-    const expected: PostypeUrl = { kind: 'subdomain', channel: 'example' }
-
-    expect(parsePostypeUrl('https://example.postype.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for a bare at sign', () => {
-    expect(parsePostypeUrl('https://www.postype.com/@')).toBeUndefined()
-  })
-
-  it('should return undefined for a page outside a channel', () => {
-    expect(parsePostypeUrl('https://www.postype.com/explore')).toBeUndefined()
-  })
-
-  it('should return undefined for the main host root', () => {
-    expect(parsePostypeUrl('https://www.postype.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePostypeUrl('https://a.b.postype.com')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePostypeUrl('https://example.com/@example')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parsePostypeUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { postypeHandler } from './postype.js'
 
 describe('postypeHandler', () => {
   describe('match', () => {
-    it('should match a channel page', () => {
-      expect(postypeHandler.match('https://www.postype.com/@example')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.postype.com/@example'],
+      [true, 'https://postype.com/@example'],
+      [true, 'https://www.postype.com/@example/post/23216701'],
+      [true, 'https://example.postype.com/'],
+      [false, 'https://www.postype.com/@'],
+      [false, 'https://www.postype.com/explore'],
+      [false, 'https://www.postype.com/'],
+      [false, 'https://a.b.postype.com'],
+      [false, 'https://example.com/@example'],
+    ]
 
-    it('should not match the main host without a channel path', () => {
-      expect(postypeHandler.match('https://www.postype.com/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(postypeHandler.match(url)).toBe(expected)
     })
   })
 
@@ -77,6 +34,17 @@ describe('postypeHandler', () => {
       ]
 
       expect(postypeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://www.postype.com/@c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.postype.com/@c+plus/rss',
+        hint: { key: 'postype:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await postypeHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should return the channel feed for a post page', () => {

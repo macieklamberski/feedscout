@@ -1,52 +1,21 @@
-import { blogger, blogspot } from 'feedintel'
-import { parseUrl } from 'trousse'
-import type { DiscoverUriHint } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { blogspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getBrandDomainRegex,
-  getTenantSubdomain,
-  hasMarker,
-} from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, post-comments, posts.
 // Handler needed for: comments-summary, label, label-summary, posts-summary.
 
-export type BlogspotUrl = { kind: 'label'; label: string } | { kind: 'post' } | { kind: 'blog' }
 export type BlogspotPage =
   | { kind: 'label'; label: string }
   | { kind: 'post'; postId?: string }
   | { kind: 'blog' }
 
-// blogspot.com and Blogger's country domains like .co.uk, .com.br and .de, which still serve
-// feeds. getTenantSubdomain then refuses www and nested subdomains.
-const domains = [getBrandDomainRegex('blogspot')]
-// The domains the feeds table reads a blog's name on.
-const namedDomains = blogspot.hosts.tenants
-
-const labelRegex = /^\/search\/label\/([^/]+)/i
-const postRegex = /^\/\d{4}\/\d{2}\/[^/]+\.html$/i
-const postCommentsFeedRegex = /\/feeds\/(\d+)\/comments\/default/i
 const widgetsScriptRegex = /^(?:https?:)?\/\/www\.blogger\.com\/static\/v1\/widgets\//i
-const blogIdPathRegex = /^\/feeds\/[^/]+\//i
 
 const feeds = withHintLabels(blogspot.feeds)
-
-// Blogger serves a blog's feeds under its id on www.blogger.com too, where the path after the id
-// names the feed as it does on the blog's own host.
-const getBloggerFeedHint = (url: string): DiscoverUriHint | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !blogger.feeds.read(url)) {
-    return
-  }
-
-  const path = parsedUrl.pathname.replace(blogIdPathRegex, '/feeds/')
-
-  return feeds.getFeedHint(`https://blog.blogspot.com${path}${parsedUrl.search}`)
-}
 
 // Blogger loads its widget script from this path on blogspot.com and custom domains alike,
 // whatever the theme. A tag, not the text: READMEs and archived copies quote the url too.
@@ -58,60 +27,57 @@ export const isBlogspotHtml = (content: string): boolean => {
   return script !== undefined
 }
 
-export const parseBlogspotUrl = (url: string): BlogspotUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+const readPostId = (href: string | undefined, url: string): string | undefined => {
+  const feedUrl = href && resolveUrl(href, url)
+  const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
-  if (!parsedUrl) {
+  if (feed?.key !== 'post-comments') {
     return
   }
 
-  const { pathname } = parsedUrl
-  // Label page: /search/label/{label}
-  const label = pathname.match(labelRegex)?.[1]
-
-  if (label) {
-    return { kind: 'label', label }
-  }
-
-  // Post page: /{year}/{month}/{slug}.html
-  if (postRegex.test(pathname)) {
-    return { kind: 'post' }
-  }
-
-  return { kind: 'blog' }
+  return feed.values.postId
 }
 
 export const getBlogspotPage = (
   url: string,
   content: string | undefined,
 ): BlogspotPage | undefined => {
-  const parsed = parseBlogspotUrl(url)
+  const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 
-  if (parsed?.kind !== 'post') {
-    return parsed
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'label') {
+    return { kind: 'label', label: page.values.label }
+  }
+
+  if (page.key !== 'post') {
+    return { kind: 'blog' }
   }
 
   // The post id is not in the URL, so it is read from the comments feed link in the page.
   const commentsFeedLink = findElement(content, (element) => {
-    return postCommentsFeedRegex.test(element.attribs.href ?? '')
+    return readPostId(element.attribs.href, url) !== undefined
   })
-  const postId = commentsFeedLink?.attribs.href?.match(postCommentsFeedRegex)?.[1]
 
-  return { kind: 'post', postId }
+  return { kind: 'post', postId: readPostId(commentsFeedLink?.attribs.href, url) }
 }
 
 export const blogspotHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (getTenantSubdomain(url, domains)) {
+    const page = blogspot.pages.readUrl(url)
+
+    if (page && page.key !== 'asset') {
       return true
     }
 
-    return hasMarker(content, headers, { html: isBlogspotHtml })
+    return hasMarker(content, headers, { html: isBlogspotHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getBlogspotPage(url, content)
-    const pageFeeds = feeds.forUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
       return []
@@ -119,54 +85,63 @@ export const blogspotHandler: PlatformHandler = {
 
     // A blog's name builds its feeds on blogspot.com. Without one, as on a blog's own domain,
     // they are built on the page's host.
-    const blog = getTenantSubdomain(url, namedDomains)
+    const ownPage = blogspot.pages.readUrl(url)
+    const blog = ownPage && ownPage.key !== 'asset' ? ownPage.values.blog : undefined
     const params = { blog }
 
     if (page.kind === 'label') {
+      const rawLabel = blogspot.pages.readUrl(url, { isAnyHost: true })?.rawValues?.label
+      const values = { blog, labels: page.label }
+      const rawValues = { labels: rawLabel }
+
       return [
-        pageFeeds.getFeedEntry('label', { blog, labels: page.label }, 'atom'),
-        pageFeeds.getFeedEntry('label', { blog, labels: page.label }, 'rss'),
-        pageFeeds.getFeedEntry('label-summary', { blog, labels: page.label }, 'atom'),
-        pageFeeds.getFeedEntry('label-summary', { blog, labels: page.label }, 'rss'),
-        pageFeeds.getFeedEntry('posts', params, 'atom'),
-        pageFeeds.getFeedEntry('posts', params, 'rss'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-        pageFeeds.getFeedEntry('comments', params, 'atom'),
-        pageFeeds.getFeedEntry('comments', params, 'rss'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
       ]
     }
 
     if (page.kind === 'post' && page.postId) {
       return [
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }, 'atom'),
-        pageFeeds.getFeedEntry('post-comments', { blog, postId: page.postId }, 'rss'),
-        pageFeeds.getFeedEntry('posts', params, 'atom'),
-        pageFeeds.getFeedEntry('posts', params, 'rss'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-        pageFeeds.getFeedEntry('comments', params, 'atom'),
-        pageFeeds.getFeedEntry('comments', params, 'rss'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-        pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', params, 'atom'),
-      pageFeeds.getFeedEntry('posts', params, 'rss'),
-      pageFeeds.getFeedEntry('posts-summary', params, 'atom'),
-      pageFeeds.getFeedEntry('posts-summary', params, 'rss'),
-      pageFeeds.getFeedEntry('comments', params, 'atom'),
-      pageFeeds.getFeedEntry('comments', params, 'rss'),
-      pageFeeds.getFeedEntry('comments-summary', params, 'atom'),
-      pageFeeds.getFeedEntry('comments-summary', params, 'rss'),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
     ]
   },
 
-  getFeedHint: (url) => {
-    return feeds.getFeedHint(url) ?? getBloggerFeedHint(url)
-  },
+  getFeedHint: feeds.getFeedHint,
 }

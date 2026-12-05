@@ -2,62 +2,21 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type LichessUrl, lichessHandler, parseLichessUrl } from './lichess.js'
-
-describe('parseLichessUrl', () => {
-  it('should return the blog for a user blog page', () => {
-    const expected: LichessUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseLichessUrl('https://lichess.org/@/alice/blog')).toEqual(expected)
-  })
-
-  it('should return the language for a community blog page', () => {
-    const expected: LichessUrl = { kind: 'community', language: 'fr' }
-
-    expect(parseLichessUrl('https://lichess.org/fr/blog/community')).toEqual(expected)
-  })
-
-  it('should return undefined under a prefix that names no language', () => {
-    const value = 'https://lichess.org/abcd/blog/community'
-
-    expect(parseLichessUrl(value)).toBeUndefined()
-  })
-
-  it('should return the community blog page without a language', () => {
-    const expected: LichessUrl = { kind: 'community' }
-
-    expect(parseLichessUrl('https://lichess.org/blog/community')).toEqual(expected)
-  })
-
-  it('should return the official blog for the blog page', () => {
-    const expected: LichessUrl = { kind: 'officialBlog' }
-
-    expect(parseLichessUrl('https://lichess.org/blog')).toEqual(expected)
-  })
-
-  it('should return undefined for a profile page', () => {
-    expect(parseLichessUrl('https://lichess.org/@/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseLichessUrl('https://lichess.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for a blog topic page', () => {
-    expect(parseLichessUrl('https://lichess.org/blog/topic/Chess')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLichessUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(parseLichessUrl('not a url')).toBeUndefined()
-  })
-})
+import { lichessHandler } from './lichess.js'
 
 describe('lichessHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [false, 'https://lichess.org/abcd/blog/community'],
+      [false, 'https://lichess.org/'],
+      [false, 'https://lichess.org/blog/topic/Chess'],
+      [false, 'not a url'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(lichessHandler.match(url)).toBe(expected)
+    })
+
     it('should match a lichess.org URL', () => {
       expect(lichessHandler.match('https://lichess.org/@/alice/blog')).toBe(true)
     })

@@ -1,15 +1,9 @@
-import { snac } from 'feedintel'
-import { getOrigin, parseUrl } from 'trousse'
+import { snac } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-export type SnacUrl = { kind: 'user'; path: string }
-
-const trailingSlashRegex = /\/$/
-const postOrHistoryRegex = /\/[ph]\/[^/]+$/i
 
 const feeds = withHintLabels(snac.feeds)
 
@@ -22,45 +16,30 @@ export const isSnacHeaders = (headers: Headers): boolean => {
   return (headers.get('x-creator') ?? '').startsWith('snac/')
 }
 
-// An instance is routinely mounted under a sub-path, so the feed is built from the page path.
-export const parseSnacUrl = (url: string): SnacUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname ?? ''
-  // A post lives at `/{user}/p/{id}` and a month of history at `/{user}/h/{month}.html`.
-  const path = pathname.replace(trailingSlashRegex, '').replace(postOrHistoryRegex, '')
-
-  if (path.split('/').filter(Boolean).length === 0) {
-    return
-  }
-
-  return { kind: 'user', path }
-}
-
 export const snacHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders })) {
+    if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders }, url)) {
       return false
     }
 
-    return parseSnacUrl(url) !== undefined
+    return snac.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSnacUrl(url)
+    const page = snac.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const origin = getOrigin(url)
+    // An instance is routinely mounted under a sub-path, so the feed is built from the page path.
+    const { scheme, host, base, user } = page.values
 
-    if (!origin) {
-      return []
-    }
-
-    const userIndex = parsed.path.lastIndexOf('/') + 1
-    const root = `${origin}${parsed.path.slice(0, userIndex)}`
-    const user = parsed.path.slice(userIndex)
-
-    return [feeds.getFeedEntry('posts', { root, user })]
+    return [
+      feeds.getFeedEntry('posts', {
+        values: { scheme, host, base, user },
+        rawValues: page.rawValues,
+      }),
+    ]
   },
 }

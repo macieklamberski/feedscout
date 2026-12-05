@@ -45,7 +45,7 @@ describe('isTypechoHtml', () => {
   })
 
   it('should return true for a theme asset linked by a relative path', () => {
-    expect(isTypechoHtml(relativeThemeHtml)).toBe(true)
+    expect(isTypechoHtml(relativeThemeHtml, 'https://example.com/archives/1/')).toBe(true)
   })
 
   it('should return true for a plugin script', () => {
@@ -355,6 +355,20 @@ describe('typechoHandler', () => {
       ]
 
       expect(typechoHandler.resolve(value, themeHtml)).toEqual(expected)
+    })
+
+    it('should keep the + of a page path as the page writes it', async () => {
+      const value = 'https://example.com/tag/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://example.com/feed/tag/c+plus/',
+          'https://example.com/index.php/feed/tag/c+plus/',
+        ],
+        hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
+      }
+      const [pageFeed] = await typechoHandler.resolve(value, themeHtml)
+
+      expect(pageFeed).toEqual(expected)
     })
 
     it('should return the page feeds without the empty segment of a doubled slash', () => {

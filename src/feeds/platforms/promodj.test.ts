@@ -2,43 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type PromodjUrl, parsePromodjUrl, promodjHandler } from './promodj.js'
-
-describe('parsePromodjUrl', () => {
-  it('should return the profile for a profile page', () => {
-    const expected: PromodjUrl = { kind: 'profile', username: 'someartist' }
-
-    expect(parsePromodjUrl('https://promodj.com/someartist')).toEqual(expected)
-  })
-
-  it('should return the profile for a mix page', () => {
-    const expected: PromodjUrl = { kind: 'profile', username: 'someartist' }
-
-    expect(parsePromodjUrl('https://promodj.com/someartist/mixes/1234567/Summer_Mix')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the profile for a username with a dot', () => {
-    const expected: PromodjUrl = { kind: 'profile', username: 'dj.someartist' }
-
-    expect(parsePromodjUrl('https://promodj.com/dj.someartist')).toEqual(expected)
-  })
-
-  it('should return the profile on the www host', () => {
-    const expected: PromodjUrl = { kind: 'profile', username: 'someartist' }
-
-    expect(parsePromodjUrl('https://www.promodj.com/someartist')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parsePromodjUrl('https://promodj.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePromodjUrl('https://example.com/someartist')).toBeUndefined()
-  })
-})
+import { promodjHandler } from './promodj.js'
 
 describe('promodjHandler', () => {
   describe('match', () => {
@@ -48,6 +12,32 @@ describe('promodjHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return the profile feeds for a mix page', async () => {
+      const value = 'https://promodj.com/someartist/mixes/1234567/Summer_Mix'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://promodj.com/someartist/podcast.xml',
+        hint: { key: 'promodj:podcast', label: 'Podcast' },
+      }
+      const [feed] = await promodjHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return the profile feeds on the www host', async () => {
+      const value = 'https://www.promodj.com/someartist'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://promodj.com/someartist/podcast.xml',
+        hint: { key: 'promodj:podcast', label: 'Podcast' },
+      }
+      const [feed] = await promodjHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return empty array for the home page', () => {
+      expect(promodjHandler.resolve('https://promodj.com/')).toEqual([])
+    })
+
     it('should return empty array for a URL outside PromoDJ', () => {
       expect(promodjHandler.resolve('https://example.com/')).toEqual([])
     })
@@ -78,6 +68,17 @@ describe('promodjHandler', () => {
       ]
 
       expect(promodjHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://promodj.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://promodj.com/c+plus/podcast.xml',
+        hint: { key: 'promodj:podcast', label: 'Podcast' },
+      }
+      const [podcastFeed] = await promodjHandler.resolve(value)
+
+      expect(podcastFeed).toEqual(expected)
     })
 
     it('should keep the case of a capitalized username', () => {
