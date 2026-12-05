@@ -1060,7 +1060,7 @@
 
     "urlatlas": ["urlatlas@1.1.1", "", { "dependencies": { "urlmason": "^1.6.0" } }, "sha512-oG1T6ip59XBXP6M/HVWweQOMgM/c6CjqecusP+YngEzrGvMwRO223qQy8xH+d1NpjykrflvEVbBv3OUBTImj7A=="],
 
-    "urlmason": ["urlmason@1.6.0", "", {}, "sha512-Vqu/owTyFhxjex7yrZpFpcUaHZDuPTc/lrm5jESvtPi7lMPCoN9xwwnCdA/H6zKBBf7XEbNYE4ZwQqrQe1lo2w=="],
+    "urlmason": ["urlmason@1.8.0", "", {}, "sha512-5pnP1dEdvD+EBxWFNjSbhIU7op/f0LdN7mFJplna95aYeeFUrUusxXnjUJ62mP1tXBoNnKFQcV4dsMPXQyI4Yg=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
 
