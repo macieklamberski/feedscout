@@ -1,24 +1,23 @@
-import { composeQuery, isNonEmptyString } from 'trousse'
+import { devto } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseDevtoUrl } from '../../feeds/platforms/devto.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'devto'
 
 export const devtoHandler: PlatformHandler = {
   match: (url) => {
-    return parseDevtoUrl(url)?.kind === 'profile'
+    return devto.pages.readUrl(url)?.key === 'profile'
   },
 
   resolve: (url) => {
-    const parsed = parseDevtoUrl(url)
+    const page = devto.pages.readUrl(url)
 
-    if (parsed?.kind !== 'profile') {
+    if (page?.key !== 'profile') {
       return []
     }
 
-    return [{ platform, id: parsed.owner, url }]
+    return [{ platform, id: page.values.owner, url }]
   },
 }
 
@@ -27,22 +26,28 @@ export const devtoEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  let response = await context.fetchFn(
-    `https://dev.to/api/users/by_username${composeQuery({ url: ref.id })}`,
-  )
+  const values = { owner: ref.id }
+  const userApi = devto.favicons.getFaviconEntry('api', { values, variant: 'user' })
+  const organizationApi = devto.favicons.getFaviconEntry('api', { values, variant: 'organization' })
+
+  if (!userApi || !organizationApi) {
+    return []
+  }
+
+  let api = userApi
+  let response = await context.fetchFn(api.uri)
 
   // An organization's name answers 404 from the users API, and the organizations API has it.
   if (response.status === 404) {
-    response = await context.fetchFn(
-      `https://dev.to/api/organizations/${encodeURIComponent(ref.id)}`,
-    )
+    api = organizationApi
+    response = await context.fetchFn(api.uri)
   }
 
-  const profileImage = parseResponseJson(response)?.profile_image
+  const profileImage = getPointedUrl(parseResponseJson(response), api.pointers)
 
-  if (isNonEmptyString(profileImage)) {
-    return [profileImage]
+  if (!profileImage) {
+    return []
   }
 
-  return []
+  return [profileImage]
 }

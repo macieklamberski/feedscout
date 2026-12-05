@@ -5,36 +5,24 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
 
-export type NaverBlogUrl = { kind: 'blog'; blogId: string } | { kind: 'post'; blogId: string }
-
 export const hosts = naverBlog.hosts.exact
 
 const feeds = withHintLabels(naverBlog.feeds)
 
-export const parseNaverBlogUrl = (url: string): NaverBlogUrl | undefined => {
-  const page = naverBlog.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  return { kind: page.key, blogId: page.values.blogId }
-}
-
 export const naverBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseNaverBlogUrl(url) !== undefined
+    return naverBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNaverBlogUrl(url)
+    const page = naverBlog.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const values = { blogId: parsed.blogId }
-    const rawValues = naverBlog.pages.readUrl(url)?.rawValues
+    const values = { blogId: page.values.blogId }
+    const { rawValues } = page
 
     return [
       feeds.getFeedEntry('blog', { values, rawValues, format: 'rss' }),

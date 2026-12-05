@@ -1,16 +1,11 @@
-import { escapeRegex, isHostOf, parseUrl } from 'trousse'
+import { escapeRegex } from 'trousse'
+import { gravatar, letterboxd } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, hasClass } from '../../common/utils.js'
-import { parseLetterboxdUrl } from '../../feeds/platforms/letterboxd.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
-
-const gravatarHosts = ['gravatar.com', 'secure.gravatar.com']
-
-// Resized avatars carry the crop box in the file name, e.g. `-0-48-0-48-crop.jpg`.
-const cropRegex = /-0-\d+-0-\d+-crop\./
 
 // Member pages link the member's own avatar to their profile root, while avatars of other
 // members on the same page link elsewhere.
@@ -33,38 +28,30 @@ const getAvatarSrc = (content: string, username: string): string | undefined => 
   return image?.attribs.src
 }
 
-// Members without an avatar get a placeholder from s.ltrbxd.com, which neither branch accepts.
+// A Gravatar is upsized with a `default` that answers 404 when it is missing.
 const getLargeAvatarUri = (src: string): string | undefined => {
-  if (cropRegex.test(src)) {
-    return src.replace(cropRegex, '-0-1000-0-1000-crop.')
-  }
-
-  const parsedSrc = parseUrl(src)
-
-  if (!parsedSrc || !isHostOf(src, gravatarHosts)) {
+  if (letterboxd.favicons.readUrl(src)?.key === 'placeholder') {
     return
   }
 
-  // The `default` parameter points at the placeholder, so a missing Gravatar answers 404.
-  parsedSrc.searchParams.set('size', '500')
-  parsedSrc.searchParams.set('default', '404')
-
-  return parsedSrc.href
+  return (
+    letterboxd.favicons.getMainFaviconUrl(src) ?? gravatar.favicons.getMainFaviconUrl(src) ?? src
+  )
 }
 
 export const letterboxdHandler: PlatformHandler = {
   match: (url) => {
-    return parseLetterboxdUrl(url)?.kind === 'member'
+    return letterboxd.pages.readUrl(url)?.key === 'member'
   },
 
   resolve: (url, content) => {
-    const parsed = parseLetterboxdUrl(url)
+    const page = letterboxd.pages.readUrl(url)
 
-    if (parsed?.kind !== 'member') {
+    if (page?.key !== 'member') {
       return []
     }
 
-    const { username } = parsed
+    const { username } = page.values
 
     // The profile root and the diary answer 403 to non-browser clients, so their content
     // carries no avatar.

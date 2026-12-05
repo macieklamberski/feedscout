@@ -1,12 +1,9 @@
 import { isNonEmptyString, isPlainObject } from 'trousse'
+import { togetter, x } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getJsonLd } from '../../common/utils.js'
-import { parseTogetterUrl } from '../../feeds/platforms/togetter.js'
 
-const twitterSizeRegex = /_normal(\.\w+)$/
-
-// The ProfilePage avatar is the user's X avatar at 48 by 48 pixels, and X serves the same image at
-// 400 by 400 when the `_normal` suffix is swapped.
+// The ProfilePage avatar is the user's X avatar at 48 by 48 pixels.
 const getProfileImage = (content: string): string | undefined => {
   for (const item of getJsonLd(content).flat()) {
     if (!isPlainObject(item) || item['@type'] !== 'ProfilePage') {
@@ -16,14 +13,14 @@ const getProfileImage = (content: string): string | undefined => {
     const entity = item.mainEntity
 
     if (isPlainObject(entity) && isNonEmptyString(entity.image)) {
-      return entity.image.replace(twitterSizeRegex, '_400x400$1')
+      return x.favicons.getMainFaviconUrl(entity.image) ?? entity.image
     }
   }
 }
 
 export const togetterHandler: PlatformHandler = {
   match: (url) => {
-    return parseTogetterUrl(url)?.kind === 'user'
+    return togetter.pages.readUrl(url)?.key === 'user'
   },
 
   resolve: (_url, content) => {

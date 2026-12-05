@@ -1,61 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import type { PixelfedUrl } from './pixelfed.js'
-import { isPixelfedHtml, parsePixelfedUrl, pixelfedHandler } from './pixelfed.js'
+import { isPixelfedHtml, pixelfedHandler } from './pixelfed.js'
 
 const pixelfedHtml = '<html><head><meta name="generator" content="pixelfed"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
-
-describe('parsePixelfedUrl', () => {
-  it('should return the username for a profile page', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'alice' }
-
-    expect(parsePixelfedUrl('https://example.com/alice')).toEqual(expected)
-  })
-
-  it('should return the username for a trailing slash', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'alice' }
-
-    expect(parsePixelfedUrl('https://example.com/alice/')).toEqual(expected)
-  })
-
-  it('should return the username for a /users/{user} URL', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'alice' }
-
-    expect(parsePixelfedUrl('https://example.com/users/alice')).toEqual(expected)
-  })
-
-  it('should return the username for a /users/{user} URL with a capitalized users segment', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'alice' }
-
-    expect(parsePixelfedUrl('https://example.com/Users/alice')).toEqual(expected)
-  })
-
-  it('should return undefined for non-profile paths', () => {
-    expect(parsePixelfedUrl('https://example.com/p/12345')).toBeUndefined()
-    expect(parsePixelfedUrl('https://example.com/p/alice/123')).toBeUndefined()
-  })
-
-  it('should return the username with a dash', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'alice-x' }
-
-    expect(parsePixelfedUrl('https://example.com/alice-x')).toEqual(expected)
-  })
-
-  it('should return the username with a dot', () => {
-    const expected: PixelfedUrl = { kind: 'user', username: 'bob.photo' }
-
-    expect(parsePixelfedUrl('https://example.com/bob.photo')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parsePixelfedUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parsePixelfedUrl('not-a-url')).toBeUndefined()
-  })
-})
 
 describe('pixelfedHandler', () => {
   describe('isPixelfedHtml', () => {
@@ -82,8 +30,20 @@ describe('pixelfedHandler', () => {
   })
 
   describe('match', () => {
-    it('should return true for profile URL with Pixelfed content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice', pixelfedHtml)).toBe(true)
+    const values: Array<[boolean, string]> = [
+      [true, 'https://example.com/alice'],
+      [true, 'https://example.com/alice/'],
+      [true, 'https://example.com/users/alice'],
+      [true, 'https://example.com/Users/alice'],
+      [true, 'https://example.com/alice-x'],
+      [true, 'https://example.com/bob.photo'],
+      [false, 'https://example.com/'],
+      [false, 'https://example.com/p/12345'],
+      [false, 'https://example.com/p/alice/123'],
+    ]
+
+    it.each(values)('should return %s for %s with Pixelfed content', (expected, url) => {
+      expect(pixelfedHandler.match(url, pixelfedHtml)).toBe(expected)
     })
 
     it('should return false without content', () => {
@@ -92,10 +52,6 @@ describe('pixelfedHandler', () => {
 
     it('should return false for non-Pixelfed content', () => {
       expect(pixelfedHandler.match('https://example.com/alice', otherHtml)).toBe(false)
-    })
-
-    it('should return false for non-profile paths', () => {
-      expect(pixelfedHandler.match('https://example.com/p/12345', pixelfedHtml)).toBe(false)
     })
   })
 

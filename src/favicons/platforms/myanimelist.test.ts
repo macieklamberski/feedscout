@@ -136,6 +136,17 @@ describe('myanimelistEnricher', () => {
     expect(await myanimelistEnricher(ref, context)).toEqual([avatarUrl])
   })
 
+  it('should keep a plus in the username as written', async () => {
+    const context = createContext({ 'https://myanimelist.net/profile/alice+bob': profilePage })
+    const ref: DiscoverRef = {
+      platform: 'myanimelist',
+      id: 'alice+bob',
+      url: 'https://myanimelist.net/animelist/alice+bob',
+    }
+
+    expect(await myanimelistEnricher(ref, context)).toEqual([avatarUrl])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = {
       platform: 'mastodon',
@@ -144,6 +155,15 @@ describe('myanimelistEnricher', () => {
     }
 
     expect(await myanimelistEnricher(ref, createContext({}))).toBeUndefined()
+  })
+  it('should return empty array for a ref without a username', async () => {
+    const ref: DiscoverRef = {
+      platform: 'myanimelist',
+      id: '',
+      url: 'https://myanimelist.net/profile/example',
+    }
+
+    expect(await myanimelistEnricher(ref, createContext({}))).toEqual([])
   })
 
   it('should return empty array when the profile page has no avatar', async () => {

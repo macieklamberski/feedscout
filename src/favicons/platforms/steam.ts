@@ -1,9 +1,9 @@
-import { composeQuery, isAnyOf, isNonEmptyString } from 'trousse'
+import { isAnyOf } from 'trousse'
+import { steam } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getMetaContent, hasClass } from '../../common/utils.js'
-import { parseSteamUrl } from '../../feeds/platforms/steam.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'steam'
 
@@ -19,10 +19,14 @@ const findAppIcon = (content: string | undefined): string | undefined => {
   return image?.attribs.src
 }
 
+const getIconUrl = (image: string): string => {
+  return steam.favicons.getMainFaviconUrl(image) ?? image
+}
+
 export const steamHandler: PlatformHandler = {
   match: (url) => {
     // Only an app or a group has an icon to show.
-    return isAnyOf(parseSteamUrl(url)?.kind, ['app', 'group'])
+    return isAnyOf(steam.pages.readUrl(url)?.key, ['storeApp', 'app', 'group'])
   },
 
   // Age-gated store pages and store app news pages carry no app icon in their markup.
@@ -30,27 +34,27 @@ export const steamHandler: PlatformHandler = {
     const appIcon = findAppIcon(content)
 
     if (appIcon) {
-      return [{ uri: appIcon }]
+      return [{ uri: getIconUrl(appIcon) }]
     }
 
-    const parsed = parseSteamUrl(url)
+    const page = steam.pages.readUrl(url)
 
     // A group page carries the group avatar in its preview image.
-    if (parsed?.kind === 'group') {
+    if (page?.key === 'group') {
       const avatar = getMetaContent(content ?? '', 'og:image')
 
       if (!avatar) {
         return []
       }
 
-      return [{ uri: avatar }]
+      return [{ uri: getIconUrl(avatar) }]
     }
 
-    if (parsed?.kind !== 'app') {
+    if (page?.key !== 'storeApp' && page?.key !== 'app') {
       return []
     }
 
-    return [{ platform, id: parsed.appId, url }]
+    return [{ platform, id: page.values.appId, url }]
   },
 }
 
@@ -59,15 +63,19 @@ export const steamEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const apiUrl = `https://api.steampowered.com/ICommunityService/GetApps/v1/${composeQuery({ 'appids[0]': ref.id })}`
-  const response = await context.fetchFn(apiUrl)
-  const icon = parseResponseJson(response)?.response?.apps?.[0]?.icon
+  const api = steam.favicons.getFaviconEntry('api', { values: { appId: ref.id } })
 
-  if (isNonEmptyString(icon)) {
-    return [
-      `https://shared.fastly.steamstatic.com/community_assets/images/apps/${ref.id}/${icon}.jpg`,
-    ]
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
+  const iconUrl = steam.favicons.getFaviconUrl('icon', { values: { appId: ref.id, icon } })
+
+  if (!iconUrl) {
+    return []
+  }
+
+  return [iconUrl]
 }

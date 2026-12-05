@@ -6,79 +6,44 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Generic finds: blog, featured.
 // Handler needed for: hashtag, magazine.
 
-export type NoteUrl =
-  | { kind: 'hashtag'; tag: string }
-  | { kind: 'magazine'; username: string; magazine: string }
-  | { kind: 'note'; username: string }
-  | { kind: 'user'; username: string }
-  | { kind: 'home' }
-
 export const hosts = note.hosts.exact
 
 const feeds = withHintLabels(note.feeds)
 
-export const parseNoteUrl = (url: string): NoteUrl | undefined => {
-  const page = note.pages.readUrl(url)
-
-  if (!page) {
-    return
-  }
-
-  if (page.key === 'hashtag') {
-    return { kind: 'hashtag', tag: page.values.tag }
-  }
-
-  if (page.key === 'magazine') {
-    return { kind: 'magazine', username: page.values.username, magazine: page.values.magazine }
-  }
-
-  if (page.key === 'home') {
-    return { kind: 'home' }
-  }
-
-  return { kind: page.key, username: page.values.username }
-}
-
 export const noteHandler: PlatformHandler = {
   match: (url) => {
-    return parseNoteUrl(url) !== undefined
+    return note.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNoteUrl(url)
+    const page = note.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const rawValues = note.pages.readUrl(url)?.rawValues
+    const { rawValues } = page
 
     // The featured notes feed needs no value from the page, so every page builds it after its own
     // feeds.
-    if (parsed.kind === 'hashtag') {
+    if (page.key === 'hashtag') {
       return [
-        feeds.getFeedEntry('hashtag', { values: { tag: parsed.tag }, rawValues }),
+        feeds.getFeedEntry('hashtag', { values: page.values, rawValues }),
         feeds.getFeedEntry('featured'),
       ]
     }
 
-    if (parsed.kind === 'magazine') {
+    if (page.key === 'magazine') {
       return [
-        feeds.getFeedEntry('magazine', {
-          values: {
-            username: parsed.username,
-            magazine: parsed.magazine,
-          },
-          rawValues,
-        }),
+        feeds.getFeedEntry('magazine', { values: page.values, rawValues }),
         feeds.getFeedEntry('featured'),
       ]
     }
 
     // A note page leads to its author's blog feed.
-    if (parsed.kind === 'note' || parsed.kind === 'user') {
+    if (page.key === 'note' || page.key === 'user') {
       return [
-        feeds.getFeedEntry('blog', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('blog', { values: { username: page.values.username }, rawValues }),
         feeds.getFeedEntry('featured'),
       ]
     }

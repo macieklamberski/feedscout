@@ -33,5 +33,12 @@ describe('githubGistHandler', () => {
 
       expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
+
+    it('should keep a plus in the username as written', () => {
+      const value = 'https://gist.github.com/alice+bob'
+      const expected = [{ uri: 'https://github.com/alice+bob.png' }]
+
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
+    })
   })
 })

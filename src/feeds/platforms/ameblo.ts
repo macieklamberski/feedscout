@@ -5,34 +5,21 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: posts.
 
-export type AmebloUrl = { kind: 'blog'; username: string }
-
 const feeds = withHintLabels(ameblo.feeds)
-
-export const parseAmebloUrl = (url: string): AmebloUrl | undefined => {
-  const page = ameblo.pages.readUrl(url)
-
-  if (page?.key !== 'blog') {
-    return
-  }
-
-  return { kind: 'blog', username: page.values.username }
-}
 
 export const amebloHandler: PlatformHandler = {
   match: (url) => {
-    return parseAmebloUrl(url) !== undefined
+    return ameblo.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAmebloUrl(url)
+    const page = ameblo.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const values = { username: parsed.username }
-    const rawValues = ameblo.pages.readUrl(url)?.rawValues
+    const { values, rawValues } = page
 
     return [
       feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),

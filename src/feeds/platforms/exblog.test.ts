@@ -2,66 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { ExblogUrl } from './exblog.js'
-import { exblogHandler, parseExblogUrl } from './exblog.js'
-
-describe('parseExblogUrl', () => {
-  it('should return the blog for a blog page', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/30123456/')).toEqual(expected)
-  })
-
-  it('should return the blog and category for a category page', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2')).toEqual(expected)
-  })
-
-  it('should return the blog and category for a category page with a capitalized category segment', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/I2')).toEqual(expected)
-  })
-
-  it('should return the category for a category page with a trailing slash', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2/')).toEqual(expected)
-  })
-
-  it('should return the blog when the category id runs into letters', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2x/')).toEqual(expected)
-  })
-
-  it('should return undefined for the portal', () => {
-    expect(parseExblogUrl('https://www.exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseExblogUrl('https://exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseExblogUrl('https://blog.example.exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseExblogUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseExblogUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { exblogHandler } from './exblog.js'
 
 describe('exblogHandler', () => {
   describe('match', () => {

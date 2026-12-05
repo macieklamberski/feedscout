@@ -26,20 +26,26 @@ const createProfilePage = (image: string): string => {
 
 describe('togetterHandler', () => {
   describe('match', () => {
-    it('should match user pages', () => {
-      expect(togetterHandler.match('https://togetter.com/id/example')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://togetter.com/id/example'],
+      [true, 'https://togetter.com/Id/example'],
+      [true, 'https://www.togetter.com/id/example'],
+      [false, 'https://togetter.com/recent'],
+      [false, 'https://togetter.com/li/123456'],
+      [false, 'https://togetter.com/'],
+      [false, 'https://example.com/id/example'],
+    ]
 
-    it('should not match summary pages', () => {
-      expect(togetterHandler.match('https://togetter.com/li/123456')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(togetterHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should return the 400x400 avatar from the ProfilePage JSON-LD', () => {
-        const value = createProfilePage('https://example.com/profile_images/123/abc_normal.jpg')
-        const expected = [{ uri: 'https://example.com/profile_images/123/abc_400x400.jpg' }]
+        const value = createProfilePage('https://pbs.twimg.com/profile_images/123/abc_normal.jpg')
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg' }]
 
         expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
       })
@@ -49,7 +55,7 @@ describe('togetterHandler', () => {
           '@type': 'ProfilePage',
           mainEntity: {
             '@type': 'Person',
-            image: 'https://example.com/profile_images/123/abc_normal.png',
+            image: 'https://pbs.twimg.com/profile_images/123/abc_normal.png',
           },
         })
         const value = `
@@ -58,7 +64,7 @@ describe('togetterHandler', () => {
             data-next-head=""
           >${jsonLd}</script>
         `
-        const expected = [{ uri: 'https://example.com/profile_images/123/abc_400x400.png' }]
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.png' }]
 
         expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
       })
@@ -68,11 +74,11 @@ describe('togetterHandler', () => {
           '@type': 'ProfilePage',
           mainEntity: {
             '@type': 'Person',
-            image: 'https://example.com/profile_images/123/abc_normal.png',
+            image: 'https://pbs.twimg.com/profile_images/123/abc_normal.png',
           },
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
-        const expected = [{ uri: 'https://example.com/profile_images/123/abc_400x400.png' }]
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.png' }]
 
         expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
       })
@@ -110,7 +116,7 @@ describe('togetterHandler', () => {
           '@type': 'Article',
           mainEntity: {
             '@type': 'Person',
-            image: 'https://example.com/profile_images/123/abc_normal.jpg',
+            image: 'https://pbs.twimg.com/profile_images/123/abc_normal.jpg',
           },
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
@@ -121,18 +127,18 @@ describe('togetterHandler', () => {
 
     describe('edge cases', () => {
       it('should return the image unchanged when it has no size suffix', () => {
-        const value = createProfilePage('https://example.com/profile_images/123/abc.jpg')
-        const expected = [{ uri: 'https://example.com/profile_images/123/abc.jpg' }]
+        const value = createProfilePage('https://pbs.twimg.com/profile_images/123/abc.jpg')
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc.jpg' }]
 
         expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
       })
 
       it('should read the ProfilePage after an invalid JSON-LD block', () => {
         const profilePage = createProfilePage(
-          'https://example.com/profile_images/123/abc_normal.jpg',
+          'https://pbs.twimg.com/profile_images/123/abc_normal.jpg',
         )
         const value = `<script type="application/ld+json">{not json</script>${profilePage}`
-        const expected = [{ uri: 'https://example.com/profile_images/123/abc_400x400.jpg' }]
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg' }]
 
         expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
       })

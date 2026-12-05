@@ -2,80 +2,25 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { SourcehutUrl } from './sourcehut.js'
-import { parseSourcehutUrl, sourcehutHandler } from './sourcehut.js'
-
-describe('parseSourcehutUrl', () => {
-  it('should return the repository for a repository page', () => {
-    const expected: SourcehutUrl = { kind: 'repo', owner: 'example', repo: 'project' }
-
-    expect(parseSourcehutUrl('https://git.sr.ht/~example/project')).toEqual(expected)
-  })
-
-  it('should return the repository for a path below the repository', () => {
-    const expected: SourcehutUrl = { kind: 'repo', owner: 'example', repo: 'project' }
-
-    expect(parseSourcehutUrl('https://git.sr.ht/~example/project/log/main')).toEqual(expected)
-  })
-
-  it('should return the user for a user page on every user host', () => {
-    const expected: SourcehutUrl = { kind: 'user', owner: 'example' }
-
-    expect(parseSourcehutUrl('https://sr.ht/~example/')).toEqual(expected)
-    expect(parseSourcehutUrl('https://git.sr.ht/~example')).toEqual(expected)
-    expect(parseSourcehutUrl('https://todo.sr.ht/~example/')).toEqual(expected)
-  })
-
-  it('should return the project for a project page on sr.ht', () => {
-    const value = 'https://sr.ht/~example/project/'
-    const expected: SourcehutUrl = { kind: 'project', owner: 'example', project: 'project' }
-
-    expect(parseSourcehutUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a tracker page on todo.sr.ht', () => {
-    expect(parseSourcehutUrl('https://todo.sr.ht/~example/project')).toBeUndefined()
-  })
-
-  it('should return undefined for a path without the tilde prefix', () => {
-    expect(parseSourcehutUrl('https://git.sr.ht/example/project')).toBeUndefined()
-  })
-
-  it('should return undefined for a bare tilde', () => {
-    expect(parseSourcehutUrl('https://sr.ht/~/')).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseSourcehutUrl('https://sr.ht/')).toBeUndefined()
-  })
-
-  it('should return undefined for other sr.ht services', () => {
-    expect(parseSourcehutUrl('https://lists.sr.ht/~example')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSourcehutUrl('https://example.com/~example')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseSourcehutUrl('not-a-url')).toBeUndefined()
-  })
-})
+import { sourcehutHandler } from './sourcehut.js'
 
 describe('sourcehutHandler', () => {
   describe('match', () => {
-    it('should match a repository path', () => {
-      expect(sourcehutHandler.match('https://git.sr.ht/~example/project')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://git.sr.ht/~example/project'],
+      [true, 'https://git.sr.ht/~example/project/log/main'],
+      [true, 'https://sr.ht/~example/project/'],
+      [false, 'https://git.sr.ht/~example'],
+      [false, 'https://todo.sr.ht/~example/project'],
+      [false, 'https://git.sr.ht/example/project'],
+      [false, 'https://sr.ht/~/'],
+      [false, 'https://sr.ht/'],
+      [false, 'https://lists.sr.ht/~example'],
+      [false, 'https://example.com/~example'],
+    ]
 
-    it('should match a project path', () => {
-      const value = 'https://sr.ht/~example/project/'
-
-      expect(sourcehutHandler.match(value)).toBe(true)
-    })
-
-    it('should not match a user path without a repository', () => {
-      expect(sourcehutHandler.match('https://git.sr.ht/~example')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(sourcehutHandler.match(url)).toBe(expected)
     })
   })
 

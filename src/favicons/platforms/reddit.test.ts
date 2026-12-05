@@ -106,6 +106,32 @@ describe('redditEnricher', () => {
     expect(await redditEnricher(userRef, context)).toEqual(['https://i.redd.it/snoovatar/snoo.png'])
   })
 
+  it('should fetch a combined subreddit as the page spells it', async () => {
+    const value: DiscoverRef = {
+      platform: 'reddit',
+      id: 'r/javascript+typescript',
+      url: 'https://reddit.com/r/javascript+typescript',
+    }
+    const context = createContext({
+      'https://www.reddit.com/r/javascript+typescript/about.json': JSON.stringify({
+        data: { community_icon: 'https://styles.redditmedia.com/icon.png' },
+      }),
+    })
+    const expected = ['https://styles.redditmedia.com/icon.png']
+
+    expect(await redditEnricher(value, context)).toEqual(expected)
+  })
+
+  it('should return empty array for a ref url that names no subreddit or user', async () => {
+    const value: DiscoverRef = {
+      platform: 'reddit',
+      id: 'r/javascript',
+      url: 'https://reddit.com/domain/example.com',
+    }
+
+    expect(await redditEnricher(value, createContext({}))).toEqual([])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = { platform: 'mastodon', id: 'user', url: 'https://example.com/@user' }
 

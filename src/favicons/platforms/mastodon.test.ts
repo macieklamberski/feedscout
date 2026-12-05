@@ -145,6 +145,11 @@ describe('mastodonEnricher', () => {
 
     expect(await mastodonEnricher(ref, createContext({}))).toBeUndefined()
   })
+  it('should return empty array for a ref without a username', async () => {
+    const ref = createRef('https://example.com/@user', '')
+
+    expect(await mastodonEnricher(ref, createContext({}))).toEqual([])
+  })
 
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({

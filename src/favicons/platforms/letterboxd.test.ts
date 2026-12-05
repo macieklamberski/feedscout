@@ -147,7 +147,7 @@ describe('letterboxdHandler', () => {
         )
         const expected = [
           {
-            uri: 'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?rating=PG&size=500&border=&default=404',
+            uri: 'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?size=500&default=404&rating=PG',
           },
         ]
 
@@ -163,6 +163,21 @@ describe('letterboxdHandler', () => {
         )
 
         expect(result).toEqual([])
+      })
+    })
+
+    describe('avatar on a host urlatlas does not read', () => {
+      it('should return the avatar as it is', () => {
+        const value = `
+          <div class="profile-mini-person">
+            <a class="avatar -a24" href="/alice/" > <img src="https://cdn.example.com/alice.jpg" alt="Alice" /> </a>
+          </div>
+        `
+        const expected = [{ uri: 'https://cdn.example.com/alice.jpg' }]
+
+        expect(letterboxdHandler.resolve('https://letterboxd.com/alice/films/', value)).toEqual(
+          expected,
+        )
       })
     })
 
@@ -222,7 +237,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': gravatarAvatarHtml,
     })
     const expected = [
-      'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?rating=PG&size=500&border=&default=404',
+      'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?size=500&default=404&rating=PG',
     ]
 
     expect(await letterboxdEnricher(aliceRef, context)).toEqual(expected)

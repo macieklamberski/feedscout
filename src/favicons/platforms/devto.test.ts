@@ -57,6 +57,12 @@ describe('devtoEnricher', () => {
     expect(await devtoEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref with no owner', async () => {
+    const ref: DiscoverRef = { platform: 'devto', id: '', url: 'https://dev.to/' }
+
+    expect(await devtoEnricher(ref, createContext({}))).toEqual([])
+  })
+
   it('should return empty array when profile_image is absent', async () => {
     const context = createContext({
       'https://dev.to/api/users/by_username?url=alice': JSON.stringify({}),
