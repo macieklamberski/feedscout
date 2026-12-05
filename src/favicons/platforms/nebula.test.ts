@@ -28,16 +28,12 @@ const createPage = (queryData: string): string => {
 
 const channel = {
   app_path: 'alicescience',
-  assets: {
+  images: {
     avatar: {
-      '256': {
-        original: 'https://images.nebula.tv/e816edc6.jpeg?width=256',
-        webp: 'https://images.nebula.tv/e816edc6.webp?width=256',
-      },
-      '512': {
-        original: 'https://images.nebula.tv/e816edc6.jpeg?width=512',
-        webp: 'https://images.nebula.tv/e816edc6.webp?width=512',
-      },
+      formats: ['jpeg', 'png', 'webp'],
+      height: 640,
+      src: 'https://images.nebula.tv/e816edc6',
+      width: 640,
     },
   },
 }
@@ -69,9 +65,9 @@ describe('nebulaHandler', () => {
 
   describe('resolve', () => {
     describe('happy paths', () => {
-      it('should return the 512 channel avatar from the page query data', () => {
+      it('should return the channel avatar from the page query data', () => {
         const value = createPage(channelQueryData)
-        const expected = [{ uri: 'https://images.nebula.tv/e816edc6.jpeg?width=512' }]
+        const expected = [{ uri: 'https://images.nebula.tv/e816edc6' }]
 
         expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual(expected)
       })
@@ -117,20 +113,12 @@ describe('nebulaHandler', () => {
         expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
       })
 
-      it('should return a ref when the 512 avatar is missing', () => {
+      it('should return a ref when the channel has no avatar src', () => {
         const queryData = JSON.stringify({
           queries: [
             {
               queryKey: ['content', { slugOrId: 'alicescience' }],
-              state: {
-                data: {
-                  assets: {
-                    avatar: {
-                      '256': { original: 'https://images.nebula.tv/e816edc6.jpeg?width=256' },
-                    },
-                  },
-                },
-              },
+              state: { data: { app_path: 'alicescience', images: { avatar: { height: 640 } } } },
             },
           ],
         })
@@ -149,9 +137,9 @@ describe('nebulaHandler', () => {
 })
 
 describe('nebulaEnricher', () => {
-  it('should return the 512 channel avatar from the content API', async () => {
+  it('should return the channel avatar from the content API', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify(channel) })
-    const expected = ['https://images.nebula.tv/e816edc6.jpeg?width=512']
+    const expected = ['https://images.nebula.tv/e816edc6']
 
     expect(await nebulaEnricher(ref, context)).toEqual(expected)
   })
@@ -172,24 +160,17 @@ describe('nebulaEnricher', () => {
     expect(await nebulaEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array when the 512 avatar is missing', async () => {
-    const body = JSON.stringify({
-      assets: {
-        avatar: {
-          '256': { original: 'https://images.nebula.tv/e816edc6.jpeg?width=256' },
-        },
-      },
-    })
+  it('should return empty array when the avatar src is empty', async () => {
+    const body = JSON.stringify({ images: { avatar: { src: '' } } })
     const context = createContext({ [apiUrl]: body })
 
     expect(await nebulaEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array when the 512 original is empty', async () => {
-    const body = JSON.stringify({ assets: { avatar: { '512': { original: '' } } } })
-    const context = createContext({ [apiUrl]: body })
+  it('should return empty array for a ref with no slug', async () => {
+    const value: DiscoverRef = { platform: 'nebula', id: '', url: 'https://nebula.tv/' }
 
-    expect(await nebulaEnricher(ref, context)).toEqual([])
+    expect(await nebulaEnricher(value, createContext({}))).toEqual([])
   })
 
   it('should reject when the content API returns invalid JSON', () => {
