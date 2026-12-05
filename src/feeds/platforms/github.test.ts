@@ -54,8 +54,8 @@ describe('parseGithubUrl', () => {
     expect(parseGithubUrl(value)).toEqual(expected)
   })
 
-  it('should keep a URL-encoded repo name', () => {
-    const expected: GithubUrl = { kind: 'repo', owner: 'owner', repo: 'my%20repo' }
+  it('should decode a URL-encoded repo name', () => {
+    const expected: GithubUrl = { kind: 'repo', owner: 'owner', repo: 'my repo' }
 
     expect(parseGithubUrl('https://github.com/owner/my%20repo')).toEqual(expected)
   })

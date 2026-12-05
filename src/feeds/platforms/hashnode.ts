@@ -1,18 +1,15 @@
 import { hashnode } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type HashnodeUrl = { kind: 'blog' }
 
-const domains = hashnode.hosts.tenant
-
 const feeds = withHintLabels(hashnode.feeds)
 
 export const parseHashnodeUrl = (url: string): HashnodeUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (!hashnode.pages.readUrl(url)) {
     return
   }
 

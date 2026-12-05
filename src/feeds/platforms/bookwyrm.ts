@@ -1,4 +1,4 @@
-import { getAnyOf, getPathSegments, isAnyOf } from 'trousse'
+import { decodePercent, getAnyOf, getPathSegments, isAnyOf } from 'trousse'
 import { bookwyrm } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,11 +25,13 @@ export const isBookwyrmHtml = (content: string): boolean => {
 }
 
 export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
-  const [prefix, username, section, shelf] = getPathSegments(url)
+  const [prefix, rawUsername, section, shelf] = getPathSegments(url)
 
-  if (!isAnyOf(prefix, 'user') || !username) {
+  if (!isAnyOf(prefix, 'user') || !rawUsername) {
     return
   }
+
+  const username = decodePercent(rawUsername)
 
   if (!section) {
     return { kind: 'profile', username }
@@ -38,7 +40,7 @@ export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
   const shelfSection = getAnyOf(section, shelfSections)
 
   if (shelfSection && shelf) {
-    return { kind: 'shelf', username, section: shelfSection, shelf }
+    return { kind: 'shelf', username, section: shelfSection, shelf: decodePercent(shelf) }
   }
 
   return { kind: 'subpage', username }
@@ -46,7 +48,7 @@ export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
 
 export const bookwyrmHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isBookwyrmHtml })) {
+    if (!hasMarker(content, headers, { html: isBookwyrmHtml }, url)) {
       return false
     }
 

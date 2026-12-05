@@ -46,6 +46,7 @@ describe('isEstrankyHtml', () => {
   })
 
   it('should return false for a saved copy loading the eoldal.hu assets by a relative path', () => {
+    const url = 'https://example.com/'
     const value = `
       <link
         rel="stylesheet"
@@ -58,7 +59,7 @@ describe('isEstrankyHtml', () => {
       ></script>
     `
 
-    expect(isEstrankyHtml(value)).toBe(false)
+    expect(isEstrankyHtml(value, url)).toBe(false)
   })
 
   it('should return false for a page linking the Estranky home page', () => {

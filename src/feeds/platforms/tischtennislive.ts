@@ -1,8 +1,8 @@
-import { getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { tischtennislive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: dates, documents, news, tournaments.
@@ -14,12 +14,10 @@ export type TischtennislivePage =
   | { kind: 'group'; group: string }
   | { kind: 'league'; league: string }
 
-const domains = tischtennislive.hosts.tenant
-
 const feeds = withHintLabels(tischtennislive.feeds)
 
 export const parseTischtennisliveUrl = (url: string): TischtennisliveUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (!tischtennislive.pages.readUrl(url)) {
     return
   }
 
@@ -32,47 +30,39 @@ export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
 ): TischtennislivePage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
   const parsed = parseTischtennisliveUrl(url)
 
   if (!parsed) {
     return
   }
 
-  const { hostname } = parsedUrl
+  const hostname = parseUrl(url)?.hostname ?? ''
+  const readLink = (href: string | undefined) => {
+    const linkUrl = parseUrl(href, url)
+
+    if (!linkUrl || !isHostOf(linkUrl, hostname)) {
+      return
+    }
+
+    const feed = tischtennislive.pages.readUrl(linkUrl.href)
+
+    if (feed?.key === 'association') {
+      return
+    }
+
+    return feed
+  }
   const link = findElement(content, (element) => {
-    if (element.name !== 'a') {
-      return false
-    }
-
-    const linkUrl = parseUrl(element.attribs.href, url)
-
-    if (!linkUrl) {
-      return false
-    }
-
-    return isHostOf(linkUrl, hostname) && isAnyOf(linkUrl.pathname, '/Export/Tischtennis/RSS.aspx')
+    return element.name === 'a' && readLink(element.attribs.href) !== undefined
   })
-  const feedUrl = parseUrl(link?.attribs.href, url)
-  const id = getQueryParam(feedUrl?.searchParams, 'id') ?? ''
+  const feed = readLink(link?.attribs.href)
 
-  if (!digitsRegex.test(id)) {
-    return parsed
+  if (feed?.key === 'group') {
+    return { kind: 'group', group: feed.values.group }
   }
 
-  const type = getQueryParam(feedUrl?.searchParams, 'typ')
-
-  if (isAnyOf(type, 'Gruppe')) {
-    return { kind: 'group', group: id }
-  }
-
-  if (isAnyOf(type, 'Wett')) {
-    return { kind: 'league', league: id }
+  if (feed?.key === 'league') {
+    return { kind: 'league', league: feed.values.league }
   }
 
   return parsed

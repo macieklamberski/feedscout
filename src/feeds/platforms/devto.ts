@@ -1,4 +1,3 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { devto } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,44 +12,25 @@ export type DevtoUrl =
   | { kind: 'latest' }
   | { kind: 'home' }
 
-const hosts = devto.hosts.exact
-
-// An article lives under its author's name, a user or an organization: /{name}/{slug}.
-const ownerRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/i
-const latestRegex = /^\/latest\/?$/i
-
 const feeds = withHintLabels(devto.feeds)
 
+// An article lives under its author's name, a user or an organization: /{name}/{slug}.
 export const parseDevtoUrl = (url: string): DevtoUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = devto.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  // Homepage: global community feed.
-  if (parsedUrl.pathname === '/') {
-    return { kind: 'home' }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  // Latest sort: /latest.
-  if (latestRegex.test(parsedUrl.pathname)) {
-    return { kind: 'latest' }
+  if (page.key === 'profile') {
+    return { kind: 'profile', owner: page.values.owner }
   }
 
-  const tagPage = devto.pages.readUrl(url)
-
-  if (tagPage?.key === 'tag') {
-    return { kind: 'tag', tag: tagPage.values.tag }
-  }
-
-  const owner = parsedUrl.pathname.match(ownerRegex)?.[1]
-
-  if (!owner) {
-    return
-  }
-
-  return { kind: 'profile', owner }
+  return { kind: page.key }
 }
 
 export const devtoHandler: PlatformHandler = {
@@ -75,11 +55,13 @@ export const devtoHandler: PlatformHandler = {
       return [feeds.getFeedEntry('latest'), feeds.getFeedEntry('community')]
     }
 
+    const rawValues = devto.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'tag') {
       return [
         feeds.getFeedEntry('tag', {
           values: { tag: parsed.tag },
-          rawValues: devto.pages.readUrl(url)?.rawValues,
+          rawValues,
         }),
         feeds.getFeedEntry('community'),
         feeds.getFeedEntry('latest'),
@@ -87,7 +69,7 @@ export const devtoHandler: PlatformHandler = {
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: { owner: parsed.owner } }),
+      feeds.getFeedEntry('posts', { values: { owner: parsed.owner }, rawValues }),
       feeds.getFeedEntry('community'),
       feeds.getFeedEntry('latest'),
     ]

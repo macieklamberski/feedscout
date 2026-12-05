@@ -1,4 +1,12 @@
-import { getAnyOf, getPathSegments, getQueryParam, includesAnyOf, isAnyOf, parseUrl } from 'trousse'
+import {
+  decodePercent,
+  getAnyOf,
+  getPathSegments,
+  getQueryParam,
+  includesAnyOf,
+  isAnyOf,
+  parseUrl,
+} from 'trousse'
 import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -54,11 +62,11 @@ export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
   const limit = getQueryParam(searchParams, 'limit')
 
   if (name && isAnyOf(section, 'c')) {
-    return { kind: 'community', community: name, sort, limit }
+    return { kind: 'community', community: decodePercent(name), sort, limit }
   }
 
   if (name && isAnyOf(section, 'u')) {
-    return { kind: 'user', username: name, sort, limit }
+    return { kind: 'user', username: decodePercent(name), sort, limit }
   }
 
   return { kind: 'home', sort, limit }
@@ -102,7 +110,7 @@ export const lemmyHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders })
+    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
   },
 
   resolve: (url, content) => {

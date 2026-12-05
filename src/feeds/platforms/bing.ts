@@ -1,4 +1,3 @@
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { bing } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,36 +8,17 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type BingUrl = { kind: 'search'; query: string } | { kind: 'news'; query: string }
 
-// Unverified: cn.bing.com redirects to www.bing.com outside China, so its feed was never read.
-const hosts = bing.hosts.exact
-
-const searchRegex = /^\/search\/?$/i
-const newsRegex = /^\/news\/search\/?$/i
-
 const feeds = withHintLabels(bing.feeds)
 
 export const parseBingUrl = (url: string): BingUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname, searchParams } = parsedUrl
-  const query = getQueryParam(searchParams, 'q')
+  const page = bing.pages.readUrl(url)
 
   // Bing answers any query, an empty one too, with a feed. Without a query it holds no results.
-  if (!query) {
+  if (!page?.values.query) {
     return
   }
 
-  if (searchRegex.test(pathname)) {
-    return { kind: 'search', query }
-  }
-
-  if (newsRegex.test(pathname)) {
-    return { kind: 'news', query }
-  }
+  return { kind: page.key, query: page.values.query }
 }
 
 export const bingHandler: PlatformHandler = {
@@ -54,11 +34,13 @@ export const bingHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = bing.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'news') {
-      return [pageFeeds.getFeedEntry('news', { values: { query: parsed.query } })]
+      return [pageFeeds.getFeedEntry('news', { values: { query: parsed.query }, rawValues })]
     }
 
-    return [pageFeeds.getFeedEntry('search', { values: { query: parsed.query } })]
+    return [pageFeeds.getFeedEntry('search', { values: { query: parsed.query }, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

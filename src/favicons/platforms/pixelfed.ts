@@ -16,7 +16,7 @@ const isAvatar = (value: unknown): value is string => {
 
 export const pixelfedHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
 

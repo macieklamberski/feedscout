@@ -1,4 +1,3 @@
-import { getPathSegments, isAnyOf, isHostOf, isSubdomainOf } from 'trousse'
 import { gitlab } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,11 +11,6 @@ export type GitlabUrl =
   | { kind: 'namespace'; namespace: string }
   | { kind: 'project'; namespace: string; projectPath: string; branch?: string }
 
-export const hosts = gitlab.hosts.exact
-
-// GitLab names may contain dots, so only the feed suffix is cut off.
-const feedSuffixRegex = /\.atom$/i
-
 const feeds = withHintLabels(gitlab.feeds)
 
 // Every GitLab page prints its frontend config through the gon gem and loads its bundles from
@@ -29,66 +23,36 @@ export const isGitlabHeaders = (headers: Headers): boolean => {
   return headers.has('x-gitlab-meta')
 }
 
-// Legacy project URLs put the feature straight after the project path, with no
-// `-` separator. A project can itself be named `tree`, so never cut at the
-// second segment.
-const legacyFeaturePaths = ['tree', 'commits']
-
-const accountPrefixes = ['groups', 'users']
-
-const splitProjectPath = (pathSegments: Array<string>): [Array<string>, Array<string>] => {
-  const dashIndex = pathSegments.indexOf('-')
-
-  if (dashIndex !== -1) {
-    return [pathSegments.slice(0, dashIndex), pathSegments.slice(dashIndex + 1)]
-  }
-
-  const featureIndex = pathSegments.findIndex((segment, index) => {
-    return index > 1 && isAnyOf(segment, legacyFeaturePaths)
-  })
-
-  if (featureIndex === -1) {
-    return [pathSegments, []]
-  }
-
-  return [pathSegments.slice(0, featureIndex), pathSegments.slice(featureIndex)]
-}
-
 export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
-  const segments = getPathSegments(url)
-  const [prefixOrNamespace, account] = segments
+  const page = gitlab.pages.readUrl(url, { isAnyHost: true })
 
-  // A group or user page and its tabs sit under /groups/ or /users/, before the account name.
-  if (isAnyOf(prefixOrNamespace, accountPrefixes) && account) {
-    // A subgroup is named by every segment before the `/-/` separator.
-    if (isAnyOf(prefixOrNamespace, 'groups')) {
-      const dashIndex = segments.indexOf('-')
-      const groupSegments = segments.slice(1, dashIndex === -1 ? undefined : dashIndex)
-
-      return { kind: 'namespace', namespace: groupSegments.join('/') }
-    }
-
-    return { kind: 'namespace', namespace: account }
-  }
-
-  const [projectSegments, featureSegments] = splitProjectPath(segments)
-  const [first, ...rest] = projectSegments
-  const [feature, branch] = featureSegments
-  const namespace = first?.replace(feedSuffixRegex, '')
-
-  if (!namespace) {
+  if (!page) {
     return
   }
 
-  if (rest.length === 0) {
-    return { kind: 'namespace', namespace }
+  // A group or user page and its tabs sit under /groups/ or /users/, before the account name.
+  if (page.key === 'group') {
+    return { kind: 'namespace', namespace: page.values.group.join('/') }
   }
 
-  const projectPath = [namespace, ...rest].join('/')
+  if (page.key === 'user') {
+    return { kind: 'namespace', namespace: page.values.user }
+  }
+
+  if (page.key === 'namespace') {
+    return { kind: 'namespace', namespace: page.values.namespace }
+  }
+
+  if (page.key === 'platform') {
+    return
+  }
+
+  const [namespace] = page.values.project
+  const projectPath = page.values.project.join('/')
 
   // Branch commits or tree page: .../-/(commits|tree)/{branch}.
-  if (isAnyOf(feature, legacyFeaturePaths) && branch) {
-    return { kind: 'project', namespace, projectPath, branch }
+  if (page.key === 'branch') {
+    return { kind: 'project', namespace, projectPath, branch: page.values.branch }
   }
 
   return { kind: 'project', namespace, projectPath }
@@ -100,16 +64,14 @@ export const gitlabHandler: PlatformHandler = {
       return false
     }
 
-    if (isHostOf(url, hosts)) {
-      return true
-    }
+    const ownPage = gitlab.pages.readUrl(url)
 
     // GitLab's own subdomains, such as about.gitlab.com, are its marketing and docs sites.
-    if (isSubdomainOf(url, hosts)) {
-      return false
+    if (ownPage) {
+      return ownPage.key !== 'platform'
     }
 
-    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders })
+    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders }, url)
   },
 
   resolve: (url) => {

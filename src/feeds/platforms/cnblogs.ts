@@ -11,8 +11,7 @@ const feeds = withHintLabels(cnblogs.feeds)
 export const parseCnblogsUrl = (url: string): CnblogsUrl | undefined => {
   const page = cnblogs.pages.readUrl(url)
 
-  // A dotted segment such as skins.aspx is a file of the site.
-  if (page?.key !== 'blog' || page.values.username.includes('.')) {
+  if (!page) {
     return
   }
 

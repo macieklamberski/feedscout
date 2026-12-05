@@ -45,7 +45,7 @@ describe('isTypechoHtml', () => {
   })
 
   it('should return true for a theme asset linked by a relative path', () => {
-    expect(isTypechoHtml(relativeThemeHtml)).toBe(true)
+    expect(isTypechoHtml(relativeThemeHtml, 'https://example.com/archives/1/')).toBe(true)
   })
 
   it('should return true for a plugin script', () => {

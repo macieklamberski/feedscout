@@ -32,7 +32,7 @@ export const parseMobilizonUrl = (url: string): MobilizonUrl | undefined => {
 
 export const mobilizonHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isMobilizonHtml })) {
+    if (!hasMarker(content, headers, { html: isMobilizonHtml }, url)) {
       return false
     }
 

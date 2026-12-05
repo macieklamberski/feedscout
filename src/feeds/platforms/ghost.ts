@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { ghost } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,28 +9,20 @@ export type GhostUrl =
   | { kind: 'author'; author: string }
   | { kind: 'blog' }
 
-const domains = ghost.hosts.tenant
-
 const feeds = withHintLabels(ghost.feeds)
 
 export const parseGhostUrl = (url: string): GhostUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = ghost.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  const page = ghost.pages.readUrl(url, { isAnyHost: true })
-
-  if (page?.key === 'tag') {
+  if (page.key === 'tag') {
     return { kind: 'tag', tag: page.values.tag }
   }
 
-  if (page?.key === 'author') {
+  if (page.key === 'author') {
     return { kind: 'author', author: page.values.author }
   }
 
@@ -52,7 +42,7 @@ export const ghostHandler: PlatformHandler = {
       return []
     }
 
-    const rawValues = ghost.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const rawValues = ghost.pages.readUrl(url)?.rawValues
 
     if (parsed.kind === 'tag') {
       return [

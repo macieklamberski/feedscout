@@ -125,7 +125,7 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
 
 export const opusHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOpusHtml })) {
+    if (!hasMarker(content, headers, { html: isOpusHtml }, url)) {
       return false
     }
 

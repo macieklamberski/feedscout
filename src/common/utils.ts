@@ -1,6 +1,7 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  decodePercent,
   escapeRegex,
   getSubdomain,
   isAnyOf,
@@ -23,7 +24,7 @@ type ParsedPage = {
 }
 
 export type PageMarkers = {
-  html?: (content: string) => boolean
+  html?: (content: string, url?: string) => boolean
   headers?: (headers: Headers) => boolean
 }
 
@@ -56,6 +57,11 @@ export const getNumericId = (value: string | undefined, regex: RegExp): string |
   if (id && digitsRegex.test(id)) {
     return id
   }
+}
+
+// An encoded slash belongs to its part, so the raw spelling splits before it decodes.
+export const decodeSegments = (value: string): Array<string> => {
+  return value.split('/').map((segment) => decodePercent(segment))
 }
 
 export const composeHint = (key: string, format?: DiscoverUriHint['format']): DiscoverUriHint => {
@@ -310,8 +316,9 @@ export const hasMarker = (
   content: string | undefined,
   headers: Headers | undefined,
   markers: PageMarkers,
+  url?: string,
 ): boolean => {
-  if (content && markers.html?.(content)) {
+  if (content && markers.html?.(content, url)) {
     return true
   }
 

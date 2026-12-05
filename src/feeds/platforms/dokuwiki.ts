@@ -44,8 +44,8 @@ const getDokuwikiPage = (url: string, content?: string, headers?: Headers): Doku
 }
 
 export const dokuwikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isDokuwikiHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isDokuwikiHeaders }, url)
   },
 
   resolve: (url, content, headers) => {

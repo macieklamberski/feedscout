@@ -1,4 +1,4 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { decodePercent, getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { cppblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,11 +25,13 @@ export const parseCppblogUrl = (url: string): CppblogUrl | undefined => {
     return
   }
 
-  const [username, section, page] = getPathSegments(url)
+  const [rawUsername, section, page] = getPathSegments(url)
 
-  if (!username || username.includes('.')) {
+  if (!rawUsername || rawUsername.includes('.')) {
     return
   }
+
+  const username = decodePercent(rawUsername)
 
   const listId = page?.match(listPageRegex)?.[1]
 

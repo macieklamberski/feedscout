@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { decodePercent, parseUrl } from 'trousse'
 import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -40,12 +40,12 @@ export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
     return
   }
 
-  return { kind: 'profile', username }
+  return { kind: 'profile', username: decodePercent(username) }
 }
 
 export const pleromaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPleromaHtml })) {
+    if (!hasMarker(content, headers, { html: isPleromaHtml }, url)) {
       return false
     }
 
@@ -61,10 +61,11 @@ export const pleromaHandler: PlatformHandler = {
     }
 
     const params = { username: parsed.username }
+    const rawValues = pleroma.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     return [
-      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
-      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
     ]
   },
 }

@@ -1,4 +1,4 @@
-import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
 import { laget } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,11 +9,7 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 export type LagetUrl = { kind: 'team'; team: string }
 
-const hosts = laget.hosts.exact
 const domains = laget.hosts.tenant
-
-// A bare `laget.se` also matches other domains, such as `snickeribolaget.se`.
-const lagetAssetRegex = /^(?:https?:)?\/\/[a-z]-content\.laget\.se\//i
 
 const assetTags = ['link', 'script']
 
@@ -22,26 +18,27 @@ const feeds = withHintLabels(laget.feeds)
 // Both club templates load their stylesheets and scripts from the asset host, on an own domain too.
 export const isLagetHtml = (content: string): boolean => {
   const asset = findElement(content, (element) => {
-    const source = element.attribs.href ?? element.attribs.src ?? ''
+    if (!assetTags.includes(element.name)) {
+      return false
+    }
 
-    return assetTags.includes(element.name) && lagetAssetRegex.test(source)
+    // A protocol-relative source takes its scheme from the base, and a relative one reads no asset.
+    const source = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', 'https://laget.se')
+
+    return source !== undefined && laget.pages.readUrl(source)?.key === 'asset'
   })
 
   return asset !== undefined
 }
 
 export const parseLagetUrl = (url: string): LagetUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+  const page = laget.pages.readUrl(url)
+
+  if (page?.key !== 'team') {
     return
   }
 
-  const [team] = getPathSegments(url)
-
-  if (!team || team.includes('.')) {
-    return
-  }
-
-  return { kind: 'team', team }
+  return { kind: 'team', team: page.values.team }
 }
 
 export const lagetHandler: PlatformHandler = {
@@ -50,7 +47,7 @@ export const lagetHandler: PlatformHandler = {
       return parseLagetUrl(url) !== undefined
     }
 
-    return hasMarker(content, headers, { html: isLagetHtml })
+    return hasMarker(content, headers, { html: isLagetHtml }, url)
   },
 
   resolve: (url) => {

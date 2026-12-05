@@ -29,7 +29,7 @@ const getProfileId = (url: string): string | undefined => {
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
       return false
     }
 

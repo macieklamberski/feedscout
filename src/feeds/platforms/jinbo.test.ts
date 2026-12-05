@@ -41,12 +41,8 @@ describe('parseJinboUrl', () => {
     expect(parseJinboUrl('https://blog.jinbo.net/alice/category/')).toEqual(expected)
   })
 
-  it('should return the tag with its spelling for a tag page', () => {
-    const expected: JinboUrl = {
-      kind: 'tag',
-      username: 'alice',
-      tag: '%EC%97%AC%ED%96%89%20%EC%9D%BC%EA%B8%B0',
-    }
+  it('should return the decoded tag for a tag page', () => {
+    const expected: JinboUrl = { kind: 'tag', username: 'alice', tag: '여행 일기' }
 
     expect(parseJinboUrl('https://blog.jinbo.net/alice/tag/여행 일기')).toEqual(expected)
   })

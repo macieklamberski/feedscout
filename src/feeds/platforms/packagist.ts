@@ -1,4 +1,3 @@
-import { endsWithAnyOf, parseUrl } from 'trousse'
 import { packagist } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,13 +15,6 @@ export type PackagistUrl =
 const feeds = withHintLabels(packagist.feeds)
 
 export const parsePackagistUrl = (url: string): PackagistUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  // The JSON API sits under the same paths, such as /packages/list.json.
-  if (!parsedUrl || endsWithAnyOf(parsedUrl.pathname, '.json')) {
-    return
-  }
-
   const page = packagist.pages.readUrl(url)
 
   if (!page) {

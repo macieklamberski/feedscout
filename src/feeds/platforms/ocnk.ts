@@ -1,14 +1,11 @@
-import { isHostOrSubdomainOf } from 'trousse'
 import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type OcnkUrl = { kind: 'shop'; shop: string } | { kind: 'customDomain' }
-
-const domains = ocnk.hosts.tenant
 
 const cartScriptRegex =
   /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/i
@@ -26,17 +23,17 @@ export const isOcnkHtml = (content: string): boolean => {
 }
 
 export const parseOcnkUrl = (url: string): OcnkUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
+  if (!ocnk.isOwnHost(url)) {
     return { kind: 'customDomain' }
   }
 
-  const shop = getTenantSubdomain(url, domains)
+  const page = ocnk.pages.readUrl(url)
 
-  if (!shop) {
+  if (page?.key !== 'shop') {
     return
   }
 
-  return { kind: 'shop', shop }
+  return { kind: 'shop', shop: page.values.shop }
 }
 
 export const ocnkHandler: PlatformHandler = {
@@ -44,7 +41,7 @@ export const ocnkHandler: PlatformHandler = {
     const parsed = parseOcnkUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isOcnkHtml })
+      return hasMarker(content, headers, { html: isOcnkHtml }, url)
     }
 
     return parsed !== undefined

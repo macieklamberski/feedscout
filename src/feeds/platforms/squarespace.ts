@@ -36,7 +36,7 @@ export const parseSquarespaceUrl = (url: string): SquarespaceUrl | undefined => 
 
 export const squarespaceHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isSquarespaceHeaders })) {
+    if (!hasMarker(content, headers, { headers: isSquarespaceHeaders }, url)) {
       return false
     }
 

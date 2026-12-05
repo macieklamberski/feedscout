@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { wix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,8 +8,6 @@ import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 export type WixUrl = { kind: 'freeSite'; site: string } | { kind: 'site' }
 
-const assetHosts = ['static.parastorage.com']
-
 const feeds = withHintLabels(wix.feeds)
 
 export const isWixHtml = (content: string): boolean => {
@@ -18,7 +16,9 @@ export const isWixHtml = (content: string): boolean => {
   }
 
   const script = findElement(content, (element) => {
-    return element.name === 'script' && isHostOf(element.attribs.src ?? '', assetHosts)
+    return (
+      element.name === 'script' && wix.pages.readUrl(element.attribs.src ?? '')?.key === 'asset'
+    )
   })
 
   return script !== undefined
@@ -46,7 +46,7 @@ export const parseWixUrl = (url: string): WixUrl | undefined => {
 
 export const wixHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders })) {
+    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
       return false
     }
 

@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { exblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,26 +8,20 @@ export type ExblogUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'category'; blog: string; category: string }
 
-const domains = exblog.hosts.tenant
-
-const categoryRegex = /^\/i(\d+)(?:\/|$)/i
-
 const feeds = withHintLabels(exblog.feeds)
 
 export const parseExblogUrl = (url: string): ExblogUrl | undefined => {
-  const blog = getTenantSubdomain(url, domains)
+  const page = exblog.pages.readUrl(url)
 
-  if (!blog) {
+  if (!page) {
     return
   }
 
-  const category = parseUrl(url)?.pathname.match(categoryRegex)?.[1]
-
-  if (category) {
-    return { kind: 'category', blog, category }
+  if (page.key === 'category') {
+    return { kind: 'category', blog: page.values.blog, category: page.values.category }
   }
 
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const exblogHandler: PlatformHandler = {
@@ -48,10 +40,11 @@ export const exblogHandler: PlatformHandler = {
     // Category page: /i{N}.
     if (parsed.kind === 'category') {
       const params = { category: parsed.category }
+      const rawValues = exblog.pages.readUrl(url)?.rawValues
 
       return [
-        page.getFeedEntry('category', { values: params, format: 'rss' }),
-        page.getFeedEntry('category', { values: params, format: 'atom' }),
+        page.getFeedEntry('category', { values: params, rawValues, format: 'rss' }),
+        page.getFeedEntry('category', { values: params, rawValues, format: 'atom' }),
         page.getFeedEntry('posts', { format: 'rss' }),
         page.getFeedEntry('posts', { format: 'atom' }),
       ]

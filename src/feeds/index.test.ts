@@ -571,6 +571,44 @@ describe('discoverFeeds', () => {
   })
 
   describe('platform method', () => {
+    it('should drop a page link to a built feed with its query pairs in another order', async () => {
+      const content = `
+        <link
+          href="/plugins/Html5Media/views/shared/mediaelement/mediaelementplayer.css"
+          rel="stylesheet"
+        >
+        <link
+          href="/items/browse?output=rss2&amp;tags=maps"
+          rel="alternate"
+          type="application/rss+xml"
+        >
+      `
+      const value = await discoverFeeds(
+        { url: 'https://example.com/items/browse?tags=maps', content },
+        {
+          methods: ['platform', 'html'],
+          fetchFn: createMockFetch({}),
+          includeInvalid: true,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/items/browse?tags=maps&output=rss2',
+          isValid: false,
+          method: 'platform',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
+        },
+        {
+          url: 'https://example.com/items/browse?tags=maps&output=atom',
+          isValid: false,
+          method: 'platform',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'atom' },
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should discover feeds when platform method specified in array form', async () => {
       const rss = `
         <rss version="2.0">

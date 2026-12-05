@@ -30,7 +30,7 @@ export const parsePixelfedUrl = (url: string): PixelfedUrl | undefined => {
 
 export const pixelfedHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
 

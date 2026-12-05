@@ -44,8 +44,8 @@ export const getOjsPage = (content: string | undefined): OjsPage | undefined => 
 }
 
 export const ojsHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders })) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders }, url)) {
       return false
     }
 

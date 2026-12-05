@@ -50,7 +50,7 @@ export const parseSkycmsUrl = (url: string): SkycmsUrl | undefined => {
 
 export const skycmsHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders })) {
+    if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders }, url)) {
       return false
     }
 

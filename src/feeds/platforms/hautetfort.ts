@@ -1,7 +1,6 @@
 import { hautetfort } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -9,26 +8,20 @@ export type HautetfortUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'category'; blog: string; category: string }
 
-// Business blogs sit under blog.blogspirit-business.com, which comes before its parent so their
-// name reads as one label.
-const domains = hautetfort.hosts.tenant
-
 const feeds = withHintLabels(hautetfort.feeds)
 
 export const parseHautetfortUrl = (url: string): HautetfortUrl | undefined => {
-  const blog = getTenantSubdomain(url, domains)
+  const page = hautetfort.pages.readUrl(url)
 
-  if (!blog) {
+  if (!page) {
     return
   }
 
-  const page = hautetfort.pages.readUrl(url)
-
-  if (page?.key === 'category') {
-    return { kind: 'category', blog, category: page.values.category }
+  if (page.key === 'category') {
+    return { kind: 'category', blog: page.values.blog, category: page.values.category }
   }
 
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const hautetfortHandler: PlatformHandler = {

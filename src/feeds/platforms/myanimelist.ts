@@ -1,4 +1,3 @@
-import { decodeSegment, isHostOf, parseUrl } from 'trousse'
 import { myanimelist } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,44 +13,21 @@ export type MyanimelistUrl =
 
 export const hosts = myanimelist.hosts.exact
 
-const profileRegex = /^\/profile\/([^/]+)\/?$/i
-const userRegex = /^\/(?:profile|animelist|mangalist|history)\/([^/]+)/i
-const newsRegex = /^\/news(?:\/|$)/i
-const featuredRegex = /^\/featured(?:\/|$)/i
-
 const feeds = withHintLabels(myanimelist.feeds)
 
 export const parseMyanimelistUrl = (url: string): MyanimelistUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = myanimelist.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-
-  if (newsRegex.test(pathname)) {
-    return { kind: 'news' }
-  }
-
-  if (featuredRegex.test(pathname)) {
-    return { kind: 'featured' }
-  }
-
   // The profile page itself, while its tabs, lists and history are the user's other pages.
-  const profileUsername = pathname.match(profileRegex)?.[1]
-
-  if (profileUsername) {
-    return { kind: 'profile', username: profileUsername }
+  if (page.key === 'profile' || page.key === 'user') {
+    return { kind: page.key, username: page.values.username }
   }
 
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return { kind: 'news' }
-  }
-
-  return { kind: 'user', username }
+  return { kind: page.key }
 }
 
 export const myanimelistHandler: PlatformHandler = {
@@ -76,14 +52,15 @@ export const myanimelistHandler: PlatformHandler = {
       return [feeds.getFeedEntry('featured'), feeds.getFeedEntry('news')]
     }
 
-    const username = decodeSegment(parsed.username) ?? parsed.username
+    const { username } = parsed
+    const rawValues = myanimelist.pages.readUrl(url)?.rawValues
 
     return [
-      feeds.getFeedEntry('anime', { values: { username } }),
-      feeds.getFeedEntry('manga', { values: { username } }),
-      feeds.getFeedEntry('recently-watched', { values: { username } }),
-      feeds.getFeedEntry('recently-read', { values: { username } }),
-      feeds.getFeedEntry('blog', { values: { username } }),
+      feeds.getFeedEntry('anime', { values: { username }, rawValues }),
+      feeds.getFeedEntry('manga', { values: { username }, rawValues }),
+      feeds.getFeedEntry('recently-watched', { values: { username }, rawValues }),
+      feeds.getFeedEntry('recently-read', { values: { username }, rawValues }),
+      feeds.getFeedEntry('blog', { values: { username }, rawValues }),
       feeds.getFeedEntry('news'),
       feeds.getFeedEntry('featured'),
     ]

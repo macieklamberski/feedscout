@@ -1,8 +1,6 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { douban } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: interests, subject-reviews.
@@ -13,42 +11,24 @@ export type DoubanUrl =
   | { kind: 'subject'; subjectId: string }
   | { kind: 'home' }
 
-// The sections that serve profile and subject pages. Other subdomains are service hosts, such
-// as accounts and api.
-const hosts = douban.hosts.exact
-
-const subjectRegex = /^\/subject\/(?<subjectId>[^/]+)/i
-
 const feeds = withHintLabels(douban.feeds)
 
 export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = douban.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!isHostOf(parsedUrl, hosts)) {
-    return
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
   }
 
-  const { pathname } = parsedUrl
-  const userPage = douban.pages.readUrl(url)
-
-  if (userPage?.key === 'user') {
-    return { kind: 'user', username: userPage.values.username }
+  if (page.key === 'subject') {
+    return { kind: 'subject', subjectId: page.values.subjectId }
   }
 
-  // Subject page: /subject/{id}/
-  const subjectId = pathname.match(subjectRegex)?.groups?.subjectId
-
-  if (subjectId && digitsRegex.test(subjectId)) {
-    return { kind: 'subject', subjectId }
-  }
-
-  if (pathname === '/') {
-    return { kind: 'home' }
-  }
+  return { kind: 'home' }
 }
 
 export const doubanHandler: PlatformHandler = {
@@ -65,9 +45,10 @@ export const doubanHandler: PlatformHandler = {
 
     // The category review feeds need no value from the page, so every page builds them after its
     // own feeds.
+    const rawValues = douban.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'user') {
       const values = { username: parsed.username }
-      const rawValues = douban.pages.readUrl(url)?.rawValues
 
       return [
         feeds.getFeedEntry('interests', { values, rawValues }),
@@ -84,7 +65,10 @@ export const doubanHandler: PlatformHandler = {
 
     if (parsed.kind === 'subject') {
       return [
-        feeds.getFeedEntry('subject-reviews', { values: { subjectId: parsed.subjectId } }),
+        feeds.getFeedEntry('subject-reviews', {
+          values: { subjectId: parsed.subjectId },
+          rawValues,
+        }),
         feeds.getFeedEntry('book-reviews'),
         feeds.getFeedEntry('movie-reviews'),
         feeds.getFeedEntry('music-reviews'),

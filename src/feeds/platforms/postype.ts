@@ -1,8 +1,6 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { postype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -12,35 +10,16 @@ export type PostypeUrl =
   | { kind: 'post'; channel: string }
   | { kind: 'subdomain'; channel: string }
 
-const domains = postype.hosts.tenant
-export const hosts = postype.hosts.exact
-
 const feeds = withHintLabels(postype.feeds)
 
 export const parsePostypeUrl = (url: string): PostypeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = postype.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (isHostOf(parsedUrl, hosts)) {
-    const page = postype.pages.readUrl(url)
-
-    if (page?.key !== 'post' && page?.key !== 'channel') {
-      return
-    }
-
-    return { kind: page.key, channel: page.values.channel }
-  }
-
-  const subdomain = getTenantSubdomain(parsedUrl, domains)
-
-  if (!subdomain) {
-    return
-  }
-
-  return { kind: 'subdomain', channel: subdomain }
+  return { kind: page.key, channel: page.values.channel }
 }
 
 export const postypeHandler: PlatformHandler = {

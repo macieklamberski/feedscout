@@ -1,7 +1,6 @@
 import { twoday } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts, topic.
@@ -11,24 +10,20 @@ export type TwodayUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'topic'; blog: string; topic: string }
 
-const domains = twoday.hosts.tenant
-
 const feeds = withHintLabels(twoday.feeds)
 
 export const parseTwodayUrl = (url: string): TwodayUrl | undefined => {
-  const blog = getTenantSubdomain(url, domains)
+  const page = twoday.pages.readUrl(url)
 
-  if (!blog) {
+  if (!page) {
     return
   }
 
-  const page = twoday.pages.readUrl(url)
-
-  if (page?.key === 'topic') {
-    return { kind: 'topic', blog, topic: page.values.topic }
+  if (page.key === 'topic') {
+    return { kind: 'topic', blog: page.values.blog, topic: page.values.topic }
   }
 
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const twodayHandler: PlatformHandler = {

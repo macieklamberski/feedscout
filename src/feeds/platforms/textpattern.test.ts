@@ -10,6 +10,12 @@ import {
 const textpatternHtml = '<meta name="generator" content="Textpattern CMS">'
 const otherHtml = '<meta name="generator" content="WordPress 6.4">'
 
+const reservedRouteUrls = [
+  'https://example.com/category',
+  'https://example.com/author/',
+  'https://example.com/file_download',
+]
+
 describe('isTextpatternHtml', () => {
   it('should return true for the Textpattern generator meta tag', () => {
     expect(isTextpatternHtml(textpatternHtml)).toBe(true)
@@ -135,6 +141,13 @@ describe('getTextpatternPage', () => {
 
     expect(getTextpatternPage('https://example.com/author/alice/', undefined)).toEqual(expected)
   })
+
+  it.each(reservedRouteUrls)('should return the site for the bare reserved route %s', (value) => {
+    const expected: TextpatternPage = { kind: 'site', siteUrl: 'https://example.com' }
+
+    expect(getTextpatternPage(value, undefined)).toEqual(expected)
+  })
+
   it('should return undefined for a url that does not parse', () => {
     const value = 'not a url'
 

@@ -3,6 +3,7 @@ import type { DiscoverUriEntry } from '../../common/types.js'
 import { type GravUrl, gravHandler, isGravHtml, parseGravUrl } from './grav.js'
 
 const gravHtml = '<meta name="generator" content="GravCMS" />'
+const pageUrl = 'https://example.com/blog/post'
 const gravityFormsHtml = '<meta name="generator" content="Gravity Forms 2.9">'
 
 describe('parseGravUrl', () => {
@@ -49,13 +50,15 @@ describe('isGravHtml', () => {
   })
 
   it('should return true for a theme asset path', () => {
-    expect(isGravHtml('<link href="/user/themes/quark/css/theme.css">')).toBe(true)
+    const value = '<link href="/user/themes/quark/css/theme.css">'
+
+    expect(isGravHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return true for a plugin script under a sub-path', () => {
     const value = '<script src="/site/user/plugins/search/js/search.js"></script>'
 
-    expect(isGravHtml(value)).toBe(true)
+    expect(isGravHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for the theme path in prose', () => {

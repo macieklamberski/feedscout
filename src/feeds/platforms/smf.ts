@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
 import { smf } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,12 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: board.
 // Handler needed for: posts.
 
-export type SmfPage = { scriptUrl: string; boardId?: string }
+export type SmfPage = {
+  scheme: string
+  host: string
+  base?: Array<string>
+  boardId?: string
+}
 
 const scriptUrlRegex = /var smf_scripturl = "([^"]+)"/
 const boardIdRegex = /[?;&]board=(\d+)/i
@@ -20,9 +25,21 @@ export const isSmfHtml = (content: string): boolean => {
   return scriptUrlRegex.test(content) && content.includes('var smf_theme_url = "')
 }
 
+const readBoardId = (url: string | undefined): string | undefined => {
+  const page = smf.pages.readUrl(url ?? '', { isAnyHost: true })
+
+  if (page?.key === 'board') {
+    return page.values.board
+  }
+
+  // The board read from any query spelling, such as `?action=forum;board=5.0`, which the page
+  // table lacks.
+  return boardIdRegex.exec(url ?? '')?.[1]
+}
+
 // A board page and a topic page both link their board as `rel="index"`.
 const getBoardId = (url: string, content: string): string | undefined => {
-  const urlBoardId = boardIdRegex.exec(url)?.[1]
+  const urlBoardId = readBoardId(url)
 
   if (urlBoardId) {
     return urlBoardId
@@ -32,7 +49,13 @@ const getBoardId = (url: string, content: string): string | undefined => {
     return element.name === 'link' && element.attribs.rel === 'index'
   })
 
-  return indexLink?.attribs.href?.match(boardIdRegex)?.[1]
+  const href = indexLink?.attribs.href
+
+  if (!href) {
+    return
+  }
+
+  return readBoardId(resolveUrl(href, url))
 }
 
 const getSmfPage = (url: string, content: string | undefined): SmfPage | undefined => {
@@ -43,20 +66,20 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const parsedScriptUrl = parseUrl(scriptUrl, url)
+  const script = smf.pages.readUrl(resolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
 
-  if (!parsedScriptUrl) {
+  if (!script) {
     return
   }
 
-  const { origin, pathname } = parsedScriptUrl
+  const { scheme, host, base } = script.values
 
-  return { scriptUrl: `${origin}${pathname}`, boardId: getBoardId(url, content) }
+  return { scheme, host, base, boardId: getBoardId(url, content) }
 }
 
 export const smfHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isSmfHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isSmfHtml }, url)
   },
 
   resolve: (url, content) => {
@@ -67,22 +90,22 @@ export const smfHandler: PlatformHandler = {
       return []
     }
 
-    const root = page.scriptUrl
+    const { boardId, ...root } = page
 
-    if (page.boardId) {
-      const params = { root, board: page.boardId }
+    if (boardId) {
+      const params = { ...root, board: boardId }
 
       return [
         pageFeeds.getFeedEntry('board', { values: params, format: 'rss' }),
         pageFeeds.getFeedEntry('board', { values: params, format: 'atom' }),
-        pageFeeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
-        pageFeeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: root, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: root, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { values: { root }, format: 'rss' }),
-      pageFeeds.getFeedEntry('posts', { values: { root }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: root, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: root, format: 'atom' }),
     ]
   },
 }

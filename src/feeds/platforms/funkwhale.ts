@@ -1,4 +1,4 @@
-import { decodeSegment, getOrigin, parseUrl } from 'trousse'
+import { decodePercent, getOrigin, parseUrl } from 'trousse'
 import { funkwhale } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,12 +25,12 @@ export const parseFunkwhaleUrl = (url: string): FunkwhaleUrl | undefined => {
     return
   }
 
-  return { kind: 'channel', channel }
+  return { kind: 'channel', channel: decodePercent(channel) }
 }
 
 export const funkwhaleHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isFunkwhaleHtml })) {
+    if (!hasMarker(content, headers, { html: isFunkwhaleHtml }, url)) {
       return false
     }
 
@@ -53,9 +53,7 @@ export const funkwhaleHandler: PlatformHandler = {
     const { channel } = parsed
 
     // A remote channel, `{name}@{domain}`, has its feed on its own instance only.
-    const [name, domain] = (decodeSegment(channel) ?? channel)
-      .replace(leadingAtRegex, '')
-      .split('@')
+    const [name, domain] = channel.replace(leadingAtRegex, '').split('@')
     const channelOrigin = domain ? getHostOrigin(domain) : origin
 
     if (!channelOrigin) {
@@ -64,7 +62,6 @@ export const funkwhaleHandler: PlatformHandler = {
 
     const rawValues = funkwhale.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    // The name comes out of the path decoded, and the table encodes it back into one.
     return [
       feeds.getFeedEntry('channel', {
         values: {

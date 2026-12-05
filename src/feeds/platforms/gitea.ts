@@ -1,4 +1,4 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
 import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,14 +16,10 @@ export type GiteaPage = GiteaUrl & { root: string }
 const hosts = gitea.hosts.exact
 
 const giteaCookieRegex = /(?:^|[;,\s])[\w-]*gitea=/
-// suffixes: Gitea's own user routes, such as /{user}.rss, so no username ends with one
-const userRouteSuffixRegex = /\.(?:atom|gpg|keys|png|rss)$/i
 // Gitea prints the window config as JSON, `"appSubUrl":"/gitea"`, and Forgejo as a script
 // object with escaped slashes, `appSubUrl: '\/gitea'`.
 const subUrlRegex = /appSubUrl["']?\s*:\s*["']([^"']*)["']/
 const escapedSlashRegex = /\\\//g
-
-const branchViews = ['src', 'commits']
 
 const feeds = withHintLabels(gitea.feeds)
 
@@ -32,24 +28,25 @@ export const isGiteaHeaders = (headers: Headers): boolean => {
 }
 
 export const parseGiteaUrl = (url: string): GiteaUrl | undefined => {
-  const [first, repo, section, refType, ...refPath] = getPathSegments(url)
-  const owner = repo ? first : first?.replace(userRouteSuffixRegex, '')
+  const page = gitea.pages.readUrl(url, { isAnyHost: true })
 
-  if (!owner) {
+  if (!page) {
     return
+  }
+
+  if (page.key === 'user') {
+    return { kind: 'user', owner: page.values.owner }
   }
 
   // A branch name can contain a slash, as in v11.0/forgejo, and only Gitea knows where it ends,
   // so splitting the branch from the file path here breaks the feed URL.
-  if (repo && isAnyOf(section, branchViews) && isAnyOf(refType, 'branch') && refPath.length > 0) {
-    return { kind: 'repo', owner, repo, branchPath: refPath.join('/') }
+  const { owner, repo, branchPath } = page.values
+
+  if (branchPath && branchPath.length > 0) {
+    return { kind: 'repo', owner, repo, branchPath: branchPath.join('/') }
   }
 
-  if (repo) {
-    return { kind: 'repo', owner, repo }
-  }
-
-  return { kind: 'user', owner }
+  return { kind: 'repo', owner, repo }
 }
 
 // An install under a sub-path names it in the window config, and the owner is the segment after it.

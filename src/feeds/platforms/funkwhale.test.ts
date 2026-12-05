@@ -17,6 +17,13 @@ describe('parseFunkwhaleUrl', () => {
     expect(parseFunkwhaleUrl('https://example.org/channels/news')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded remote channel', () => {
+    const value = 'https://example.org/channels/news%40other.example'
+    const expected: FunkwhaleUrl = { kind: 'channel', channel: 'news@other.example' }
+
+    expect(parseFunkwhaleUrl(value)).toEqual(expected)
+  })
+
   it('should return a remote channel as written', () => {
     const expected: FunkwhaleUrl = { kind: 'channel', channel: 'news@other.example' }
 

@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { homeland } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,8 +8,6 @@ import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js
 // Handler needed for: node.
 
 export type HomelandUrl = { kind: 'node'; node: string } | { kind: 'topics' }
-
-const nodePathRegex = /\/topics\/node(\d+)(?:\/|$)/i
 
 const feeds = withHintLabels(homeland.feeds)
 
@@ -23,16 +20,14 @@ export const isHomelandHeaders = (headers: Headers): boolean => {
 }
 
 export const parseHomelandUrl = (url: string): HomelandUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = homeland.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const node = parsedUrl.pathname.match(nodePathRegex)?.[1]
-
-  if (node) {
-    return { kind: 'node', node }
+  if (page.key === 'node') {
+    return { kind: 'node', node: page.values.node }
   }
 
   return { kind: 'topics' }
@@ -40,7 +35,7 @@ export const parseHomelandUrl = (url: string): HomelandUrl | undefined => {
 
 export const homelandHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders })) {
+    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders }, url)) {
       return false
     }
 

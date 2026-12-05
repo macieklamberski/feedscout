@@ -1,8 +1,6 @@
-import { getQueryParam, isHostOf, parseUrl } from 'trousse'
 import { bearblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -10,27 +8,20 @@ import { getTenantSubdomain } from '../../common/utils.js'
 
 export type BearblogUrl = { kind: 'discover' } | { kind: 'blog'; blog: string; tag?: string }
 
-const domains = bearblog.hosts.tenant
-const apexHosts = ['bearblog.dev', 'www.bearblog.dev']
-
 const feeds = withHintLabels(bearblog.feeds)
 
 export const parseBearblogUrl = (url: string): BearblogUrl | undefined => {
-  // Apex bearblog.dev exposes the platform-wide trending discovery feed.
-  if (isHostOf(url, apexHosts)) {
-    return { kind: 'discover' }
-  }
+  const page = bearblog.pages.readUrl(url)
 
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
+  if (!page) {
     return
   }
 
-  // Tag filter via ?q= query param.
-  const tag = getQueryParam(parseUrl(url), 'q')
+  if (page.key === 'discover') {
+    return { kind: 'discover' }
+  }
 
-  return { kind: 'blog', blog, tag }
+  return { kind: 'blog', blog: page.values.blog, tag: page.values.tag }
 }
 
 export const bearblogHandler: PlatformHandler = {
@@ -55,10 +46,11 @@ export const bearblogHandler: PlatformHandler = {
 
     if (parsed.tag) {
       const params = { tag: parsed.tag }
+      const rawValues = bearblog.pages.readUrl(url)?.rawValues
 
       return [
-        page.getFeedEntry('tag', { values: params, format: 'atom' }),
-        page.getFeedEntry('tag', { values: params, format: 'rss' }),
+        page.getFeedEntry('tag', { values: params, rawValues, format: 'atom' }),
+        page.getFeedEntry('tag', { values: params, rawValues, format: 'rss' }),
         page.getFeedEntry('posts', { format: 'atom' }),
         page.getFeedEntry('posts', { format: 'rss' }),
       ]

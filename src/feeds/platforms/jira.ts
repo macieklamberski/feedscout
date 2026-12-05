@@ -2,36 +2,17 @@ import { parseUrl } from 'trousse'
 import { jira } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  getMetaContent,
-  getTenantSubdomain,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: issue, project, site.
 
-const domains = jira.hosts.tenant
-
-// Data Center installs sit under a context path such as `/jira`, so none of
-// these can anchor at the start of the pathname.
-const issueRegex = /\/browse\/([A-Za-z][A-Za-z0-9_]+)-\d+/i
-const issueNumberRegex = /\/browse\/[A-Za-z][A-Za-z0-9_]+-(\d+)/i
-const projectRegex = /\/projects\/([A-Za-z][A-Za-z0-9_]+)(?:\/(?!repos\b)|$)/i
-const jiraPathRegex = /\/(?:jira|secure|issues)(?:\/|$)/i
 const trailingSlashRegex = /\/$/
-const confluencePathRegex = /^\/wiki(?:\/|$)/i
+
+// The page kinds a Jira install serves, so a page there is Jira's.
+const jiraPageKeys = ['issue', 'project', 'app']
 
 const feeds = withHintLabels(jira.feeds)
-
-const isCloudHost = (url: string): boolean => {
-  return getTenantSubdomain(url, domains) !== undefined
-}
-
-const isJiraPath = (pathname: string): boolean => {
-  return issueRegex.test(pathname) || projectRegex.test(pathname) || jiraPathRegex.test(pathname)
-}
 
 // Atlassian's other products print the same `ajs-*` metas, so the application name decides.
 export const isJiraHtml = (content: string): boolean => {
@@ -43,48 +24,47 @@ export const isJiraHtml = (content: string): boolean => {
 
 export type JiraPage = {
   baseUrl: string
-  tenant?: string
+  isCloud: boolean
   projectKey?: string
   issueNumber?: string
 }
 
 const getJiraPage = (url: string, content: string | undefined): JiraPage | undefined => {
   const parsedUrl = parseUrl(url)
+  const page = jira.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl || confluencePathRegex.test(parsedUrl.pathname)) {
+  if (!parsedUrl || !page || page.key === 'confluence') {
     return
   }
 
-  const { origin, pathname } = parsedUrl
-
   const contextPath = getMetaContent(content ?? '', 'ajs-context-path') ?? ''
-  const pathKey = pathname.match(issueRegex)?.[1] ?? pathname.match(projectRegex)?.[1]
+  const isPathKey = page.key === 'issue' || page.key === 'project'
 
   return {
-    baseUrl: `${origin}${contextPath}`.replace(trailingSlashRegex, ''),
-    tenant: getTenantSubdomain(url, domains),
-    projectKey: pathKey ?? getMetaContent(content ?? '', 'ajs-project-key'),
-    issueNumber: pathname.match(issueNumberRegex)?.[1],
+    baseUrl: `${parsedUrl.origin}${contextPath}`.replace(trailingSlashRegex, ''),
+    isCloud: jira.pages.readUrl(url)?.key === 'cloud',
+    projectKey: isPathKey ? page.values.key : getMetaContent(content ?? '', 'ajs-project-key'),
+    issueNumber: page.key === 'issue' ? page.values.number : undefined,
   }
 }
 
 export const jiraHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsedUrl = parseUrl(url)
+    const page = jira.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsedUrl || confluencePathRegex.test(parsedUrl.pathname)) {
+    if (!page || page.key === 'confluence') {
       return false
     }
 
-    if (isCloudHost(url)) {
+    if (jira.pages.readUrl(url)?.key === 'cloud') {
       return true
     }
 
-    if (!hasMarker(content, headers, { html: isJiraHtml })) {
+    if (!hasMarker(content, headers, { html: isJiraHtml }, url)) {
       return false
     }
 
-    return isJiraPath(parsedUrl.pathname)
+    return jiraPageKeys.includes(page.key)
   },
 
   resolve: (url, content) => {
@@ -95,9 +75,9 @@ export const jiraHandler: PlatformHandler = {
       return []
     }
 
-    const { baseUrl, tenant, projectKey, issueNumber } = jiraPage
+    const { baseUrl, isCloud, projectKey, issueNumber } = jiraPage
     // A cloud site serves from its origin.
-    const root = tenant ? undefined : baseUrl
+    const root = isCloud ? undefined : baseUrl
     if (issueNumber) {
       return [
         page.getFeedEntry('issue', {

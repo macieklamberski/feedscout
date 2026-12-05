@@ -1,8 +1,6 @@
-import { isAnyOf, isLocale } from 'trousse'
 import { webtoons } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: series.
@@ -15,8 +13,6 @@ export type WebtoonsUrl = {
   titleNo: string
 }
 
-const canvasGenres = ['canvas', 'challenge']
-
 const feeds = withHintLabels(webtoons.feeds)
 
 export const parseWebtoonsUrl = (url: string): WebtoonsUrl | undefined => {
@@ -27,11 +23,6 @@ export const parseWebtoonsUrl = (url: string): WebtoonsUrl | undefined => {
   }
 
   const { language, name, titleNo } = page.values
-
-  if (!isLocale(language) || !digitsRegex.test(titleNo)) {
-    return
-  }
-
   const genre = page.key === 'canvas' ? 'canvas' : page.values.genre
 
   return { kind: 'series', language, genre, name, titleNo }
@@ -49,16 +40,15 @@ export const webtoonsHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = webtoons.pages.readUrl(url)?.rawValues
+
     // Canvas series serve their feed under /challenge/, and an original's feed answers
     // 500 unless its genre and name match the series.
-    const genre = isAnyOf(parsed.genre, canvasGenres) ? 'challenge' : parsed.genre
+    if (parsed.genre === 'canvas') {
+      return [feeds.getFeedEntry('series', { values: parsed, rawValues, variant: 'canvas' })]
+    }
 
-    return [
-      feeds.getFeedEntry('series', {
-        values: { ...parsed, genre },
-        rawValues: webtoons.pages.readUrl(url)?.rawValues,
-      }),
-    ]
+    return [feeds.getFeedEntry('series', { values: parsed, rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,
