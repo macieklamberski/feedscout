@@ -90,16 +90,13 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
     return
   }
 
+  // A portal URL that is not a URL leaves the site at the search page's root or the page's origin.
+  const portalSite = portalUrl ? readPlatformSite(plone.pages, portalUrl) : undefined
   const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
-  const searchPortalUrl =
-    searchPage?.key === 'search' ? plone.pages.buildUrl('site', searchPage.values) : undefined
 
-  if (searchPortalUrl) {
-    const site = readPlatformSite(plone.pages, portalUrl ?? searchPortalUrl)
-
-    if (!site) {
-      return
-    }
+  if (searchPage?.key === 'search') {
+    const { scheme, host, base = [] } = searchPage.values
+    const site = portalSite ?? { scheme, host, base }
 
     return { kind: 'search', site, query: parsedUrl.search.slice(1) }
   }
@@ -109,13 +106,9 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 
   // The site root links the site feeds even when a document is its default page.
   if (pageUrl === siteUrl || contextUrl === siteUrl) {
-    const site = readPlatformSite(plone.pages, siteUrl)
+    const originSite = { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host, base: [] }
 
-    if (!site) {
-      return
-    }
-
-    return { kind: 'site', site }
+    return { kind: 'site', site: portalSite ?? originSite }
   }
 
   if (!contextUrl || anyWordMatchesAnyOf(body?.attribs.class ?? '', itemPortalTypes)) {
