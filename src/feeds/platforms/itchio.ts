@@ -1,41 +1,28 @@
-import { getAnyOf, isAnyOf, isHostOf, isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { getAnyOf } from 'trousse'
+import { itchio } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers devlog, game (html), partly covers home.
-// Handler needed for: browseByTag, browseByUser, games, user.
+// Generic finds: devlog.
+// Handler needed for: creator, devlogs, featured, games, genre, made-with, new, platform, sales, section, tag.
 
 export type ItchioUrl =
   | { kind: 'game'; creator: string; game: string }
-  | { kind: 'creator'; creator: string }
-  | { kind: 'tag'; tag: string }
+  | { kind: 'creator'; creator: string; sort?: string }
+  | { kind: 'tag'; tag: string; sort?: string }
   | { kind: 'platform'; platform: string }
   | { kind: 'genre'; genre: string }
   | { kind: 'madeWith'; engine: string }
   | { kind: 'games'; sort?: string }
+  | { kind: 'listing'; filters: Array<string> }
   | { kind: 'devlogs' }
-  | { kind: 'blog' }
   | { kind: 'section'; section: string }
-  | { kind: 'home'; path: string }
+  | { kind: 'home' }
 
-const domains = ['itch.io']
-const mainHosts = ['itch.io', 'www.itch.io']
+type SortValues = { sort?: string }
 
-const byUserRegex = /^\/games\/by-([^/]+)/i
-const tagRegex = /^\/games\/tag-([^/]+)/i
-const platformRegex = /^\/games\/platform-([^/.]+)/i
-const genreRegex = /^\/games\/genre-([^/.]+)/i
-const madeWithRegex = /^\/games\/made-with-([^/.]+)/i
-const sortRegex = /^\/games\/([^/.]+)/i
-const sectionRegex = /^\/([^/.]+)/
-const gameRegex = /^\/([^/]+)/
-const gamesRegex = /^\/games\/?$/i
-const devlogsRegex = /^\/devlogs\/?$/i
-const blogRegex = /^\/blog\/?$/i
-const feedSuffixRegex = /\.xml$/i
-
+// The table reads a sort or a section in any case, and the feed is built in the list's spelling.
 const sections = [
   'tools',
   'game-assets',
@@ -55,83 +42,67 @@ const sorts = [
   'in-development',
 ]
 
+const feeds = withHintLabels(itchio.feeds)
+
+const getSort = (values: SortValues): string | undefined => {
+  return getAnyOf(values.sort, sorts)
+}
+
 export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
-  if (!isHostOf(url, mainHosts) && !isSubdomainOf(url, domains)) {
+  const page = itchio.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const { hostname, pathname } = new URL(url)
-
-  // Subdomain: creator pages ({creator}.itch.io).
-  if (!isHostOf(url, mainHosts)) {
-    const creator = hostname.replace('.itch.io', '')
-    const game = pathname.match(gameRegex)?.[1]
-
-    if (game) {
-      return { kind: 'game', creator, game }
-    }
-
-    return { kind: 'creator', creator }
+  if (page.key === 'game') {
+    return { kind: 'game', creator: page.values.creator, game: page.values.game }
   }
 
-  // A listing's feed URL, such as /games/tag-horror.xml, names its page too.
-  const listingPath = pathname.replace(feedSuffixRegex, '')
-  const creator = listingPath.match(byUserRegex)?.[1]
-
-  if (creator) {
-    return { kind: 'creator', creator }
+  if (page.key === 'creator') {
+    return { kind: 'creator', creator: page.values.creator, sort: getSort(page.values) }
   }
 
-  const tag = listingPath.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag, sort: getSort(page.values) }
   }
 
-  const platform = listingPath.match(platformRegex)?.[1]
-
-  if (platform) {
-    return { kind: 'platform', platform }
+  if (page.key === 'platform') {
+    return { kind: 'platform', platform: page.values.platform }
   }
 
-  const genre = listingPath.match(genreRegex)?.[1]
-
-  if (genre) {
-    return { kind: 'genre', genre }
+  if (page.key === 'genre') {
+    return { kind: 'genre', genre: page.values.genre }
   }
 
-  const engine = listingPath.match(madeWithRegex)?.[1]
-
-  if (engine) {
-    return { kind: 'madeWith', engine }
+  if (page.key === 'madeWith') {
+    return { kind: 'madeWith', engine: page.values.engine }
   }
 
-  const sort = getAnyOf(listingPath.match(sortRegex)?.[1], sorts)
-
-  if (sort) {
-    return { kind: 'games', sort }
+  // A listing with two or more filters, such as /games/newest/tag-horror, has its feed at its path.
+  if (page.key === 'listing') {
+    return { kind: 'listing', filters: page.values.filters ?? [] }
   }
 
-  if (gamesRegex.test(listingPath)) {
-    return { kind: 'games' }
+  if (page.key === 'games') {
+    return { kind: 'games', sort: getSort(page.values) }
   }
 
-  if (devlogsRegex.test(listingPath)) {
+  if (page.key === 'devlogs') {
     return { kind: 'devlogs' }
   }
 
-  if (blogRegex.test(listingPath)) {
-    return { kind: 'blog' }
-  }
+  if (page.key === 'section') {
+    const section = getAnyOf(page.values.section, sections)
 
-  // /{section} (tools, game-assets, soundtracks, physical-games, books, comics, misc)
-  const section = getAnyOf(listingPath.match(sectionRegex)?.[1], sections)
+    if (!section) {
+      return
+    }
 
-  if (section) {
     return { kind: 'section', section }
   }
 
-  return { kind: 'home', path: pathname }
+  return { kind: 'home' }
 }
 
 export const itchioHandler: PlatformHandler = {
@@ -146,106 +117,135 @@ export const itchioHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = itchio.pages.readUrl(url)?.rawValues
+
+    // The curated feeds and the devlogs need no value from the page, so every page builds them
+    // after its own feeds.
     if (parsed.kind === 'game') {
+      const pageFeeds = feeds.forSite(url)
+
+      if (!pageFeeds) {
+        return []
+      }
+
       return [
-        {
-          uri: `https://${parsed.creator}.itch.io/${parsed.game}/devlog.rss`,
-          hint: composeHint('itchio:devlog'),
-        },
+        pageFeeds.getFeedEntry('devlog', { values: { game: parsed.game }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'creator') {
       return [
-        {
-          uri: `https://itch.io/games/by-${parsed.creator}.xml`,
-          hint: composeHint('itchio:games'),
-        },
+        feeds.getFeedEntry('creator', {
+          values: { creator: parsed.creator, sort: parsed.sort },
+          rawValues,
+        }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'tag') {
       return [
-        {
-          uri: `https://itch.io/games/tag-${parsed.tag}.xml`,
-          hint: composeHint('itchio:tag'),
-        },
+        feeds.getFeedEntry('tag', { values: { tag: parsed.tag, sort: parsed.sort }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'platform') {
       return [
-        {
-          uri: `https://itch.io/games/platform-${parsed.platform}.xml`,
-          hint: composeHint('itchio:platform'),
-        },
+        feeds.getFeedEntry('platform', { values: { platform: parsed.platform }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'genre') {
       return [
-        {
-          uri: `https://itch.io/games/genre-${parsed.genre}.xml`,
-          hint: composeHint('itchio:genre'),
-        },
+        feeds.getFeedEntry('genre', { values: { genre: parsed.genre }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'madeWith') {
       return [
-        {
-          uri: `https://itch.io/games/made-with-${parsed.engine}.xml`,
-          hint: composeHint('itchio:made-with'),
-        },
+        feeds.getFeedEntry('made-with', { values: { engine: parsed.engine }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
+      ]
+    }
+
+    if (parsed.kind === 'listing') {
+      return [
+        feeds.getFeedEntry('games', { values: { filters: parsed.filters }, rawValues }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'games' && parsed.sort) {
       return [
-        {
-          uri: `https://itch.io/games/${parsed.sort}.xml`,
-          hint: composeHint('itchio:games'),
-        },
+        feeds.getFeedEntry('games', { values: { sort: parsed.sort } }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
     if (parsed.kind === 'games') {
-      return [{ uri: 'https://itch.io/games.xml', hint: composeHint('itchio:games') }]
+      return [
+        feeds.getFeedEntry('games'),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
+      ]
     }
 
     if (parsed.kind === 'devlogs') {
-      return [{ uri: 'https://itch.io/devlogs.xml', hint: composeHint('itchio:devlogs') }]
-    }
-
-    if (parsed.kind === 'blog') {
-      return [{ uri: 'https://itch.io/blog.rss', hint: composeHint('itchio:blog') }]
+      return [
+        feeds.getFeedEntry('devlogs'),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+      ]
     }
 
     if (parsed.kind === 'section') {
       return [
-        {
-          uri: `https://itch.io/${parsed.section}.xml`,
-          hint: composeHint('itchio:section'),
-        },
+        feeds.getFeedEntry('section', { values: { section: parsed.section } }),
+        feeds.getFeedEntry('featured'),
+        feeds.getFeedEntry('new'),
+        feeds.getFeedEntry('sales'),
+        feeds.getFeedEntry('devlogs'),
       ]
     }
 
-    // Root page: curated feeds + itch.io blog.
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({ uri: 'https://itch.io/feed/featured.xml', hint: composeHint('itchio:featured') })
-    uris.push({ uri: 'https://itch.io/feed/new.xml', hint: composeHint('itchio:new') })
-    uris.push({ uri: 'https://itch.io/feed/sales.xml', hint: composeHint('itchio:sales') })
-    uris.push({ uri: 'https://itch.io/devlogs.xml', hint: composeHint('itchio:devlogs') })
-    uris.push({ uri: 'https://itch.io/blog.rss', hint: composeHint('itchio:blog') })
-
-    // A site feed URL, such as /feed/featured.xml, names only itself.
-    const siteFeed = uris.find((entry) => isAnyOf(`https://itch.io${parsed.path}`, entry.uri))
-
-    if (siteFeed) {
-      return [siteFeed]
-    }
-
-    return uris
+    return [
+      feeds.getFeedEntry('featured'),
+      feeds.getFeedEntry('new'),
+      feeds.getFeedEntry('sales'),
+      feeds.getFeedEntry('devlogs'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

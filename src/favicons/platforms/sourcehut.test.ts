@@ -39,12 +39,16 @@ const createRef = (url: string, id: string): DiscoverRef => {
 
 describe('sourcehutHandler', () => {
   describe('match', () => {
-    it('should match a user page on sr.ht', () => {
-      expect(sourcehutHandler.match('https://sr.ht/~example/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://sr.ht/~example/'],
+      [true, 'https://git.sr.ht/~example'],
+      [true, 'https://todo.sr.ht/~example/'],
+      [true, 'https://git.sr.ht/~example/project'],
+      [false, 'https://sr.ht/~example/project/'],
+    ]
 
-    it('should not match a project page on sr.ht', () => {
-      expect(sourcehutHandler.match('https://sr.ht/~example/project/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(sourcehutHandler.match(url)).toBe(expected)
     })
   })
 
@@ -58,6 +62,13 @@ describe('sourcehutHandler', () => {
 
       it('should return a ref to the owner for a repository page', () => {
         const value = 'https://git.sr.ht/~example/project/tree'
+        const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
+
+        expect(sourcehutHandler.resolve(value)).toEqual(expected)
+      })
+
+      it('should return a ref to the owner for a repository feed', () => {
+        const value = 'https://git.sr.ht/~example/project/log/rss.xml'
         const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
 
         expect(sourcehutHandler.resolve(value)).toEqual(expected)
@@ -123,7 +134,7 @@ describe('sourcehutHandler', () => {
 
 describe('sourcehutEnricher', () => {
   it('should return the avatar from the owner page', async () => {
-    const context = createContext({ 'https://git.sr.ht/~example/': userPage })
+    const context = createContext({ 'https://sr.ht/~example': userPage })
     const ref = createRef('https://git.sr.ht/~example/project/tree', 'example')
 
     expect(await sourcehutEnricher(ref, context)).toEqual([avatarUrl])
@@ -140,21 +151,21 @@ describe('sourcehutEnricher', () => {
   })
 
   it('should return empty array when the owner page has no avatar', async () => {
-    const context = createContext({ 'https://git.sr.ht/~example/': userPageWithoutAvatar })
+    const context = createContext({ 'https://sr.ht/~example': userPageWithoutAvatar })
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
 
     expect(await sourcehutEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when the owner page is missing', async () => {
+  it('should reject when the owner page is missing', () => {
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
     const throwing = () => sourcehutEnricher(ref, createContext({}))
-    const expected = 'Unexpected status 404 from https://git.sr.ht/~example/'
+    const expected = 'Unexpected status 404 from https://sr.ht/~example'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -164,16 +175,16 @@ describe('sourcehutEnricher', () => {
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
     const throwing = () => sourcehutEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
     const throwing = () => sourcehutEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 })

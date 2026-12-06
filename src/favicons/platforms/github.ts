@@ -1,22 +1,24 @@
+import { github } from 'urlatlas'
+import { github as githubFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseGithubUrl } from '../../feeds/platforms/github.js'
 
 export const githubHandler: PlatformHandler = {
   match: (url) => {
-    return parseGithubUrl(url) !== undefined
+    return github.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseGithubUrl(url)
+    // An organization discussions page names the organization, every other page its owner.
+    const page = github.pages.readUrl(url)
+    const uri = githubFavicons.getFaviconUrl('icon', {
+      values: page?.values,
+      rawValues: page?.rawValues,
+    })
 
-    if (!parsed) {
+    if (!uri) {
       return []
     }
 
-    if (parsed.kind === 'discussions') {
-      return [{ uri: `https://github.com/${parsed.org}.png` }]
-    }
-
-    return [{ uri: `https://github.com/${parsed.owner}.png` }]
+    return [{ uri }]
   },
 }

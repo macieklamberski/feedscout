@@ -1,25 +1,40 @@
 import { describe, expect, it } from 'bun:test'
-import { type IvooxUrl, ivooxHandler, parseIvooxUrl } from './ivoox.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getIvooxPage, type IvooxPage, ivooxHandler } from './ivoox.js'
 
-describe('parseIvooxUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: IvooxUrl = { kind: 'podcast', podcastId: '1234' }
+describe('getIvooxPage', () => {
+  const episodeUrl = 'https://www.ivoox.com/episode-name_rf_123_1.html'
 
-    expect(parseIvooxUrl('https://www.ivoox.com/podcast-name_sq_f1234_1.html')).toEqual(expected)
+  it('should return the podcast id of a podcast page from the url', () => {
+    const value = 'https://www.ivoox.com/podcast-name_sq_f1234_1.html'
+    const expected: IvooxPage = { kind: 'podcast', podcastId: '1234' }
+
+    expect(getIvooxPage(value, undefined)).toEqual(expected)
   })
 
-  it('should return the episode for an episode page', () => {
-    const expected: IvooxUrl = { kind: 'episode' }
+  it('should return the podcast id the episode page names as its series', () => {
+    const content = `{"partOfSeries":{"@type":"PodcastSeries","url":"https://www.ivoox.com/podcast-name_sq_f1234_1.html"}}`
+    const expected: IvooxPage = { kind: 'episode', podcastId: '1234' }
 
-    expect(parseIvooxUrl('https://www.ivoox.com/episode-name_rf_123_1.html')).toEqual(expected)
+    expect(getIvooxPage(episodeUrl, content)).toEqual(expected)
   })
 
-  it('should return undefined for any other page', () => {
-    expect(parseIvooxUrl('https://www.ivoox.com/')).toBeUndefined()
+  it('should return undefined for an episode page without content', () => {
+    expect(getIvooxPage(episodeUrl, undefined)).toBeUndefined()
   })
 
   it('should return undefined for another host', () => {
-    expect(parseIvooxUrl('https://example.com/')).toBeUndefined()
+    const value = 'https://example.com/podcast-name_sq_f1234_1.html'
+
+    expect(getIvooxPage(value, undefined)).toBeUndefined()
+  })
+
+  it('should ignore a link to another show outside the series', () => {
+    const content = '<a href="https://www.ivoox.com/other-podcast_sq_f5678_1.html">Other</a>'
+
+    expect(getIvooxPage(episodeUrl, content)).toBeUndefined()
   })
 })
 
@@ -95,6 +110,43 @@ describe('ivooxHandler', () => {
         '{"partOfSeries":{"@id":"https://www.ivoox.com/podcast-example-show_sq_f1234_1.html"}}'
 
       expect(ivooxHandler.resolve(value, content)).toEqual([])
+    })
+
+    it('should read an episode page with a long run of partOfSeries in linear time', () => {
+      const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
+      const content = '"partOfSeries":{'.repeat(25_000)
+
+      const start = performance.now()
+      const result = ivooxHandler.resolve(value, content)
+      const elapsed = performance.now() - start
+
+      expect(elapsed).toBeLessThan(1000)
+      expect(result).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed on the site host', () => {
+      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
+      const expected: DiscoverUriHint = { key: 'ivoox:podcast', label: 'Podcast' }
+
+      expect(ivooxHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a podcast feed on the site host as itself', async () => {
+      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'ivoox:podcast', label: 'Podcast' } },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [ivooxHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,0 +1,353 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import {
+  getSermonNetPage,
+  parseSermonNetUrl,
+  type SermonNetPage,
+  type SermonNetUrl,
+  sermonNetHandler,
+} from './sermonNet.js'
+
+const graceHillHtml = `
+  <script type="text/javascript">
+    var StudioAppData = {"id":103765,"organization":"Grace Hill chUrch","url":"GraceHillchUrch","allPlaylists":[{"id":4048401,"title":"Grace Hill chUrch","parent_id":null,"is_series":false,"url":"gracehill"},{"id":4048384,"title":"Grace Hill chUrch","parent_id":null,"is_series":true,"url":"main"}],"Playlists":{"collection":[{"id":4048401,"parent_id":null,"is_series":false,"url":"gracehill"}]}};
+  </script>
+`
+
+describe('parseSermonNetUrl', () => {
+  it('should return the church for a church subdomain', () => {
+    const expected: SermonNetUrl = { kind: 'church' }
+
+    expect(parseSermonNetUrl('https://gracehillchurch.sermon.net/')).toEqual(expected)
+  })
+
+  it('should return the channel for a posting page', () => {
+    const expected: SermonNetUrl = { kind: 'channel', channel: 'main' }
+
+    expect(parseSermonNetUrl('https://gracehillchurch.sermon.net/main/main/21538657')).toEqual(
+      expected,
+    )
+  })
+
+  it('should return the channel for a channel page', () => {
+    const expected: SermonNetUrl = { kind: 'channel', channel: 'bob' }
+
+    expect(parseSermonNetUrl('https://oakchapel.sermon.net/main/bob')).toEqual(expected)
+  })
+
+  it('should return the church for a media centre page', () => {
+    const expected: SermonNetUrl = { kind: 'church' }
+
+    expect(parseSermonNetUrl('https://alicechurch.sermon.net/Sermon_Player')).toEqual(expected)
+  })
+
+  it('should return undefined for the www subdomain', () => {
+    expect(parseSermonNetUrl('https://www.sermon.net/')).toBeUndefined()
+  })
+
+  it('should return undefined for the apex domain', () => {
+    expect(parseSermonNetUrl('https://sermon.net/')).toBeUndefined()
+  })
+
+  it('should return undefined for a nested subdomain', () => {
+    expect(parseSermonNetUrl('https://www.example.sermon.net/')).toBeUndefined()
+  })
+
+  it('should return undefined for another host', () => {
+    expect(parseSermonNetUrl('https://example.com/')).toBeUndefined()
+  })
+})
+
+describe('getSermonNetPage', () => {
+  it('should return every channel and series the church page lists once', () => {
+    const value = 'https://gracehillchurch.sermon.net/'
+    const expected: SermonNetPage = {
+      kind: 'church',
+      channels: ['gracehill', 'main'],
+    }
+
+    expect(getSermonNetPage(value, graceHillHtml)).toEqual(expected)
+  })
+
+  it('should return the channel a channel page names', () => {
+    const value = 'https://gracehillchurch.sermon.net/main/gracehill'
+    const expected: SermonNetPage = {
+      kind: 'channel',
+      channel: 'gracehill',
+    }
+
+    expect(getSermonNetPage(value, graceHillHtml)).toEqual(expected)
+  })
+
+  it('should fall back to the church for a channel the page does not list', () => {
+    const value = 'https://gracehillchurch.sermon.net/main/shared'
+    const expected: SermonNetPage = {
+      kind: 'church',
+      channels: ['gracehill', 'main'],
+    }
+
+    expect(getSermonNetPage(value, graceHillHtml)).toEqual(expected)
+  })
+
+  it('should return the channel the URL names without content', () => {
+    const value = 'https://gracehillchurch.sermon.net/main/gracehill'
+    const expected: SermonNetPage = { kind: 'channel', channel: 'gracehill' }
+
+    expect(getSermonNetPage(value, undefined)).toEqual(expected)
+  })
+
+  it('should return the church with no channel without content', () => {
+    const value = 'https://gracehillchurch.sermon.net/'
+    const expected: SermonNetPage = { kind: 'church', channels: [] }
+
+    expect(getSermonNetPage(value, undefined)).toEqual(expected)
+  })
+})
+
+describe('sermonNetHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://bobchurch.sermon.net/'],
+      [false, 'https://www.sermon.net/'],
+      [false, 'https://example.com/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(sermonNetHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Sermon.net', () => {
+      expect(sermonNetHandler.resolve('https://example.com/')).toEqual([])
+    })
+
+    it('should return the feeds of every channel and series the page lists', () => {
+      const value = 'https://gracehillchurch.sermon.net/'
+      const content = graceHillHtml
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return only the feeds of the channel a channel page names', () => {
+      const value = 'https://gracehillchurch.sermon.net/main/gracehill'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/gracehill/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value, graceHillHtml)).toEqual(expected)
+    })
+
+    it('should return every listed channel when a channel page names an unlisted one', () => {
+      const value = 'https://gracehillchurch.sermon.net/main/shared'
+
+      expect(sermonNetHandler.resolve(value, graceHillHtml)).toHaveLength(9)
+    })
+
+    it('should return the church feed for a page that lists no channel', () => {
+      const value = 'https://riverchurch.sermon.net/'
+      const content = '<p>Oops... currently there is no Media available at this URL.</p>'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://riverchurch.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should escape a slash in a channel the page lists', () => {
+      const value = 'https://gracehillchurch.sermon.net/'
+      const content =
+        'var StudioAppData = {"allPlaylists":[{"is_series":true,"url":"main/extra"}]};'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main%2Fextra/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main%2Fextra',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main%2Fextra/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss/main%2Fextra/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'https://gracehillchurch.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of a channel page opened over http', () => {
+      const value = 'http://example.sermon.net/main/sermons'
+      const content = 'var StudioAppData = {"allPlaylists":[{"is_series":true,"url":"sermons"}]};'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.sermon.net/rss/sermons/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'http://example.sermon.net/rss/sermons',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'http://example.sermon.net/rss/sermons/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'http://example.sermon.net/rss/sermons/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'http://example.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return the feeds of the channel the URL names without content', () => {
+      const value = 'https://example.sermon.net/main/bob'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.sermon.net/rss/bob/audio',
+          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+        },
+        {
+          uri: 'https://example.sermon.net/rss/bob',
+          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
+        },
+        {
+          uri: 'https://example.sermon.net/rss/bob/video',
+          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
+        },
+        {
+          uri: 'https://example.sermon.net/rss/bob/audio_pdf',
+          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
+        },
+        {
+          uri: 'https://example.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://example.sermon.net/main/youth+family'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.sermon.net/rss/youth+family/audio',
+        hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
+      }
+      const [channelFeed] = await sermonNetHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
+    it('should keep the http scheme of a church page opened over http', () => {
+      const value = 'http://example.sermon.net/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.sermon.net/rss',
+          hint: { key: 'sermon-net:church', label: 'Church' },
+        },
+      ]
+
+      expect(sermonNetHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the channel hint for the audio feed of a channel', () => {
+      const value = 'https://example.sermon.net/rss/sermons/audio'
+      const expected: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
+
+      expect(sermonNetHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return the audio feed of a channel as itself', async () => {
+      const value = 'https://example.sermon.net/rss/sermons/audio'
+      const hint: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [sermonNetHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
+    })
+  })
+})

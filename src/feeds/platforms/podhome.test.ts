@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { podhomeHandler } from './podhome.js'
 
 const stylesheet = '<link rel="stylesheet" href="https://cdn.podhome.fm/servesite3.min.css">'
@@ -33,6 +36,12 @@ describe('podhomeHandler', () => {
       expect(podhomeHandler.match('https://www.example.com/', stylesheet)).toBe(false)
     })
 
+    it('should match a feed link with an uppercase route word', () => {
+      const value = `${stylesheet}<link rel="alternate" href="https://serve.podhome.fm/RSS/abc">`
+
+      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', value)).toBe(true)
+    })
+
     it('should not match an alternate link to another host', () => {
       const value = `${stylesheet}<link rel="alternate" href="https://example.com/rss/abc">`
 
@@ -60,6 +69,7 @@ describe('podhomeHandler', () => {
     })
 
     it('should return the show feed the page links', () => {
+      const url = 'https://serve.podhome.fm/episodepage/example-show/1'
       const value = `${stylesheet}${feedLink}`
       const expected = [
         {
@@ -68,9 +78,45 @@ describe('podhomeHandler', () => {
         },
       ]
 
-      expect(
-        podhomeHandler.resolve('https://serve.podhome.fm/episodepage/example-show/1', value),
-      ).toEqual(expected)
+      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
+    })
+
+    it('should return the https feed for a feed linked over http', () => {
+      const url = 'https://serve.podhome.fm/example-show'
+      const value = `${stylesheet}<link rel="alternate" href="http://serve.podhome.fm/RSS/00000000-0000-4000-8000-000000000000">`
+      const expected = [
+        {
+          uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',
+          hint: { key: 'podhome:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed with an uppercase id', () => {
+      const value = 'https://serve.podhome.fm/rss/ABCDEF00-0000-4000-8000-000000000000'
+      const expected: DiscoverUriHint = { key: 'podhome:podcast', label: 'Podcast' }
+
+      expect(podhomeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a show feed as itself', async () => {
+      const value = 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [podhomeHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'podhome:podcast', label: 'Podcast' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

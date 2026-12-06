@@ -1,15 +1,12 @@
-import { getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { getAnyOf, includesAnyOf, resolveUrl } from 'trousse'
+import { lemmy } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElement,
-  hasClass,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers community, user (html), partly covers home.
+// Generic finds: community, local, user.
+// Handler needed for: all.
 
 type LemmyQuery = { sort?: string; limit?: string }
 
@@ -18,8 +15,7 @@ export type LemmyUrl =
   | ({ kind: 'user'; username: string } & LemmyQuery)
   | ({ kind: 'home' } & LemmyQuery)
 
-const lemmyPoweredByRegex = /lemmy/i
-const numericRegex = /^\d+$/
+export type LemmyPage = LemmyUrl
 
 const validSorts = [
   'Active',
@@ -43,57 +39,47 @@ const validSorts = [
   'NewComments',
 ]
 
-const getQuerySuffix = (query: LemmyQuery, content: string | undefined): string => {
-  const params = new URLSearchParams()
+const feeds = withHintLabels(lemmy.feeds)
+
+export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
+  const page = lemmy.pages.readUrl(url, { isAnyHost: true })
+
+  if (!page) {
+    return
+  }
+
+  const { sort, limit } = page.values
+
+  if (page.key === 'community') {
+    return { kind: 'community', community: page.values.community, sort, limit }
+  }
+
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username, sort, limit }
+  }
+
+  return { kind: 'home', sort, limit }
+}
+
+export const getLemmyPage = (url: string, content: string | undefined): LemmyPage | undefined => {
+  const parsed = parseLemmyUrl(url)
+
+  if (!parsed) {
+    return
+  }
+
   // The page advertises its feeds with the instance's default sort, which a feed URL without a sort
   // does not follow.
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
-  const feedUrl = parseUrl(link?.attribs.href ?? '', 'https://example.com')
-  const sorts = [query.sort, feedUrl?.searchParams.get('sort')]
-  const sort = sorts.find((value) => value && validSorts.includes(value))
+  const feedUrl = resolveUrl(link?.attribs.href ?? '', url)
+  const linkSort = feedUrl
+    ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
+    : undefined
+  const sort = getAnyOf(parsed.sort, validSorts) ?? getAnyOf(linkSort, validSorts)
 
-  if (sort) {
-    params.set('sort', sort)
-  }
-
-  if (query.limit && numericRegex.test(query.limit)) {
-    params.set('limit', query.limit)
-  }
-
-  const suffix = params.toString()
-
-  return suffix ? `?${suffix}` : ''
-}
-
-export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const [section, name] = getPathSegments(parsedUrl)
-  const { searchParams } = parsedUrl
-  const sort = searchParams.get('sort') ?? undefined
-  const limit = searchParams.get('limit') ?? undefined
-
-  if (!section) {
-    return { kind: 'home', sort, limit }
-  }
-
-  if (!name) {
-    return
-  }
-
-  if (isAnyOf(section, 'c')) {
-    return { kind: 'community', community: name, sort, limit }
-  }
-
-  if (isAnyOf(section, 'u')) {
-    return { kind: 'user', username: name, sort, limit }
-  }
+  return { ...parsed, sort }
 }
 
 // Current Lemmy serves no generator meta.
@@ -105,9 +91,7 @@ export const isLemmyHtml = (content: string): boolean => {
 }
 
 export const isLemmyHeaders = (headers: Headers): boolean => {
-  const poweredBy = headers.get('x-powered-by') ?? ''
-
-  return lemmyPoweredByRegex.test(poweredBy)
+  return includesAnyOf(headers.get('x-powered-by'), 'lemmy')
 }
 
 export const lemmyHandler: PlatformHandler = {
@@ -116,46 +100,41 @@ export const lemmyHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders })
+    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
   },
 
   resolve: (url, content) => {
-    const parsed = parseLemmyUrl(url)
+    const page = getLemmyPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const sortSuffix = getQuerySuffix(parsed, content)
+    const { sort, limit } = page
+    const rawValues = lemmy.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    if (parsed.kind === 'community') {
+    if (page.kind === 'community') {
       return [
-        {
-          uri: `${origin}/feeds/c/${parsed.community}.xml${sortSuffix}`,
-          hint: composeHint('lemmy:community'),
-        },
+        pageFeeds.getFeedEntry('community', {
+          values: { community: page.community, sort, limit },
+          rawValues,
+        }),
       ]
     }
 
-    if (parsed.kind === 'user') {
+    if (page.kind === 'user') {
       return [
-        {
-          uri: `${origin}/feeds/u/${parsed.username}.xml${sortSuffix}`,
-          hint: composeHint('lemmy:user'),
-        },
+        pageFeeds.getFeedEntry('user', {
+          values: { username: page.username, sort, limit },
+          rawValues,
+        }),
       ]
     }
 
     return [
-      {
-        uri: `${origin}/feeds/all.xml${sortSuffix}`,
-        hint: composeHint('lemmy:all'),
-      },
-      {
-        uri: `${origin}/feeds/local.xml${sortSuffix}`,
-        hint: composeHint('lemmy:local'),
-      },
+      pageFeeds.getFeedEntry('all', { values: { sort, limit } }),
+      pageFeeds.getFeedEntry('local', { values: { sort, limit } }),
     ]
   },
 }

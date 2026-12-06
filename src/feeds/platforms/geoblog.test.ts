@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { geoblogHandler } from './geoblog.js'
+
+const tripPage = `
+  <div id="linkPath">
+    <a href="http://www.geoblog.pl" title="Geoblog.pl">Geoblog.pl</a>
+    <a href="/" title="alice">alice</a>
+    <a href="/podroze" title="Podróże">Podróże</a>
+    <a href="/podroz/12345/majorka-2024" title="Majorka 2024">Majorka 2024</a>
+  </div>
+  <a href="/podroz/rss/12345.xml">RSS</a>
+`
+
+const entryPage = `
+  <div id="linkPath">
+    <a href="http://www.geoblog.pl" title="Geoblog.pl">Geoblog.pl</a>
+    <a href="/" title="alice">alice</a>
+    <a href="/podroze" title="Podróże">Podróże</a>
+    <a href="/podroz/12345/majorka-2024" title="Majorka 2024">Majorka 2024</a>
+    <a href="/wpis/67890/na-plazy" class="b" title="Na plaży">Na plaży</a>
+  </div>
+  <div class="userJournals">
+    <div class="title"><a href="http://alice.geoblog.pl/podroz/54321/islandia-2025">Islandia 2025</a></div>
+  </div>
+`
+
+const sidebarOnlyPage = `
+  <div id="linkPath">
+    <a href="/" title="alice">alice</a>
+  </div>
+  <div class="userJournals">
+    <div class="title"><a href="http://alice.geoblog.pl/podroz/54321/islandia-2025">Islandia 2025</a></div>
+  </div>
+`
+
+describe('geoblogHandler', () => {
+  describe('match', () => {
+    it('should return true for an entry page linking its trip', () => {
+      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy', entryPage)).toBe(
+        true,
+      )
+    })
+
+    it('should return false for an entry page without content', () => {
+      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy')).toBe(false)
+    })
+
+    const pagesWithoutTrip = [
+      'http://alice.geoblog.pl/',
+      'http://alice.geoblog.pl/podroze',
+      'http://alice.geoblog.pl/podroz/rss/12345.xml',
+      'http://alice.geoblog.pl/podroz/kml/12345.kml',
+      'http://alice.geoblog.pl/wpis/na-plazy',
+      'http://www.geoblog.pl/podroz/12345/majorka-2024',
+      'http://www.alice.geoblog.pl/podroz/12345/majorka-2024',
+      'http://geoblog.pl/podroz/12345/majorka-2024',
+      'https://example.com/podroz/12345/majorka-2024',
+    ]
+
+    it.each(pagesWithoutTrip)('should return false for %s', (value) => {
+      expect(geoblogHandler.match(value, tripPage)).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return the trip feed for a trip page', () => {
+      const value = 'http://alice.geoblog.pl/podroz/12345/majorka-2024'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.geoblog.pl/podroz/rss/12345.xml',
+          hint: { key: 'geoblog:trip', label: 'Trip' },
+        },
+      ]
+
+      expect(geoblogHandler.resolve(value, tripPage)).toEqual(expected)
+    })
+
+    it('should keep the https scheme of a trip page', () => {
+      const value = 'https://alice.geoblog.pl/podroz/12345/majorka-2024'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.geoblog.pl/podroz/rss/12345.xml',
+          hint: { key: 'geoblog:trip', label: 'Trip' },
+        },
+      ]
+
+      expect(geoblogHandler.resolve(value, tripPage)).toEqual(expected)
+    })
+
+    it('should return the trip feed of the breadcrumb trip for an entry page', () => {
+      const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.geoblog.pl/podroz/rss/12345.xml',
+          hint: { key: 'geoblog:trip', label: 'Trip' },
+        },
+      ]
+
+      expect(geoblogHandler.resolve(value, entryPage)).toEqual(expected)
+    })
+
+    it('should return empty array for an entry page linking other trips only', () => {
+      const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
+
+      expect(geoblogHandler.resolve(value, sidebarOnlyPage)).toEqual([])
+    })
+
+    it('should return empty array for a page outside Geoblog.pl', () => {
+      expect(geoblogHandler.resolve('https://example.com/podroz/12345/x', tripPage)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the trip key for a trip feed', () => {
+      const value = 'http://alice.geoblog.pl/podroz/rss/12345.xml'
+      const expected: DiscoverUriHint = { key: 'geoblog:trip', label: 'Trip' }
+
+      expect(geoblogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a trip feed as itself', async () => {
+      const value = 'http://alice.geoblog.pl/podroz/rss/12345.xml'
+      const hint: DiscoverUriHint = { key: 'geoblog:trip', label: 'Trip' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [geoblogHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
+    })
+  })
+})

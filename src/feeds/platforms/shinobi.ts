@@ -1,0 +1,52 @@
+import { getOrigin, parseUrl } from 'trousse'
+import { shinobi } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement, hasMarker } from '../../common/utils.js'
+
+// Discoverability: Discoverable without handler.
+
+const feeds = withHintLabels(shinobi.feeds)
+
+// Every blog page prints the Ninja Blog banner, whose logo loads from the blog's own host.
+export const isShinobiHtml = (content: string, url?: string): boolean => {
+  const logo = findElement(content, (element) => {
+    const src = parseUrl(element.attribs.src, url)
+
+    return (
+      element.name === 'img' &&
+      getOrigin(src) === getOrigin(url) &&
+      shinobi.pages.readUrl(src?.href ?? '', { isAnyHost: true })?.key === 'banner'
+    )
+  })
+
+  return logo !== undefined
+}
+
+export const shinobiHandler: PlatformHandler = {
+  match: (url, content, headers) => {
+    // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and
+    // a blog on any other is known by the banner its pages print.
+    if (!shinobi.isOwnHost(url)) {
+      return hasMarker(content, headers, { html: isShinobiHtml }, url)
+    }
+
+    return shinobi.pages.readUrl(url)?.key === 'blog'
+  },
+
+  resolve: (url) => {
+    const page = feeds.forSite(url)
+
+    if (!page || (shinobi.isOwnHost(url) && shinobi.pages.readUrl(url)?.key !== 'blog')) {
+      return []
+    }
+
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
+    ]
+  },
+
+  getFeedHint: feeds.getFeedHint,
+}

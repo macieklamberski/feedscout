@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isPubliiHtml, publiiHandler } from './publii.js'
+import { getPubliiPage, isPubliiHtml, type PubliiPage, publiiHandler } from './publii.js'
 
 const publiiHtml = '<meta name="generator" content="Publii Open-Source CMS for Static Site">'
 const otherHtml = '<meta name="generator" content="Hugo 0.120">'
@@ -25,6 +25,57 @@ describe('isPubliiHtml', () => {
   })
 })
 
+describe('getPubliiPage', () => {
+  const mediaHtml = '<img src="https://example.com/blog/media/posts/12/cover.jpg">'
+  const cdnMediaHtml = '<img src="https://cdn.example.org/media/posts/12/cover.jpg">'
+
+  it('should return the site root a media link names', () => {
+    const value = 'https://example.com/blog/first-post.html'
+    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com/blog' }
+
+    expect(getPubliiPage(value, mediaHtml)).toEqual(expected)
+  })
+
+  it('should return the origin for a page with the generator meta alone', () => {
+    const value = 'https://example.com/blog/first-post.html'
+    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com' }
+
+    expect(getPubliiPage(value, publiiHtml)).toEqual(expected)
+  })
+
+  it('should return undefined without content', () => {
+    expect(getPubliiPage('https://example.com/blog/first-post.html', undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a media link on another host without the generator meta', () => {
+    expect(getPubliiPage('https://example.com/first-post.html', cdnMediaHtml)).toBeUndefined()
+  })
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not a url'
+
+    expect(getPubliiPage(value, publiiHtml)).toBeUndefined()
+  })
+
+  it('should return the origin for a media link on another host with the generator meta', () => {
+    const value = 'https://example.com/first-post.html'
+    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com' }
+
+    expect(getPubliiPage(value, `${publiiHtml}${cdnMediaHtml}`)).toEqual(expected)
+  })
+
+  it('should return the site root a media link names on the www host', () => {
+    const value = 'https://example.com/blog/first-post.html'
+    const content = '<img src="https://www.example.com/blog/media/website/logo.png">'
+    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://www.example.com/blog' }
+
+    expect(getPubliiPage(value, content)).toEqual(expected)
+  })
+
+  it('should return undefined for a media link whose root does not hold the page', () => {
+    expect(getPubliiPage('https://example.com/other/first-post.html', mediaHtml)).toBeUndefined()
+  })
+})
+
 describe('publiiHandler', () => {
   describe('match', () => {
     it('should match a Publii page', () => {
@@ -33,6 +84,37 @@ describe('publiiHandler', () => {
 
     it('should not match without content', () => {
       expect(publiiHandler.match('https://example.com/')).toBe(false)
+    })
+
+    it('should match a page under the site root its media links name', () => {
+      const content = '<img src="https://example.com/blog/media/website/logo.png">'
+
+      expect(publiiHandler.match('https://example.com/blog/a-post/', content)).toBe(true)
+    })
+
+    it('should match a page under a site at the host root', () => {
+      const content = '<img src="https://example.com/media/posts/12/cover.jpg">'
+
+      expect(publiiHandler.match('https://example.com/a-post/', content)).toBe(true)
+    })
+
+    it('should not match media linked from another host', () => {
+      const content = '<img src="https://assets.example.com/media/website/logo.png">'
+
+      expect(publiiHandler.match('https://example.com/', content)).toBe(false)
+    })
+
+    it('should not match a page outside the root the media links name', () => {
+      const content = '<img src="https://example.com/blog/media/website/logo.png">'
+
+      expect(publiiHandler.match('https://example.com/shop/', content)).toBe(false)
+    })
+
+    it('should not match post media outside a numbered folder', () => {
+      const content =
+        '<meta property="og:image" content="https://example.com/media/posts/cover.jpg">'
+
+      expect(publiiHandler.match('https://example.com/2024/hello/', content)).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -54,7 +136,7 @@ describe('publiiHandler', () => {
         },
       ]
 
-      expect(publiiHandler.resolve(value)).toEqual(expected)
+      expect(publiiHandler.resolve(value, publiiHtml)).toEqual(expected)
     })
 
     it('should build the feeds from the site root the media links name', () => {
@@ -72,6 +154,13 @@ describe('publiiHandler', () => {
       ]
 
       expect(publiiHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return no feeds for a page outside the root the media links name', () => {
+      const value = 'https://example.com/shop/'
+      const content = '<img src="https://example.com/blog/media/website/logo.png">'
+
+      expect(publiiHandler.resolve(value, content)).toEqual([])
     })
   })
 })

@@ -36,6 +36,16 @@ const createRef = (url: string): DiscoverRef => {
 }
 
 describe('postypeHandler', () => {
+  describe('match', () => {
+    it('should match a channel page', () => {
+      expect(postypeHandler.match('https://www.postype.com/@example')).toBe(true)
+    })
+
+    it('should not match a page outside a channel', () => {
+      expect(postypeHandler.match('https://www.postype.com/explore')).toBe(false)
+    })
+  })
+
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should return the square avatar from the channel page content', () => {
@@ -64,6 +74,28 @@ describe('postypeHandler', () => {
         const expected = [createRef(value)]
 
         expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
+      })
+
+      it('should return a ref to the channel for its feed', () => {
+        const value = 'https://www.postype.com/@example/rss'
+        const expected = [createRef(value)]
+
+        expect(postypeHandler.resolve(value)).toEqual(expected)
+      })
+
+      it('should keep an og:image that urlatlas does not read', () => {
+        const value = 'https://www.postype.com/@example'
+        const content = '<meta property="og:image" content="https://example.com/cover.jpg" />'
+        const expected = [{ uri: 'https://example.com/cover.jpg' }]
+
+        expect(postypeHandler.resolve(value, content)).toEqual(expected)
+      })
+
+      it('should return a ref to the channel for a subdomain feed', () => {
+        const value = 'https://example.postype.com/rss'
+        const expected = [createRef(value)]
+
+        expect(postypeHandler.resolve(value)).toEqual(expected)
       })
     })
 
@@ -97,6 +129,27 @@ describe('postypeEnricher', () => {
     expect(await postypeEnricher(ref, context)).toEqual([avatarUrl])
   })
 
+  it('should keep a plus in the channel as written', async () => {
+    const context = createContext({ 'https://www.postype.com/@alice+bob': channelPage })
+    const ref: DiscoverRef = {
+      platform: 'postype',
+      id: 'alice+bob',
+      url: 'https://www.postype.com/@alice+bob/post/23216701',
+    }
+
+    expect(await postypeEnricher(ref, context)).toEqual([avatarUrl])
+  })
+
+  it('should return empty array for a ref with no channel', async () => {
+    const ref: DiscoverRef = {
+      platform: 'postype',
+      id: '',
+      url: 'https://www.postype.com/@example',
+    }
+
+    expect(await postypeEnricher(ref, createContext({}))).toEqual([])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = {
       platform: 'mastodon',
@@ -114,7 +167,7 @@ describe('postypeEnricher', () => {
     expect(await postypeEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -124,24 +177,24 @@ describe('postypeEnricher', () => {
     const ref = createRef('https://www.postype.com/@example')
     const throwing = () => postypeEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://www.postype.com/@example')
     const throwing = () => postypeEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const ref = createRef('https://www.postype.com/@example')
     const throwing = () => postypeEnricher(ref, createContext({}))
     const expected = 'Unexpected status 404 from https://www.postype.com/@example'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

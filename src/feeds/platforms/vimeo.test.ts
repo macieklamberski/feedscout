@@ -1,54 +1,13 @@
 import { describe, expect, it } from 'bun:test'
-import { parseVimeoUrl, type VimeoUrl, vimeoHandler } from './vimeo.js'
-
-describe('parseVimeoUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: VimeoUrl = { kind: 'channel', channel: 'staffpicks' }
-
-    expect(parseVimeoUrl('https://vimeo.com/channels/staffpicks')).toEqual(expected)
-  })
-
-  it('should return the group for a group page', () => {
-    const expected: VimeoUrl = { kind: 'group', group: 'motion' }
-
-    expect(parseVimeoUrl('https://vimeo.com/groups/motion')).toEqual(expected)
-  })
-
-  it('should return the album for a showcase page', () => {
-    const expected: VimeoUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseVimeoUrl('https://vimeo.com/showcase/12345')).toEqual(expected)
-  })
-
-  it('should return the likes for a likes page', () => {
-    const expected: VimeoUrl = { kind: 'likes', username: 'someone' }
-
-    expect(parseVimeoUrl('https://vimeo.com/someone/likes')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: VimeoUrl = { kind: 'user', username: 'someone' }
-
-    expect(parseVimeoUrl('https://vimeo.com/someone')).toEqual(expected)
-  })
-
-  it('should return undefined for a video page', () => {
-    expect(parseVimeoUrl('https://vimeo.com/123456')).toBeUndefined()
-  })
-
-  it('should return undefined for an excluded path', () => {
-    expect(parseVimeoUrl('https://vimeo.com/pricing')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseVimeoUrl('https://example.com/someone')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { vimeoHandler } from './vimeo.js'
 
 describe('vimeoHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://vimeo.com/casey'],
+      [true, 'https://vimeo.com/alice'],
       [true, 'https://vimeo.com/channels/staffpicks'],
       [true, 'https://www.vimeo.com/user'],
       [false, 'https://example.org/user'],
@@ -70,10 +29,22 @@ describe('vimeoHandler', () => {
     })
 
     it('should return videos feed for user page', () => {
-      const value = 'https://vimeo.com/casey'
+      const value = 'https://vimeo.com/alice'
       const expected = [
         {
-          uri: 'https://vimeo.com/casey/videos/rss',
+          uri: 'https://vimeo.com/alice/videos/rss',
+          hint: { key: 'vimeo:videos', label: 'Videos' },
+        },
+      ]
+
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the videos feed on the apex host over https for a www page over http', () => {
+      const value = 'http://www.vimeo.com/alice'
+      const expected = [
+        {
+          uri: 'https://vimeo.com/alice/videos/rss',
           hint: { key: 'vimeo:videos', label: 'Videos' },
         },
       ]
@@ -82,14 +53,14 @@ describe('vimeoHandler', () => {
     })
 
     it('should return likes and videos feeds for likes page', () => {
-      const value = 'https://vimeo.com/casey/likes'
+      const value = 'https://vimeo.com/alice/likes'
       const expected = [
         {
-          uri: 'https://vimeo.com/casey/likes/rss',
+          uri: 'https://vimeo.com/alice/likes/rss',
           hint: { key: 'vimeo:likes', label: 'Likes' },
         },
         {
-          uri: 'https://vimeo.com/casey/videos/rss',
+          uri: 'https://vimeo.com/alice/videos/rss',
           hint: { key: 'vimeo:videos', label: 'Videos' },
         },
       ]
@@ -98,14 +69,14 @@ describe('vimeoHandler', () => {
     })
 
     it('should return likes and videos feeds for likes page with a capitalized likes segment', () => {
-      const value = 'https://vimeo.com/casey/Likes'
+      const value = 'https://vimeo.com/alice/Likes'
       const expected = [
         {
-          uri: 'https://vimeo.com/casey/likes/rss',
+          uri: 'https://vimeo.com/alice/likes/rss',
           hint: { key: 'vimeo:likes', label: 'Likes' },
         },
         {
-          uri: 'https://vimeo.com/casey/videos/rss',
+          uri: 'https://vimeo.com/alice/videos/rss',
           hint: { key: 'vimeo:videos', label: 'Videos' },
         },
       ]
@@ -114,10 +85,10 @@ describe('vimeoHandler', () => {
     })
 
     it('should return videos feed for user subpage', () => {
-      const value = 'https://vimeo.com/casey/videos'
+      const value = 'https://vimeo.com/alice/videos'
       const expected = [
         {
-          uri: 'https://vimeo.com/casey/videos/rss',
+          uri: 'https://vimeo.com/alice/videos/rss',
           hint: { key: 'vimeo:videos', label: 'Videos' },
         },
       ]
@@ -135,6 +106,17 @@ describe('vimeoHandler', () => {
       ]
 
       expect(vimeoHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel as the page writes it', async () => {
+      const value = 'https://vimeo.com/channels/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://vimeo.com/channels/c+plus/videos/rss',
+        hint: { key: 'vimeo:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await vimeoHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
     })
 
     it('should return channel feed for channel page with a capitalized channels segment', () => {
@@ -264,61 +246,29 @@ describe('vimeoHandler', () => {
         expect(vimeoHandler.resolve(value)).toEqual([])
       }
     })
+  })
 
-    it('should return empty array for excluded paths', () => {
-      const values = [
-        'https://vimeo.com/search',
-        'https://vimeo.com/watch',
-        'https://vimeo.com/upload',
-        'https://vimeo.com/settings',
-        'https://vimeo.com/explore',
-        'https://vimeo.com/about',
-        'https://vimeo.com/album',
-        'https://vimeo.com/blog',
-        'https://vimeo.com/business',
-        'https://vimeo.com/careers',
-        'https://vimeo.com/categories',
-        'https://vimeo.com/channels',
-        'https://vimeo.com/create',
-        'https://vimeo.com/enterprise',
-        'https://vimeo.com/features',
-        'https://vimeo.com/for-hire',
-        'https://vimeo.com/groups',
-        'https://vimeo.com/help',
-        'https://vimeo.com/join',
-        'https://vimeo.com/log_in',
-        'https://vimeo.com/manage',
-        'https://vimeo.com/ondemand',
-        'https://vimeo.com/ott',
-        'https://vimeo.com/plus',
-        'https://vimeo.com/pricing',
-        'https://vimeo.com/pro',
-        'https://vimeo.com/showcase',
-        'https://vimeo.com/site_map',
-        'https://vimeo.com/solutions',
-        'https://vimeo.com/stock',
-        'https://vimeo.com/upgrade',
-      ]
+  describe('getFeedHint', () => {
+    it('should return the videos hint for a user all videos feed', () => {
+      const value = 'https://vimeo.com/user12345/videos/all/rss'
+      const expected: DiscoverUriHint = { key: 'vimeo:videos', label: 'Videos' }
 
-      for (const value of values) {
-        expect(vimeoHandler.resolve(value)).toEqual([])
-      }
+      expect(vimeoHandler.getFeedHint?.(value)).toEqual(expected)
     })
+  })
 
-    it('should return empty array for a capitalized excluded path', () => {
-      expect(vimeoHandler.resolve('https://vimeo.com/Search')).toEqual([])
-    })
+  describe('own feeds through the Platform method', () => {
+    it('should return a user all videos feed as itself', async () => {
+      const value = 'https://vimeo.com/user12345/videos/all/rss'
+      const hint: DiscoverUriHint = { key: 'vimeo:videos', label: 'Videos' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [vimeoHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
 
-    it('should return empty array for excluded paths with subpage', () => {
-      const values = [
-        'https://vimeo.com/categories/animation',
-        'https://vimeo.com/features/video-player',
-        'https://vimeo.com/help/faq',
-      ]
-
-      for (const value of values) {
-        expect(vimeoHandler.resolve(value)).toEqual([])
-      }
+      expect(result).toEqual(expected)
     })
   })
 })

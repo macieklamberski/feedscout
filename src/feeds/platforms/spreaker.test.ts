@@ -1,27 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { parseSpreakerUrl, type SpreakerUrl, spreakerHandler } from './spreaker.js'
-
-describe('parseSpreakerUrl', () => {
-  it('should return the show for a podcast page', () => {
-    const expected: SpreakerUrl = { kind: 'show', showId: '12345' }
-
-    expect(parseSpreakerUrl('https://www.spreaker.com/podcast/my-show--12345')).toEqual(expected)
-  })
-
-  it('should return the show for a numeric show page', () => {
-    const expected: SpreakerUrl = { kind: 'show', showId: '12345' }
-
-    expect(parseSpreakerUrl('https://www.spreaker.com/show/12345')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseSpreakerUrl('https://www.spreaker.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSpreakerUrl('https://example.com/show/12345')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { spreakerHandler } from './spreaker.js'
 
 describe('spreakerHandler', () => {
   describe('match', () => {
@@ -134,6 +115,30 @@ describe('spreakerHandler', () => {
       ]
 
       expect(spreakerHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://www.spreaker.com/show/12345/episodes/feed'
+      const expected: DiscoverUriHint = { key: 'spreaker:podcast', label: 'Podcast' }
+
+      expect(spreakerHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('as a feed URL input', () => {
+    it('should return a show feed as given', async () => {
+      const value = 'https://www.spreaker.com/show/12345/episodes/feed'
+      const hint: DiscoverUriHint = { key: 'spreaker:podcast', label: 'Podcast' }
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [spreakerHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

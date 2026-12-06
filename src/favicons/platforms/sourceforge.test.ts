@@ -23,5 +23,12 @@ describe('sourceforgeHandler', () => {
     it('should return empty array for a non-project path', () => {
       expect(sourceforgeHandler.resolve('https://sourceforge.net/about')).toEqual([])
     })
+
+    it('should keep a plus in the project as written', () => {
+      const value = 'https://sourceforge.net/projects/notepad+plus'
+      const expected = [{ uri: 'https://a.fsdn.com/allura/p/notepad+plus/icon' }]
+
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+    })
   })
 })

@@ -1,34 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { parseTildesUrl, type TildesUrl, tildesHandler } from './tildes.js'
-
-describe('parseTildesUrl', () => {
-  it('should return the group for a group page', () => {
-    const expected: TildesUrl = { kind: 'group', group: 'comp', tag: undefined }
-
-    expect(parseTildesUrl('https://tildes.net/~comp')).toEqual(expected)
-  })
-
-  it('should return the group with its tag', () => {
-    const expected: TildesUrl = { kind: 'group', group: 'comp', tag: 'python' }
-
-    expect(parseTildesUrl('https://tildes.net/~comp?tag=python')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: TildesUrl = { kind: 'home', tag: undefined }
-
-    expect(parseTildesUrl('https://tildes.net/')).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseTildesUrl('https://tildes.net/groups')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTildesUrl('https://example.com/~comp')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { tildesHandler } from './tildes.js'
 
 describe('tildesHandler', () => {
   describe('match', () => {
@@ -49,6 +23,15 @@ describe('tildesHandler', () => {
   })
 
   describe('resolve', () => {
+    const topicsRssFeed: DiscoverUriEntry = {
+      uri: 'https://tildes.net/topics.rss',
+      hint: { key: 'tildes:topics', label: 'Topics', format: 'rss' },
+    }
+    const topicsAtomFeed: DiscoverUriEntry = {
+      uri: 'https://tildes.net/topics.atom',
+      hint: { key: 'tildes:topics', label: 'Topics', format: 'atom' },
+    }
+
     it('should return empty array for a URL outside Tildes', () => {
       expect(tildesHandler.resolve('https://example.com/')).toEqual([])
     })
@@ -64,6 +47,8 @@ describe('tildesHandler', () => {
           uri: 'https://tildes.net/~tech/topics.atom',
           hint: { key: 'tildes:group', label: 'Group', format: 'atom' },
         },
+        topicsRssFeed,
+        topicsAtomFeed,
       ]
 
       expect(tildesHandler.resolve(value)).toEqual(expected)
@@ -80,9 +65,22 @@ describe('tildesHandler', () => {
           uri: 'https://tildes.net/~tech/topics.atom',
           hint: { key: 'tildes:group', label: 'Group', format: 'atom' },
         },
+        topicsRssFeed,
+        topicsAtomFeed,
       ]
 
       expect(tildesHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://tildes.net/~c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://tildes.net/~c+plus/topics.rss',
+        hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
+      }
+      const [groupFeed] = await tildesHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
     })
 
     it('should return global topics feeds for root path', () => {
@@ -101,42 +99,79 @@ describe('tildesHandler', () => {
       expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for paths without ~ prefix', () => {
-      const value = 'https://tildes.net/login'
+    it('should return global topics feeds for a page outside a group', () => {
+      const value = 'https://tildes.net/groups'
+      const expected: Array<DiscoverUriEntry> = [topicsRssFeed, topicsAtomFeed]
 
-      expect(tildesHandler.resolve(value)).toEqual([])
+      expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should pass through tag query on group feeds', () => {
+    it('should return group tag feeds for a group page with a tag', () => {
       const value = 'https://tildes.net/~tech?tag=programming'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://tildes.net/~tech/topics.rss?tag=programming',
-          hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
+          hint: { key: 'tildes:group-tag', label: 'Group tag', format: 'rss' },
         },
         {
           uri: 'https://tildes.net/~tech/topics.atom?tag=programming',
-          hint: { key: 'tildes:group', label: 'Group', format: 'atom' },
+          hint: { key: 'tildes:group-tag', label: 'Group tag', format: 'atom' },
         },
+        topicsRssFeed,
+        topicsAtomFeed,
       ]
 
       expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should pass through tag query on global topics feeds', () => {
+    it('should return tag feeds for the home page with a tag', () => {
       const value = 'https://tildes.net/?tag=programming'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://tildes.net/topics.rss?tag=programming',
-          hint: { key: 'tildes:topics', label: 'Topics', format: 'rss' },
+          hint: { key: 'tildes:tag', label: 'Tag', format: 'rss' },
         },
         {
           uri: 'https://tildes.net/topics.atom?tag=programming',
-          hint: { key: 'tildes:topics', label: 'Topics', format: 'atom' },
+          hint: { key: 'tildes:tag', label: 'Tag', format: 'atom' },
         },
+        topicsRssFeed,
+        topicsAtomFeed,
       ]
 
       expect(tildesHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the group tag hint for a group feed with a tag', () => {
+      const value = 'https://tildes.net/~example/topics.rss?tag=example'
+      const expected: DiscoverUriHint = {
+        key: 'tildes:group-tag',
+        label: 'Group tag',
+        format: 'rss',
+      }
+
+      expect(tildesHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a tag feed on the www host over http as itself', async () => {
+      const value = 'http://www.tildes.net/topics.atom?tag=example'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [tildesHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://www.tildes.net/topics.atom?tag=example',
+          hint: { key: 'tildes:tag', label: 'Tag', format: 'atom' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

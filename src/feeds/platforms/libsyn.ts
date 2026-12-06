@@ -1,58 +1,35 @@
-import { getPathSegments, isHostOf, isSubdomainOf } from 'trousse'
+import { libsyn } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LibsynUrl = { kind: 'feed'; showId: string } | { kind: 'podcast' }
-
-const domains = ['libsyn.com']
-const feedHosts = ['feeds.libsyn.com']
-const numericRegex = /^\d+$/
-
-export const parseLibsynUrl = (url: string): LibsynUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
-  if (isHostOf(url, feedHosts)) {
-    const [showId] = getPathSegments(url)
-
-    // feeds.libsyn.com without a numeric show ID has no useful feed
-    // (apex /rss returns 404).
-    if (!showId || !numericRegex.test(showId)) {
-      return
-    }
-
-    return { kind: 'feed', showId }
-  }
-
-  return { kind: 'podcast' }
-}
+const feeds = withHintLabels(libsyn.feeds)
 
 export const libsynHandler: PlatformHandler = {
   match: (url) => {
-    return parseLibsynUrl(url) !== undefined
+    return libsyn.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLibsynUrl(url)
+    const page = libsyn.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'feed') {
-      return [
-        {
-          uri: `https://feeds.libsyn.com/${parsed.showId}/rss`,
-          hint: composeHint('libsyn:podcast'),
-        },
-      ]
+    if (page.key === 'feed' || page.key === 'site') {
+      return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
     }
 
-    const { origin } = new URL(url)
+    const pageFeeds = feeds.forSite(url)
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('libsyn:podcast') }]
+    if (!pageFeeds) {
+      return []
+    }
+
+    return [pageFeeds.getFeedEntry('podcast')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

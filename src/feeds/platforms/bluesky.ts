@@ -1,44 +1,25 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { bluesky } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type BlueskyUrl = { kind: 'profile'; handle: string }
-
-const hosts = ['bsky.app', 'www.bsky.app']
-
-export const parseBlueskyUrl = (url: string): BlueskyUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [section, handle] = getPathSegments(url)
-
-  if (!isAnyOf(section, 'profile') || !handle) {
-    return
-  }
-
-  return { kind: 'profile', handle }
-}
+const feeds = withHintLabels(bluesky.feeds)
 
 export const blueskyHandler: PlatformHandler = {
   match: (url) => {
-    return parseBlueskyUrl(url) !== undefined
+    return bluesky.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBlueskyUrl(url)
+    const page = bluesky.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://bsky.app/profile/${parsed.handle}/rss`,
-        hint: composeHint('bluesky:posts'),
-      },
-    ]
+    return [feeds.getFeedEntry('posts', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

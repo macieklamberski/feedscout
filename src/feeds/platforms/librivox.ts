@@ -1,52 +1,57 @@
 import { isHostOf } from 'trousse'
+import { librivox } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: audiobook.
+// Handler needed for: latest.
 
-const hosts = ['librivox.org']
+const hosts = librivox.hosts.exact
 
-const audiobookRegex = /^\/[^/]+\/?$/
-// An audiobook page links its feed by numeric id, which the slug does not carry.
-const feedIdRegex = /href="(?:https?|itpc):\/\/librivox\.org\/rss\/(\d+)"/
+const feeds = withHintLabels(librivox.feeds)
 
 export type LibrivoxPage = { audiobookId: string }
 
 const getLibrivoxPage = (url: string, content: string | undefined): LibrivoxPage | undefined => {
-  if (!audiobookRegex.test(new URL(url).pathname)) {
+  if (librivox.pages.readUrl(url)?.key !== 'audiobook') {
     return
   }
 
-  const audiobookId = content?.match(feedIdRegex)?.[1]
+  // An audiobook page links its feed by numeric id, which the slug does not carry.
+  const feedLink = findElement(content, (element) => {
+    return (
+      element.name === 'a' &&
+      librivox.feeds.readUrl(element.attribs.href ?? '')?.key === 'audiobook'
+    )
+  })
+  const feed = librivox.feeds.readUrl(feedLink?.attribs.href ?? '')
 
-  if (!audiobookId) {
+  if (feed?.key !== 'audiobook') {
     return
   }
 
-  return { audiobookId }
+  return { audiobookId: feed.values.audiobookId }
 }
 
 export const librivoxHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!isHostOf(url, hosts)) {
-      return false
-    }
-
-    return getLibrivoxPage(url, content) !== undefined
+  match: (url) => {
+    return isHostOf(url, hosts)
   },
 
   resolve: (url, content) => {
     const page = getLibrivoxPage(url, content)
 
     if (!page) {
-      return []
+      return [feeds.getFeedEntry('latest')]
     }
 
     return [
-      {
-        uri: `https://librivox.org/rss/${page.audiobookId}`,
-        hint: composeHint('librivox:audiobook'),
-      },
+      feeds.getFeedEntry('audiobook', { values: { audiobookId: page.audiobookId } }),
+      feeds.getFeedEntry('latest'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,87 +1,40 @@
-import { getPathSegments, getSubdomain, isAnyOf, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { artstation } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers profileSubdomain (html).
-// Handler needed for: albums, explore, profile.
+// Handler needed for: artwork, portfolio.
 
-export type ArtstationUrl = { kind: 'profile'; username: string } | { kind: 'artwork' }
-
-const domains = ['artstation.com']
-const hosts = ['artstation.com', 'www.artstation.com']
-const excludedPaths = [
-  'blogs',
-  'channels',
-  'contests',
-  'features',
-  'jobs',
-  'learning',
-  'login',
-  'marketplace',
-  'prints',
-  'search',
-  'signup',
-  'studios',
-  'terms',
-]
-
-export const parseArtstationUrl = (url: string): ArtstationUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
-    return
-  }
-
-  const subdomain = getSubdomain(url, domains)
-
-  // Subdomain form: {user}.artstation.com
-  if (subdomain && !isHostOf(url, hosts)) {
-    return { kind: 'profile', username: subdomain }
-  }
-
-  const [first] = getPathSegments(url)
-
-  // Global artwork page: /artwork
-  if (!first || isAnyOf(first, 'artwork')) {
-    return { kind: 'artwork' }
-  }
-
-  if (isAnyOf(first, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'profile', username: first }
-}
+const feeds = withHintLabels(artstation.feeds)
 
 export const artstationHandler: PlatformHandler = {
   match: (url) => {
-    return parseArtstationUrl(url) !== undefined
+    const page = artstation.pages.readUrl(url)
+
+    // A single artwork at /artwork/{id} names its artist only in the page.
+    return page !== undefined && page.key !== 'project'
   },
 
   resolve: (url) => {
-    const parsed = parseArtstationUrl(url)
+    const page = artstation.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page || page.key === 'project') {
       return []
     }
 
-    if (parsed.kind === 'artwork') {
+    // The artwork feed needs no value from the page, so every page builds it after its own feeds.
+    if (page.key === 'artwork') {
       return [
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: composeHint('artstation:artwork'),
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss?sorting=latest',
-          hint: composeHint('artstation:artwork-latest'),
-        },
+        feeds.getFeedEntry('artwork'),
+        feeds.getFeedEntry('artwork', { values: { sorting: 'latest' } }),
       ]
     }
 
     return [
-      {
-        uri: `https://www.artstation.com/${parsed.username}.rss`,
-        hint: composeHint('artstation:portfolio'),
-      },
+      feeds.getFeedEntry('portfolio', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('artwork'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

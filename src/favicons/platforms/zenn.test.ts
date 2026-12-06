@@ -18,24 +18,21 @@ const createMockFetch = (responses: Record<string, string>): DiscoverFetchFn => 
 
 describe('zennHandler', () => {
   describe('match', () => {
-    it('should match profile URLs', () => {
-      expect(zennHandler.match('https://zenn.dev/alice')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://zenn.dev/alice'],
+      [true, 'https://www.zenn.dev/alice'],
+      [true, 'https://zenn.dev/topics/rust'],
+      [true, 'https://zenn.dev/Topics/rust'],
+      [true, 'https://zenn.dev/topics/rust/feed'],
+      [true, 'https://zenn.dev/p/team_zenn'],
+      [true, 'https://zenn.dev/P/team_zenn'],
+      [false, 'https://zenn.dev/alice/articles/intro-to-rust'],
+      [false, 'https://zenn.dev/scraps/5a3b9c1d2e'],
+      [false, 'https://zenn.dev/'],
+    ]
 
-    it('should match topic URLs', () => {
-      expect(zennHandler.match('https://zenn.dev/topics/rust')).toBe(true)
-    })
-
-    it('should not match article URLs', () => {
-      expect(zennHandler.match('https://zenn.dev/alice/articles/intro-to-rust')).toBe(false)
-    })
-
-    it('should not match topic feed URLs', () => {
-      expect(zennHandler.match('https://zenn.dev/topics/rust/feed')).toBe(false)
-    })
-
-    it('should not match a scrap page', () => {
-      expect(zennHandler.match('https://zenn.dev/scraps/5a3b9c1d2e')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(zennHandler.match(url)).toBe(expected)
     })
   })
 
@@ -110,10 +107,11 @@ describe('zennHandler', () => {
         expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toEqual([])
       })
 
-      it('should return empty array when og:image is not a URL', async () => {
+      it('should keep an og:image that is not an absolute URL as it is', async () => {
         const content = createPage('avatar.jpeg')
+        const expected = [{ uri: 'avatar.jpeg' }]
 
-        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toEqual(expected)
       })
 
       it('should return empty array when neither content nor fetchFn is provided', async () => {

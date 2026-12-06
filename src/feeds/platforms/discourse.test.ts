@@ -1,66 +1,13 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  type DiscourseUrl,
-  discourseHandler,
-  isDiscourseHeaders,
-  isDiscourseHtml,
-  parseDiscourseUrl,
-} from './discourse.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { discourseHandler, isDiscourseHeaders, isDiscourseHtml } from './discourse.js'
 
 const discourseHtml =
   '<html><head><meta name="generator" content="Discourse 2026.4.0"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
 const discourseHeaders = new Headers({ 'x-discourse-route': 'list/latest' })
-
-describe('parseDiscourseUrl', () => {
-  it('should return the topic for a topic page', () => {
-    const expected: DiscourseUrl = { kind: 'topic', slug: 'some-topic', topicId: '123' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: DiscourseUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/u/alice/activity')).toEqual(expected)
-  })
-
-  it('should return the category without its list tail', () => {
-    const expected: DiscourseUrl = { kind: 'category', category: 'dev/5' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/c/dev/5/l/latest')).toEqual(expected)
-  })
-
-  it('should return the top page with a path period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: 'weekly' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top/weekly')).toEqual(expected)
-  })
-
-  it('should return the top page with a query period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: 'monthly' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top?period=monthly')).toEqual(expected)
-  })
-
-  it('should return the top page without an unknown period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: undefined }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top/hourly')).toEqual(expected)
-  })
-
-  it('should return the latest page for the root', () => {
-    const expected: DiscourseUrl = { kind: 'latest' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/')).toEqual(expected)
-  })
-
-  it('should return the latest page for a path the parser does not name', () => {
-    const expected: DiscourseUrl = { kind: 'latest' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/about')).toEqual(expected)
-  })
-})
 
 describe('discourseHandler', () => {
   describe('isDiscourseHtml', () => {
@@ -103,10 +50,10 @@ describe('discourseHandler', () => {
 
   describe('match', () => {
     it('should return true for any URL with Discourse content', () => {
+      const value = 'https://forum.example.com/u/bob'
+
       expect(discourseHandler.match('https://forum.example.com/', discourseHtml)).toBe(true)
-      expect(
-        discourseHandler.match('https://forum.example.com/u/steveklabnik', discourseHtml),
-      ).toBe(true)
+      expect(discourseHandler.match(value, discourseHtml)).toBe(true)
     })
 
     it('should return true for any URL with Discourse headers', () => {
@@ -123,16 +70,56 @@ describe('discourseHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://example.com/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/tag/c+plus.rss',
+        hint: { key: 'discourse:tag', label: 'Tag' },
+      }
+      const [feed] = await discourseHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
       expect(discourseHandler.resolve('not-a-url')).toEqual([])
     })
 
-    it('should return the activity feed for a capitalized u segment', () => {
-      const value = 'https://forum.example.com/U/steveklabnik'
-      const expected = [
+    it('should return the topic feed under the sub-path the setup meta names', () => {
+      const value = 'https://example.com/forum/t/hello-world/123'
+      const content = '<meta id="data-discourse-setup" data-base-uri="/forum">'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://forum.example.com/u/steveklabnik/activity.rss',
+          uri: 'https://example.com/forum/t/hello-world/123.rss',
+          hint: { key: 'discourse:topic', label: 'Topic' },
+        },
+        {
+          uri: 'https://example.com/forum/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://example.com/forum/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return the activity feed for a capitalized u segment', () => {
+      const value = 'https://forum.example.com/U/bob'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/u/bob/activity.rss',
           hint: { key: 'discourse:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -140,11 +127,79 @@ describe('discourseHandler', () => {
     })
 
     it('should return user activity feed for /u/{user} path', () => {
-      const value = 'https://forum.example.com/u/steveklabnik'
-      const expected = [
+      const value = 'https://forum.example.com/u/bob'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://forum.example.com/u/steveklabnik/activity.rss',
+          uri: 'https://forum.example.com/u/bob/activity.rss',
           hint: { key: 'discourse:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the tag feed for a tag page with its id', () => {
+      const value = 'https://forum.example.com/tag/news/11'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/tag/news/11.rss',
+          hint: { key: 'discourse:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the tag feed for a tag page without its id', () => {
+      const value = 'https://forum.example.com/tag/news/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/tag/news.rss',
+          hint: { key: 'discourse:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep an encoded slash inside the tag', () => {
+      const value = 'https://forum.example.com/tag/news%2Fweekly'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/tag/news%2Fweekly.rss',
+          hint: { key: 'discourse:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -153,10 +208,18 @@ describe('discourseHandler', () => {
 
     it('should return category feed for /c/{slug} path', () => {
       const value = 'https://forum.example.com/c/help'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/c/help.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -165,22 +228,59 @@ describe('discourseHandler', () => {
 
     it('should return category feed for nested /c/{slug}/{slug}/{id} path', () => {
       const value = 'https://forum.example.org/c/contribute/feature/2'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.org/c/contribute/feature/2.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.org/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.org/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
       expect(discourseHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the nested category feed under the sub-path the setup meta names', () => {
+      const value = 'http://example.com/forum/c/contribute/feature/2'
+      const content = '<meta id="data-discourse-setup" data-base-uri="/forum">'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.com/forum/c/contribute/feature/2.rss',
+          hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'http://example.com/forum/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'http://example.com/forum/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should return category feed for a category list filter path', () => {
       const value = 'https://forum.example.org/c/support/6/l/latest'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.org/c/support/6.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.org/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.org/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -189,10 +289,18 @@ describe('discourseHandler', () => {
 
     it('should return category feed for a capitalized category list filter path', () => {
       const value = 'https://forum.example.org/c/support/6/L/Latest'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.org/c/support/6.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.org/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.org/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -201,10 +309,18 @@ describe('discourseHandler', () => {
 
     it('should return category feed for a category without subcategories path', () => {
       const value = 'https://forum.example.org/c/support/6/none'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.org/c/support/6.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.org/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.org/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -213,10 +329,18 @@ describe('discourseHandler', () => {
 
     it('should return category feed for a category with all subcategories path', () => {
       const value = 'https://forum.example.org/c/support/6/all'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.org/c/support/6.rss',
           hint: { key: 'discourse:category', label: 'Category' },
+        },
+        {
+          uri: 'https://forum.example.org/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.org/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -225,10 +349,18 @@ describe('discourseHandler', () => {
 
     it('should return topic feed for /t/{slug}/{id} path', () => {
       const value = 'https://forum.example.com/t/welcome-to-the-rust-users-forum/2'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/t/welcome-to-the-rust-users-forum/2.rss',
           hint: { key: 'discourse:topic', label: 'Topic' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -237,10 +369,18 @@ describe('discourseHandler', () => {
 
     it('should return topic feed for /t/{slug}/{id} path with a capitalized t segment', () => {
       const value = 'https://forum.example.com/T/welcome-to-the-rust-users-forum/2'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/t/welcome-to-the-rust-users-forum/2.rss',
           hint: { key: 'discourse:topic', label: 'Topic' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -281,10 +421,18 @@ describe('discourseHandler', () => {
 
     it('should return top feed for /top path', () => {
       const value = 'https://forum.example.com/top'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss',
           hint: { key: 'discourse:top', label: 'Top' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -293,10 +441,18 @@ describe('discourseHandler', () => {
 
     it('should return top feed for /top path with a capitalized top segment', () => {
       const value = 'https://forum.example.com/Top'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss',
           hint: { key: 'discourse:top', label: 'Top' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -316,17 +472,55 @@ describe('discourseHandler', () => {
     ]
 
     it.each(topPeriodValues)('should pass through period for %s', (value, uri) => {
-      const expected = [{ uri, hint: { key: 'discourse:top', label: 'Top' } }]
+      const expected: Array<DiscoverUriEntry> = [
+        { uri, hint: { key: 'discourse:top', label: 'Top' } },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
 
       expect(discourseHandler.resolve(value)).toEqual(expected)
     })
 
     it('should pass through period via ?period= query param', () => {
       const value = 'https://forum.example.com/top?period=weekly'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss?period=weekly',
           hint: { key: 'discourse:top', label: 'Top' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
+      ]
+
+      expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should spell a ?period= value in another case as Discourse does', () => {
+      const value = 'https://forum.example.com/top?period=Weekly'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://forum.example.com/top.rss?period=weekly',
+          hint: { key: 'discourse:top', label: 'Top' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -335,10 +529,18 @@ describe('discourseHandler', () => {
 
     it('should prefer path period over ?period= query param', () => {
       const value = 'https://forum.example.com/top/daily?period=weekly'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss?period=daily',
           hint: { key: 'discourse:top', label: 'Top' },
+        },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -347,22 +549,18 @@ describe('discourseHandler', () => {
 
     it('should return lowercase period for a capitalized path period', () => {
       const value = 'https://forum.example.com/top/Daily'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss?period=daily',
           hint: { key: 'discourse:top', label: 'Top' },
         },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should fall back to ?period= query param for an unknown path period', () => {
-      const value = 'https://forum.example.com/top/invalid?period=weekly'
-      const expected = [
         {
-          uri: 'https://forum.example.com/top.rss?period=weekly',
-          hint: { key: 'discourse:top', label: 'Top' },
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
         },
       ]
 
@@ -371,14 +569,46 @@ describe('discourseHandler', () => {
 
     it('should drop unknown period values silently', () => {
       const value = 'https://forum.example.com/top/invalid'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss',
           hint: { key: 'discourse:top', label: 'Top' },
         },
+        {
+          uri: 'https://forum.example.com/latest.rss',
+          hint: { key: 'discourse:latest', label: 'Latest' },
+        },
+        {
+          uri: 'https://forum.example.com/posts.rss',
+          hint: { key: 'discourse:posts', label: 'Latest posts' },
+        },
       ]
 
       expect(discourseHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the tag hint for a tag feed without its id', () => {
+      const value = 'https://example.discourse.group/tag/news.rss'
+      const expected: DiscoverUriHint = { key: 'discourse:tag', label: 'Tag' }
+
+      expect(discourseHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a top feed of a period as itself', async () => {
+      const value = 'https://example.discourse.group/top.rss?period=weekly'
+      const hint: DiscoverUriHint = { key: 'discourse:top', label: 'Top' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [discourseHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,25 +1,33 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { GitlabUrl } from './gitlab.js'
 import { gitlabHandler, isGitlabHeaders, isGitlabHtml, parseGitlabUrl } from './gitlab.js'
 
-const selfHostedHtml = '<html><head><meta property="og:site_name" content="GitLab"></head></html>'
+const selfHostedHtml = `
+  <html>
+    <head>
+      <meta content="GitLab" property="og:site_name">
+      <script>window.gon={};gon.features={};</script>
+      <script src="/assets/webpack/runtime.ea79027a.bundle.js" defer></script>
+    </head>
+  </html>
+`
+const siteNameHtml = '<html><head><meta property="og:site_name" content="GitLab"></head></html>'
 const selfHostedHeaders = new Headers({ 'x-gitlab-meta': '{"version":"1"}' })
 
 describe('isGitlabHtml', () => {
-  it('should return true for og:site_name GitLab meta tag', () => {
-    expect(isGitlabHtml('<meta property="og:site_name" content="GitLab">')).toBe(true)
-  })
-
-  it('should return true regardless of attribute order', () => {
-    expect(isGitlabHtml('<meta content="GitLab" property="og:site_name">')).toBe(true)
-  })
-
-  it('should return true when embedded in full HTML', () => {
+  it('should return true for the gon config and the webpack bundles', () => {
     expect(isGitlabHtml(selfHostedHtml)).toBe(true)
   })
 
-  it('should return false for non-GitLab og:site_name values', () => {
-    expect(isGitlabHtml('<meta property="og:site_name" content="GitHub">')).toBe(false)
+  it('should return false for og:site_name GitLab alone', () => {
+    expect(isGitlabHtml(siteNameHtml)).toBe(false)
+  })
+
+  it('should return false for the gon config without the webpack bundles', () => {
+    expect(isGitlabHtml('<script>window.gon={};gon.appConfig={};</script>')).toBe(false)
   })
 
   it('should return false for empty content', () => {
@@ -49,6 +57,32 @@ describe('parseGitlabUrl', () => {
     const expected: GitlabUrl = { kind: 'namespace', namespace: 'team' }
 
     expect(parseGitlabUrl('https://gitlab.example.com/team')).toEqual(expected)
+  })
+
+  it('should return the namespace for a group page under /groups/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup' }
+
+    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup')).toEqual(expected)
+  })
+
+  it('should return the subgroup for a subgroup page under /groups/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup/subgroup' }
+
+    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup/subgroup')).toEqual(expected)
+  })
+
+  it('should return the subgroup for a subgroup tab under /groups/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup/subgroup' }
+
+    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup/subgroup/-/issues')).toEqual(
+      expected,
+    )
+  })
+
+  it('should return the namespace for a user page under /users/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'someone' }
+
+    expect(parseGitlabUrl('https://gitlab.com/users/someone')).toEqual(expected)
   })
 
   it('should keep dots in a namespace', () => {
@@ -195,32 +229,6 @@ describe('parseGitlabUrl', () => {
     expect(parseGitlabUrl('https://gitlab.com/group/tree')).toEqual(expected)
   })
 
-  const excludedValues: Array<string> = [
-    'https://gitlab.com/explore',
-    'https://gitlab.com/dashboard',
-    'https://gitlab.com/users',
-    'https://gitlab.com/search',
-    'https://gitlab.com/help',
-  ]
-
-  it.each(excludedValues)('should return undefined for %s', (value) => {
-    expect(parseGitlabUrl(value)).toBeUndefined()
-  })
-
-  const excludedProjectValues: Array<string> = [
-    'https://gitlab.com/explore/projects',
-    'https://gitlab.com/dashboard/issues',
-    'https://gitlab.com/help/docs',
-  ]
-
-  it.each(excludedProjectValues)('should return undefined for %s', (value) => {
-    expect(parseGitlabUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for an excluded path in another case', () => {
-    expect(parseGitlabUrl('https://gitlab.com/Explore')).toBeUndefined()
-  })
-
   it('should return undefined for a path that starts with the dash separator', () => {
     expect(parseGitlabUrl('https://gitlab.com/-/profile')).toBeUndefined()
   })
@@ -240,8 +248,18 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
     })
 
-    it('should not match a gitlab.com path that resolves to no feed', () => {
-      expect(gitlabHandler.match('https://gitlab.com/explore')).toBe(false)
+    it('should not match a guide page on a site named after GitLab', () => {
+      const value = 'https://gitlabtips.example.org/guides/ci-cache'
+      const content = '<meta property="og:site_name" content="GitLab Tips">'
+
+      expect(gitlabHandler.match(value, content)).toBe(false)
+    })
+
+    it('should not match a blog post on a GitLab-owned subdomain', () => {
+      const value = 'https://about.gitlab.com/blog/2024/05/01/some-post/'
+      const content = '<meta property="og:site_name" content="GitLab">'
+
+      expect(gitlabHandler.match(value, content)).toBe(false)
     })
 
     it('should match self-hosted project path with GitLab HTML', () => {
@@ -267,11 +285,19 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.match(value, content, selfHostedHeaders)).toBe(true)
     })
 
-    it('should not match self-hosted single-segment path even with GitLab signals', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user', selfHostedHtml)).toBe(false)
-      expect(gitlabHandler.match('https://gitlab.example.com/user', '', selfHostedHeaders)).toBe(
-        false,
-      )
+    it('should match a self-hosted group page with GitLab HTML', () => {
+      expect(gitlabHandler.match('https://gitlab.example.com/group', selfHostedHtml)).toBe(true)
+    })
+
+    it('should match a self-hosted group page with GitLab header', () => {
+      const value = 'https://gitlab.example.com/group'
+
+      expect(gitlabHandler.match(value, '', selfHostedHeaders)).toBe(true)
+    })
+
+    it('should not match a self-hosted page with only og:site_name GitLab', () => {
+      expect(gitlabHandler.match('https://example.com/group', siteNameHtml)).toBe(false)
+      expect(gitlabHandler.match('https://example.com/group/project', siteNameHtml)).toBe(false)
     })
 
     it('should not match self-hosted without content or headers', () => {
@@ -280,6 +306,17 @@ describe('gitlabHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://gitlab.com/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
+        hint: { key: 'gitlab:releases', label: 'Releases' },
+      }
+      const [projectFeed] = await gitlabHandler.resolve(value)
+
+      expect(projectFeed).toEqual(expected)
+    })
+
     it('should return atom feed for user page', () => {
       const value = 'https://gitlab.com/gitlab-org'
       const expected = [
@@ -352,10 +389,6 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for excluded paths', () => {
-      expect(gitlabHandler.resolve('https://gitlab.com/explore')).toEqual([])
-    })
-
     it('should keep self-hosted origin in resolved feeds', () => {
       const value = 'https://gitlab.example.com/team'
       const expected = [
@@ -366,6 +399,53 @@ describe('gitlabHandler', () => {
       ]
 
       expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return no feeds for the site root', () => {
+      const value = 'https://gitlab.com/'
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of a self-hosted page served over http', () => {
+      const value = 'http://gitlab.example.com:8080/team'
+      const expected = [
+        {
+          uri: 'http://gitlab.example.com:8080/team.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the activity hint for a namespace feed', () => {
+      const value = 'https://gitlab.com/0xa.atom'
+      const expected: DiscoverUriHint = { key: 'gitlab:activity', label: 'Activity' }
+
+      expect(gitlabHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a tags feed as itself', async () => {
+      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [gitlabHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom',
+          hint: { key: 'gitlab:tags', label: 'Tags' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

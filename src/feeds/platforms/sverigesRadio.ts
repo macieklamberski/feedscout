@@ -1,88 +1,26 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { sverigesRadio } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Discoverability: Partially discoverable without handler.
+// Handler needed for: program.
 
-export type SverigesRadioUrl =
-  | { kind: 'legacyProgram'; programId: string }
-  | { kind: 'program'; slug: string }
-
-const hosts = ['sverigesradio.se', 'www.sverigesradio.se']
-
-const programIdRegex = /^\d+$/
-const slugRegex = /^[a-z0-9-]+$/i
-
-const excludedPaths = [
-  'artikel',
-  'avsnitt',
-  'dist',
-  'grupp',
-  'kanaler',
-  'kanalprogramlista',
-  'kategori',
-  'nyheter',
-  'nyhetssok',
-  'poddar',
-  'poddar-program',
-  'sida',
-  'sok',
-  'tema',
-  'topsy',
-  'trafiken',
-]
-
-export const parseSverigesRadioUrl = (url: string): SverigesRadioUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const programId = parsedUrl.searchParams.get('programid')
-
-  // Legacy pages such as /sida/default.aspx?programid={id} name the program by its id alone.
-  if (programId && programIdRegex.test(programId)) {
-    return { kind: 'legacyProgram', programId }
-  }
-
-  const [slug] = getPathSegments(parsedUrl)
-
-  if (!slug || !slugRegex.test(slug) || isAnyOf(slug, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'program', slug }
-}
+const feeds = withHintLabels(sverigesRadio.feeds)
 
 export const sverigesRadioHandler: PlatformHandler = {
   match: (url) => {
-    return parseSverigesRadioUrl(url) !== undefined
+    return sverigesRadio.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSverigesRadioUrl(url)
+    const page = sverigesRadio.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'legacyProgram') {
-      return [
-        {
-          uri: `https://api.sr.se/api/rss/program/${parsed.programId}`,
-          hint: composeHint('sveriges-radio:program'),
-        },
-      ]
-    }
-
-    // public-api.sr.se answers 404 to a slug with an uppercase letter.
-    return [
-      {
-        uri: `https://public-api.sr.se/rss/${parsed.slug.toLowerCase()}`,
-        hint: composeHint('sveriges-radio:program'),
-      },
-    ]
+    return [feeds.getFeedEntry('program', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

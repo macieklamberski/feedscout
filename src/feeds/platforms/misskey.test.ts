@@ -1,33 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isMisskeyHtml, type MisskeyUrl, misskeyHandler, parseMisskeyUrl } from './misskey.js'
+import { isMisskeyHtml, misskeyHandler } from './misskey.js'
 
 const misskeyHtml = '<html><head><meta name="application-name" content="Misskey"></head></html>'
 const otherHtml = '<html><head><meta name="application-name" content="Mastodon"></head></html>'
-
-describe('parseMisskeyUrl', () => {
-  it('should return the profile for a user page', () => {
-    const expected: MisskeyUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseMisskeyUrl('https://misskey.io/@alice')).toEqual(expected)
-  })
-
-  it('should return the profile for a user subpage', () => {
-    const expected: MisskeyUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseMisskeyUrl('https://misskey.io/@alice/notes')).toEqual(expected)
-  })
-
-  it('should return undefined for a page outside a profile', () => {
-    expect(parseMisskeyUrl('https://misskey.io/explore')).toBeUndefined()
-  })
-
-  it('should return the profile without its feed suffix', () => {
-    const expected: MisskeyUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parseMisskeyUrl('https://misskey.io/@alice.atom')).toEqual(expected)
-  })
-})
 
 describe('misskeyHandler', () => {
   describe('isMisskeyHtml', () => {
@@ -106,6 +82,17 @@ describe('misskeyHandler', () => {
       expect(misskeyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://misskey.io/@alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@alice+bob.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+      const [postsFeed] = await misskeyHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return all three formats regardless of subpath', () => {
       const value = 'https://example.com/@ai/notes'
       const expected: Array<DiscoverUriEntry> = [
@@ -124,6 +111,56 @@ describe('misskeyHandler', () => {
       ]
 
       expect(misskeyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the host of a remote account', async () => {
+      const value = 'https://misskey.io/@alice@mastodon.social'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@alice@mastodon.social.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+      const [postsFeed] = await misskeyHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
+    it('should keep the whole remote account for a local part with a dot', async () => {
+      const value = 'https://misskey.io/@first.last@mastodon.social'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@first.last@mastodon.social.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+      const [postsFeed] = await misskeyHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
+    it('should drop the feed suffix of the page', async () => {
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@alice.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+
+      for (const value of [
+        'https://misskey.io/@alice.rss',
+        'https://misskey.io/@alice.json',
+        'https://misskey.io/@alice.atom',
+      ]) {
+        const [postsFeed] = await misskeyHandler.resolve(value)
+
+        expect(postsFeed).toEqual(expected)
+      }
+    })
+
+    it('should keep a suffix that is not a feed format', async () => {
+      const value = 'https://misskey.io/@alice.html'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://misskey.io/@alice.html.atom',
+        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
+      }
+      const [postsFeed] = await misskeyHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {

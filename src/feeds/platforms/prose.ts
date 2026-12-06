@@ -1,71 +1,41 @@
-import { isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { prose } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ProseUrl = { kind: 'home' } | { kind: 'tag'; tag: string } | { kind: 'blog' }
-
-const domains = ['prose.sh']
-const apexHosts = ['prose.sh', 'www.prose.sh']
-
-export const parseProseUrl = (url: string): ProseUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  // Apex prose.sh is the platform-wide discovery firehose, not a per-blog feed.
-  if (isHostOf(parsedUrl, apexHosts)) {
-    return { kind: 'home' }
-  }
-
-  if (!isSubdomainOf(parsedUrl, domains)) {
-    return
-  }
-
-  const tag = parsedUrl.searchParams.get('tag')
-
-  if (tag) {
-    return { kind: 'tag', tag }
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(prose.feeds)
 
 export const proseHandler: PlatformHandler = {
   match: (url) => {
-    return parseProseUrl(url) !== undefined
+    return prose.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseProseUrl(url)
+    const page = prose.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'home') {
-      return [
-        {
-          uri: 'https://prose.sh/rss',
-          hint: composeHint('prose:discovery'),
-        },
-      ]
+    // Apex prose.sh is the platform-wide discovery firehose, not a per-blog feed.
+    if (page.key === 'home') {
+      return [feeds.getFeedEntry('discovery')]
     }
 
-    const { origin } = new URL(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (parsed.kind === 'tag') {
-      return [
-        {
-          uri: `${origin}/rss?tag=${encodeURIComponent(parsed.tag)}`,
-          hint: composeHint('prose:tag'),
-        },
-      ]
+    if (!pageFeeds) {
+      return []
     }
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('prose:blog') }]
+    // `www` is a Prose user like any other, so `www.prose.sh` is a blog.
+    if (page.key === 'tag') {
+      return [pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

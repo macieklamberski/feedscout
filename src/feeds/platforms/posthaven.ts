@@ -1,58 +1,35 @@
-import { isSubdomainOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { posthaven } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (html), partly covers tag.
+// Generic finds: posts.
+// Handler needed for: tag.
 
-export type PosthavenUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
-
-const domains = ['posthaven.com']
-const tagRegex = /^\/tag\/([^/]+)/i
-
-export const parsePosthavenUrl = (url: string): PosthavenUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isSubdomainOf(parsedUrl, domains)) {
-    return
-  }
-
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(posthaven.feeds)
 
 export const posthavenHandler: PlatformHandler = {
   match: (url) => {
-    return parsePosthavenUrl(url) !== undefined
+    return posthaven.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePosthavenUrl(url)
+    const page = posthaven.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const posts: DiscoverUriEntry = {
-      uri: `${origin}/posts.atom`,
-      hint: composeHint('posthaven:posts'),
-    }
-
-    // Posthaven serves an undocumented per-tag Atom feed.
-    if (parsed.kind === 'tag') {
+    if (page.key === 'tag') {
       return [
-        { uri: `${origin}/tag/${parsed.tag}.atom`, hint: composeHint('posthaven:tag') },
-        posts,
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
       ]
     }
 
-    return [posts]
+    return [pageFeeds.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

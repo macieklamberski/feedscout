@@ -1,14 +1,21 @@
 import { type Browser, chromium } from 'playwright'
+import { decodePercent, isHostOrSubdomainOf, sleep } from 'trousse'
 import * as constants from './constants.js'
 
 export const timeoutMs = 30_000
 export const delayMs = 1_000
-export const userAgent = 'Feedscout (https://feedscout.dev)'
+export const userAgent =
+  'Feedscout (https://feedscout.dev; https://github.com/macieklamberski/feedscout)'
+// Akamai on GCS-web answers 403 to the headless shell and to a user agent that names HeadlessChrome.
+// The full Chromium build in headless mode with a desktop Chrome user agent passes.
+const browserUserAgent =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
 
 const retryDelaysMs = [1_000, 3_000, 7_000]
-const fallbackStatuses = new Set([403, 408, 413, 429, 500, 502, 503, 504])
-
-export const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const fallbackStatuses = [403, 408, 413, 429, 500, 502, 503, 504]
+// Some hosts answer a client that does not look like a browser with 404.
+// A retry does not change that, so a 404 goes to the browser without one.
+const browserFallbackStatuses = [...fallbackStatuses, 404]
 
 export type FetchResult = {
   status: number
@@ -23,22 +30,42 @@ export type FetchOptions = {
   headers?: Record<string, string>
 }
 
-const fetchOnce = (url: string, options?: FetchOptions) =>
-  fetch(url, {
+// Reddit answers 429 past one anonymous request per minute per IP.
+const redditGapMs = 61_000
+let redditNextAt = 0
+
+const waitForReddit = async (url: string) => {
+  if (!isHostOrSubdomainOf(url, 'reddit.com')) {
+    return
+  }
+
+  const waitMs = redditNextAt - Date.now()
+  redditNextAt = Math.max(redditNextAt, Date.now()) + redditGapMs
+
+  if (waitMs > 0) {
+    await sleep(waitMs)
+  }
+}
+
+const fetchOnce = async (url: string, options?: FetchOptions) => {
+  await waitForReddit(url)
+
+  return fetch(url, {
     method: options?.method ?? 'GET',
     headers: { 'User-Agent': userAgent, ...options?.headers },
     signal: AbortSignal.timeout(timeoutMs),
     proxy: constants.fetchProxy,
   })
+}
 
 const fetchWithRetry = async (url: string, options?: FetchOptions): Promise<FetchResult> => {
   let response = await fetchOnce(url, options)
 
   for (const retryDelayMs of retryDelaysMs) {
-    if (!fallbackStatuses.has(response.status)) {
+    if (!fallbackStatuses.includes(response.status)) {
       break
     }
-    await delay(retryDelayMs)
+    await sleep(retryDelayMs)
     response = await fetchOnce(url, options)
   }
 
@@ -53,6 +80,7 @@ const fetchWithRetry = async (url: string, options?: FetchOptions): Promise<Fetc
 
 const fetchWithBrowser = async (url: string, options?: FetchOptions): Promise<FetchResult> => {
   const context = await (await getBrowser()).newContext({
+    userAgent: browserUserAgent,
     extraHTTPHeaders: options?.headers,
   })
   try {
@@ -84,7 +112,7 @@ export const fetchWithFallback = async (
 ): Promise<FetchResult> => {
   try {
     const result = await fetchWithRetry(url, options)
-    if (!fallbackStatuses.has(result.status)) {
+    if (!browserFallbackStatuses.includes(result.status)) {
       return result
     }
     try {
@@ -103,17 +131,19 @@ const parseProxy = (url: string | undefined) => {
   if (!url) {
     return
   }
+  // biome-ignore lint/plugin/noBareNewUrl: A malformed proxy url fails the browser launch.
   const parsed = new URL(url)
   return {
     server: `${parsed.protocol}//${parsed.host}`,
-    username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
-    password: parsed.password ? decodeURIComponent(parsed.password) : undefined,
+    username: parsed.username ? decodePercent(parsed.username) : undefined,
+    password: parsed.password ? decodePercent(parsed.password) : undefined,
   }
 }
 
 export const getBrowser = async () => {
   if (!browser) {
     browser = await chromium.launch({
+      channel: 'chromium',
       proxy: parseProxy(constants.fetchProxy),
     })
   }
@@ -135,7 +165,7 @@ export const checkPlatforms = async (
 
       for (let i = 0; i < urls.length; i++) {
         if (i > 0) {
-          await delay(delayMs)
+          await sleep(delayMs)
         }
 
         const detail = await checkUrl(urls[i])

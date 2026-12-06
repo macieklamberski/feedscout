@@ -1,99 +1,71 @@
-import { isHostOf, isSubdomainOf } from 'trousse'
+import { insanejournal } from 'urlatlas'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJournalFeeds, journalTagRegex } from './livejournal.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers asylum, blog, tildePath, userPath.
-// Handler needed for: syndicated.
+// Handler needed for: posts, userpics.
 
-export type InsanejournalUrl =
-  | { kind: 'journal'; username?: string; tag?: string }
-  | { kind: 'asylum'; asylum: string; tag?: string }
-  | { kind: 'syndicated'; feed: string; tag?: string }
+const feeds = withHintLabels(insanejournal.feeds)
 
-const domains = ['insanejournal.com']
-const wwwHosts = ['www.insanejournal.com', 'insanejournal.com']
-const asylumHosts = ['asylums.insanejournal.com']
-const feedHosts = ['feeds.insanejournal.com']
-
-const wwwUsersPathRegex = /^\/(?:users\/|~)([^/]+)/i
-const wwwAsylumPathRegex = /^\/(?:asylum|community)\/([^/]+)/i
-const firstSegmentRegex = /^\/([^/]+)/
-
-export const parseInsanejournalUrl = (url: string): InsanejournalUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
+// The InsaneJournal engine serves every journal the same feeds, plus a tag's feeds on a tag page.
+const getFeeds = (
+  table: Pick<typeof feeds, 'getFeedEntry'>,
+  params: PlatformFeedParams,
+  tag: string | undefined,
+  rawValues: PlatformFeedParams | undefined,
+): Array<DiscoverUriEntry | undefined> => {
+  if (!tag) {
+    return [
+      table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
+      table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+      table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
+    ]
   }
 
-  const { pathname } = new URL(url)
-  const tag = pathname.match(journalTagRegex)?.[1]
+  const tagParams = { ...params, tag }
 
-  if (isHostOf(url, wwwHosts)) {
-    const username = pathname.match(wwwUsersPathRegex)?.[1]
-
-    if (username) {
-      return { kind: 'journal', username, tag }
-    }
-
-    const asylum = pathname.match(wwwAsylumPathRegex)?.[1]
-
-    if (asylum) {
-      return { kind: 'asylum', asylum, tag }
-    }
-
-    return
-  }
-
-  if (isHostOf(url, asylumHosts)) {
-    const asylum = pathname.match(firstSegmentRegex)?.[1]
-
-    if (!asylum) {
-      return
-    }
-
-    return { kind: 'asylum', asylum, tag }
-  }
-
-  if (isHostOf(url, feedHosts)) {
-    const feed = pathname.match(firstSegmentRegex)?.[1]
-
-    if (!feed) {
-      return
-    }
-
-    return { kind: 'syndicated', feed, tag }
-  }
-
-  return { kind: 'journal', tag }
+  return [
+    table.getFeedEntry('posts-tag', { values: tagParams, rawValues, format: 'rss' }),
+    table.getFeedEntry('posts-tag', { values: tagParams, rawValues, format: 'atom' }),
+    table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
+    table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+    table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
+  ]
 }
 
 export const insanejournalHandler: PlatformHandler = {
   match: (url) => {
-    return parseInsanejournalUrl(url) !== undefined
+    return insanejournal.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseInsanejournalUrl(url)
+    const page = insanejournal.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const { tag } = page.values
+    const rawValues = page.rawValues
 
-    if (parsed.kind === 'asylum') {
-      // An asylum named on www lives on the asylums host.
-      const asylumOrigin = isHostOf(url, asylumHosts) ? origin : 'https://asylums.insanejournal.com'
-
-      return getJournalFeeds(`${asylumOrigin}/${parsed.asylum}`, parsed.tag, 'insanejournal')
+    // An asylum named on www lives on the asylums host.
+    if (page.key === 'asylum') {
+      return getFeeds(feeds, { asylum: page.values.asylum }, tag, rawValues)
     }
 
-    if (parsed.kind === 'syndicated') {
-      return getJournalFeeds(`${origin}/${parsed.feed}`, parsed.tag, 'insanejournal')
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
     }
 
-    const base = parsed.username ? `https://${parsed.username}.insanejournal.com` : origin
+    if (page.key === 'pathJournal' || page.key === 'syndicated' || page.key === 'usersJournal') {
+      return getFeeds(pageFeeds, { journal: page.values.journal }, tag, rawValues)
+    }
 
-    return getJournalFeeds(base, parsed.tag, 'insanejournal')
+    return getFeeds(pageFeeds, {}, tag, rawValues)
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

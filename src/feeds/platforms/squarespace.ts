@@ -1,51 +1,53 @@
-import { getPathSegments, isAnyOf } from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { squarespace } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type SquarespaceUrl = { kind: 'collection'; collection: string }
-
-const squarespaceRegex = /squarespace/i
-const excludedPaths = ['config', 'api', 'static', 'universal', 'account', 'commerce', 'checkout']
+const feeds = withHintLabels(squarespace.feeds)
 
 export const isSquarespaceHeaders = (headers: Headers): boolean => {
-  return squarespaceRegex.test(headers.get('server') ?? '')
-}
-
-export const parseSquarespaceUrl = (url: string): SquarespaceUrl | undefined => {
-  const [collection] = getPathSegments(url)
-
-  if (!collection || isAnyOf(collection, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'collection', collection }
+  return includesAnyOf(headers.get('server'), 'squarespace')
 }
 
 export const squarespaceHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isSquarespaceHeaders })) {
+    if (!hasMarker(content, headers, { headers: isSquarespaceHeaders }, url)) {
       return false
     }
 
-    return parseSquarespaceUrl(url) !== undefined
+    return squarespace.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSquarespaceUrl(url)
+    const page = squarespace.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const { values, rawValues } = page
 
-    return [
-      {
-        uri: `${origin}/${parsed.collection}?format=rss`,
-        hint: composeHint('squarespace:collection'),
-      },
-    ]
+    // A category or tag page filters its collection, by path or by query.
+    if (page.key === 'category') {
+      return [
+        pageFeeds.getFeedEntry('category', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' }),
+      ]
+    }
+
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

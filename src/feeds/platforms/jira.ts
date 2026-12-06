@@ -1,92 +1,99 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { jira } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getMetaContent, hasMarker } from '../../common/utils.js'
+import { getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: issue, project, site.
 
-const domains = ['atlassian.net']
+// The page kinds a Jira install serves, so a page there is Jira's.
+const jiraPageKeys = ['issue', 'project', 'app']
 
-// Data Center installs sit under a context path such as `/jira`, so none of
-// these can anchor at the start of the pathname.
-const issueRegex = /\/browse\/([A-Za-z][A-Za-z0-9_]+)-\d+/i
-const projectRegex = /\/projects\/([A-Za-z][A-Za-z0-9_]+)(?:\/(?!repos\b)|$)/i
-const jiraPathRegex = /\/(?:jira|secure|issues)(?:\/|$)/i
-const trailingSlashRegex = /\/$/
-const confluencePathRegex = /^\/wiki(?:\/|$)/i
+const feeds = withHintLabels(jira.feeds)
 
-const isCloudHost = (url: string): boolean => {
-  return isSubdomainOf(url, domains)
-}
-
-const isJiraPath = (pathname: string): boolean => {
-  return issueRegex.test(pathname) || projectRegex.test(pathname) || jiraPathRegex.test(pathname)
-}
-
+// Atlassian's other products print the same `ajs-*` metas, so the application name decides.
 export const isJiraHtml = (content: string): boolean => {
-  return Boolean(getMetaContent(content, 'ajs-base-url'))
+  return (
+    Boolean(getMetaContent(content, 'ajs-base-url')) &&
+    hasMetaContent(content, 'application-name', 'JIRA')
+  )
 }
 
-export type JiraPage = { baseUrl: string; projectKey?: string }
+export type JiraPage = {
+  base: string
+  isCloud: boolean
+  projectKey?: string
+  issueNumber?: string
+}
 
 const getJiraPage = (url: string, content: string | undefined): JiraPage | undefined => {
-  const { origin, pathname } = new URL(url)
+  const page = jira.pages.readUrl(url, { isAnyHost: true })
 
-  if (confluencePathRegex.test(pathname)) {
+  if (!page || page.key === 'confluence') {
     return
   }
 
-  const contextPath = getMetaContent(content ?? '', 'ajs-context-path') ?? ''
-  const pathKey = pathname.match(issueRegex)?.[1] ?? pathname.match(projectRegex)?.[1]
+  const isPathKey = page.key === 'issue' || page.key === 'project'
 
   return {
-    baseUrl: `${origin}${contextPath}`.replace(trailingSlashRegex, ''),
-    projectKey: pathKey ?? getMetaContent(content ?? '', 'ajs-project-key'),
+    base: getMetaContent(content ?? '', 'ajs-context-path') ?? '',
+    isCloud: jira.pages.readUrl(url)?.key === 'cloud',
+    projectKey: isPathKey ? page.values.key : getMetaContent(content ?? '', 'ajs-project-key'),
+    issueNumber: page.key === 'issue' ? page.values.number : undefined,
   }
 }
 
 export const jiraHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const { pathname } = new URL(url)
+    const page = jira.pages.readUrl(url, { isAnyHost: true })
 
-    if (confluencePathRegex.test(pathname)) {
+    if (!page || page.key === 'confluence') {
       return false
     }
 
-    if (isCloudHost(url)) {
+    if (jira.pages.readUrl(url)?.key === 'cloud') {
       return true
     }
 
-    if (!hasMarker(content, headers, { html: isJiraHtml })) {
+    if (!hasMarker(content, headers, { html: isJiraHtml }, url)) {
       return false
     }
 
-    return isJiraPath(pathname)
+    return jiraPageKeys.includes(page.key)
   },
 
   resolve: (url, content) => {
-    const page = getJiraPage(url, content)
+    const jiraPage = getJiraPage(url, content)
+    const page = feeds.forSite(url)
 
-    if (!page) {
+    if (!jiraPage || !page) {
       return []
     }
 
-    const { baseUrl, projectKey } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const { isCloud, projectKey, issueNumber } = jiraPage
+    // A cloud site serves from its origin.
+    const base = isCloud ? undefined : jiraPage.base
 
-    if (projectKey) {
-      uris.push({
-        uri: `${baseUrl}/plugins/servlet/streams?key=${projectKey}`,
-        hint: composeHint('jira:project'),
-      })
+    if (issueNumber) {
+      return [
+        page.getFeedEntry('issue', {
+          values: { base, key: projectKey, number: issueNumber },
+          format: 'rss',
+        }),
+        page.getFeedEntry('project', { values: { base, key: projectKey } }),
+        page.getFeedEntry('site', { values: { base } }),
+      ]
     }
 
-    uris.push({
-      uri: `${baseUrl}/plugins/servlet/streams`,
-      hint: composeHint('jira:site'),
-    })
+    if (projectKey) {
+      return [
+        page.getFeedEntry('project', { values: { base, key: projectKey } }),
+        page.getFeedEntry('site', { values: { base } }),
+      ]
+    }
 
-    return uris
+    return [page.getFeedEntry('site', { values: { base } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

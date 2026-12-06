@@ -1,35 +1,64 @@
 import { describe, expect, it } from 'bun:test'
 import {
-  type ApplePodcastsUrl,
+  type ApplePodcastsPage,
   applePodcastsHandler,
-  parseApplePodcastsUrl,
+  getApplePodcastsPage,
 } from './applePodcasts.js'
 
-describe('parseApplePodcastsUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: ApplePodcastsUrl = { kind: 'podcast' }
+describe('getApplePodcastsPage', () => {
+  const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
 
-    expect(
-      parseApplePodcastsUrl('https://podcasts.apple.com/us/podcast/the-daily/id1200361736'),
-    ).toEqual(expected)
+  it('should return the feed URL the page carries', () => {
+    const content = '{"feedUrl":"https://feeds.example.com/the-daily","name":"The Daily"}'
+    const expected: ApplePodcastsPage = {
+      kind: 'podcast',
+      feedUrl: 'https://feeds.example.com/the-daily',
+    }
+
+    expect(getApplePodcastsPage(value, content)).toEqual(expected)
   })
 
-  it('should return the podcast for a page without locale and name', () => {
-    const expected: ApplePodcastsUrl = { kind: 'podcast' }
+  it('should read a feed URL with spaces around the colon', () => {
+    const content = '{"feedUrl" : "https://example.com/feed.xml"}'
+    const expected: ApplePodcastsPage = { kind: 'podcast', feedUrl: 'https://example.com/feed.xml' }
 
-    expect(parseApplePodcastsUrl('https://podcasts.apple.com/podcast/id1200361736')).toEqual(
-      expected,
-    )
+    expect(getApplePodcastsPage(value, content)).toEqual(expected)
   })
 
-  it('should return undefined for a browse page', () => {
-    expect(parseApplePodcastsUrl('https://podcasts.apple.com/us/browse')).toBeUndefined()
+  it('should decode the JSON escapes in the feed URL', () => {
+    const content = '{"feedUrl":"https:\\/\\/feeds.example.com\\/x?a=1\\u0026b=2"}'
+    const expected: ApplePodcastsPage = {
+      kind: 'podcast',
+      feedUrl: 'https://feeds.example.com/x?a=1&b=2',
+    }
+
+    expect(getApplePodcastsPage(value, content)).toEqual(expected)
   })
 
-  it('should return undefined for another host', () => {
-    expect(
-      parseApplePodcastsUrl('https://example.com/us/podcast/the-daily/id1200361736'),
-    ).toBeUndefined()
+  it('should keep a feed URL whose escapes do not decode', () => {
+    const content = '{"feedUrl":"https://feeds.example.com/x\\q"}'
+    const expected: ApplePodcastsPage = {
+      kind: 'podcast',
+      feedUrl: 'https://feeds.example.com/x\\q',
+    }
+
+    expect(getApplePodcastsPage(value, content)).toEqual(expected)
+  })
+
+  it('should return undefined without content', () => {
+    expect(getApplePodcastsPage(value, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined when the content carries no feed URL', () => {
+    const content = '<html><body>No feed URL here</body></html>'
+
+    expect(getApplePodcastsPage(value, content)).toBeUndefined()
+  })
+
+  it('should return undefined for a URL outside the platform', () => {
+    const content = '{"feedUrl":"https://feeds.example.com/the-daily"}'
+
+    expect(getApplePodcastsPage('https://example.com/', content)).toBeUndefined()
   })
 })
 
@@ -49,6 +78,8 @@ describe('applePodcastsHandler', () => {
       [false, 'https://podcasts.apple.com/'],
       [false, 'https://music.apple.com/us/album/something/id123'],
       [false, 'https://example.com/us/podcast/name/id123'],
+      [true, 'https://podcasts.apple.com/xyz/podcast/the-daily/id1200361736'],
+      [false, 'https://podcasts.apple.com/us/browse'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -65,41 +96,12 @@ describe('applePodcastsHandler', () => {
       expect(applePodcastsHandler.resolve('https://example.com/')).toEqual([])
     })
 
-    const contentWithFeedUrl = `
-			{"feedUrl":"https://feeds.example.com/the-daily","name":"The Daily"}
-		`
-
-    it('should return feed URL when found in content', () => {
+    it('should return the feed URL the page carries', () => {
       const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
+      const content = '{"feedUrl":"https://feeds.example.com/the-daily","name":"The Daily"}'
       const expected = [
         {
           uri: 'https://feeds.example.com/the-daily',
-          hint: { key: 'apple-podcasts:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(applePodcastsHandler.resolve(value, contentWithFeedUrl)).toEqual(expected)
-    })
-
-    it('should return empty array when no content provided', () => {
-      const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
-
-      expect(applePodcastsHandler.resolve(value)).toEqual([])
-    })
-
-    it('should return empty array when feedUrl not found in content', () => {
-      const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
-      const content = '<html><body>No feed URL here</body></html>'
-
-      expect(applePodcastsHandler.resolve(value, content)).toEqual([])
-    })
-
-    it('should handle feedUrl with spaces around colon', () => {
-      const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
-      const content = '{"feedUrl" : "https://example.com/feed.xml"}'
-      const expected = [
-        {
-          uri: 'https://example.com/feed.xml',
           hint: { key: 'apple-podcasts:podcast', label: 'Podcast' },
         },
       ]

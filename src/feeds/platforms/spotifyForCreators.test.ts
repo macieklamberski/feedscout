@@ -1,33 +1,44 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
-  parseSpotifyForCreatorsUrl,
-  type SpotifyForCreatorsUrl,
+  getSpotifyForCreatorsPage,
+  type SpotifyForCreatorsPage,
   spotifyForCreatorsHandler,
 } from './spotifyForCreators.js'
 
-describe('parseSpotifyForCreatorsUrl', () => {
-  it('should return the show for a show page', () => {
-    const expected: SpotifyForCreatorsUrl = { kind: 'show' }
+describe('getSpotifyForCreatorsPage', () => {
+  const showUrl = 'https://creators.spotify.com/pod/show/example'
+  const content = '<a href="https://anchor.fm/s/1a2b3c4d/podcast/rss">RSS</a>'
 
-    expect(parseSpotifyForCreatorsUrl('https://creators.spotify.com/pod/show/example')).toEqual(
-      expected,
-    )
+  it('should return the station id the feed link names', () => {
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, content)).toEqual(expected)
   })
 
-  it('should return the show for a profile page', () => {
-    const expected: SpotifyForCreatorsUrl = { kind: 'show' }
+  it('should return the station id the alternate link names without /s/', () => {
+    const alternateHtml = `
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        href="https://anchor.fm/1a2b3c4d/podcast/rss"
+      >
+    `
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
 
-    expect(parseSpotifyForCreatorsUrl('https://creators.spotify.com/pod/profile/example')).toEqual(
-      expected,
-    )
+    expect(getSpotifyForCreatorsPage(showUrl, alternateHtml)).toEqual(expected)
   })
 
-  it('should return undefined for another page', () => {
-    expect(parseSpotifyForCreatorsUrl('https://creators.spotify.com/')).toBeUndefined()
+  it('should return undefined without content', () => {
+    expect(getSpotifyForCreatorsPage(showUrl, undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    expect(parseSpotifyForCreatorsUrl('https://example.com/pod/show/example')).toBeUndefined()
+  it('should return undefined for a page that is not a show', () => {
+    const value = 'https://creators.spotify.com/'
+
+    expect(getSpotifyForCreatorsPage(value, content)).toBeUndefined()
   })
 })
 
@@ -89,6 +100,30 @@ describe('spotifyForCreatorsHandler', () => {
 
     it('should return empty array when no content provided', () => {
       expect(spotifyForCreatorsHandler.resolve(value)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://anchor.fm/s/1a2b3c4d/podcast/rss'
+      const expected: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
+
+      expect(spotifyForCreatorsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a show feed as itself', async () => {
+      const value = 'https://anchor.fm/s/1a2b3c4d/podcast/rss'
+      const hint: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [spotifyForCreatorsHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

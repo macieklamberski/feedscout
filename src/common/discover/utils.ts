@@ -1,6 +1,18 @@
 import type { Atom } from 'feedsmith'
-import { isAnyOf, isHttpUrl, isObject, parseUrl, resolveFeedProtocol } from 'trousse'
-import locales from '../locales.json' with { type: 'json' }
+import {
+  coerceArray,
+  createAcceptHeader,
+  genericHtmlMimeTypes,
+  htmlMimeTypes,
+  isAnyOf,
+  isFunction,
+  isHttpUrl,
+  isObject,
+  isString,
+  parseUrl,
+  resolveFeedScheme,
+} from 'trousse'
+import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
   DiscoverInput,
@@ -15,10 +27,13 @@ import type {
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
 
+export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
+
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
   onError?: DiscoverOnErrorFn,
+  acceptHeader = htmlAcceptHeader,
 ): Promise<DiscoverInputObject> => {
   if (isObject(input)) {
     return input
@@ -26,14 +41,14 @@ export const normalizeInput = async (
 
   // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
   // can still pass null or an array here, which goes to the fetch as it is.
-  const url = typeof input === 'string' ? resolveFeedProtocol(input) : input
+  const url = isString(input) ? resolveFeedScheme(input) : input
 
   try {
-    const response = await fetchFn(url)
+    const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
 
     return {
       url: response.url,
-      content: typeof response.body === 'string' ? response.body : undefined,
+      content: isString(response.body) ? response.body : undefined,
       headers: response.headers,
       status: response.status,
     }
@@ -65,7 +80,7 @@ export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
 }
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> => {
-  return isObject(value) && 'then' in value && typeof value.then === 'function'
+  return isObject(value) && 'then' in value && isFunction(value.then)
 }
 
 // onError is where failures get reported, so an error thrown from it has nowhere to go. It is
@@ -97,7 +112,7 @@ export const attempt = <TValue, TFallback>(
 ): NonNullable<TValue> | TFallback => {
   const context: DiscoverErrorContext = {
     phase,
-    url: url ?? (typeof fallback === 'string' ? fallback : undefined),
+    url: url ?? (isString(fallback) ? fallback : undefined),
   }
 
   try {
@@ -149,7 +164,7 @@ export const normalizeUriEntry = (
 ): DiscoverUriEntry | undefined => {
   const { uri } = entry
 
-  if (typeof uri === 'string') {
+  if (isString(uri)) {
     const resolvedUri = attempt(() => resolveUrlFn(uri, baseUrl), uri, 'resolveUrlFn', onError)
 
     if (!isFetchableUri(resolvedUri, ignoredExtensions)) {
@@ -179,12 +194,36 @@ export const normalizeUriEntry = (
   }
 }
 
+export const stripHash = (url: string): string => {
+  return url.split('#')[0]
+}
+
+// Drops the alternatives that point at a page already read. An entry left with none is dropped.
+export const omitReadPages = (
+  entry: DiscoverUriEntry,
+  readPageUrls: Set<string>,
+): DiscoverUriEntry | undefined => {
+  const uris = coerceArray(entry.uri)
+  const unread = uris.filter((uri) => !readPageUrls.has(stripHash(uri)))
+
+  if (unread.length === 0) {
+    return
+  }
+
+  if (unread.length === uris.length) {
+    return entry
+  }
+
+  return { ...entry, uri: unread.length === 1 ? unread[0] : unread }
+}
+
 export const normalizeMethodsConfig = (
   sourceInput: DiscoverInputObject,
   siteInput: DiscoverInputObject | undefined,
   methods: DiscoverMethodsConfig,
   defaults: DiscoverMethodsConfigDefaults,
   hasInputFetchFailed = false,
+  requestedUrl?: string,
 ): DiscoverMethodsConfigInternal => {
   const resolvedInput = siteInput ?? sourceInput
 
@@ -211,7 +250,7 @@ export const normalizeMethodsConfig = (
   const methodsConfig: DiscoverMethodsConfigInternal = {}
 
   if (methodsObj.platform && defaults.platform) {
-    if (!resolvedInput.url || resolvedInput.url === '') {
+    if (!resolvedInput.url) {
       throw new Error(locales.errors.platformMethodRequiresUrl)
     }
 
@@ -224,6 +263,7 @@ export const normalizeMethodsConfig = (
         ...defaults.platform,
         ...platformOptions,
         baseUrl: resolvedInput.url,
+        requestedUrl: requestedUrl ?? platformOptions.requestedUrl,
       },
     }
   }
@@ -279,7 +319,7 @@ export const normalizeMethodsConfig = (
   }
 
   if (methodsObj.guess && defaults.guess) {
-    if (!resolvedInput.url || resolvedInput.url === '') {
+    if (!resolvedInput.url) {
       throw new Error(locales.errors.guessMethodRequiresUrl)
     }
 

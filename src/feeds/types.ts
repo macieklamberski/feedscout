@@ -1,10 +1,5 @@
-import type {
-  DiscoverEnrichFn,
-  DiscoverOptions,
-  DiscoverRef,
-  FetchFn,
-  MaybePromise,
-} from '../common/types.js'
+import type { MaybePromise } from 'trousse'
+import type { DiscoverEnrichFn, DiscoverOptions, DiscoverRef, FetchFn } from '../common/types.js'
 
 export type FeedResult = {
   format: 'rss' | 'atom' | 'json' | 'rdf'

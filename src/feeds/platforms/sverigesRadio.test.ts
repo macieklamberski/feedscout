@@ -1,39 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  parseSverigesRadioUrl,
-  type SverigesRadioUrl,
-  sverigesRadioHandler,
-} from './sverigesRadio.js'
-
-describe('parseSverigesRadioUrl', () => {
-  it('should return the legacy program for a programid query', () => {
-    const expected: SverigesRadioUrl = { kind: 'legacyProgram', programId: '2519' }
-
-    expect(
-      parseSverigesRadioUrl('https://sverigesradio.se/sida/default.aspx?programid=2519'),
-    ).toEqual(expected)
-  })
-
-  it('should return the program for a program slug', () => {
-    const expected: SverigesRadioUrl = { kind: 'program', slug: 'ekot' }
-
-    expect(parseSverigesRadioUrl('https://sverigesradio.se/ekot')).toEqual(expected)
-  })
-
-  it('should keep the slug case', () => {
-    const expected: SverigesRadioUrl = { kind: 'program', slug: 'Ekot' }
-
-    expect(parseSverigesRadioUrl('https://sverigesradio.se/Ekot')).toEqual(expected)
-  })
-
-  it('should return undefined for an excluded path', () => {
-    expect(parseSverigesRadioUrl('https://sverigesradio.se/nyheter')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSverigesRadioUrl('https://example.com/ekot')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { sverigesRadioHandler } from './sverigesRadio.js'
 
 describe('sverigesRadioHandler', () => {
   describe('match', () => {
@@ -75,6 +44,18 @@ describe('sverigesRadioHandler', () => {
       expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the program feed for a podcast page', () => {
+      const value = 'https://www.sverigesradio.se/poddar/vetenskapsradion'
+      const expected = [
+        {
+          uri: 'https://public-api.sr.se/rss/vetenskapsradion',
+          hint: { key: 'sveriges-radio:program', label: 'Program' },
+        },
+      ]
+
+      expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the program feed for a page under a program', () => {
       const value = 'https://sverigesradio.se/morgonpodden/textarkiv'
       const expected = [
@@ -87,11 +68,11 @@ describe('sverigesRadioHandler', () => {
       expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should lowercase a capitalized program slug', () => {
+    it('should keep the case of a capitalized program slug', () => {
       const value = 'https://sverigesradio.se/Morgonpodden'
       const expected = [
         {
-          uri: 'https://public-api.sr.se/rss/morgonpodden',
+          uri: 'https://public-api.sr.se/rss/Morgonpodden',
           hint: { key: 'sveriges-radio:program', label: 'Program' },
         },
       ]
@@ -135,26 +116,40 @@ describe('sverigesRadioHandler', () => {
       expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for a section page', () => {
-      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/nyheter/p4-orebro')).toEqual([])
-    })
-
-    it('should return empty array for an episode page', () => {
-      const value = 'https://sverigesradio.se/avsnitt/ett-avsnitt'
-
-      expect(sverigesRadioHandler.resolve(value)).toEqual([])
-    })
-
-    it('should return empty array for a capitalized section page', () => {
-      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/Nyheter')).toEqual([])
-    })
-
     it('should return empty array for a legacy page without a program id', () => {
       expect(sverigesRadioHandler.resolve('https://sverigesradio.se/ettan.aspx')).toEqual([])
     })
 
     it('should return empty array for the homepage', () => {
       expect(sverigesRadioHandler.resolve('https://sverigesradio.se/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the program hint for a program feed', () => {
+      const value = 'https://api.sr.se/api/rss/program/12345'
+      const expected: DiscoverUriHint = { key: 'sveriges-radio:program', label: 'Program' }
+
+      expect(sverigesRadioHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('as a feed URL input', () => {
+    it('should return a program feed with a format as given', async () => {
+      const value = 'https://api.sr.se/api/rss/program/12345?format=145'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [sverigesRadioHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://api.sr.se/api/rss/program/12345?format=145',
+          hint: { key: 'sveriges-radio:program-format', label: 'Program format' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

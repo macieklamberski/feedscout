@@ -10,6 +10,12 @@ describe('isPhpbbHtml', () => {
     expect(isPhpbbHtml(phpbbHtml)).toBe(true)
   })
 
+  it('should return false for a Forumotion page on its phpBB3 template', () => {
+    const value = '<div id="phpbb"></div><script>_userdata["session_logged_in"] = 0;</script>'
+
+    expect(isPhpbbHtml(value)).toBe(false)
+  })
+
   it('should return true for an unquoted phpBB body id', () => {
     expect(isPhpbbHtml('<body id=phpbb>')).toBe(true)
   })
@@ -121,12 +127,57 @@ describe('phpbbHandler', () => {
       expect(phpbbHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should read the forum id name in uppercase', () => {
+      const value = 'https://example.com/community/viewforum.php?F=12'
+      const expected = [
+        {
+          uri: 'https://example.com/community/feed.php?f=12',
+          hint: { key: 'phpbb:forum', label: 'Forum' },
+        },
+        ...getBoardFeeds('https://example.com/community'),
+      ]
+
+      expect(phpbbHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should read the topic id name in uppercase', () => {
+      const value = 'https://example.com/community/viewtopic.php?T=345'
+      const expected = [
+        {
+          uri: 'https://example.com/community/feed.php?t=345',
+          hint: { key: 'phpbb:topic', label: 'Topic' },
+        },
+        ...getBoardFeeds('https://example.com/community'),
+      ]
+
+      expect(phpbbHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should read the topic from the canonical link of a post link', () => {
       const value = 'https://example.com/community/viewtopic.php?p=678'
       const content = `
         <link
           rel="canonical"
           href="https://example.com/community/viewtopic.php?t=345"
+        >
+      `
+      const expected = [
+        {
+          uri: 'https://example.com/community/feed.php?t=345',
+          hint: { key: 'phpbb:topic', label: 'Topic' },
+        },
+        ...getBoardFeeds('https://example.com/community'),
+      ]
+
+      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should read the topic from a relative canonical link', () => {
+      const value = 'https://example.com/community/viewtopic.php?p=678'
+      const content = `
+        <link
+          rel="canonical"
+          href="./viewtopic.php?t=345"
         >
       `
       const expected = [
@@ -159,6 +210,31 @@ describe('phpbbHandler', () => {
       expect(phpbbHandler.resolve(value, content)).toEqual(expected)
     })
 
+    it('should give the board feeds for a forum id with a letter', () => {
+      const value = 'https://example.com/community/viewforum.php?f=12abc'
+
+      expect(phpbbHandler.resolve(value)).toEqual(getBoardFeeds('https://example.com/community'))
+    })
+
+    it('should read the canonical link when the topic id in the url has a letter', () => {
+      const value = 'https://example.com/community/viewtopic.php?t=345abc'
+      const content = `
+        <link
+          rel="canonical"
+          href="https://example.com/community/viewtopic.php?t=999"
+        >
+      `
+      const expected = [
+        {
+          uri: 'https://example.com/community/feed.php?t=999',
+          hint: { key: 'phpbb:topic', label: 'Topic' },
+        },
+        ...getBoardFeeds('https://example.com/community'),
+      ]
+
+      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should give the board feeds for a post link without a canonical link', () => {
       const value = 'https://example.com/community/viewtopic.php?p=678'
 
@@ -168,7 +244,25 @@ describe('phpbbHandler', () => {
     })
 
     it('should handle a board at the origin root', () => {
-      const expected = getBoardFeeds('https://example.com')
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://example.com/feed.php', hint: { key: 'phpbb:site', label: 'Site' } },
+        {
+          uri: 'https://example.com/feed.php?mode=news',
+          hint: { key: 'phpbb:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/feed.php?mode=topics',
+          hint: { key: 'phpbb:new-topics', label: 'New topics' },
+        },
+        {
+          uri: 'https://example.com/feed.php?mode=topics_active',
+          hint: { key: 'phpbb:active-topics', label: 'Active topics' },
+        },
+        {
+          uri: 'https://example.com/feed.php?mode=forums',
+          hint: { key: 'phpbb:forums', label: 'Forums' },
+        },
+      ]
 
       expect(phpbbHandler.resolve('https://example.com/')).toEqual(expected)
     })

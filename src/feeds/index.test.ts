@@ -4,6 +4,7 @@ import type {
   DiscoverResolveUrlFn,
   DiscoverResult,
   FetchFn,
+  FetchFnOptions,
 } from '../common/types.js'
 import type { PlatformHandler } from '../common/uris/platform/types.js'
 import { defaultPlatformOptions, urisBalanced, urisComprehensive, urisMinimal } from './defaults.js'
@@ -49,6 +50,60 @@ describe('discoverFeeds', () => {
     ]
 
     expect(result).toEqual(expected)
+  })
+
+  it('should fetch the input with an HTML accept header', async () => {
+    const receivedHeaders: Record<string, FetchFnOptions['headers']> = {}
+    const recordingFetchFn: FetchFn = (url, options) => {
+      receivedHeaders[url] = options?.headers
+
+      return createMockFetch({})(url)
+    }
+
+    await discoverFeeds('https://example.com', {
+      methods: { guess: { uris: ['/feed'] } },
+      fetchFn: recordingFetchFn,
+    })
+
+    const accept = new Headers(receivedHeaders['https://example.com']).get('accept')
+
+    expect(accept).toStartWith('text/html')
+  })
+
+  it('should fetch candidates with a feed accept header', async () => {
+    const receivedHeaders: Record<string, FetchFnOptions['headers']> = {}
+    const recordingFetchFn: FetchFn = (url, options) => {
+      receivedHeaders[url] = options?.headers
+
+      return createMockFetch({})(url)
+    }
+
+    await discoverFeeds('https://example.com', {
+      methods: { guess: { uris: ['/feed'] } },
+      fetchFn: recordingFetchFn,
+    })
+
+    const accept = new Headers(receivedHeaders['https://example.com/feed']).get('accept')
+
+    expect(accept).toStartWith('application/atom+xml')
+  })
+
+  it('should fetch candidates without a wildcard in the accept header', async () => {
+    const receivedHeaders: Record<string, FetchFnOptions['headers']> = {}
+    const recordingFetchFn: FetchFn = (url, options) => {
+      receivedHeaders[url] = options?.headers
+
+      return createMockFetch({})(url)
+    }
+
+    await discoverFeeds('https://example.com', {
+      methods: { guess: { uris: ['/feed'] } },
+      fetchFn: recordingFetchFn,
+    })
+
+    const accept = new Headers(receivedHeaders['https://example.com/feed']).get('accept')
+
+    expect(accept).not.toContain('*/*')
   })
 
   it('should find feeds at ancestor paths when the page has no feed hints', async () => {
@@ -517,6 +572,44 @@ describe('discoverFeeds', () => {
   })
 
   describe('platform method', () => {
+    it('should drop a page link to a built feed with its query pairs in another order', async () => {
+      const content = `
+        <link
+          href="/plugins/Html5Media/views/shared/mediaelement/mediaelementplayer.css"
+          rel="stylesheet"
+        >
+        <link
+          href="/items/browse?output=rss2&amp;tags=maps"
+          rel="alternate"
+          type="application/rss+xml"
+        >
+      `
+      const value = await discoverFeeds(
+        { url: 'https://example.com/items/browse?tags=maps', content },
+        {
+          methods: ['platform', 'html'],
+          fetchFn: createMockFetch({}),
+          includeInvalid: true,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/items/browse?tags=maps&output=rss2',
+          isValid: false,
+          method: 'platform',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
+        },
+        {
+          url: 'https://example.com/items/browse?tags=maps&output=atom',
+          isValid: false,
+          method: 'platform',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'atom' },
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should discover feeds when platform method specified in array form', async () => {
       const rss = `
         <rss version="2.0">
@@ -539,7 +632,7 @@ describe('discoverFeeds', () => {
           url: 'https://www.reddit.com/r/programming/.rss',
           isValid: true,
           method: 'platform',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
@@ -654,7 +747,7 @@ describe('discoverFeeds', () => {
           url: 'https://www.reddit.com/r/programming/.rss',
           isValid: true,
           method: 'platform',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
@@ -836,6 +929,46 @@ describe('discoverFeeds', () => {
           title: 'Test RSS',
           description: 'Test feed',
           siteUrl: 'https://example.com/',
+        },
+      ]
+
+      expect(result).toEqual(expected)
+    })
+
+    it('should discover feeds from link elements typed application/x-atom+xml', async () => {
+      const html = `
+        <html>
+          <head>
+            <link
+              rel="alternate"
+              type="application/x-atom+xml"
+              href="/atom.xml"
+            />
+          </head>
+          <body>Example blog</body>
+        </html>
+      `
+      const atom = `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Test Atom</title>
+          <id>https://example.com/</id>
+        </feed>
+      `
+      const mockFetch = createMockFetch({
+        'https://example.com': html,
+        'https://example.com/atom.xml': atom,
+      })
+      const result = await discoverFeeds('https://example.com', {
+        methods: ['html'],
+        fetchFn: mockFetch,
+      })
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/atom.xml',
+          isValid: true,
+          method: 'html',
+          format: 'atom',
+          title: 'Test Atom',
         },
       ]
 

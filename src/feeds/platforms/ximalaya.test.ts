@@ -1,27 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { parseXimalayaUrl, type XimalayaUrl, ximalayaHandler } from './ximalaya.js'
-
-describe('parseXimalayaUrl', () => {
-  it('should return the album for an album page', () => {
-    const expected: XimalayaUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseXimalayaUrl('https://www.ximalaya.com/album/12345')).toEqual(expected)
-  })
-
-  it('should return the album for a legacy album page', () => {
-    const expected: XimalayaUrl = { kind: 'album', albumId: '12345' }
-
-    expect(parseXimalayaUrl('https://www.ximalaya.com/123/album/12345')).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(parseXimalayaUrl('https://www.ximalaya.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseXimalayaUrl('https://example.com/album/12345')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { ximalayaHandler } from './ximalaya.js'
 
 describe('ximalayaHandler', () => {
   describe('match', () => {
@@ -109,6 +90,30 @@ describe('ximalayaHandler', () => {
       ]
 
       expect(ximalayaHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the album hint for an album feed on the bare host', () => {
+      const value = 'https://ximalaya.com/album/13508172.xml'
+      const expected: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
+
+      expect(ximalayaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an album feed on the bare host as itself', async () => {
+      const value = 'https://ximalaya.com/album/13508172.xml'
+      const hint: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [ximalayaHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

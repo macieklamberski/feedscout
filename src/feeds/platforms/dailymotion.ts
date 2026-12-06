@@ -1,159 +1,48 @@
-import { isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { dailymotion } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: channel, playlist, search, trending, videos.
 
-export type DailymotionUrl =
-  | { kind: 'user'; username: string }
-  | { kind: 'playlist'; playlistId: string }
-  | { kind: 'channel'; channel: string }
-  | { kind: 'search'; query: string }
-  | { kind: 'trending' }
-
-const hosts = ['dailymotion.com', 'www.dailymotion.com']
-const userRegex = /^\/([a-zA-Z0-9_-]+)\/?$/i
-const playlistRegex = /^\/playlist\/([a-zA-Z0-9_-]+)/i
-const channelRegex = /^\/channel\/([a-zA-Z0-9_-]+)/i
-const searchRegex = /^\/search\/([^/]+)/i
-const trendingRegex = /^\/(?:trending\/?)?$/i
-const excludedPaths = [
-  'signin',
-  'signout',
-  'signup',
-  'login',
-  'logout',
-  'register',
-  'search',
-  'legal',
-  'about',
-  'careers',
-  'terms',
-  'privacy',
-  'feedback',
-  'help',
-  'settings',
-  'upload',
-  'partner',
-  'monetize',
-  'studio',
-  'video',
-  'live',
-  'channels',
-  'playlist',
-  'topics',
-  'trending',
-  'dm',
-  'creator',
-  'premium',
-  'explore',
-  'following',
-  'subscriptions',
-  'notifications',
-  'history',
-  'watch',
-  'contact',
-  'ads',
-  'dmca',
-  'copyright',
-  'community',
-]
-
-export const parseDailymotionUrl = (url: string): DailymotionUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-
-  // Homepage or /trending: global trending feed.
-  if (trendingRegex.test(pathname)) {
-    return { kind: 'trending' }
-  }
-
-  const playlistId = pathname.match(playlistRegex)?.[1]
-
-  if (playlistId) {
-    return { kind: 'playlist', playlistId }
-  }
-
-  const query = pathname.match(searchRegex)?.[1]
-
-  if (query) {
-    return { kind: 'search', query }
-  }
-
-  const channel = pathname.match(channelRegex)?.[1]
-
-  if (channel) {
-    return { kind: 'channel', channel }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(dailymotion.feeds)
 
 export const dailymotionHandler: PlatformHandler = {
   match: (url) => {
-    return parseDailymotionUrl(url) !== undefined
+    return dailymotion.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDailymotionUrl(url)
+    const page = dailymotion.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'trending') {
-      return [
-        {
-          uri: 'https://www.dailymotion.com/rss/trending',
-          hint: composeHint('dailymotion:trending'),
-        },
-      ]
+    // The trending feed needs no value from the page, so every page builds it after its own feeds.
+    // A video page has no feed of its own.
+    if (page.key === 'trending' || page.key === 'video') {
+      return [feeds.getFeedEntry('trending')]
     }
 
-    if (parsed.kind === 'playlist') {
-      return [
-        {
-          uri: `https://www.dailymotion.com/rss/playlist/${parsed.playlistId}`,
-          hint: composeHint('dailymotion:playlist'),
-        },
-      ]
+    const { values, rawValues } = page
+
+    // A share url appends a `_title-slug` to the id, and the feed answers with it as well.
+    if (page.key === 'playlist') {
+      return [feeds.getFeedEntry('playlist', { values, rawValues }), feeds.getFeedEntry('trending')]
     }
 
-    if (parsed.kind === 'search') {
-      return [
-        {
-          uri: `https://www.dailymotion.com/rss/search/${parsed.query}`,
-          hint: composeHint('dailymotion:search'),
-        },
-      ]
+    if (page.key === 'search') {
+      return [feeds.getFeedEntry('search', { values, rawValues }), feeds.getFeedEntry('trending')]
     }
 
-    if (parsed.kind === 'channel') {
-      return [
-        {
-          uri: `https://www.dailymotion.com/rss/channel/${parsed.channel}`,
-          hint: composeHint('dailymotion:channel'),
-        },
-      ]
+    // A channel outside [\w-], such as news.tv, has no /rss/channel/ feed: it answers 404.
+    if (page.key === 'channel') {
+      return [feeds.getFeedEntry('channel', { values, rawValues }), feeds.getFeedEntry('trending')]
     }
 
-    return [
-      {
-        uri: `https://www.dailymotion.com/rss/${parsed.username}`,
-        hint: composeHint('dailymotion:videos'),
-      },
-    ]
+    return [feeds.getFeedEntry('videos', { values, rawValues }), feeds.getFeedEntry('trending')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

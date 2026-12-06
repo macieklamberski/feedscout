@@ -1,29 +1,39 @@
 import { describe, expect, it } from 'bun:test'
-import { type MegaphoneUrl, megaphoneHandler, parseMegaphoneUrl } from './megaphone.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getMegaphonePage, type MegaphonePage, megaphoneHandler } from './megaphone.js'
 
-describe('parseMegaphoneUrl', () => {
-  it('should return the playlist for a playlist embed', () => {
-    const expected: MegaphoneUrl = { kind: 'playlist', showId: 'ADL1234567890' }
+describe('getMegaphonePage', () => {
+  const episodeUrl = 'https://player.megaphone.fm/ADL1234567890'
+  const content = '<a href="https://feeds.megaphone.fm/ADL9876543210">RSS</a>'
 
-    expect(parseMegaphoneUrl('https://playlist.megaphone.fm/?p=ADL1234567890')).toEqual(expected)
+  it('should return the show of a playlist embed from the url', () => {
+    const value = 'https://playlist.megaphone.fm/?p=ADL1234567890'
+    const expected: MegaphonePage = { kind: 'playlist', showId: 'ADL1234567890' }
+
+    expect(getMegaphonePage(value, undefined)).toEqual(expected)
   })
 
-  it('should return the episode for an episode player', () => {
-    const expected: MegaphoneUrl = { kind: 'episode' }
+  it('should return the show an episode player links as its feed', () => {
+    const expected: MegaphonePage = { kind: 'episode', showId: 'ADL9876543210' }
 
-    expect(parseMegaphoneUrl('https://player.megaphone.fm/ADL1234567890')).toEqual(expected)
+    expect(getMegaphonePage(episodeUrl, content)).toEqual(expected)
   })
 
-  it('should return undefined for a playlist embed without a show', () => {
-    expect(parseMegaphoneUrl('https://playlist.megaphone.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for a player page that is not an episode', () => {
-    expect(parseMegaphoneUrl('https://player.megaphone.fm/about')).toBeUndefined()
+  it('should return undefined for an episode player without content', () => {
+    expect(getMegaphonePage(episodeUrl, undefined)).toBeUndefined()
   })
 
   it('should return undefined for another host', () => {
-    expect(parseMegaphoneUrl('https://example.com/?p=ADL1234567890')).toBeUndefined()
+    expect(getMegaphonePage('https://example.com/?p=ADL1234567890', content)).toBeUndefined()
+  })
+
+  it('should keep the show of a playlist embed whose page links another feed', () => {
+    const value = 'https://playlist.megaphone.fm/?p=ADL1234567890'
+    const expected: MegaphonePage = { kind: 'playlist', showId: 'ADL1234567890' }
+
+    expect(getMegaphonePage(value, content)).toEqual(expected)
   })
 })
 
@@ -42,6 +52,7 @@ describe('megaphoneHandler', () => {
       [false, 'https://player.megaphone.fm/services/oembed'],
       [false, 'https://feeds.megaphone.fm/ABC1234567890'],
       [false, 'https://example.com/?p=ABC1234567890'],
+      [false, 'https://player.megaphone.fm/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -85,6 +96,31 @@ describe('megaphoneHandler', () => {
       const value = 'https://player.megaphone.fm/ABC9876543210'
 
       expect(megaphoneHandler.resolve(value, '<html></html>')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://feeds.megaphone.fm/ABC1234567890'
+      const expected: DiscoverUriHint = { key: 'megaphone:podcast', label: 'Podcast' }
+
+      expect(megaphoneHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a show feed named by a slug as itself', async () => {
+      const value = 'https://feeds.megaphone.fm/my-show'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [megaphoneHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'megaphone:podcast', label: 'Podcast' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

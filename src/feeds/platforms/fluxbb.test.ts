@@ -1,35 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { type FluxbbUrl, fluxbbHandler, isFluxbbHtml, parseFluxbbUrl } from './fluxbb.js'
+import { fluxbbHandler, isFluxbbHtml } from './fluxbb.js'
 
 const fluxbbHtml = '<div id="brdheader"></div><div id="brdmain"></div>'
 const partialHtml = '<div id="brdmain"></div>'
-
-describe('parseFluxbbUrl', () => {
-  it('should return the forum with its board path', () => {
-    const expected: FluxbbUrl = { kind: 'forum', boardPath: '/forums', forumId: '3' }
-
-    expect(parseFluxbbUrl('https://example.com/forums/viewforum.php?id=3')).toEqual(expected)
-  })
-
-  it('should return the topic with its board path', () => {
-    const expected: FluxbbUrl = { kind: 'topic', boardPath: '', topicId: '42' }
-
-    expect(parseFluxbbUrl('https://example.com/viewtopic.php?id=42')).toEqual(expected)
-  })
-
-  it('should return the board for a forum page without an id', () => {
-    const expected: FluxbbUrl = { kind: 'board', boardPath: '/forums' }
-
-    expect(parseFluxbbUrl('https://example.com/forums/viewforum.php')).toEqual(expected)
-  })
-
-  it('should return the board for the index', () => {
-    const expected: FluxbbUrl = { kind: 'board', boardPath: '/forums' }
-
-    expect(parseFluxbbUrl('https://example.com/forums/index.php')).toEqual(expected)
-  })
-})
 
 describe('isFluxbbHtml', () => {
   it('should return true when both board wrappers are present', () => {
@@ -65,8 +39,34 @@ describe('fluxbbHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep a forum id with & inside the fid query value', () => {
+      const value = 'https://example.com/viewforum.php?id=1%26type%3DRSS'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/extern.php?action=feed&fid=1%26type=RSS&type=atom',
+          hint: { key: 'fluxbb:forum', label: 'Forum' },
+        },
+        {
+          uri: 'https://example.com/extern.php?action=feed&type=rss',
+          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/extern.php?action=feed&type=atom',
+          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'atom' },
+        },
+      ]
+
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
       expect(fluxbbHandler.resolve('not-a-url')).toEqual([])
+    })
+
+    it('should return empty array for a URL without an origin', () => {
+      const value = 'example://example.org/viewforum.php?id=3'
+
+      expect(fluxbbHandler.resolve(value)).toEqual([])
     })
 
     it('should return the forum feed for a capitalized viewforum.php segment', () => {
@@ -77,7 +77,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:forum', label: 'Forum' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -93,7 +93,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/index.php'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -113,7 +113,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:forum', label: 'Forum' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -133,7 +133,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:topic', label: 'Topic' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -153,7 +153,7 @@ describe('fluxbbHandler', () => {
           hint: { key: 'fluxbb:topic', label: 'Topic' },
         },
         {
-          uri: 'https://example.org/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -169,7 +169,23 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums/index.php'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
+          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/forums/extern.php?action=feed&type=atom',
+          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'atom' },
+        },
+      ]
+
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should build the board feeds from a forum page without an id', () => {
+      const value = 'https://example.org/forums/viewforum.php'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -185,7 +201,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums/index.PHP'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -201,7 +217,7 @@ describe('fluxbbHandler', () => {
       const value = 'https://example.org/forums'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/forums/extern.php?action=feed&type=RSS',
+          uri: 'https://example.org/forums/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
         },
         {

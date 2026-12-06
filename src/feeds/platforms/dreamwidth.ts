@@ -1,57 +1,49 @@
-import { isHostOf, isSubdomainOf } from 'trousse'
+import { dreamwidth } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJournalFeeds, journalTagRegex } from './livejournal.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog, tag, userPath.
-// Handler needed for: tildePath.
+// Generic finds: posts, posts-tag.
+// Handler needed for: userpics.
 
-export type DreamwidthUrl = { kind: 'journal'; username?: string; tag?: string }
+const feeds = withHintLabels(dreamwidth.feeds)
 
-const domains = ['dreamwidth.org']
-const wwwHosts = ['www.dreamwidth.org', 'dreamwidth.org']
-const usersPathRegex = /^\/(?:users\/|~)([^/]+)/i
-
-export const parseDreamwidthUrl = (url: string): DreamwidthUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
-  const { pathname } = new URL(url)
-  const tag = pathname.match(journalTagRegex)?.[1]
-
-  // Bare www.dreamwidth.org has no per-user context, so it names a journal only through a
-  // /users/ or /~ selector in the path.
-  if (isHostOf(url, wwwHosts)) {
-    const username = pathname.match(usersPathRegex)?.[1]
-
-    if (!username) {
-      return
-    }
-
-    return { kind: 'journal', username, tag }
-  }
-
-  return { kind: 'journal', tag }
-}
-
+// Bare www.dreamwidth.org has no per-user context, so it names a journal only through a /users/
+// or /~ selector in the path.
 export const dreamwidthHandler: PlatformHandler = {
   match: (url) => {
-    return parseDreamwidthUrl(url) !== undefined
+    return dreamwidth.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDreamwidthUrl(url)
+    const page = dreamwidth.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    // A username with `_` is served on a hostname with `-`.
-    const base = parsed.username
-      ? `https://${parsed.username.replaceAll('_', '-')}.dreamwidth.org`
-      : new URL(url).origin
+    // A journal named in the path lives on its own host, where a username with `_` is served on a
+    // hostname with `-`. A journal page serves from its own host.
+    const values = { journal: page.values.username, tag: page.values.tag }
+    const rawValues = page.rawValues
 
-    return getJournalFeeds(base, parsed.tag, 'dreamwidth')
+    if (page.values.tag) {
+      return [
+        pageFeeds.getFeedEntry('posts-tag', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-tag', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
+      ]
+    }
+
+    return [
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

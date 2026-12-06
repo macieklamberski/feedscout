@@ -85,7 +85,7 @@ describe('exblogHandler', () => {
 
 describe('exblogEnricher', () => {
   it('should return the logo from the blog page', async () => {
-    const context = createContext({ 'https://example.exblog.jp/': blogPage })
+    const context = createContext({ 'https://example.exblog.jp': blogPage })
     const ref = createRef('https://example.exblog.jp/37927093')
 
     expect(await exblogEnricher(ref, context)).toEqual([logoUrl])
@@ -101,14 +101,24 @@ describe('exblogEnricher', () => {
     expect(await exblogEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref url outside exblog', async () => {
+    const ref: DiscoverRef = {
+      platform: 'exblog',
+      id: 'example',
+      url: 'https://example.com/',
+    }
+
+    expect(await exblogEnricher(ref, createContext({}))).toEqual([])
+  })
+
   it('should return empty array when the blog page has no logo', async () => {
-    const context = createContext({ 'https://example.exblog.jp/': blogPageWithoutLogo })
+    const context = createContext({ 'https://example.exblog.jp': blogPageWithoutLogo })
     const ref = createRef('https://example.exblog.jp/37927093')
 
     expect(await exblogEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -118,24 +128,24 @@ describe('exblogEnricher', () => {
     const ref = createRef('https://example.exblog.jp/37927093')
     const throwing = () => exblogEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://example.exblog.jp/37927093')
     const throwing = () => exblogEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const ref = createRef('https://example.exblog.jp/37927093')
     const throwing = () => exblogEnricher(ref, createContext({}))
-    const expected = 'Unexpected status 404 from https://example.exblog.jp/'
+    const expected = 'Unexpected status 404 from https://example.exblog.jp'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

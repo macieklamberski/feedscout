@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { type BuzzsproutUrl, buzzsproutHandler, parseBuzzsproutUrl } from './buzzsprout.js'
-
-describe('parseBuzzsproutUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: BuzzsproutUrl = { kind: 'podcast', podcastId: '1765577' }
-
-    expect(parseBuzzsproutUrl('https://www.buzzsprout.com/1765577')).toEqual(expected)
-  })
-
-  it('should return undefined for a path that is not a podcast id', () => {
-    expect(parseBuzzsproutUrl('https://www.buzzsprout.com/features')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBuzzsproutUrl('https://example.com/1765577')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { buzzsproutHandler } from './buzzsprout.js'
 
 describe('buzzsproutHandler', () => {
   describe('match', () => {
@@ -24,6 +11,8 @@ describe('buzzsproutHandler', () => {
       [true, 'https://buzzsprout.com/1765577'],
       [false, 'https://buzzsprout.com'],
       [false, 'https://example.com'],
+      [false, 'https://www.buzzsprout.com/features'],
+      [false, 'https://example.com/1765577'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -74,6 +63,34 @@ describe('buzzsproutHandler', () => {
       const value = 'https://www.buzzsprout.com/about'
 
       expect(buzzsproutHandler.resolve(value)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed on the feeds host', () => {
+      const value = 'https://feeds.buzzsprout.com/12345.rss'
+      const expected: DiscoverUriHint = { key: 'buzzsprout:podcast', label: 'Podcast' }
+
+      expect(buzzsproutHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a feed as itself', async () => {
+      const value = 'https://www.buzzsprout.com/12345.rss'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [buzzsproutHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.buzzsprout.com/12345.rss',
+          hint: { key: 'buzzsprout:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

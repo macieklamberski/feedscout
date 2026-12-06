@@ -34,7 +34,7 @@ import type { HubResult, DiscoverHubsOptions } from 'feedscout/hubs'
 import type { PlatformHandler, PlatformMethodOptions } from 'feedscout/platform'
 ```
 
-The [method option types](#method-option-types) and `LinkSelector` are not exported by name. They are listed here to describe the shapes that `methods` accepts.
+Apart from `PlatformMethodOptions`, the [method option types](#method-option-types) and `LinkSelector` are not exported by name. They are listed here to describe the shapes that `methods` accepts.
 
 ## Input Types
 
@@ -106,7 +106,7 @@ type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMethod> =
     >
 ```
 
-The `baseUrl` is omitted because it's set for you: the input URL, or the site URL when the input is a feed.
+The `baseUrl` is omitted because it's set for you: the input URL, or the site URL when the input is a feed. The `requestedUrl` of the Platform method is set for you too. When the input is a URL string, it is that URL, which the fetch may have left through a redirect. When the input is a feed and its site page was fetched, it is the site URL the feed names instead. A value set this way takes precedence over a `requestedUrl` you pass in `methods.platform`, which applies only when neither case does.
 
 ### DiscoverFeedsOptions
 
@@ -293,14 +293,16 @@ Progress information passed to the `onProgress` callback after each candidate UR
 
 ```typescript
 type DiscoverProgress<TValid = object> = {
-  tested: number                  // Number of URLs tested
-  total: number                   // Total URLs to test
+  tested: number                  // Number of candidates tested
+  total: number                   // Total candidates to test
   found: number                   // Valid results found
   current: string                 // URL that was just tested
   method: DiscoverMethod          // Method the URL came from
   result: DiscoverResult<TValid>  // Result of testing the URL, with its hint
 }
 ```
+
+A candidate with several alternative URLs reports each URL it tries, and raises `tested` once: with its first valid URL, or with its last one when none is valid.
 
 Every tested URL is reported, including one that led to a URL an earlier result already returned. Such a repeat comes with a valid `result` but does not raise `found`, and it is left out of the returned results. To build a list of feeds as they are found, add one when `found` goes up.
 
@@ -440,6 +442,21 @@ type DiscoverResolveSiteUrlFn = (
 ```
 
 ## Method Option Types
+
+### PlatformMethodOptions
+
+Options for Platform discovery method, exported from `feedscout/platform`:
+
+```typescript
+type PlatformMethodOptions = {
+  baseUrl: string
+  requestedUrl?: string
+  handlers: Array<PlatformHandler>
+  enrichFn?: DiscoverEnrichFn
+}
+```
+
+`requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 

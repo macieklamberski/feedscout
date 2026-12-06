@@ -1,4 +1,9 @@
-import { defaultFetchFn, defaultResolveUrlFn } from '../common/discover/defaults.js'
+import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes } from 'trousse'
+import {
+  defaultFetchFn,
+  defaultIgnoredExtensions,
+  defaultResolveUrlFn,
+} from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
 import type { DiscoverInput, DiscoverResult } from '../common/types.js'
 import {
@@ -6,10 +11,11 @@ import {
   defaultHeadersOptions,
   defaultHtmlOptions,
   defaultPlatformOptions,
-  ignoredExtensions,
 } from './defaults.js'
 import { defaultExtractFn } from './extractors.js'
 import type { DiscoverFeedsOptions, FeedResult } from './types.js'
+
+const acceptHeader = createAcceptHeader([...feedMimeTypes, ...genericFeedMimeTypes])
 
 export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   input: DiscoverInput,
@@ -25,7 +31,8 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? defaultExtractFn,
       resolveUrlFn: options.resolveUrlFn ?? defaultResolveUrlFn,
-      ignoredExtensions,
+      ignoredExtensions: defaultIgnoredExtensions,
+      acceptHeader,
       // No resolveSiteUrlFn — feeds discoverer early-returns in extractFn before site resolution.
     },
     {

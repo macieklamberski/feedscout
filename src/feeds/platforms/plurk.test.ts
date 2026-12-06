@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { type PlurkUrl, parsePlurkUrl, plurkHandler } from './plurk.js'
 
 describe('parsePlurkUrl', () => {
@@ -26,16 +29,20 @@ describe('parsePlurkUrl', () => {
     expect(parsePlurkUrl('https://www.plurk.com/u/alice')).toEqual(expected)
   })
 
-  it('should return a page for a site route', () => {
-    const expected: PlurkUrl = { kind: 'page' }
-
-    expect(parsePlurkUrl('https://www.plurk.com/top')).toEqual(expected)
+  it('should return undefined for the root', () => {
+    expect(parsePlurkUrl('https://www.plurk.com/')).toBeUndefined()
   })
 
-  it('should return a page for the root', () => {
-    const expected: PlurkUrl = { kind: 'page' }
+  it('should return undefined for a dotted first segment', () => {
+    expect(parsePlurkUrl('https://www.plurk.com/robots.txt')).toBeUndefined()
+  })
 
-    expect(parsePlurkUrl('https://www.plurk.com/')).toEqual(expected)
+  it('should return undefined for a post path without an id', () => {
+    expect(parsePlurkUrl('https://www.plurk.com/p')).toBeUndefined()
+  })
+
+  it('should return undefined for the mobile root', () => {
+    expect(parsePlurkUrl('https://www.plurk.com/m/')).toBeUndefined()
   })
 
   it('should return undefined for another host', () => {
@@ -51,6 +58,10 @@ describe('plurkHandler', () => {
 
     it('should not match another host', () => {
       expect(plurkHandler.match('https://example.com/alice')).toBe(false)
+    })
+
+    it('should not match a file of the site', () => {
+      expect(plurkHandler.match('https://www.plurk.com/robots.txt')).toBe(false)
     })
   })
 
@@ -69,6 +80,17 @@ describe('plurkHandler', () => {
       ]
 
       expect(plurkHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://www.plurk.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.plurk.com/c+plus.xml',
+        hint: { key: 'plurk:plurks', label: 'Plurks' },
+      }
+      const [plurksFeed] = await plurkHandler.resolve(value)
+
+      expect(plurksFeed).toEqual(expected)
     })
 
     it('should return the user feed for a user page without www', () => {
@@ -107,18 +129,6 @@ describe('plurkHandler', () => {
       expect(plurkHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the user feed for a desktop user named after a mobile route', () => {
-      const value = 'https://www.plurk.com/wallet'
-      const expected = [
-        {
-          uri: 'https://www.plurk.com/wallet.xml',
-          hint: { key: 'plurk:plurks', label: 'Plurks' },
-        },
-      ]
-
-      expect(plurkHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the responses feed for a post page', () => {
       const value = 'https://www.plurk.com/p/3j6p8yayds'
       const expected = [
@@ -142,35 +152,30 @@ describe('plurkHandler', () => {
 
       expect(plurkHandler.resolve(value)).toEqual(expected)
     })
+  })
 
-    it('should return nothing for a reserved path', () => {
-      expect(plurkHandler.resolve('https://www.plurk.com/top')).toEqual([])
-    })
+  describe('getFeedHint', () => {
+    it('should return the plurks hint for a user feed under /user/', () => {
+      const value = 'https://www.plurk.com/user/alice.xml'
+      const expected: DiscoverUriHint = { key: 'plurk:plurks', label: 'Plurks' }
 
-    it('should return nothing for a reserved path in another case', () => {
-      expect(plurkHandler.resolve('https://www.plurk.com/Settings')).toEqual([])
-    })
-
-    it('should return nothing for a reserved mobile path', () => {
-      expect(plurkHandler.resolve('https://www.plurk.com/m/notify')).toEqual([])
-    })
-
-    it('should return nothing for a post path without an id', () => {
-      expect(plurkHandler.resolve('https://www.plurk.com/p')).toEqual([])
-    })
-
-    it('should return nothing for the home page', () => {
-      expect(plurkHandler.resolve('https://www.plurk.com/')).toEqual([])
+      expect(plurkHandler.getFeedHint?.(value)).toEqual(expected)
     })
   })
 
-  describe('guessExclusionRegex', () => {
-    it('should match a guessed root feed, which is a user feed on Plurk', () => {
-      expect(plurkHandler.guessExclusionRegex?.test('https://www.plurk.com/feed.xml')).toBe(true)
-    })
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a user feed as itself', async () => {
+      const value = 'https://www.plurk.com/alice.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [plurkHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'plurk:plurks', label: 'Plurks' } },
+      ]
 
-    it('should not match a post feed', () => {
-      expect(plurkHandler.guessExclusionRegex?.test('https://www.plurk.com/p/abc.xml')).toBe(false)
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
