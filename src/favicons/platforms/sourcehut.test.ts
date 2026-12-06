@@ -187,4 +187,10 @@ describe('sourcehutEnricher', () => {
 
     expect(throwing()).rejects.toThrow('Network error')
   })
+
+  it('should return empty array for a ref without an owner', async () => {
+    const ref: DiscoverRef = { platform: 'sourcehut', id: '', url: 'https://sr.ht/' }
+
+    expect(await sourcehutEnricher(ref, createContext({}))).toEqual([])
+  })
 })

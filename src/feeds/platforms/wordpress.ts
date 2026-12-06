@@ -1,4 +1,4 @@
-import { getAnyOf } from 'trousse'
+import { getAnyOf, isPresent } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
@@ -54,11 +54,7 @@ export const getWordpressFeedHint = (
   return withHintLabels(rawFeeds).getFeedHint(url)
 }
 
-const dropHint = (entry: DiscoverUriEntry | undefined): DiscoverUriEntry | undefined => {
-  if (!entry) {
-    return
-  }
-
+const dropHint = (entry: DiscoverUriEntry): DiscoverUriEntry => {
   return { uri: entry.uri }
 }
 
@@ -96,7 +92,7 @@ export const composeWordpressFeeds = (
 
     const isPost = isPostPath(values.post) || isSinglePostPage(content)
 
-    return [...(isPost ? postFeeds : postFeeds.map(dropHint)), ...siteFeeds]
+    return [...(isPost ? postFeeds : postFeeds.filter(isPresent).map(dropHint)), ...siteFeeds]
   }
 
   return siteFeeds
