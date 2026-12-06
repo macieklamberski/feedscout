@@ -1,6 +1,10 @@
 import { isAnyOf, isHttpUrl, isString, parseUrl, resolveUrl } from 'trousse'
 import { dspace } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
@@ -29,9 +33,9 @@ type LegacyFeed = { uri: string; format: LegacyFormat }
 type LegacyLink = LegacyFeed & { scope: string; title?: string }
 
 export type DspacePage =
-  | { kind: 'collection'; restUrl?: string; uuid: string }
-  | { kind: 'community'; restUrl?: string; uuid: string }
-  | { kind: 'home'; restUrl?: string }
+  | { kind: 'collection'; rest?: PlatformSite; uuid: string }
+  | { kind: 'community'; rest?: PlatformSite; uuid: string }
+  | { kind: 'home'; rest?: PlatformSite }
   | { kind: LegacyKind; feeds: Array<LegacyFeed> }
 
 const transferStateEntityRegex = /&([aglqs]);/g
@@ -159,7 +163,7 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 
 // The REST API, which serves the feeds, can sit on another host than the UI, so the page's
 // config names it. A page rendered without its config takes the table's default `/server`.
-const getRestUrl = (content: string | undefined): string | undefined => {
+const getRestSite = (content: string | undefined): PlatformSite | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
   if (text) {
@@ -178,7 +182,7 @@ const getRestUrl = (content: string | undefined): string | undefined => {
           end--
         }
 
-        return baseUrl.slice(0, end)
+        return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
       }
     } catch {}
   }
@@ -195,14 +199,14 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
     return getLegacyPage(content, legacyLinks)
   }
 
-  const restUrl = getRestUrl(content)
+  const rest = getRestSite(content)
   const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
   if (!urlPage || urlPage.key === 'home' || urlPage.key === 'asset' || isNotFoundHtml(content)) {
-    return { kind: 'home', restUrl }
+    return { kind: 'home', rest }
   }
 
-  return { kind: urlPage.key, restUrl, uuid: urlPage.values.uuid }
+  return { kind: urlPage.key, rest, uuid: urlPage.values.uuid }
 }
 
 export const dspaceHandler: PlatformHandler = {
@@ -236,9 +240,9 @@ export const dspaceHandler: PlatformHandler = {
       })
     }
 
-    const { restUrl } = page
-    const variant = restUrl ? undefined : 'server'
-    const params = { root: restUrl }
+    const { rest } = page
+    const variant = rest ? undefined : 'server'
+    const params = { ...rest }
 
     if (page.kind === 'collection') {
       const values = { ...params, uuid: page.uuid }

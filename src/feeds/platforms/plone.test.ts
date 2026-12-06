@@ -113,7 +113,7 @@ describe('getPlonePage', () => {
     const value = 'https://example.org/agency/@@search?SearchableText=privacy'
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/agency',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
       query: 'SearchableText=privacy',
     }
 
@@ -124,7 +124,7 @@ describe('getPlonePage', () => {
     const value = 'https://example.org/agency/news/@@search?SearchableText=privacy'
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/agency',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
       query: 'SearchableText=privacy',
     }
 
@@ -135,7 +135,7 @@ describe('getPlonePage', () => {
     const value = 'https://example.org/varietytrials/search?Subject:list=Variety'
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/varietytrials',
+      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
       query: 'Subject:list=Variety',
     }
 
@@ -153,7 +153,7 @@ describe('getPlonePage', () => {
     `
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/varietytrials',
+      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
       query: 'SearchableText=barley',
     }
 
@@ -171,7 +171,7 @@ describe('getPlonePage', () => {
     `
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/varietytrials',
+      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
       query: 'SearchableText=barley',
     }
 
@@ -188,7 +188,7 @@ describe('getPlonePage', () => {
     `
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/agency',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
       query: 'SearchableText=water',
     }
 
@@ -199,7 +199,7 @@ describe('getPlonePage', () => {
     const value = 'https://example.org/varietytrials/@@search'
     const expected: PlonePage = {
       kind: 'search',
-      portalUrl: 'https://example.org/varietytrials',
+      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
       query: '',
     }
 
@@ -208,14 +208,20 @@ describe('getPlonePage', () => {
 
   it('should return the site for its root with a default page', () => {
     const value = 'https://example.org/'
-    const expected: PlonePage = { kind: 'site', portalUrl: 'https://example.org' }
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: [] },
+    }
 
     expect(getPlonePage(value, siteHtml)).toEqual(expected)
   })
 
   it('should return the site for a root under a sub-path', () => {
     const value = 'https://example.org/agency'
-    const expected: PlonePage = { kind: 'site', portalUrl: 'https://example.org/agency' }
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
+    }
 
     expect(getPlonePage(value, subPathSiteHtml)).toEqual(expected)
   })
@@ -223,7 +229,10 @@ describe('getPlonePage', () => {
   it('should return the site for a view of the root context', () => {
     const value = 'https://example.org/agency/folder_contents'
     const html = searchHtml.replace('template-search', 'template-folder_contents')
-    const expected: PlonePage = { kind: 'site', portalUrl: 'https://example.org/agency' }
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
+    }
 
     expect(getPlonePage(value, html)).toEqual(expected)
   })
@@ -258,7 +267,10 @@ describe('getPlonePage', () => {
   it('should return the site for a Plone 4 root', () => {
     const value = 'https://example.org/'
     const html = plone4SearchHtml.replace('/varietytrials/', '/')
-    const expected: PlonePage = { kind: 'site', portalUrl: 'https://example.org' }
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: [] },
+    }
 
     expect(getPlonePage(value, html)).toEqual(expected)
   })
