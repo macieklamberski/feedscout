@@ -1,4 +1,4 @@
-import { getAnyOf, isAnyOf } from 'trousse'
+import { getAnyOf } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
@@ -22,16 +22,9 @@ export type WordpressPage = {
   rawValues?: PlatformFeedParams
 }
 
-const archiveRoutes = ['category', 'tag', 'author']
-const archiveKeys = [...archiveRoutes, 'date-archive'] as const
+const archiveKeys = ['category', 'tag', 'author', 'date-archive'] as const
 
 const feeds = withHintLabels(wordpress.feeds)
-
-// urlatlas reads a bare archive route, as `/tag/`, as a post, where WordPress has no page, and so
-// reads `/tag/feed/`, the page of the tag named feed, as that post's comments feed.
-const isArchiveRoute = (post: PlatformFeedParams[string]): boolean => {
-  return Array.isArray(post) && post.length === 1 && isAnyOf(post[0], archiveRoutes)
-}
 
 // urlatlas reads any path outside the route words as a post, so a renamed category base or a
 // custom taxonomy, as `/topics/tech/`, reads as one too. A path opening with digits, a year or a
@@ -95,7 +88,7 @@ export const composeWordpressFeeds = (
     ]
   }
 
-  if (key === 'post' && !isArchiveRoute(values.post)) {
+  if (key === 'post') {
     const postFeeds = [
       pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'rss' }),
       pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'atom' }),
