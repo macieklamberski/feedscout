@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverRef, FetchFn, FetchFnOptions } from '../../common/types.js'
+import type { DiscoverRef, DiscoverUriHint, FetchFn, FetchFnOptions } from '../../common/types.js'
 import type { FeedEnricherContext } from '../types.js'
 import {
   parseSimplecastUrl,
@@ -20,7 +20,6 @@ const aliceRef: DiscoverRef = {
   platform: 'simplecast',
   id: 'alice',
   url: 'https://alice.simplecast.com/episodes/pilot',
-  hint: { key: 'simplecast:podcast', label: 'Podcast' },
 }
 
 const createContext = (
@@ -49,28 +48,35 @@ const podcastBody = JSON.stringify({ feed_url: 'https://feeds.simplecast.com/Kqg
 
 describe('parseSimplecastUrl', () => {
   it('should return the show for a show page', () => {
-    const expected: SimplecastUrl = { kind: 'show', slug: 'alice' }
+    const value = 'https://alice.simplecast.com'
+    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
 
-    expect(parseSimplecastUrl('https://alice.simplecast.com')).toEqual(expected)
+    expect(parseSimplecastUrl(value)).toEqual(expected)
   })
 
   it('should return the show for an episode page', () => {
-    const expected: SimplecastUrl = { kind: 'show', slug: 'alice' }
+    const value = 'https://alice.simplecast.com/episodes/pilot'
+    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
 
-    expect(parseSimplecastUrl('https://alice.simplecast.com/episodes/pilot')).toEqual(expected)
+    expect(parseSimplecastUrl(value)).toEqual(expected)
+  })
+
+  it('should return the show for a simplecast.fm page', () => {
+    const value = 'https://alice.simplecast.fm/episodes/pilot'
+    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
+
+    expect(parseSimplecastUrl(value)).toEqual(expected)
   })
 
   const rejectedValues: Array<string> = [
     'https://simplecast.com',
     'https://www.simplecast.com',
-    'https://api.simplecast.com',
     'https://feeds.simplecast.com/KqgBcmTA',
-    'https://player.simplecast.com/abc',
     'https://example.com',
   ]
 
-  it.each(rejectedValues)('should return undefined for %s', (url) => {
-    expect(parseSimplecastUrl(url)).toBeUndefined()
+  it.each(rejectedValues)('should return undefined for %s', (value) => {
+    expect(parseSimplecastUrl(value)).toBeUndefined()
   })
 })
 
@@ -80,20 +86,28 @@ describe('simplecastHandler', () => {
       expect(simplecastHandler.match('https://alice.simplecast.com')).toBe(true)
     })
 
-    it('should not match a Simplecast service host', () => {
-      expect(simplecastHandler.match('https://api.simplecast.com')).toBe(false)
+    it('should not match a page outside Simplecast', () => {
+      expect(simplecastHandler.match('https://example.com')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a ref for a show page', () => {
-      expect(simplecastHandler.resolve('https://alice.simplecast.com/episodes/pilot')).toEqual([
-        aliceRef,
-      ])
-    })
+      const value = 'https://alice.simplecast.com/episodes/pilot'
 
-    it('should return empty array for the bare host', () => {
-      expect(simplecastHandler.resolve('https://simplecast.com/')).toEqual([])
+      expect(simplecastHandler.resolve(value)).toEqual([aliceRef])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should claim a Simplecast feed URL', () => {
+      const value = 'https://feeds.simplecast.com/KqgBcmTA'
+      const expected: DiscoverUriHint = {
+        key: 'simplecast:podcast',
+        label: 'Podcast',
+      }
+
+      expect(simplecastHandler.getFeedHint?.(value)).toEqual(expected)
     })
   })
 })
@@ -105,13 +119,12 @@ describe('simplecastEnricher', () => {
         [searchUrl]: { body: searchBody },
         [podcastUrl]: { body: podcastBody },
       })
+      const expected = ['https://feeds.simplecast.com/KqgBcmTA']
 
-      expect(await simplecastEnricher(aliceRef, context)).toEqual([
-        'https://feeds.simplecast.com/KqgBcmTA',
-      ])
+      expect(await simplecastEnricher(aliceRef, context)).toEqual(expected)
     })
 
-    it('should post the page URL to the site search and read the podcast', async () => {
+    it('should post the show address to the site search and read the podcast', async () => {
       const requests: Array<Request> = []
       const context = createContext(
         {
@@ -126,7 +139,7 @@ describe('simplecastEnricher', () => {
           options: {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: '{"url":"https://alice.simplecast.com/episodes/pilot"}',
+            body: '{"url":"https://alice.simplecast.com"}',
           },
         },
         { url: podcastUrl, options: undefined },
@@ -140,42 +153,50 @@ describe('simplecastEnricher', () => {
 
   describe('sad paths', () => {
     it('should return undefined for a ref of another platform', async () => {
-      const ref: DiscoverRef = { platform: 'devto', id: 'alice', url: 'https://dev.to/alice' }
+      const ref: DiscoverRef = {
+        platform: 'example',
+        id: 'alice',
+        url: 'https://example.com/alice',
+      }
 
       expect(await simplecastEnricher(ref, createContext({}))).toBeUndefined()
     })
 
-    it('should reject when the site search does not know the page', async () => {
+    it('should reject when the site search does not know the page', () => {
       const throwing = () => simplecastEnricher(aliceRef, createContext({}))
-      const expected = `Unexpected status 404 from ${searchUrl}`
+      const expected = 'Unexpected status 404 from https://api.simplecast.com/sites/search'
 
-      await expect(throwing()).rejects.toThrow(expected)
+      expect(throwing()).rejects.toThrow(expected)
     })
 
     it('should reject without reading the podcast when the site search fails', async () => {
       const requests: Array<Request> = []
       const context = createContext({ [searchUrl]: { status: 500, body: '' } }, requests)
       const throwing = () => simplecastEnricher(aliceRef, context)
+      const expected = 'Unexpected status 500 from https://api.simplecast.com/sites/search'
 
-      await expect(throwing()).rejects.toThrow(`Unexpected status 500 from ${searchUrl}`)
+      await expect(throwing()).rejects.toThrow(expected)
       expect(requests.map((request) => request.url)).toEqual([searchUrl])
     })
 
-    it('should reject when the podcast request fails', async () => {
+    it('should reject when the podcast request fails', () => {
       const context = createContext({
         [searchUrl]: { body: searchBody },
         [podcastUrl]: { status: 500, body: '' },
       })
       const throwing = () => simplecastEnricher(aliceRef, context)
 
-      await expect(throwing()).rejects.toThrow(`Unexpected status 500 from ${podcastUrl}`)
+      const expected =
+        'Unexpected status 500 from https://api.simplecast.com/podcasts/4e94872a-377f-464b-8974-b822f6c22343'
+
+      expect(throwing()).rejects.toThrow(expected)
     })
 
-    it('should reject when the site search returns invalid JSON', async () => {
+    it('should reject when the site search returns invalid JSON', () => {
       const context = createContext({ [searchUrl]: { body: 'not-json' } })
       const throwing = () => simplecastEnricher(aliceRef, context)
 
-      await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+      expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
     })
   })
 

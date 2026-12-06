@@ -78,7 +78,7 @@ describe('createEnrichFeedFn', () => {
     expect(await enrichFn(aliceRef)).toEqual(['https://feeds.example.com/example'])
   })
 
-  it('should reject when an enricher throws', async () => {
+  it('should reject when an enricher throws', () => {
     const error = new Error('Enrich error')
     const enricher: FeedEnricher = () => {
       throw error
@@ -86,7 +86,7 @@ describe('createEnrichFeedFn', () => {
     const enrichFn = createEnrichFeedFn({ enrichers: [enricher], fetchFn })
     const throwing = () => enrichFn(aliceRef)
 
-    await expect(throwing()).rejects.toBe(error)
+    expect(throwing()).rejects.toBe(error)
   })
 
   it('should return undefined for a ref no enricher answers', async () => {

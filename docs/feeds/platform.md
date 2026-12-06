@@ -2446,7 +2446,9 @@ Discovers the RSS feed of a Simplecast show. The show page names no feed, so the
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `*.simplecast.com` or `*.simplecast.com/episodes/{slug}` | Podcast feed (RSS)* |
+| `{show}.simplecast.com` | Podcast (RSS)* |
+| `{show}.simplecast.com/episodes/{slug}` | Podcast (RSS)* |
+| `{show}.simplecast.fm/…` | Podcast (RSS)* |
 
 \* *Requires `enrichFn`. Without it, the handler still matches the page and returns no feed.*
 
@@ -3561,7 +3563,7 @@ const feeds = await discoverFeeds('https://example.simplecast.com', {
 |----------|-------------------|
 | `simplecastEnricher` | Two to `api.simplecast.com`: the site search, which finds the show from the page URL, then the show itself, which names its feed |
 
-To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnrichFeedFn({ enrichers: [simplecastEnricher], fetchFn })`. The addresses they return are validated like any other platform candidate and carry the handler's hint. You can pass your own function too, for example one that answers from a cache:
+To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnrichFeedFn({ enrichers: [simplecastEnricher], fetchFn })`. The addresses they return are validated like any other platform candidate, and one a handler claims as its feed carries that handler's hint. You can pass your own function too, for example one that answers from a cache:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

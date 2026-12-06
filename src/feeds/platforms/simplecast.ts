@@ -1,48 +1,27 @@
-import { getSubdomain, isAnyOf, isNonEmptyString } from 'trousse'
+import { isNonEmptyString } from 'trousse'
+import { simplecast } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 import { parseResponseJson } from '../../favicons/utils.js'
 import type { FeedEnricher } from '../types.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: all shapes.
 
-export type SimplecastUrl = { kind: 'show'; slug: string }
+export type SimplecastUrl = { kind: 'show'; show: string }
 
 const platform = 'simplecast'
 
-const domains = ['simplecast.com']
+const feeds = withHintLabels(simplecast.feeds)
 
-// Simplecast's own services, not shows. Some of these names are taken by test shows in the
-// site search, so matching them would emit a stranger's feed.
-const excludedSubdomains = [
-  'api',
-  'app',
-  'assets',
-  'audio',
-  'blog',
-  'cdn',
-  'dashboard',
-  'docs',
-  'embed',
-  'feeds',
-  'help',
-  'image',
-  'media',
-  'player',
-  'status',
-  'www',
-]
-
-// A show and its episode pages sit on the show's subdomain: {show}.simplecast.com/episodes/{slug}.
 export const parseSimplecastUrl = (url: string): SimplecastUrl | undefined => {
-  const slug = getSubdomain(url, domains)
+  const page = simplecast.pages.readUrl(url)
 
-  if (!slug || isAnyOf(slug, excludedSubdomains)) {
+  if (page?.key !== 'show') {
     return
   }
 
-  return { kind: 'show', slug }
+  return { kind: 'show', show: page.values.show }
 }
 
 export const simplecastHandler: PlatformHandler = {
@@ -50,7 +29,7 @@ export const simplecastHandler: PlatformHandler = {
     return parseSimplecastUrl(url) !== undefined
   },
 
-  // A show page is a script shell that names no feed, and the feed id is not the podcast id.
+  // A show page is a script shell that names no feed, and the feed token is not the podcast id.
   resolve: (url) => {
     const parsed = parseSimplecastUrl(url)
 
@@ -58,20 +37,29 @@ export const simplecastHandler: PlatformHandler = {
       return []
     }
 
-    return [{ platform, id: parsed.slug, url, hint: composeHint('simplecast:podcast') }]
+    return [{ platform, id: parsed.show, url }]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }
 
-// The site search answers the podcast id for a page URL, and the podcast answers its feed URL.
+// The site search answers the podcast id for a show address, and the podcast answers its feed URL.
 export const simplecastEnricher: FeedEnricher = async (ref, context) => {
   if (ref.platform !== platform) {
     return
   }
 
+  // The site search answers 404 for a simplecast.fm address.
+  const showUrl = simplecast.pages.buildUrl('show', { scheme: 'https', show: ref.id })
+
+  if (!showUrl) {
+    return []
+  }
+
   const searchResponse = await context.fetchFn('https://api.simplecast.com/sites/search', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ url: ref.url }),
+    body: JSON.stringify({ url: showUrl }),
   })
   const podcastId = parseResponseJson(searchResponse)?.podcast?.id
 

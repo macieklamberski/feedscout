@@ -194,14 +194,13 @@ type FaviconResult = {}
 
 ### DiscoverRef
 
-A page whose feed or icon takes an extra request to reach, returned by a platform handler. A `hint` is carried onto every URI the enrich function returns for the ref:
+A page whose feed or icon takes an extra request to reach, returned by a platform handler:
 
 ```typescript
 type DiscoverRef = {
   platform: string
   id: string
   url: string
-  hint?: DiscoverUriHint
 }
 ```
 
