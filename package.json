@@ -74,7 +74,7 @@
     "entities": "^9.0.0",
     "htmlparser2": "^12.0.0",
     "http-link-header": "^1.1.4",
-    "urlatlas": "^1.2.0"
+    "urlatlas": "^1.3.0"
   },
   "peerDependencies": {
     "feedsmith": "^3.1.0"
