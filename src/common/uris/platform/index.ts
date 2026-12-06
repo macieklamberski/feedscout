@@ -7,6 +7,7 @@ import {
   stripWww,
   trimUrlValues,
 } from 'trousse'
+import { defaultPlatforms } from 'urlatlas'
 import { reportError } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
@@ -43,6 +44,17 @@ const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   } catch {}
 
   return false
+}
+
+// A platform that retired a host redirects it to another of its own, where the requested URL still
+// names the page. The apex over a platform's tenant hosts carries none of its pages, so it counts as
+// the platform's when a tenant of it does.
+const isSamePlatform = (requestedUrl: string, fetchedHost: string): boolean => {
+  const fetchedUrls = [`https://${fetchedHost}/`, `https://tenant.${fetchedHost}/`]
+
+  return defaultPlatforms.some((platform) => {
+    return platform.isOwnHost(requestedUrl) && fetchedUrls.some((url) => platform.isOwnHost(url))
+  })
 }
 
 // A handler that takes the URL alone owns its host, so it goes ahead of the ones that need a
@@ -107,15 +119,14 @@ export const discoverUrisFromPlatform = async (
     const requestedHost = parseUrl(requestedPageUrl)?.hostname
     const fetchedHost = parseUrl(fetchedPageUrl)?.hostname
 
-    // A site that moved to another host still answers its old feed URLs with entries that
+    // A site that moved to a host of its own still answers its old feed URLs with entries that
     // stopped the day it moved.
-    if (
-      normalizedRequested !== normalizedFetched &&
-      requestedHost &&
-      fetchedHost &&
-      stripWww(requestedHost) === stripWww(fetchedHost)
-    ) {
-      candidatePages.push({ url: requestedPageUrl })
+    if (normalizedRequested !== normalizedFetched && requestedHost && fetchedHost) {
+      const isSameHost = stripWww(requestedHost) === stripWww(fetchedHost)
+
+      if (isSameHost || isSamePlatform(requestedPageUrl, stripWww(fetchedHost))) {
+        candidatePages.push({ url: requestedPageUrl })
+      }
     }
   }
 
