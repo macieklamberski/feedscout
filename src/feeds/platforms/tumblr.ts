@@ -1,8 +1,6 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
 import { tumblr } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic covers blog, wwwBlog (html).
@@ -10,44 +8,20 @@ import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 
 export type TumblrUrl = { kind: 'blog'; blog: string } | { kind: 'tag'; blog: string; tag: string }
 
-const hosts = tumblr.hosts.exact
-export const domains = tumblr.hosts.tenant
-
 const feeds = withHintLabels(tumblr.feeds)
 
+// www.tumblr.com/{blog} and the legacy www.tumblr.com/blog/view/{blog} show a blog, and
+// www.tumblr.com/{blog}/tagged/{tag} its tagged posts.
 export const parseTumblrUrl = (url: string): TumblrUrl | undefined => {
   const page = tumblr.pages.readUrl(url)
 
-  // www.tumblr.com/{blog} and the legacy www.tumblr.com/blog/view/{blog} show a blog, and
-  // www.tumblr.com/{blog}/tagged/{tag} its tagged posts.
-  if (isHostOf(url, hosts)) {
-    const [routeOrBlog, viewOrTagged, blogOrTag] = getPathSegments(url)
-    const blog =
-      isAnyOf(routeOrBlog, 'blog') && isAnyOf(viewOrTagged, 'view') ? blogOrTag : routeOrBlog
-
-    // Tumblr names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-    if (!blog || blog.includes('.')) {
-      return
-    }
-
-    if (page?.key === 'tag') {
-      return { kind: 'tag', blog, tag: page.values.tag }
-    }
-
-    return { kind: 'blog', blog }
-  }
-
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
   if (page?.key === 'tag') {
-    return { kind: 'tag', blog, tag: page.values.tag }
+    return { kind: 'tag', blog: page.values.blog, tag: page.values.tag }
   }
 
-  return { kind: 'blog', blog }
+  if (page?.key === 'blog') {
+    return { kind: 'blog', blog: page.values.blog }
+  }
 }
 
 export const tumblrHandler: PlatformHandler = {
@@ -64,12 +38,6 @@ export const tumblrHandler: PlatformHandler = {
     }
 
     const { blog } = parsed
-    const host = `${blog}.tumblr.com`
-
-    // A blog name read from a www.tumblr.com path has to be one host label.
-    if (!getHostOrigin(host)) {
-      return []
-    }
 
     // The blog's posts and podcast need no value from the page but its blog, so every page builds
     // them after its own feeds.

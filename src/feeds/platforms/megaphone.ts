@@ -1,13 +1,12 @@
 import { megaphone } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: podcast.
 
 export type MegaphonePage = { kind: 'playlist' | 'episode'; showId: string }
-
-const feedUrlRegex = /feeds\.megaphone\.fm\/([\w-]+)/i
 
 const feeds = withHintLabels(megaphone.feeds)
 
@@ -28,7 +27,10 @@ export const getMegaphonePage = (
 
   // The episode player names its episode in the path or the e parameter.
   // An episode id is not its show's id, so the show comes from the player's RSS link.
-  const showId = content?.match(feedUrlRegex)?.[1]
+  const feedLink = findElement(content, (element) => {
+    return element.name === 'a' && megaphone.feeds.readUrl(element.attribs.href ?? '') !== undefined
+  })
+  const showId = megaphone.feeds.readUrl(feedLink?.attribs.href ?? '')?.values.showId
 
   if (!showId) {
     return

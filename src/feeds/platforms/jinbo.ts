@@ -7,9 +7,6 @@ import { findElement } from '../../common/utils.js'
 // Generic finds: category, posts, responses, tag.
 // Handler needed for: comments, lines, trackbacks.
 
-// A category named by text answers an empty feed under another category's title.
-const feedLinkRegex = /^https:\/\/blog\.jinbo\.net\/([^/]+)\/rss$/i
-
 const feeds = withHintLabels(jinbo.feeds)
 
 // The site answers a blog under any case of its name, and its pages link the feed in the
@@ -19,11 +16,16 @@ const getFeedUsername = (content: string | undefined): string | undefined => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      feedLinkRegex.test(element.attribs.href ?? '')
+      jinbo.feeds.readUrl(element.attribs.href ?? '')?.key === 'posts'
     )
   })
+  const feed = jinbo.feeds.readUrl(link?.attribs.href ?? '')
 
-  return link?.attribs.href?.match(feedLinkRegex)?.[1]
+  if (feed?.key !== 'posts') {
+    return
+  }
+
+  return feed.values.username
 }
 
 export const jinboHandler: PlatformHandler = {

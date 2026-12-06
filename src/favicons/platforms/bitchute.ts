@@ -1,4 +1,5 @@
 import { bitchute } from 'urlatlas'
+import { bitchute as bitchuteFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 
@@ -11,10 +12,10 @@ export const bitchuteHandler: PlatformHandler = {
     const image = content ? getMetaContent(content, 'og:image') : undefined
 
     // An unknown channel serves a generic sharing image.
-    if (!image || bitchute.favicons.readUrl(image)?.key === 'placeholder') {
+    if (!image || bitchuteFavicons.readUrl(image)?.key === 'placeholder') {
       return []
     }
 
-    return [{ uri: bitchute.favicons.getMainFaviconUrl(image) ?? image }]
+    return [{ uri: bitchuteFavicons.getMainFaviconUrl(image) ?? image }]
   },
 }

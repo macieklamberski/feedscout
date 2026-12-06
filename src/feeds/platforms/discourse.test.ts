@@ -2,164 +2,12 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type DiscoursePage,
-  type DiscourseUrl,
-  discourseHandler,
-  getDiscoursePage,
-  isDiscourseHeaders,
-  isDiscourseHtml,
-  parseDiscourseUrl,
-} from './discourse.js'
+import { discourseHandler, isDiscourseHeaders, isDiscourseHtml } from './discourse.js'
 
 const discourseHtml =
   '<html><head><meta name="generator" content="Discourse 2026.4.0"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
 const discourseHeaders = new Headers({ 'x-discourse-route': 'list/latest' })
-
-describe('parseDiscourseUrl', () => {
-  it('should return the topic for a topic page', () => {
-    const expected: DiscourseUrl = { kind: 'topic', slug: 'some-topic', topicId: '123' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123')).toEqual(expected)
-  })
-
-  it('should decode the tag for a percent-encoded tag page', () => {
-    const value = 'https://forum.example.com/tag/caf%C3%A9'
-    const expected: DiscourseUrl = { kind: 'tag', tag: ['café'] }
-
-    expect(parseDiscourseUrl(value)).toEqual(expected)
-  })
-
-  it('should return the topic for each format the topic answers in', () => {
-    const expected: DiscourseUrl = { kind: 'topic', slug: 'some-topic', topicId: '123' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123.html')).toEqual(expected)
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123.json')).toEqual(expected)
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123.md')).toEqual(expected)
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123.rss')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic id with any format extension', () => {
-    const expected: DiscourseUrl = { kind: 'topic', slug: 'some-topic', topicId: '123' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123.xml')).toEqual(expected)
-  })
-
-  it('should return the latest page for a topic id with a letter', () => {
-    const expected: DiscourseUrl = { kind: 'latest' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/t/some-topic/123abc')).toEqual(expected)
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: DiscourseUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/u/alice/activity')).toEqual(expected)
-  })
-
-  it('should return the category without its list tail', () => {
-    const expected: DiscourseUrl = { kind: 'category', category: ['dev', '5'] }
-
-    expect(parseDiscourseUrl('https://forum.example.com/c/dev/5/l/latest')).toEqual(expected)
-  })
-
-  it('should return the tag of a tag page with its id', () => {
-    const value = 'https://forum.example.com/tag/news/11'
-    const expected: DiscourseUrl = { kind: 'tag', tag: ['news', '11'] }
-
-    expect(parseDiscourseUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag of a tag feed URL', () => {
-    const value = 'https://forum.example.com/tag/news/11.rss'
-    const expected: DiscourseUrl = { kind: 'tag', tag: ['news', '11'] }
-
-    expect(parseDiscourseUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag without its list tail', () => {
-    const value = 'https://forum.example.com/tag/news/l/top'
-    const expected: DiscourseUrl = { kind: 'tag', tag: ['news'] }
-
-    expect(parseDiscourseUrl(value)).toEqual(expected)
-  })
-
-  it('should return the top page with a path period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: 'weekly' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top/weekly')).toEqual(expected)
-  })
-
-  it('should return the top page with a query period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: 'monthly' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top?period=monthly')).toEqual(expected)
-  })
-
-  it('should return the top page without an unknown period', () => {
-    const expected: DiscourseUrl = { kind: 'top', period: undefined }
-
-    expect(parseDiscourseUrl('https://forum.example.com/top/hourly')).toEqual(expected)
-  })
-
-  it('should return the latest page for the root', () => {
-    const expected: DiscourseUrl = { kind: 'latest' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/')).toEqual(expected)
-  })
-
-  it('should return the latest page for a path the parser does not name', () => {
-    const expected: DiscourseUrl = { kind: 'latest' }
-
-    expect(parseDiscourseUrl('https://forum.example.com/about')).toEqual(expected)
-  })
-})
-
-describe('getDiscoursePage', () => {
-  const setupHtml = '<meta id="data-discourse-setup" data-base-uri="/forum">'
-
-  it('should return the page under the sub-path the setup meta names', () => {
-    const value = 'https://example.com/forum/t/hello-world/123'
-    const expected: DiscoursePage = {
-      kind: 'topic',
-      slug: 'hello-world',
-      topicId: '123',
-      siteUrl: 'https://example.com/forum',
-    }
-
-    expect(getDiscoursePage(value, setupHtml)).toEqual(expected)
-  })
-
-  it('should return the page at the origin without content', () => {
-    const value = 'https://forum.example.com/t/hello-world/123'
-    const expected: DiscoursePage = {
-      kind: 'topic',
-      slug: 'hello-world',
-      topicId: '123',
-      siteUrl: 'https://forum.example.com',
-    }
-
-    expect(getDiscoursePage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the latest page for the sub-path root', () => {
-    const value = 'https://example.com/forum/'
-    const expected: DiscoursePage = { kind: 'latest', siteUrl: 'https://example.com/forum' }
-
-    expect(getDiscoursePage(value, setupHtml)).toEqual(expected)
-  })
-
-  it('should return undefined for a URL that does not parse', () => {
-    expect(getDiscoursePage('not-a-url', setupHtml)).toBeUndefined()
-  })
-
-  it('should return undefined for a URL without an origin', () => {
-    const value = 'example://example.com'
-
-    expect(getDiscoursePage(value, undefined)).toBeUndefined()
-  })
-})
 
 describe('discourseHandler', () => {
   describe('isDiscourseHtml', () => {
@@ -704,26 +552,6 @@ describe('discourseHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/top.rss?period=daily',
-          hint: { key: 'discourse:top', label: 'Top' },
-        },
-        {
-          uri: 'https://forum.example.com/latest.rss',
-          hint: { key: 'discourse:latest', label: 'Latest' },
-        },
-        {
-          uri: 'https://forum.example.com/posts.rss',
-          hint: { key: 'discourse:posts', label: 'Latest posts' },
-        },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should fall back to ?period= query param for an unknown path period', () => {
-      const value = 'https://forum.example.com/top/invalid?period=weekly'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/top.rss?period=weekly',
           hint: { key: 'discourse:top', label: 'Top' },
         },
         {

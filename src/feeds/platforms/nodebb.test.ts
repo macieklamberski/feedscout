@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { getNodebbSiteUrl, isNodebbHeaders, nodebbHandler } from './nodebb.js'
+import { getNodebbBase, isNodebbHeaders, nodebbHandler } from './nodebb.js'
 
 const nodebbHeaders = new Headers({ 'x-powered-by': 'NodeBB' })
 
@@ -14,37 +14,23 @@ describe('isNodebbHeaders', () => {
   })
 })
 
-describe('getNodebbSiteUrl', () => {
-  it('should return the site url under the relative path the config prints', () => {
-    const value = 'https://example.com/forum/category/5/general'
-    const content =
+describe('getNodebbBase', () => {
+  it('should return the relative path the config prints', () => {
+    const value =
       '<script>var config = {"relative_path":"/forum","upload_url":"/assets/uploads"}</script>'
 
-    expect(getNodebbSiteUrl(value, content)).toBe('https://example.com/forum')
+    expect(getNodebbBase(value)).toBe('/forum')
   })
 
-  it('should return the site url at the origin without content', () => {
-    const value = 'https://example.com/topic/42/hello-world'
-
-    expect(getNodebbSiteUrl(value, undefined)).toBe('https://example.com')
+  it('should return an empty path without content', () => {
+    expect(getNodebbBase(undefined)).toBe('')
   })
 
-  it('should return undefined for an unparsable URL', () => {
-    expect(getNodebbSiteUrl('not-a-url', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for a URL without an origin', () => {
-    const value = 'example://example.com/topic/42/hello-world'
-
-    expect(getNodebbSiteUrl(value, undefined)).toBeUndefined()
-  })
-
-  it('should return the site url at the origin for an empty relative path', () => {
-    const value = 'https://example.com/'
-    const content =
+  it('should return an empty path for an empty relative path', () => {
+    const value =
       '<script>var config = {"relative_path":"","upload_url":"/assets/uploads"}</script>'
 
-    expect(getNodebbSiteUrl(value, content)).toBe('https://example.com')
+    expect(getNodebbBase(value)).toBe('')
   })
 })
 

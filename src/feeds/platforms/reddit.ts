@@ -1,4 +1,3 @@
-import { getAnyOf } from 'trousse'
 import { reddit } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,20 +24,7 @@ export type RedditUrl =
 
 export const hosts = reddit.hosts.exact
 
-const subredditsSorts = ['new', 'popular']
-const sortOptions = ['hot', 'new', 'rising', 'controversial', 'top', 'best']
-const timeOptions = ['hour', 'day', 'week', 'month', 'year', 'all']
-const timeFilteredSorts = ['top', 'controversial']
-
 const feeds = withHintLabels(reddit.feeds)
-
-const getTimeframe = (sort: string, timeframe: string | undefined): string | undefined => {
-  if (!timeFilteredSorts.includes(sort)) {
-    return
-  }
-
-  return getAnyOf(timeframe, timeOptions)
-}
 
 // Combined subreddits work transparently: /r/{sub1}+{sub2} is captured as one name.
 export const parseRedditUrl = (url: string): RedditUrl | undefined => {
@@ -52,14 +38,13 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
     return { kind: 'home' }
   }
 
+  // The table checks the sort and timeframe, and the feeds take them in lower case.
   if (page.key === 'site-sort') {
-    const sort = getAnyOf(page.values.sort, sortOptions)
-
-    if (!sort) {
-      return
+    return {
+      kind: 'siteSort',
+      sort: page.values.sort.toLowerCase(),
+      timeframe: page.values.timeframe?.toLowerCase(),
     }
-
-    return { kind: 'siteSort', sort, timeframe: getTimeframe(sort, page.values.timeframe) }
   }
 
   if (page.key === 'site-search') {
@@ -67,7 +52,7 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
   }
 
   if (page.key === 'subreddits') {
-    return { kind: 'subreddits', sort: getAnyOf(page.values.sort, subredditsSorts) }
+    return { kind: 'subreddits', sort: page.values.sort?.toLowerCase() }
   }
 
   if (page.key === 'domain') {
@@ -87,18 +72,12 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
   }
 
   if (page.key === 'subreddit') {
-    const sort = getAnyOf(page.values.sort, sortOptions)
-
-    if (sort) {
-      return {
-        kind: 'subreddit',
-        subreddit: page.values.subreddit,
-        sort,
-        timeframe: getTimeframe(sort, page.values.timeframe),
-      }
+    return {
+      kind: 'subreddit',
+      subreddit: page.values.subreddit,
+      sort: page.values.sort?.toLowerCase(),
+      timeframe: page.values.timeframe?.toLowerCase(),
     }
-
-    return { kind: 'subreddit', subreddit: page.values.subreddit }
   }
 
   if (page.key === 'multireddit') {

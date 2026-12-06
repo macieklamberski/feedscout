@@ -1,4 +1,5 @@
 import { DomUtils } from 'htmlparser2'
+import { resolveUrl } from 'trousse'
 import { netcrew } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,20 +8,23 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
 
-const searchScriptRegex = /^\/ssi\/js\/search-trend\.js(?:\?|$)/i
 const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 
 const feeds = withHintLabels(netcrew.feeds)
 
+const readAssetKey = (href: string | undefined, url: string | undefined): string | undefined => {
+  return netcrew.pages.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })?.key
+}
+
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
 // from `/ssi/css/` at the site root.
-export const isNetcrewHtml = (content: string): boolean => {
+export const isNetcrewHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && searchScriptRegex.test(element.attribs.src ?? '')
+    return element.name === 'script' && readAssetKey(element.attribs.src, url) === 'script'
   })
   const stylesheet = findElement(content, (element) => {
     if (element.name === 'link') {
-      return (element.attribs.href ?? '').startsWith('/ssi/css/')
+      return readAssetKey(element.attribs.href, url) === 'stylesheet'
     }
 
     // Some templates load every stylesheet through an import in a style element.

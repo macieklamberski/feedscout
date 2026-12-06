@@ -1,117 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import type { BookwyrmUrl } from './bookwyrm.js'
-import { bookwyrmHandler, isBookwyrmHtml, parseBookwyrmUrl } from './bookwyrm.js'
+import { bookwyrmHandler, isBookwyrmHtml } from './bookwyrm.js'
 
 const bookwyrmHtml = '<html><head><meta name="generator" content="BookWyrm"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
-
-describe('parseBookwyrmUrl', () => {
-  it('should return the profile for a profile page', () => {
-    const expected: BookwyrmUrl = { kind: 'profile', username: 'mouse' }
-
-    expect(parseBookwyrmUrl('https://books.example.com/user/mouse')).toEqual(expected)
-  })
-
-  it('should decode the shelf for a percent-encoded shelf page', () => {
-    const value = 'https://books.example.com/user/mouse/books/to%20read'
-    const expected: BookwyrmUrl = {
-      kind: 'shelf',
-      username: 'mouse',
-      section: 'books',
-      shelf: 'to read',
-    }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return the profile for a profile page with a capitalized user segment', () => {
-    const expected: BookwyrmUrl = { kind: 'profile', username: 'mouse' }
-
-    expect(parseBookwyrmUrl('https://books.example.com/User/mouse')).toEqual(expected)
-  })
-
-  it('should return the profile of a remote user', () => {
-    const value = 'https://books.example.com/user/reader@remote.example.org'
-    const expected: BookwyrmUrl = { kind: 'profile', username: 'reader@remote.example.org' }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return the shelf for /user/{user}/books/{shelf}', () => {
-    const value = 'https://books.example.com/user/mouse/books/read'
-    const expected: BookwyrmUrl = {
-      kind: 'shelf',
-      username: 'mouse',
-      section: 'books',
-      shelf: 'read',
-    }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return the shelf for /user/{user}/shelf/{shelf}', () => {
-    const value = 'https://books.example.com/user/mouse/shelf/to-read'
-    const expected: BookwyrmUrl = {
-      kind: 'shelf',
-      username: 'mouse',
-      section: 'shelf',
-      shelf: 'to-read',
-    }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return the lowercase section for a capitalized shelf path', () => {
-    const value = 'https://books.example.com/user/mouse/Shelf/to-read'
-    const expected: BookwyrmUrl = {
-      kind: 'shelf',
-      username: 'mouse',
-      section: 'shelf',
-      shelf: 'to-read',
-    }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return the shelf of a remote user', () => {
-    const value = 'https://books.example.com/user/reader@remote.example.org/shelf/read'
-    const expected: BookwyrmUrl = {
-      kind: 'shelf',
-      username: 'reader@remote.example.org',
-      section: 'shelf',
-      shelf: 'read',
-    }
-
-    expect(parseBookwyrmUrl(value)).toEqual(expected)
-  })
-
-  it('should return a subpage for the all-books page', () => {
-    const expected: BookwyrmUrl = { kind: 'subpage', username: 'reader' }
-
-    expect(parseBookwyrmUrl('https://books.example.com/user/reader/books')).toEqual(expected)
-  })
-
-  it('should return a subpage for other user pages', () => {
-    const expected: BookwyrmUrl = { kind: 'subpage', username: 'reader' }
-
-    expect(parseBookwyrmUrl('https://books.example.com/user/reader/followers')).toEqual(expected)
-    expect(parseBookwyrmUrl('https://books.example.com/user/reader/reviews')).toEqual(expected)
-  })
-
-  it('should return undefined for the user prefix without a name', () => {
-    expect(parseBookwyrmUrl('https://books.example.com/user')).toBeUndefined()
-  })
-
-  it('should return undefined for non-user paths', () => {
-    expect(parseBookwyrmUrl('https://books.example.com/about')).toBeUndefined()
-    expect(parseBookwyrmUrl('https://books.example.com/book/123')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBookwyrmUrl('not-a-url')).toBeUndefined()
-  })
-})
 
 describe('bookwyrmHandler', () => {
   describe('isBookwyrmHtml', () => {
@@ -244,6 +136,30 @@ describe('bookwyrmHandler', () => {
         },
         {
           uri: 'https://books.example.com/user/mouse/rss-comments',
+          hint: { key: 'bookwyrm:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the feeds of an install under a sub-path', () => {
+      const value = 'https://example.com/books/user/mouse'
+      const expected = [
+        {
+          uri: 'https://example.com/books/user/mouse/rss',
+          hint: { key: 'bookwyrm:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/books/user/mouse/rss-reviews',
+          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
+        },
+        {
+          uri: 'https://example.com/books/user/mouse/rss-quotes',
+          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
+        },
+        {
+          uri: 'https://example.com/books/user/mouse/rss-comments',
           hint: { key: 'bookwyrm:comments', label: 'Comments' },
         },
       ]

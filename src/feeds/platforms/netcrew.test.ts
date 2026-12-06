@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { isNetcrewHtml, netcrewHandler } from './netcrew.js'
 
+const pageUrl = 'https://example.com/'
 const netcrewHtml = `
   <head>
     <style>
@@ -34,7 +35,7 @@ const otherHtml = `
 
 describe('isNetcrewHtml', () => {
   it('should return true for the template script and style paths', () => {
-    expect(isNetcrewHtml(netcrewHtml)).toBe(true)
+    expect(isNetcrewHtml(netcrewHtml, pageUrl)).toBe(true)
   })
 
   it('should return true for a search script with a version query', () => {
@@ -43,25 +44,25 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js?20240307am0900"></script>
     `
 
-    expect(isNetcrewHtml(value)).toBe(true)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for another script under the template path', () => {
     const value = '<script src="/ssi/js/common.js"></script><link href="/ssi/css/top.css">'
 
-    expect(isNetcrewHtml(value)).toBe(false)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for the script path alone', () => {
-    expect(isNetcrewHtml(scriptsOnlyHtml)).toBe(false)
+    expect(isNetcrewHtml(scriptsOnlyHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for a script path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedScriptHtml)).toBe(false)
+    expect(isNetcrewHtml(nestedScriptHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for a style path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedStyleHtml)).toBe(false)
+    expect(isNetcrewHtml(nestedStyleHtml, pageUrl)).toBe(false)
   })
 
   it('should return true for a template that imports its styles', () => {
@@ -70,21 +71,21 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js"></script>
     `
 
-    expect(isNetcrewHtml(value)).toBe(true)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for the template paths outside asset elements', () => {
     const value = '<p>Scripts go in "/ssi/js/" and styles in "/ssi/css/".</p>'
 
-    expect(isNetcrewHtml(value)).toBe(false)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for another CMS', () => {
-    expect(isNetcrewHtml(otherHtml)).toBe(false)
+    expect(isNetcrewHtml(otherHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for empty content', () => {
-    expect(isNetcrewHtml('')).toBe(false)
+    expect(isNetcrewHtml('', pageUrl)).toBe(false)
   })
 })
 

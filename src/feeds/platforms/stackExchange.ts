@@ -1,8 +1,7 @@
-import { getAnyOf, getQueryParam, isHostOf, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { getAnyOf } from 'trousse'
 import { stackExchange } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: question.
@@ -15,64 +14,33 @@ export type StackExchangeUrl =
   | { kind: 'collective'; collective: string }
   | { kind: 'home' }
 
-const domains = stackExchange.hosts.exact
-// The network host serves only the network-wide feed and tag sets, and its user ids are network
-// profile ids.
-const networkHosts = ['stackexchange.com', 'www.stackexchange.com']
-
-const questionRegex = /^\/questions\/(?<questionId>[^/]+)/i
-const userRegex = /^\/users\/(?<userId>[^/]+)/i
-
 // Sort values accepted by feeds.tag. Documented at api.stackexchange.com.
 const validSorts = ['newest', 'active', 'votes', 'creation', 'hot', 'week', 'month']
 
 const feeds = withHintLabels(stackExchange.feeds)
 
-const getSort = (searchParams: URLSearchParams): string | undefined => {
-  const sort = getQueryParam(searchParams, 'sort') ?? getQueryParam(searchParams, 'tab')
-
-  return getAnyOf(sort, validSorts)
-}
-
+// The network host serves only the network-wide feed and tag sets, so the table reads only its
+// home page.
 export const parseStackExchangeUrl = (url: string): StackExchangeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOrSubdomainOf(parsedUrl, domains)) {
-    return
-  }
-
-  const { pathname, searchParams } = parsedUrl
-
-  if (isHostOf(parsedUrl, networkHosts)) {
-    if (pathname === '/') {
-      return { kind: 'home' }
-    }
-
-    return
-  }
   const page = stackExchange.pages.readUrl(url)
 
   if (page?.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag, sort: getSort(searchParams) }
+    return { kind: 'tag', tag: page.values.tag, sort: getAnyOf(page.values.sort, validSorts) }
   }
 
-  const questionId = pathname.match(questionRegex)?.groups?.questionId
-
-  if (questionId && digitsRegex.test(questionId)) {
-    return { kind: 'question', questionId }
+  if (page?.key === 'question') {
+    return { kind: 'question', questionId: page.values.questionId }
   }
 
-  const userId = pathname.match(userRegex)?.groups?.userId
-
-  if (userId && digitsRegex.test(userId)) {
-    return { kind: 'user', userId }
+  if (page?.key === 'user') {
+    return { kind: 'user', userId: page.values.userId }
   }
 
   if (page?.key === 'collective') {
     return { kind: 'collective', collective: page.values.collective }
   }
 
-  if (pathname === '/') {
+  if (page?.key === 'home') {
     return { kind: 'home' }
   }
 }

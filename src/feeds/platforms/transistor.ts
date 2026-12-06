@@ -1,15 +1,23 @@
 import { transistor } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type TransistorPage = { kind: 'show'; slug: string }
 
-// The show page links its feed, and the feed slug is not always the subdomain.
-const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([^/"'?#\s<>&\\]+)/i
-
 const feeds = withHintLabels(transistor.feeds)
+
+const readFeedSlug = (href: string | undefined): string | undefined => {
+  const feed = transistor.feeds.readUrl(href ?? '')
+
+  if (feed?.key !== 'podcast') {
+    return
+  }
+
+  return feed.values.slug
+}
 
 export const getTransistorPage = (
   url: string,
@@ -21,7 +29,12 @@ export const getTransistorPage = (
     return
   }
 
-  return { kind: 'show', slug: content?.match(feedSlugRegex)?.[1] ?? page.values.slug }
+  // The show page links its feed, and the feed slug is not always the subdomain.
+  const feedLink = findElement(content, (element) => {
+    return readFeedSlug(element.attribs.href) !== undefined
+  })
+
+  return { kind: 'show', slug: readFeedSlug(feedLink?.attribs.href) ?? page.values.slug }
 }
 
 export const transistorHandler: PlatformHandler = {

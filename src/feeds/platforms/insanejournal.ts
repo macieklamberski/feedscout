@@ -51,14 +51,7 @@ export const insanejournalHandler: PlatformHandler = {
 
     // An asylum named on www lives on the asylums host.
     if (page.key === 'asylum') {
-      // The page reads the asylum as `journal`, and its feed row names it `asylum`.
-      const asylumRawValues = { asylum: rawValues?.journal, tag: rawValues?.tag }
-
-      return getFeeds(feeds, { asylum: page.values.journal }, tag, asylumRawValues)
-    }
-
-    if (page.key === 'pathJournal') {
-      return getFeeds(feeds, { scheme: 'https', journal: page.values.journal }, tag, rawValues)
+      return getFeeds(feeds, { asylum: page.values.asylum }, tag, rawValues)
     }
 
     const pageFeeds = feeds.forSite(url)
@@ -67,8 +60,7 @@ export const insanejournalHandler: PlatformHandler = {
       return []
     }
 
-    // A journal the users host serves by path keeps its feeds there, as does a syndicated feed.
-    if (page.key === 'syndicated' || page.key === 'usersJournal') {
+    if (page.key === 'pathJournal' || page.key === 'syndicated' || page.key === 'usersJournal') {
       return getFeeds(pageFeeds, { journal: page.values.journal }, tag, rawValues)
     }
 

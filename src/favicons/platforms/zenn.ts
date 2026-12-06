@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { zenn } from 'urlatlas'
+import { zenn as zennFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 
@@ -20,10 +21,10 @@ export const zennHandler: PlatformHandler = {
 
     // Zenn serves its own logo for a missing profile or publication and a generic topic.png for a
     // topic without an image.
-    if (!image || zenn.favicons.readUrl(image)?.key === 'placeholder') {
+    if (!image || zennFavicons.readUrl(image)?.key === 'placeholder') {
       return []
     }
 
-    return [{ uri: zenn.favicons.getMainFaviconUrl(image) ?? image }]
+    return [{ uri: zennFavicons.getMainFaviconUrl(image) ?? image }]
   },
 }

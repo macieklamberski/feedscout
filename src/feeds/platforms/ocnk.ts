@@ -1,3 +1,4 @@
+import { resolveUrl } from 'trousse'
 import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -5,16 +6,17 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const cartScriptRegex =
-  /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/i
-
 const feeds = withHintLabels(ocnk.feeds)
 
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
-export const isOcnkHtml = (content: string): boolean => {
+export const isOcnkHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && cartScriptRegex.test(element.attribs.src ?? '')
+    const src = resolveUrl(element.attribs.src ?? '', url) ?? ''
+
+    return (
+      element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'
+    )
   })
 
   return script !== undefined

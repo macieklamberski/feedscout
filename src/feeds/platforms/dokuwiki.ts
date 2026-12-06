@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
 import { dokuwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +8,7 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 // Generic finds: namespace-pages, recent-changes.
 // Handler needed for: namespace.
 
-export type DokuwikiPage = { installPath: string; namespace?: string }
+export type DokuwikiPage = { base?: Array<string>; namespace?: string }
 
 const namespaceRegex = /var NS='([^']+)'/
 const sessionCookiePathRegex = /(?:^|,)\s*DokuWiki=[^,]*?;\s*path=([^;,\s]+)/i
@@ -21,23 +21,30 @@ export const isDokuwikiHeaders = (headers: Headers): boolean => {
 
 // The core template prints the install root as `<link rel="start">`, and the session cookie is
 // scoped to it unless the `cookiedir` option moves it.
-const getInstallPath = (url: string, content?: string, headers?: Headers): string => {
+const getInstallUrl = (url: string, content?: string, headers?: Headers): string | undefined => {
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
   })
-
-  const startUrl = startLink?.attribs.href ? parseUrl(startLink.attribs.href, url) : undefined
+  const startUrl = startLink?.attribs.href ? resolveUrl(startLink.attribs.href, url) : undefined
 
   if (startUrl) {
-    return startUrl.pathname
+    return startUrl
   }
 
-  return headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1] ?? '/'
+  const cookiePath = headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1]
+
+  if (!cookiePath) {
+    return
+  }
+
+  return resolveUrl(cookiePath, url)
 }
 
 const getDokuwikiPage = (url: string, content?: string, headers?: Headers): DokuwikiPage => {
+  const installUrl = getInstallUrl(url, content, headers)
+
   return {
-    installPath: getInstallPath(url, content, headers),
+    base: dokuwiki.pages.readUrl(installUrl ?? '', { isAnyHost: true })?.values.base,
     // The core template prints the page's namespace as `var NS`, whatever the URL rewriting.
     namespace: content?.match(namespaceRegex)?.[1],
   }
@@ -49,23 +56,23 @@ export const dokuwikiHandler: PlatformHandler = {
   },
 
   resolve: (url, content, headers) => {
-    const origin = getOrigin(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!origin) {
+    if (!pageFeeds) {
       return []
     }
 
-    const { installPath, namespace } = getDokuwikiPage(url, content, headers)
-    const root = `${origin}${installPath}`
+    // The install root keeps the page's origin, wherever the start link points.
+    const { base, namespace } = getDokuwikiPage(url, content, headers)
 
     if (namespace) {
       return [
-        feeds.getFeedEntry('namespace', { values: { root, namespace } }),
-        feeds.getFeedEntry('namespace-pages', { values: { root, namespace } }),
-        feeds.getFeedEntry('recent-changes', { values: { root } }),
+        pageFeeds.getFeedEntry('namespace', { values: { base, namespace } }),
+        pageFeeds.getFeedEntry('namespace-pages', { values: { base, namespace } }),
+        pageFeeds.getFeedEntry('recent-changes', { values: { base } }),
       ]
     }
 
-    return [feeds.getFeedEntry('recent-changes', { values: { root } })]
+    return [pageFeeds.getFeedEntry('recent-changes', { values: { base } })]
   },
 }

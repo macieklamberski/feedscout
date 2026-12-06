@@ -71,25 +71,25 @@ describe('getTypechoPage', () => {
   })
 
   it('should return the home page for the root', () => {
-    const expected: TypechoPage = { kind: 'home', siteUrl: 'https://example.com' }
+    const expected: TypechoPage = { kind: 'home', base: [] }
 
     expect(getTypechoPage('https://example.com/', themeHtml)).toEqual(expected)
   })
 
   it('should return the home page for home pagination', () => {
-    const expected: TypechoPage = { kind: 'home', siteUrl: 'https://example.com' }
+    const expected: TypechoPage = { kind: 'home', base: [] }
 
     expect(getTypechoPage('https://example.com/page/2/', themeHtml)).toEqual(expected)
   })
 
   it('should return the home page for home pagination through the script', () => {
-    const expected: TypechoPage = { kind: 'home', siteUrl: 'https://example.com' }
+    const expected: TypechoPage = { kind: 'home', base: [] }
 
     expect(getTypechoPage('https://example.com/index.php/page/2/', themeHtml)).toEqual(expected)
   })
 
   it('should return the home page for the bare script', () => {
-    const expected: TypechoPage = { kind: 'home', siteUrl: 'https://example.com' }
+    const expected: TypechoPage = { kind: 'home', base: [] }
 
     expect(getTypechoPage('https://example.com/index.php', themeHtml)).toEqual(expected)
   })
@@ -98,8 +98,7 @@ describe('getTypechoPage', () => {
     const value = 'https://example.com/archives/burp-sign-me.html'
     const expected: TypechoPage = {
       kind: 'page',
-      siteUrl: 'https://example.com',
-      path: '/archives/burp-sign-me.html',
+      base: [],
     }
 
     expect(getTypechoPage(value, themeHtml)).toEqual(expected)
@@ -109,8 +108,7 @@ describe('getTypechoPage', () => {
     const value = 'https://example.com/index.php/archives/13/'
     const expected: TypechoPage = {
       kind: 'page',
-      siteUrl: 'https://example.com',
-      path: '/archives/13/',
+      base: [],
     }
 
     expect(getTypechoPage(value, themeHtml)).toEqual(expected)
@@ -120,8 +118,7 @@ describe('getTypechoPage', () => {
     const value = 'https://example.com/blog/category/notes/'
     const expected: TypechoPage = {
       kind: 'page',
-      siteUrl: 'https://example.com/blog',
-      path: '/category/notes/',
+      base: ['blog'],
     }
 
     expect(getTypechoPage(value, subPathThemeHtml)).toEqual(expected)
@@ -135,8 +132,7 @@ describe('getTypechoPage', () => {
     const value = 'https://example.com/blog/archives/13/'
     const expected: TypechoPage = {
       kind: 'page',
-      siteUrl: 'https://example.com/blog',
-      path: '/archives/13/',
+      base: ['blog'],
     }
 
     expect(getTypechoPage(value, generatorOtherHostThemeHtml)).toEqual(expected)

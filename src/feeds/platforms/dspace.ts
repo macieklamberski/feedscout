@@ -1,4 +1,4 @@
-import { endsWithAnyOf, isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
+import { isAnyOf, isHttpUrl, isString, parseUrl, resolveUrl } from 'trousse'
 import { dspace } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -29,9 +29,9 @@ type LegacyFeed = { uri: string; format: LegacyFormat }
 type LegacyLink = LegacyFeed & { scope: string; title?: string }
 
 export type DspacePage =
-  | { kind: 'collection'; restUrl: string; uuid: string }
-  | { kind: 'community'; restUrl: string; uuid: string }
-  | { kind: 'home'; restUrl: string }
+  | { kind: 'collection'; restUrl?: string; uuid: string }
+  | { kind: 'community'; restUrl?: string; uuid: string }
+  | { kind: 'home'; restUrl?: string }
   | { kind: LegacyKind; feeds: Array<LegacyFeed> }
 
 const transferStateEntityRegex = /&([aglqs]);/g
@@ -85,12 +85,15 @@ export const isDspaceHtml = (content: string): boolean => {
 // The JSPUI of DSpace 4 to 6 links this stylesheet from its page header template. Older JSPUI
 // releases carry only the generator meta, which is opt-in, so the DSpace feed links the page must
 // carry are the second marker.
-export const isLegacyDspaceHtml = (content: string): boolean => {
+export const isLegacyDspaceHtml = (content: string, url?: string): boolean => {
   const stylesheet = findElement(content, (element) => {
-    return (
-      element.name === 'link' &&
-      endsWithAnyOf(element.attribs.href, '/static/css/bootstrap/dspace-theme.css')
-    )
+    if (element.name !== 'link') {
+      return false
+    }
+
+    const stylesheetUrl = resolveUrl(element.attribs.href ?? '', url)
+
+    return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
 
   if (stylesheet) {
@@ -155,8 +158,8 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 }
 
 // The REST API, which serves the feeds, can sit on another host than the UI, so the page's
-// config names it. A page rendered without its config falls back to the default `/server`.
-const getRestUrl = (origin: string, content: string | undefined): string => {
+// config names it. A page rendered without its config takes the table's default `/server`.
+const getRestUrl = (content: string | undefined): string | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
   if (text) {
@@ -179,14 +182,10 @@ const getRestUrl = (origin: string, content: string | undefined): string => {
       }
     } catch {}
   }
-
-  return `${origin}/server`
 }
 
 export const getDspacePage = (url: string, content: string | undefined): DspacePage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
@@ -196,10 +195,10 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
     return getLegacyPage(content, legacyLinks)
   }
 
-  const restUrl = getRestUrl(parsedUrl.origin, content)
+  const restUrl = getRestUrl(content)
   const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
-  if (!urlPage || urlPage.key === 'home' || isNotFoundHtml(content)) {
+  if (!urlPage || urlPage.key === 'home' || urlPage.key === 'asset' || isNotFoundHtml(content)) {
     return { kind: 'home', restUrl }
   }
 
@@ -225,8 +224,9 @@ export const dspaceHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDspacePage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
@@ -236,29 +236,35 @@ export const dspaceHandler: PlatformHandler = {
       })
     }
 
-    const root = page.restUrl
+    const { restUrl } = page
+    const variant = restUrl ? undefined : 'server'
+    const params = { root: restUrl }
 
     if (page.kind === 'collection') {
+      const values = { ...params, uuid: page.uuid }
+
       return [
-        feeds.getFeedEntry('collection', { values: { root, uuid: page.uuid }, format: 'atom' }),
-        feeds.getFeedEntry('collection', { values: { root, uuid: page.uuid }, format: 'rss' }),
-        feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
-        feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('collection', { values, format: 'atom', variant }),
+        pageFeeds.getFeedEntry('collection', { values, format: 'rss', variant }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'atom', variant }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rss', variant }),
       ]
     }
 
     if (page.kind === 'community') {
+      const values = { ...params, uuid: page.uuid }
+
       return [
-        feeds.getFeedEntry('community', { values: { root, uuid: page.uuid }, format: 'atom' }),
-        feeds.getFeedEntry('community', { values: { root, uuid: page.uuid }, format: 'rss' }),
-        feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
-        feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
+        pageFeeds.getFeedEntry('community', { values, format: 'atom', variant }),
+        pageFeeds.getFeedEntry('community', { values, format: 'rss', variant }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'atom', variant }),
+        pageFeeds.getFeedEntry('site', { values: params, format: 'rss', variant }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('site', { values: { root }, format: 'atom' }),
-      feeds.getFeedEntry('site', { values: { root }, format: 'rss' }),
+      pageFeeds.getFeedEntry('site', { values: params, format: 'atom', variant }),
+      pageFeeds.getFeedEntry('site', { values: params, format: 'rss', variant }),
     ]
   },
 }

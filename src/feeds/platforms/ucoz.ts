@@ -1,4 +1,3 @@
-import { getAnyOf, getPathSegments, parseUrl } from 'trousse'
 import { ucoz } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,7 +7,7 @@ import { getCookieNames, hasMarker } from '../../common/utils.js'
 // Generic finds: forum, forum-section, publ.
 // Handler needed for: news.
 
-type UcozModule = (typeof modules)[number]
+type UcozModule = Exclude<Parameters<typeof ucoz.feeds.getFeedEntry>[0], 'forum-section'>
 
 export type UcozUrl =
   | { kind: 'home' }
@@ -18,10 +17,6 @@ export type UcozUrl =
 // uCoz names its cookie `{cluster}{site}uCoz` after the site's system subdomain, custom domains
 // too, where the cluster is a digit or, on narod.ru, a letter.
 const cookieNameRegex = /^[\da-z][\w-]*uCoz$/
-// A forum page is `/forum/{section}-{topic}-{page}`, and section 0 is the forum index.
-const forumSectionRegex = /^([1-9]\d*)(?:-|$)/
-
-const modules = ['blog', 'board', 'dir', 'forum', 'load', 'news', 'photo', 'publ', 'stuff'] as const
 
 const feeds = withHintLabels(ucoz.feeds)
 
@@ -30,33 +25,22 @@ export const isUcozHeaders = (headers: Headers): boolean => {
 }
 
 export const parseUcozUrl = (url: string): UcozUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
+  const page = ucoz.pages.readUrl(url, { isAnyHost: true })
 
   // uCoz's own pages are no site.
-  if (ucoz.pages.readUrl(url)?.key === 'platform') {
+  if (!page || page.key === 'platform') {
     return
   }
 
-  const [segment, subsegment] = getPathSegments(parsedUrl)
-  const module = getAnyOf(segment, modules)
-
-  if (module === 'forum') {
-    const sectionId = subsegment?.match(forumSectionRegex)?.[1]
-
-    if (sectionId) {
-      return { kind: 'forumSection', sectionId }
-    }
+  if (page.key === 'forum-section') {
+    return { kind: 'forumSection', sectionId: page.values.sectionId }
   }
 
-  if (module) {
-    return { kind: 'module', module }
+  if (page.key === 'home' || page.key === 'site') {
+    return { kind: 'home' }
   }
 
-  return { kind: 'home' }
+  return { kind: 'module', module: page.key }
 }
 
 export const ucozHandler: PlatformHandler = {

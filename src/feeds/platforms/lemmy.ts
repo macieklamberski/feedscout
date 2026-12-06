@@ -1,12 +1,4 @@
-import {
-  decodePercent,
-  getAnyOf,
-  getPathSegments,
-  getQueryParam,
-  includesAnyOf,
-  isAnyOf,
-  parseUrl,
-} from 'trousse'
+import { getAnyOf, includesAnyOf, resolveUrl } from 'trousse'
 import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -50,23 +42,20 @@ const validSorts = [
 const feeds = withHintLabels(lemmy.feeds)
 
 export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = lemmy.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const [section, name] = getPathSegments(parsedUrl)
-  const { searchParams } = parsedUrl
-  const sort = getQueryParam(searchParams, 'sort')
-  const limit = getQueryParam(searchParams, 'limit')
+  const { sort, limit } = page.values
 
-  if (name && isAnyOf(section, 'c')) {
-    return { kind: 'community', community: decodePercent(name), sort, limit }
+  if (page.key === 'community') {
+    return { kind: 'community', community: page.values.community, sort, limit }
   }
 
-  if (name && isAnyOf(section, 'u')) {
-    return { kind: 'user', username: decodePercent(name), sort, limit }
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username, sort, limit }
   }
 
   return { kind: 'home', sort, limit }
@@ -84,10 +73,11 @@ export const getLemmyPage = (url: string, content: string | undefined): LemmyPag
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
-  const feedUrl = parseUrl(link?.attribs.href, 'https://example.com')
-  const sort =
-    getAnyOf(parsed.sort, validSorts) ??
-    getAnyOf(getQueryParam(feedUrl?.searchParams, 'sort'), validSorts)
+  const feedUrl = resolveUrl(link?.attribs.href ?? '', url)
+  const linkSort = feedUrl
+    ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
+    : undefined
+  const sort = getAnyOf(parsed.sort, validSorts) ?? getAnyOf(linkSort, validSorts)
 
   return { ...parsed, sort }
 }

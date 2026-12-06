@@ -80,16 +80,6 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/search/text?q=feed')).toEqual(expected)
   })
 
-  it('should return the lowercase target for a capitalized old search type', () => {
-    const expected: HatenaBookmarkUrl = {
-      kind: 'search',
-      query: 'rss',
-      params: { target: 'title' },
-    }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/Search/Title?q=rss')).toEqual(expected)
-  })
-
   it('should keep the search filters of an old search', () => {
     const expected: HatenaBookmarkUrl = {
       kind: 'search',

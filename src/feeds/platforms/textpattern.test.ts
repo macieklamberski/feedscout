@@ -42,7 +42,7 @@ describe('getTextpatternPage', () => {
     `
     const expected: TextpatternPage = {
       kind: 'section',
-      siteUrl: 'https://example.com/blog',
+      base: ['blog'],
       section: 'articles',
     }
 
@@ -53,7 +53,7 @@ describe('getTextpatternPage', () => {
     const value = 'https://example.com/blog/articles/1/hello'
     const expected: TextpatternPage = {
       kind: 'section',
-      siteUrl: 'https://example.com',
+      base: [],
       section: 'blog',
     }
 
@@ -72,7 +72,7 @@ describe('getTextpatternPage', () => {
     `
     const expected: TextpatternPage = {
       kind: 'section',
-      siteUrl: 'https://example.com',
+      base: [],
       section: 'articles',
     }
 
@@ -90,7 +90,7 @@ describe('getTextpatternPage', () => {
     `
     const expected: TextpatternPage = {
       kind: 'section',
-      siteUrl: 'https://example.com',
+      base: [],
       section: 'articles',
     }
 
@@ -98,7 +98,7 @@ describe('getTextpatternPage', () => {
   })
 
   it('should return the site for the home page', () => {
-    const expected: TextpatternPage = { kind: 'site', siteUrl: 'https://example.com' }
+    const expected: TextpatternPage = { kind: 'site', base: [] }
 
     expect(getTextpatternPage('https://example.com/', undefined)).toEqual(expected)
   })
@@ -107,7 +107,7 @@ describe('getTextpatternPage', () => {
     const value = 'https://example.com/category/News%20Items/'
     const expected: TextpatternPage = {
       kind: 'category',
-      siteUrl: 'https://example.com',
+      base: [],
       category: 'News Items',
     }
 
@@ -118,7 +118,7 @@ describe('getTextpatternPage', () => {
     const value = 'https://example.com/index.php?c=news'
     const expected: TextpatternPage = {
       kind: 'category',
-      siteUrl: 'https://example.com',
+      base: [],
       category: 'news',
     }
 
@@ -129,7 +129,7 @@ describe('getTextpatternPage', () => {
     const value = 'https://example.com/index.php?s=articles'
     const expected: TextpatternPage = {
       kind: 'section',
-      siteUrl: 'https://example.com',
+      base: [],
       section: 'articles',
     }
 
@@ -137,13 +137,13 @@ describe('getTextpatternPage', () => {
   })
 
   it('should return the site for an author page', () => {
-    const expected: TextpatternPage = { kind: 'site', siteUrl: 'https://example.com' }
+    const expected: TextpatternPage = { kind: 'site', base: [] }
 
     expect(getTextpatternPage('https://example.com/author/alice/', undefined)).toEqual(expected)
   })
 
   it.each(reservedRouteUrls)('should return the site for the bare reserved route %s', (value) => {
-    const expected: TextpatternPage = { kind: 'site', siteUrl: 'https://example.com' }
+    const expected: TextpatternPage = { kind: 'site', base: [] }
 
     expect(getTextpatternPage(value, undefined)).toEqual(expected)
   })

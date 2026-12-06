@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, decodeSegment, getPathSegments, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -147,18 +147,19 @@ export const ploneHandler: PlatformHandler = {
       ]
     }
 
-    const folderUrl = parseUrl(page.folderUrl)
+    // The whole context path is the folder, so it is read as the site base and built as its path.
+    const folder = plone.pages.readUrl(page.folderUrl, {
+      isAnyHost: true,
+      base: parseUrl(page.folderUrl)?.pathname,
+    })
 
-    if (!folderUrl) {
+    if (!folder) {
       return []
     }
 
-    const rawPath = getPathSegments(folderUrl)
-    const params = {
-      root: folderUrl.origin,
-      path: rawPath.map((segment) => decodeSegment(segment) ?? segment),
-    }
-    const rawValues = { path: rawPath }
+    const { scheme, host, base: path } = folder.values
+    const params = { scheme, host, path }
+    const rawValues = { path: folder.rawValues?.base }
 
     return [
       pageFeeds.getFeedEntry('folder', { values: params, rawValues, format: 'rdf' }),

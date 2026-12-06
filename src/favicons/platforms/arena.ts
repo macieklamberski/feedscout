@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { arena } from 'urlatlas'
+import { arena as arenaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -12,11 +13,11 @@ const ownerKeys = ['profile', 'channel']
 
 // Accounts without an avatar get the site-wide og-image.png on the profile page.
 const getAvatarUrls = (image: string): Array<string> => {
-  if (arena.favicons.readUrl(image)?.key === 'placeholder') {
+  if (arenaFavicons.readUrl(image)?.key === 'placeholder') {
     return []
   }
 
-  return [arena.favicons.getMainFaviconUrl(image) ?? image]
+  return [arenaFavicons.getMainFaviconUrl(image) ?? image]
 }
 
 export const arenaHandler: PlatformHandler = {
@@ -52,7 +53,7 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const [username, channel] = ref.id.split('/')
-  const api = arena.favicons.getFaviconEntry('api', { values: { channel } })
+  const api = arenaFavicons.getFaviconEntry('api', { values: { channel } })
 
   if (!api) {
     return []

@@ -2,82 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type CppblogUrl, cppblogHandler, parseCppblogUrl } from './cppblog.js'
-
-describe('parseCppblogUrl', () => {
-  it('should return the blog for a blog home', () => {
-    const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/')).toEqual(expected)
-  })
-
-  it('should decode a percent-encoded username', () => {
-    const value = 'http://www.cppblog.com/j%C3%B6rg/'
-    const expected: CppblogUrl = { kind: 'blog', username: 'jörg' }
-
-    expect(parseCppblogUrl(value)).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/archive/2013/06/13/34178.html')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the blog on the apex host', () => {
-    const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseCppblogUrl('http://cppblog.com/alice/')).toEqual(expected)
-  })
-
-  it('should keep the case of the username', () => {
-    const expected: CppblogUrl = { kind: 'blog', username: 'AliceCode' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/AliceCode/')).toEqual(expected)
-  })
-
-  it('should return the category for a category page', () => {
-    const expected: CppblogUrl = { kind: 'category', username: 'alice', categoryId: '5356' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/category/5356.html')).toEqual(expected)
-  })
-
-  it('should return the category for a capitalized route word', () => {
-    const expected: CppblogUrl = { kind: 'category', username: 'alice', categoryId: '5356' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/Category/5356.html')).toEqual(expected)
-  })
-
-  it('should return the favorite for a favorite page', () => {
-    const expected: CppblogUrl = { kind: 'favorite', username: 'alice', favoriteId: '1914' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/favorite/1914.html')).toEqual(expected)
-  })
-
-  it('should return the blog for a month archive', () => {
-    const expected: CppblogUrl = { kind: 'blog', username: 'alice' }
-
-    expect(parseCppblogUrl('http://www.cppblog.com/alice/archive/2013/06.html')).toEqual(expected)
-  })
-
-  it('should return undefined for a site file', () => {
-    expect(parseCppblogUrl('http://www.cppblog.com/login.aspx?ReturnURL=')).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseCppblogUrl('http://www.cppblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another subdomain', () => {
-    expect(parseCppblogUrl('http://m.cppblog.com/alice/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCppblogUrl('https://example.com/alice/')).toBeUndefined()
-  })
-})
+import { cppblogHandler } from './cppblog.js'
 
 describe('cppblogHandler', () => {
   describe('match', () => {
@@ -216,24 +141,6 @@ describe('cppblogHandler', () => {
       ]
 
       expect(cppblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should escape a number sign in the user the feed link names', () => {
-      const value = 'http://www.cppblog.com/alice'
-      const content =
-        '<link id="RSSLink" rel="alternate" href="http://www.cppblog.com/alice#b/rss.aspx" />'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.cppblog.com/alice%23b/rss.aspx',
-          hint: { key: 'cppblog:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://www.cppblog.com/alice%23b/CommentsRSS.aspx',
-          hint: { key: 'cppblog:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
     })
   })
 

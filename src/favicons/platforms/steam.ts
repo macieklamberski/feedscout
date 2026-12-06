@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { steam } from 'urlatlas'
+import { steam as steamFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getMetaContent, hasClass } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -20,7 +21,7 @@ const findAppIcon = (content: string | undefined): string | undefined => {
 }
 
 const getIconUrl = (image: string): string => {
-  return steam.favicons.getMainFaviconUrl(image) ?? image
+  return steamFavicons.getMainFaviconUrl(image) ?? image
 }
 
 export const steamHandler: PlatformHandler = {
@@ -63,7 +64,7 @@ export const steamEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = steam.favicons.getFaviconEntry('api', { values: { appId: ref.id } })
+  const api = steamFavicons.getFaviconEntry('api', { values: { appId: ref.id } })
 
   if (!api) {
     return []
@@ -71,7 +72,7 @@ export const steamEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const icon = getPointedUrl(parseResponseJson(response), api.pointers)
-  const iconUrl = steam.favicons.getFaviconUrl('icon', { values: { appId: ref.id, icon } })
+  const iconUrl = steamFavicons.getFaviconUrl('icon', { values: { appId: ref.id, icon } })
 
   if (!iconUrl) {
     return []

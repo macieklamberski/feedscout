@@ -1,4 +1,4 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
 import { jugem } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,28 +12,30 @@ export type JugemUrl =
   | { kind: 'customDomain' }
 
 const domains = jugem.hosts.tenant
-const cookieScriptPath = './template/js/cookie.js'
 
 const feeds = withHintLabels(jugem.feeds)
 
-const isJugemAsset = (assetUrl: string | undefined): boolean => {
-  if (!assetUrl) {
-    return false
+const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): boolean => {
+  const resolvedUrl = resolveUrl(assetUrl ?? '', url) ?? ''
+
+  if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
+    return true
   }
 
-  return assetUrl === cookieScriptPath || jugem.pages.readUrl(assetUrl)?.key === 'asset'
+  // A custom domain serves the cookie script from its own host, which the table does not list.
+  return jugem.pages.readUrl(resolvedUrl, { isAnyHost: true })?.key === 'asset'
 }
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
-// its relative path, on a custom domain too.
-export const isJugemHtml = (content: string): boolean => {
+// its relative path, on a custom domain too. A blog page sits at the host root.
+export const isJugemHtml = (content: string, url?: string): boolean => {
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
-      return isJugemAsset(element.attribs.href)
+      return isJugemAsset(element.attribs.href, url)
     }
 
     if (element.name === 'script') {
-      return isJugemAsset(element.attribs.src)
+      return isJugemAsset(element.attribs.src, url)
     }
 
     return false

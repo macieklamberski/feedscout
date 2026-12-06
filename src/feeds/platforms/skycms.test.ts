@@ -27,6 +27,7 @@ const iconHtml = `
     href="/cms/public/image/default/bip_v4/favicon/favicon-32x32.png"
   >
 `
+const pageUrl = 'https://example.com/1225/mapa-biuletynu.html'
 const siteHtml = `
   <li class="nav-item">
     <a
@@ -54,7 +55,7 @@ describe('isSkycmsHeaders', () => {
 
 describe('isSkycmsHtml', () => {
   it('should return true for a template icon', () => {
-    expect(isSkycmsHtml(iconHtml)).toBe(true)
+    expect(isSkycmsHtml(iconHtml, pageUrl)).toBe(true)
   })
 
   it('should return true for an older template icon', () => {
@@ -65,7 +66,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(true)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return true for a client-branded template icon', () => {
@@ -76,7 +77,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(true)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for a client icon outside the bulletin template', () => {
@@ -87,13 +88,13 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a template path outside a link element', () => {
     const value = '<a href="/cms/public/image/default/bip_v4/x.pdf">Pobierz</a>'
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a shared asset path', () => {
@@ -104,7 +105,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a stylesheet of a site outside the bulletin template', () => {
@@ -115,21 +116,21 @@ describe('isSkycmsHtml', () => {
       />
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 })
 
 describe('hasSkycmsRssList', () => {
   it('should return true for a link to the feed list', () => {
-    expect(hasSkycmsRssList(bipHtml)).toBe(true)
+    expect(hasSkycmsRssList(bipHtml, pageUrl)).toBe(true)
   })
 
   it('should return false for a site without the feed list', () => {
-    expect(hasSkycmsRssList(siteHtml)).toBe(false)
+    expect(hasSkycmsRssList(siteHtml, pageUrl)).toBe(false)
   })
 
   it('should return false without content', () => {
-    expect(hasSkycmsRssList(undefined)).toBe(false)
+    expect(hasSkycmsRssList(undefined, pageUrl)).toBe(false)
   })
 })
 

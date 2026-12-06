@@ -1,8 +1,6 @@
-import { decodePercent, isHostOf, parseUrl } from 'trousse'
 import { medium } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: publication.
@@ -14,70 +12,30 @@ export type MediumUrl =
   | { kind: 'publication'; publication: string; tag?: string }
   | { kind: 'subdomain'; subdomain: string; tag?: string }
 
-const domains = medium.hosts.tenant
-const hosts = medium.hosts.exact
-
-const tagRegex = /^\/tag\/([^/]+)/i
-const publicationTagRegex = /^\/([^/@][^/]+)\/tagged\/([^/]+)/i
-const publicationRegex = /^\/([^/@][^/]+)/
-const subdomainTagRegex = /^\/tagged\/([^/]+)/i
-
 const feeds = withHintLabels(medium.feeds)
 
 export const parseMediumUrl = (url: string): MediumUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = medium.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-
-  if (!isHostOf(parsedUrl, hosts)) {
-    const subdomain = getTenantSubdomain(parsedUrl, domains)
-
-    if (!subdomain) {
-      return
-    }
-
-    const tag = pathname.match(subdomainTagRegex)?.[1]
-
-    if (tag) {
-      return { kind: 'subdomain', subdomain, tag: decodePercent(tag) }
-    }
-
-    return { kind: 'subdomain', subdomain }
-  }
-
-  const page = medium.pages.readUrl(url)
-
-  if (page?.key === 'user') {
+  if (page.key === 'user') {
     return { kind: 'user', username: page.values.username }
   }
 
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag: decodePercent(tag) }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
   }
 
-  const publication = pathname.match(publicationRegex)?.[1]
-
-  if (!publication) {
-    return
+  if (page.key === 'publication') {
+    return { kind: 'publication', publication: page.values.publication, tag: page.values.tag }
   }
 
-  const publicationTag = pathname.match(publicationTagRegex)?.[2]
-
-  if (publicationTag) {
-    return {
-      kind: 'publication',
-      publication: decodePercent(publication),
-      tag: decodePercent(publicationTag),
-    }
+  if (page.key === 'subdomain') {
+    return { kind: 'subdomain', subdomain: page.values.subdomain, tag: page.values.tag }
   }
-
-  return { kind: 'publication', publication: decodePercent(publication) }
 }
 
 export const mediumHandler: PlatformHandler = {

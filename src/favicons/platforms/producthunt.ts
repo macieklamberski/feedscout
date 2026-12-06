@@ -1,10 +1,7 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { producthunt as producthuntFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import { type ProducthuntUrl, parseProducthuntUrl } from '../../feeds/platforms/producthunt.js'
-
-// The topics index and a missing topic carry the generic ph-static.imgix.net share image.
-const topicImageHosts = ['ph-files.imgix.net']
 
 const braceRegex = /[{}]/
 const logoUuidRegex = /"logoUuid":"(?<logoUuid>[^"]+)"/
@@ -48,14 +45,17 @@ export const producthuntHandler: PlatformHandler = {
     const parsed = parseProducthuntUrl(url)
 
     if (parsed?.kind === 'topic') {
-      const image = parseUrl(getMetaContent(content ?? '', 'og:image'))
+      // The topic image comes in any shape, and imgix crops it to a square. The topics index and a
+      // missing topic carry the generic share image, which reads as a placeholder.
+      const uri = producthuntFavicons.getMainFaviconUrl(
+        getMetaContent(content ?? '', 'og:image') ?? '',
+      )
 
-      if (!image || !isHostOf(image.href, topicImageHosts)) {
+      if (!uri) {
         return []
       }
 
-      // The topic image comes in any shape, and imgix crops it to a square.
-      return [{ uri: `https://ph-files.imgix.net${image.pathname}?fit=crop&w=256&h=256` }]
+      return [{ uri }]
     }
 
     if (parsed?.kind !== 'product' || !content) {
@@ -63,11 +63,12 @@ export const producthuntHandler: PlatformHandler = {
     }
 
     const logoUuid = findLogoUuid(content, parsed.slug)
+    const uri = producthuntFavicons.getFaviconUrl('icon', { values: { logoUuid } })
 
-    if (!logoUuid) {
+    if (!uri) {
       return []
     }
 
-    return [{ uri: `https://ph-files.imgix.net/${logoUuid}` }]
+    return [{ uri }]
   },
 }

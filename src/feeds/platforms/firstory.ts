@@ -1,12 +1,9 @@
 import { firstory } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
-
-// The feed is keyed by the show's cuid, and the vanity-slug form of it answers 403.
-// Show, episode and firstory.cc pages each link the show's feed.
-const feedUrlRegex = /feed\.firstory\.me\/rss\/user\/([a-z\d]+)/i
 
 const feeds = withHintLabels(firstory.feeds)
 
@@ -20,7 +17,12 @@ export const getFirstoryPage = (
     return
   }
 
-  const cuid = content?.match(feedUrlRegex)?.[1]
+  // The feed is keyed by the show's cuid, and the vanity-slug form of it answers 403.
+  // Show, episode and firstory.cc pages each link the show's feed by an anchor.
+  const feedLink = findElement(content, (element) => {
+    return element.name === 'a' && firstory.feeds.readUrl(element.attribs.href ?? '') !== undefined
+  })
+  const cuid = firstory.feeds.readUrl(feedLink?.attribs.href ?? '')?.values.cuid
 
   if (!cuid) {
     return

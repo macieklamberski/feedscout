@@ -113,25 +113,22 @@ export const b2evolutionHandler: PlatformHandler = {
     }
 
     const { feedValues } = page
-    // The comments rows write their own `disp`.
-    const { disp, ...commentsQuery } = feedValues.query ?? {}
-    const commentsValues = { ...feedValues, query: commentsQuery }
 
     if (page.kind === 'post') {
       return [
         { uri: page.postCommentsUrl, hint: composeHint('b2evolution:post-comments') },
         pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
         pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
-        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
-        pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: feedValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: feedValues, format: 'atom' }),
       ]
     }
 
     return [
       pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'rss' }),
       pageFeeds.getFeedEntry('posts', { values: feedValues, format: 'atom' }),
-      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'rss' }),
-      pageFeeds.getFeedEntry('comments', { values: commentsValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: feedValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: feedValues, format: 'atom' }),
     ]
   },
 }

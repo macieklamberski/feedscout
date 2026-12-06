@@ -54,8 +54,10 @@ export const lobstersHandler: PlatformHandler = {
 
     // The top page without a period redirects to the one-week page.
     if (page.key === 'top') {
+      const variant = page.values.period ? undefined : 'default-period'
+
       return [
-        feeds.getFeedEntry('top', { values: { period: page.values.period ?? '1w' }, rawValues }),
+        feeds.getFeedEntry('top', { values: page.values, rawValues, variant }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),

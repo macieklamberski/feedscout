@@ -1,4 +1,5 @@
 import { pixelfed } from 'urlatlas'
+import { pixelfed as pixelfedFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, hasMarker } from '../../common/utils.js'
 import { isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
@@ -9,11 +10,11 @@ const platform = 'pixelfed'
 
 // An account without an uploaded avatar carries the instance's default avatar.
 const getAvatar = (value: string | undefined): string | undefined => {
-  if (!value || pixelfed.favicons.readUrl(value, { isAnyHost: true })?.key === 'placeholder') {
+  if (!value || pixelfedFavicons.readUrl(value, { isAnyHost: true })?.key === 'placeholder') {
     return
   }
 
-  return pixelfed.favicons.getMainFaviconUrl(value) ?? value
+  return pixelfedFavicons.getMainFaviconUrl(value) ?? value
 }
 
 export const pixelfedHandler: PlatformHandler = {
@@ -47,7 +48,7 @@ export const pixelfedEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = pixelfed.favicons.forSite(ref.url)?.getFaviconEntry('api', {
+  const api = pixelfedFavicons.forSite(ref.url)?.getFaviconEntry('api', {
     values: { username: ref.id },
   })
 

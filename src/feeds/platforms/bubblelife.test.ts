@@ -2,77 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  type BubblelifePage,
-  type BubblelifeUrl,
-  bubblelifeHandler,
-  getBubblelifePage,
-  parseBubblelifeUrl,
-} from './bubblelife.js'
-
-describe('parseBubblelifeUrl', () => {
-  it('should return the community for a community page', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/superplotter'
-    const expected: BubblelifeUrl = { kind: 'community', community: 'superplotter' }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the community for a page under the community', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/superplotter/type/rssinfo'
-    const expected: BubblelifeUrl = { kind: 'community', community: 'superplotter' }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should keep the case of the community name', () => {
-    const value = 'https://sandysprings.bubblelife.com/Community/SuperPlotter'
-    const expected: BubblelifeUrl = { kind: 'community', community: 'SuperPlotter' }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the library for a library page', () => {
-    const value = 'https://denver.bubblelife.com/community/denver_ireporter/library/35828711'
-    const expected: BubblelifeUrl = {
-      kind: 'library',
-      community: 'denver_ireporter',
-      libraryId: '35828711',
-    }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the library for a post page', () => {
-    const value =
-      'https://denver.bubblelife.com/community/denver_ireporter/library/35828711/key/350370744/Colorados_Small_Business_Boom_Trends_and_Talent_Strategies_for_the_Future'
-    const expected: BubblelifeUrl = {
-      kind: 'library',
-      community: 'denver_ireporter',
-      libraryId: '35828711',
-    }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a city home page', () => {
-    expect(parseBubblelifeUrl('https://coppell.bubblelife.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a path sharing the community prefix', () => {
-    const value = 'https://coppell.bubblelife.com/communitys/acme_law_pc_56'
-
-    expect(parseBubblelifeUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseBubblelifeUrl('https://bubblelife.com/community/superplotter')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBubblelifeUrl('https://example.com/community/superplotter')).toBeUndefined()
-  })
-})
+import { type BubblelifePage, bubblelifeHandler, getBubblelifePage } from './bubblelife.js'
 
 describe('getBubblelifePage', () => {
   const libraryLinkHtml =

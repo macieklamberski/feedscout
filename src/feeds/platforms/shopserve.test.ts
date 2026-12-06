@@ -2,26 +2,27 @@ import { describe, expect, it } from 'bun:test'
 import { isShopserveHtml, shopserveHandler } from './shopserve.js'
 
 const shopserveHtml = '<a href="/hpgen/HPB/categories/15070.html">'
+const pageUrl = 'https://shop.example.org/'
 
 describe('isShopserveHtml', () => {
   it('should return true for a link to a generated page', () => {
-    expect(isShopserveHtml(shopserveHtml)).toBe(true)
+    expect(isShopserveHtml(shopserveHtml, pageUrl)).toBe(true)
   })
 
   it('should return true for a theme image', () => {
     const value = '<img src="/hpgen/HPB/theme/img/rss.gif" alt="RSS">'
 
-    expect(isShopserveHtml(value)).toBe(true)
+    expect(isShopserveHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for a generated page on another host', () => {
     const value = '<a href="https://example.com/hpgen/HPB/entries/147.html">'
 
-    expect(isShopserveHtml(value)).toBe(false)
+    expect(isShopserveHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a link to a product page', () => {
-    expect(isShopserveHtml('<a href="/SHOP/rating_list.html">')).toBe(false)
+    expect(isShopserveHtml('<a href="/SHOP/rating_list.html">', pageUrl)).toBe(false)
   })
 })
 

@@ -134,7 +134,7 @@ describe('sourcehutHandler', () => {
 
 describe('sourcehutEnricher', () => {
   it('should return the avatar from the owner page', async () => {
-    const context = createContext({ 'https://git.sr.ht/~example/': userPage })
+    const context = createContext({ 'https://sr.ht/~example': userPage })
     const ref = createRef('https://git.sr.ht/~example/project/tree', 'example')
 
     expect(await sourcehutEnricher(ref, context)).toEqual([avatarUrl])
@@ -150,14 +150,8 @@ describe('sourcehutEnricher', () => {
     expect(await sourcehutEnricher(ref, createContext({}))).toBeUndefined()
   })
 
-  it('should return undefined for a ref url that does not parse', async () => {
-    const ref = createRef('not a url', 'example')
-
-    expect(await sourcehutEnricher(ref, createContext({}))).toBeUndefined()
-  })
-
   it('should return empty array when the owner page has no avatar', async () => {
-    const context = createContext({ 'https://git.sr.ht/~example/': userPageWithoutAvatar })
+    const context = createContext({ 'https://sr.ht/~example': userPageWithoutAvatar })
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
 
     expect(await sourcehutEnricher(ref, context)).toEqual([])
@@ -166,7 +160,7 @@ describe('sourcehutEnricher', () => {
   it('should reject when the owner page is missing', () => {
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
     const throwing = () => sourcehutEnricher(ref, createContext({}))
-    const expected = 'Unexpected status 404 from https://git.sr.ht/~example/'
+    const expected = 'Unexpected status 404 from https://sr.ht/~example'
 
     expect(throwing()).rejects.toThrow(expected)
   })

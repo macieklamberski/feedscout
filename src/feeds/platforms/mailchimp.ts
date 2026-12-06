@@ -1,15 +1,31 @@
 import { mailchimp } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; listId: string }
 
-// A campaign page links its archive and feed, whose id is the list the campaign went to.
-const listLinkRegex = /campaign-archive\.com\/(?:home\/|feed)\?u=\w+&(?:amp;)?id=(?<listId>\w+)/i
-
 const feeds = withHintLabels(mailchimp.feeds)
+
+const readListLink = (href: string | undefined): string | undefined => {
+  const linked = mailchimp.feeds.readUrl(href ?? '') ?? mailchimp.pages.readUrl(href ?? '')
+
+  if (linked?.key !== 'archive') {
+    return
+  }
+
+  return linked.values.listId
+}
+
+const findListId = (content: string | undefined): string | undefined => {
+  const link = findElement(content, (element) => {
+    return element.name === 'a' && readListLink(element.attribs.href) !== undefined
+  })
+
+  return readListLink(link?.attribs.href)
+}
 
 export const getMailchimpPage = (
   url: string,
@@ -25,8 +41,9 @@ export const getMailchimpPage = (
     return { kind: 'archive', userId: page.values.userId, listId: page.values.listId }
   }
 
-  // Outside the archive page the id names one campaign, which has no feed.
-  const listId = content?.match(listLinkRegex)?.groups?.listId
+  // Outside the archive page the id names one campaign, which has no feed. The page links its
+  // archive and feed, whose id is the list the campaign went to.
+  const listId = findListId(content)
 
   if (!listId) {
     return

@@ -1,4 +1,3 @@
-import { decodePercent, getPathSegments, isHostOf, parseUrl } from 'trousse'
 import { pinboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,70 +13,35 @@ export type PinboardUrl =
   | { kind: 'recent' }
   | { kind: 'popular' }
 
-const hosts = pinboard.hosts.exact
-
-const userRegex = /^u:(.+)$/i
-const tagRegex = /^t:(.+)$/i
-const sourceRegex = /^from:(.+)$/i
-const recentRegex = /^\/recent\/?$/i
-
 const feeds = withHintLabels(pinboard.feeds)
 
-// urlatlas reads the tag segments case-sensitively, so `T:rust` is parsed here and written back
-// with the `t:` prefix the feed rows take.
-const toTagSegments = (tags: Array<string>): Array<string> => {
-  return tags.map((tag) => `t:${tag}`)
-}
-
+// A tag is read as its `t:{tag}` segment, which the feed rows take as written.
 export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pinboard.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [first, ...rest] = getPathSegments(parsedUrl)
-  const rawUsername = first?.match(userRegex)?.[1]
+  if (page.key === 'source') {
+    const { username, tags = [], source } = page.values
 
-  // User bookmarks, narrowed by one or more tags: /u:{user}/t:{tag}/t:{tag}/.
-  if (rawUsername) {
-    const username = decodePercent(rawUsername)
-    const tags: Array<string> = []
-    let source: string | undefined
-
-    for (const segment of rest) {
-      const tag = tagRegex.exec(segment)?.[1]
-
-      if (tag) {
-        tags.push(decodePercent(tag))
-      }
-
-      const segmentSource = sourceRegex.exec(segment)?.[1]
-
-      if (segmentSource) {
-        source = decodePercent(segmentSource)
-      }
-    }
-
-    if (source) {
-      return { kind: 'userSource', username, tags, source }
-    }
-
-    if (tags.length > 0) {
-      return { kind: 'userTag', username, tags }
-    }
-
-    return { kind: 'user', username }
+    return { kind: 'userSource', username, tags, source }
   }
 
-  // Site-wide tag page: /t:{tag}/, where every segment is a tag.
-  const siteTags = [first, ...rest].map((segment) => segment?.match(tagRegex)?.[1])
-
-  if (siteTags.length > 0 && siteTags.every(Boolean)) {
-    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined).map(decodePercent) }
+  if (page.key === 'user-tag') {
+    return { kind: 'userTag', username: page.values.username, tags: page.values.tags }
   }
 
-  if (recentRegex.test(parsedUrl.pathname)) {
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
+  }
+
+  if (page.key === 'tag') {
+    return { kind: 'tag', tags: page.values.tags }
+  }
+
+  if (page.key === 'recent') {
     return { kind: 'recent' }
   }
 
@@ -105,7 +69,7 @@ export const pinboardHandler: PlatformHandler = {
         feeds.getFeedEntry('user-tag', {
           values: {
             username: parsed.username,
-            tags: toTagSegments(parsed.tags),
+            tags: parsed.tags,
           },
           rawValues,
         }),
@@ -119,7 +83,7 @@ export const pinboardHandler: PlatformHandler = {
         feeds.getFeedEntry('source', {
           values: {
             username: parsed.username,
-            tags: toTagSegments(parsed.tags),
+            tags: parsed.tags,
             source: parsed.source,
           },
           rawValues,
@@ -141,7 +105,7 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        feeds.getFeedEntry('tag', { values: { tags: toTagSegments(parsed.tags) }, rawValues }),
+        feeds.getFeedEntry('tag', { values: { tags: parsed.tags }, rawValues }),
         feeds.getFeedEntry('recent'),
         feeds.getFeedEntry('popular'),
       ]

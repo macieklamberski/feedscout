@@ -1,5 +1,6 @@
 import { isNonEmptyString } from 'trousse'
 import { lemmy } from 'urlatlas'
+import { lemmy as lemmyFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
@@ -50,7 +51,7 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
 
   // The ref URL names the community or user, and the API answers on the page's own host.
   const values = lemmy.pages.readUrl(ref.url, { isAnyHost: true })?.values
-  const api = lemmy.favicons.getFaviconEntry('api', { values })
+  const api = lemmyFavicons.getFaviconEntry('api', { values })
 
   if (!api) {
     return []

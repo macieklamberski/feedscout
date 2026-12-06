@@ -1,5 +1,5 @@
 import { DomUtils } from 'htmlparser2'
-import { getOrigin, includesAnyOf, isString, parseJson } from 'trousse'
+import { includesAnyOf, isString, parseJson } from 'trousse'
 import { drupal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,16 +20,10 @@ export const isDrupalHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-generator'), 'drupal')
 }
 
-export type DrupalPage = { kind: 'site'; baseUrl: string }
+export type DrupalPage = { kind: 'site'; base?: Array<string> }
 
 // Drupal 8 and later print the install's base path in the settings JSON of every page.
-export const getDrupalPage = (url: string, content: string | undefined): DrupalPage | undefined => {
-  const origin = getOrigin(url)
-
-  if (!origin) {
-    return
-  }
-
+const getBasePath = (content: string | undefined): string | undefined => {
   const script = findElement(content, (element) => {
     return (
       element.name === 'script' &&
@@ -37,16 +31,32 @@ export const getDrupalPage = (url: string, content: string | undefined): DrupalP
     )
   })
 
-  if (script) {
-    const settings = parseJson<DrupalSettings>(DomUtils.textContent(script))
-    const basePath = settings?.path?.baseUrl
-
-    if (isString(basePath) && basePath.startsWith('/') && basePath.endsWith('/')) {
-      return { kind: 'site', baseUrl: `${origin}${basePath}` }
-    }
+  if (!script) {
+    return
   }
 
-  return { kind: 'site', baseUrl: `${origin}/` }
+  const basePath = parseJson<DrupalSettings>(DomUtils.textContent(script))?.path?.baseUrl
+
+  if (!isString(basePath)) {
+    return
+  }
+
+  return basePath
+}
+
+export const getDrupalPage = (url: string, content: string | undefined): DrupalPage | undefined => {
+  const page = drupal.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
+
+  if (page) {
+    return { kind: 'site', base: page.values.base }
+  }
+
+  // A base path that does not hold the page, such as a full url, leaves the feed on the origin.
+  if (!drupal.pages.readUrl(url, { isAnyHost: true })) {
+    return
+  }
+
+  return { kind: 'site' }
 }
 
 export const drupalHandler: PlatformHandler = {
@@ -61,11 +71,12 @@ export const drupalHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getDrupalPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    return [feeds.getFeedEntry('site', { values: { root: page.baseUrl } })]
+    return [pageFeeds.getFeedEntry('site', { values: { base: page.base } })]
   },
 }

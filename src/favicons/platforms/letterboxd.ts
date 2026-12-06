@@ -1,5 +1,6 @@
-import { escapeRegex } from 'trousse'
-import { gravatar, letterboxd } from 'urlatlas'
+import { isLooseMatch, parseUrl } from 'trousse'
+import { letterboxd } from 'urlatlas'
+import { gravatar as gravatarFavicons, letterboxd as letterboxdFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, hasClass } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -7,16 +8,17 @@ import { getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
 
-// Member pages link the member's own avatar to their profile root, while avatars of other
-// members on the same page link elsewhere.
-const getAvatarSrc = (content: string, username: string): string | undefined => {
-  const profileRegex = new RegExp(`^/${escapeRegex(username)}/?$`, 'i')
+// Member pages link the member's own avatar to their profile, while avatars of other members on
+// the same page link to theirs.
+const getAvatarSrc = (content: string, username: string, url: string): string | undefined => {
   const link = findElement(content, (element) => {
-    return (
-      element.name === 'a' &&
-      hasClass(element, 'avatar') &&
-      profileRegex.test(element.attribs.href ?? '')
-    )
+    if (element.name !== 'a' || !hasClass(element, 'avatar')) {
+      return false
+    }
+
+    const page = letterboxd.pages.readUrl(parseUrl(element.attribs.href, url)?.href ?? '')
+
+    return page?.key === 'member' && isLooseMatch(page.values.username, username)
   })
 
   if (!link) {
@@ -30,13 +32,11 @@ const getAvatarSrc = (content: string, username: string): string | undefined => 
 
 // A Gravatar is upsized with a `default` that answers 404 when it is missing.
 const getLargeAvatarUri = (src: string): string | undefined => {
-  if (letterboxd.favicons.readUrl(src)?.key === 'placeholder') {
+  if (letterboxdFavicons.readUrl(src)?.key === 'placeholder') {
     return
   }
 
-  return (
-    letterboxd.favicons.getMainFaviconUrl(src) ?? gravatar.favicons.getMainFaviconUrl(src) ?? src
-  )
+  return letterboxdFavicons.getMainFaviconUrl(src) ?? gravatarFavicons.getMainFaviconUrl(src) ?? src
 }
 
 export const letterboxdHandler: PlatformHandler = {
@@ -55,7 +55,7 @@ export const letterboxdHandler: PlatformHandler = {
 
     // The profile root and the diary answer 403 to non-browser clients, so their content
     // carries no avatar.
-    const src = content ? getAvatarSrc(content, username) : undefined
+    const src = content ? getAvatarSrc(content, username, url) : undefined
 
     if (!src) {
       return [{ platform, id: username, url }]
@@ -77,9 +77,15 @@ export const letterboxdEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://letterboxd.com/${ref.id}/films/`)
+  const filmsUrl = letterboxd.pages.buildUrl('films', { username: ref.id })
 
-  const src = getAvatarSrc(getResponseText(response), ref.id)
+  if (!filmsUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(filmsUrl)
+
+  const src = getAvatarSrc(getResponseText(response), ref.id, filmsUrl)
   const uri = src ? getLargeAvatarUri(src) : undefined
 
   if (uri) {

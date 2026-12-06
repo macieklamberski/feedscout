@@ -1,5 +1,6 @@
-import { getOrigin, isNonEmptyString, parseUrl } from 'trousse'
+import { isNonEmptyString, parseUrl } from 'trousse'
 import { peertube } from 'urlatlas'
+import { peertube as peertubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
@@ -53,7 +54,7 @@ export const peertubeHandler: PlatformHandler = {
       return [{ platform, id, url }]
     }
 
-    return [{ uri: peertube.favicons.getMainFaviconUrl(ogImage) ?? ogImage }]
+    return [{ uri: peertubeFavicons.getMainFaviconUrl(ogImage) ?? ogImage }]
   },
 }
 
@@ -62,10 +63,9 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const parsedUrl = parseUrl(ref.url)
-  const origin = getOrigin(parsedUrl)
+  const page = peertube.pages.readUrl(ref.url, { isAnyHost: true })
 
-  if (!parsedUrl || !origin) {
+  if (!page) {
     return
   }
 
@@ -76,9 +76,12 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const values = { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host, name }
-  const rawValues = peertube.pages.readUrl(ref.url, { isAnyHost: true })?.rawValues
-  const api = peertube.favicons.getFaviconEntry('api', { values, rawValues, variant })
+  const values = { scheme: page.values.scheme, host: page.values.host, name }
+  const api = peertubeFavicons.getFaviconEntry('api', {
+    values,
+    rawValues: page.rawValues,
+    variant,
+  })
   const [pointer] = api?.pointers ?? []
 
   if (!api || !pointer) {
@@ -93,8 +96,11 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     .filter((avatar) => isNonEmptyString(avatar.path))
     .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]
 
-  if (largest?.path) {
-    return [`${origin}${largest.path}`]
+  // The avatar path is absolute on the instance.
+  const avatarUrl = parseUrl(largest?.path, ref.url)?.href
+
+  if (avatarUrl) {
+    return [avatarUrl]
   }
 
   return []

@@ -13,13 +13,17 @@ describe('parsePinboardUrl', () => {
 
   it('should decode percent-encoded user tags', () => {
     const value = 'https://pinboard.in/u:example/t:caf%C3%A9/'
-    const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['café'] }
+    const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['t:café'] }
 
     expect(parsePinboardUrl(value)).toEqual(expected)
   })
 
   it('should return the user tags for a user tag page', () => {
-    const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['rss', 'atom'] }
+    const expected: PinboardUrl = {
+      kind: 'userTag',
+      username: 'example',
+      tags: ['t:rss', 't:atom'],
+    }
 
     expect(parsePinboardUrl('https://pinboard.in/u:example/t:rss/t:atom/')).toEqual(expected)
   })
@@ -29,7 +33,7 @@ describe('parsePinboardUrl', () => {
     const expected: PinboardUrl = {
       kind: 'userSource',
       username: 'example',
-      tags: ['rss'],
+      tags: ['t:rss'],
       source: 'twitter',
     }
 
@@ -37,7 +41,7 @@ describe('parsePinboardUrl', () => {
   })
 
   it('should return the tags for a site-wide tag page', () => {
-    const expected: PinboardUrl = { kind: 'tag', tags: ['rss'] }
+    const expected: PinboardUrl = { kind: 'tag', tags: ['t:rss'] }
 
     expect(parsePinboardUrl('https://pinboard.in/t:rss/')).toEqual(expected)
   })
@@ -180,7 +184,7 @@ describe('pinboardHandler', () => {
     })
 
     it('should return the user tag feed for a user page with several tags', () => {
-      const value = 'https://pinboard.in/u:example/T:programming/t:rust'
+      const value = 'https://pinboard.in/u:example/t:programming/t:rust'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://feeds.pinboard.in/rss/u:example/t:programming/t:rust/',

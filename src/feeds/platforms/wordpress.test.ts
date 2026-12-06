@@ -2,245 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import {
-  getWordpressFeedHint,
-  parseWordpressPage,
-  parseWordpressUrl,
-  type WordpressUrl,
-  wordpressHandler,
-} from './wordpress.js'
-
-describe('parseWordpressUrl', () => {
-  it('should return the archive for a category page', () => {
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/category/news',
-      hintKey: 'wordpress:category',
-    }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/Category/news/')).toEqual(expected)
-  })
-
-  it('should return the archive for a nested category page', () => {
-    const value = 'https://example.wordpress.com/category/news/north-brentwood/'
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/category/news/north-brentwood',
-      hintKey: 'wordpress:category',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the archive for a paginated nested category page', () => {
-    const value = 'https://example.wordpress.com/category/news/north-brentwood/page/2/'
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/category/news/north-brentwood',
-      hintKey: 'wordpress:category',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  const endpoints: Array<string> = ['feed', 'feed/atom', 'rdf', 'rss', 'rss2', 'atom', 'embed']
-
-  it.each(endpoints)('should stop a nested category path at the %s endpoint', (endpoint) => {
-    const value = `https://example.wordpress.com/category/news/north-brentwood/${endpoint}/`
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/category/news/north-brentwood',
-      hintKey: 'wordpress:category',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the archive for a date page', () => {
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/2024/05',
-      hintKey: 'wordpress:date-archive',
-    }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/2024/05/')).toEqual(expected)
-  })
-
-  it('should return the archive for a date page under the date prefix', () => {
-    const value = 'https://example.hypotheses.org/date/2024/05/'
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/date/2024/05',
-      hintKey: 'wordpress:date-archive',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const expected: WordpressUrl = { kind: 'post', path: '/2024/05/01/hello' }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/2024/05/01/hello/')).toEqual(expected)
-  })
-
-  const postEndpointPaths = [
-    '/2024/05/01/hello/comment-page-2/',
-    '/2024/05/01/hello/amp/',
-    '/2024/05/01/hello/embed/',
-    '/2024/05/01/hello/trackback/',
-  ]
-
-  it.each(postEndpointPaths)('should return the post for its endpoint %s', (path) => {
-    const expected: WordpressUrl = { kind: 'post', path: '/2024/05/01/hello' }
-
-    expect(parseWordpressUrl(`https://example.wordpress.com${path}`)).toEqual(expected)
-  })
-
-  it('should return the tag named embed for its page', () => {
-    const value = 'https://example.edublogs.org/tag/embed/'
-    const expected: WordpressUrl = { kind: 'archive', path: '/tag/embed', hintKey: 'wordpress:tag' }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the tag named amp for its page', () => {
-    const value = 'https://example.hypotheses.org/tag/amp/'
-    const expected: WordpressUrl = { kind: 'archive', path: '/tag/amp', hintKey: 'wordpress:tag' }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the category for its AMP view', () => {
-    const value = 'https://example.wordpress.com/category/news/amp/'
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/category/news',
-      hintKey: 'wordpress:category',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should keep a trailing number in the post path', () => {
-    const expected: WordpressUrl = { kind: 'post', path: '/blog/123' }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/blog/123/')).toEqual(expected)
-  })
-
-  it('should return the post for a slug starting with wp-', () => {
-    const expected: WordpressUrl = { kind: 'post', path: '/wp-tips-for-beginners' }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/wp-tips-for-beginners/')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the post for a hypotheses.org post id that looks like a year', () => {
-    const expected: WordpressUrl = { kind: 'post', path: '/1009' }
-
-    expect(parseWordpressUrl('https://dave.hypotheses.org/1009')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: WordpressUrl = { kind: 'home' }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/')).toEqual(expected)
-  })
-
-  it('should return the archive for an Unblog tag page', () => {
-    const value = 'http://carol.unblog.fr/tag/pays-des-trois-frontieres/'
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/tag/pays-des-trois-frontieres',
-      hintKey: 'wordpress:tag',
-    }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return the home page for a feed path', () => {
-    const expected: WordpressUrl = { kind: 'home' }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/feed/')).toEqual(expected)
-  })
-
-  const blogs = [
-    'https://example.edublogs.org/',
-    'https://example.home.blog/',
-    'https://example.wpcomstaging.com/',
-  ]
-
-  it.each(blogs)('should return the home page for %s', (value) => {
-    const expected: WordpressUrl = { kind: 'home' }
-
-    expect(parseWordpressUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWordpressUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the platform home page', () => {
-    expect(parseWordpressUrl('https://home.blog/')).toBeUndefined()
-  })
-
-  const wwwHosts = ['https://www.edublogs.org/', 'https://www.wordpress.com/']
-
-  it.each(wwwHosts)('should return undefined for the www subdomain %s', (value) => {
-    expect(parseWordpressUrl(value)).toBeUndefined()
-  })
-
-  const dottedHosts = ['https://www.example.edublogs.org/', 'https://www.example.wordpress.com/']
-
-  it.each(dottedHosts)('should return undefined for the dotted subdomain %s', (value) => {
-    expect(parseWordpressUrl(value)).toBeUndefined()
-  })
-
-  it('should return the home page for a staging copy', () => {
-    const expected: WordpressUrl = { kind: 'home' }
-
-    expect(parseWordpressUrl('https://staging-1234-example.wpcomstaging.com/')).toEqual(expected)
-  })
-
-  const homePaths = [
-    '/page/2/',
-    '/wp-login.php',
-    '/wp-admin/',
-    '/wp-content/uploads/2024/01/a.jpg',
-    '/wp-json/wp/v2/posts',
-    '/wp-sitemap.xml',
-    '/search/news/',
-    '/category/',
-  ]
-
-  it.each(homePaths)('should return the home page for %s', (path) => {
-    const expected: WordpressUrl = { kind: 'home' }
-
-    expect(parseWordpressUrl(`https://example.wordpress.com${path}`)).toEqual(expected)
-  })
-
-  it('should return the date archive for its paginated page', () => {
-    const expected: WordpressUrl = {
-      kind: 'archive',
-      path: '/2024/05',
-      hintKey: 'wordpress:date-archive',
-    }
-
-    expect(parseWordpressUrl('https://example.wordpress.com/2024/05/page/2/')).toEqual(expected)
-  })
-})
-
-describe('parseWordpressPage', () => {
-  it('should return undefined for a url that does not parse', () => {
-    expect(parseWordpressPage('http://[')).toBeUndefined()
-  })
-})
-
-describe('getWordpressFeedHint', () => {
-  it('should return undefined for a url that does not parse', () => {
-    expect(getWordpressFeedHint('http://[')).toBeUndefined()
-  })
-})
+import { wordpressHandler } from './wordpress.js'
 
 describe('wordpressHandler', () => {
   describe('match', () => {
@@ -399,6 +161,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/2024/01/01/some-post/?feed=rss',
             'https://example.wordpress.com/2024/01/01/some-post/feed/rss2/',
             'https://example.wordpress.com/2024/01/01/some-post/?feed=rss2',
+            'https://example.wordpress.com/2024/01/01/some-post/feed/rss/',
           ],
           hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
         },
@@ -463,6 +226,7 @@ describe('wordpressHandler', () => {
             'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/?feed=rss',
             'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/rss2/',
             'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/?feed=rss2',
+            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/rss/',
           ],
           hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
         },
@@ -521,6 +285,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/category/tech/?feed=rss',
             'https://example.wordpress.com/category/tech/feed/rss2/',
             'https://example.wordpress.com/category/tech/?feed=rss2',
+            'https://example.wordpress.com/category/tech/feed/rss/',
           ],
           hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
         },
@@ -592,6 +357,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/category/tech/?feed=rss',
             'https://example.wordpress.com/category/tech/feed/rss2/',
             'https://example.wordpress.com/category/tech/?feed=rss2',
+            'https://example.wordpress.com/category/tech/feed/rss/',
           ],
           hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
         },
@@ -663,6 +429,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/tag/javascript/?feed=rss',
             'https://example.wordpress.com/tag/javascript/feed/rss2/',
             'https://example.wordpress.com/tag/javascript/?feed=rss2',
+            'https://example.wordpress.com/tag/javascript/feed/rss/',
           ],
           hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
         },
@@ -733,6 +500,7 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/tag/c+plus/?feed=rss',
           'https://example.wordpress.com/tag/c+plus/feed/rss2/',
           'https://example.wordpress.com/tag/c+plus/?feed=rss2',
+          'https://example.wordpress.com/tag/c+plus/feed/rss/',
         ],
         hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
       }
@@ -750,6 +518,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/tag/javascript/?feed=rss',
             'https://example.wordpress.com/tag/javascript/feed/rss2/',
             'https://example.wordpress.com/tag/javascript/?feed=rss2',
+            'https://example.wordpress.com/tag/javascript/feed/rss/',
           ],
           hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
         },
@@ -821,6 +590,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/category/c%2B%2B/?feed=rss',
             'https://example.wordpress.com/category/c%2B%2B/feed/rss2/',
             'https://example.wordpress.com/category/c%2B%2B/?feed=rss2',
+            'https://example.wordpress.com/category/c%2B%2B/feed/rss/',
           ],
           hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
         },
@@ -892,6 +662,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/author/johndoe/?feed=rss',
             'https://example.wordpress.com/author/johndoe/feed/rss2/',
             'https://example.wordpress.com/author/johndoe/?feed=rss2',
+            'https://example.wordpress.com/author/johndoe/feed/rss/',
           ],
           hint: { key: 'wordpress:author', label: 'Author', format: 'rss' },
         },
@@ -963,6 +734,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/author/johndoe/?feed=rss',
             'https://example.wordpress.com/author/johndoe/feed/rss2/',
             'https://example.wordpress.com/author/johndoe/?feed=rss2',
+            'https://example.wordpress.com/author/johndoe/feed/rss/',
           ],
           hint: { key: 'wordpress:author', label: 'Author', format: 'rss' },
         },
@@ -1034,6 +806,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/2024/?feed=rss',
             'https://example.wordpress.com/2024/feed/rss2/',
             'https://example.wordpress.com/2024/?feed=rss2',
+            'https://example.wordpress.com/2024/feed/rss/',
           ],
           hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
         },
@@ -1174,6 +947,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/2024/06/?feed=rss',
             'https://example.wordpress.com/2024/06/feed/rss2/',
             'https://example.wordpress.com/2024/06/?feed=rss2',
+            'https://example.wordpress.com/2024/06/feed/rss/',
           ],
           hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
         },
@@ -1245,6 +1019,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/2024/06/15/?feed=rss',
             'https://example.wordpress.com/2024/06/15/feed/rss2/',
             'https://example.wordpress.com/2024/06/15/?feed=rss2',
+            'https://example.wordpress.com/2024/06/15/feed/rss/',
           ],
           hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
         },
@@ -1316,6 +1091,7 @@ describe('wordpressHandler', () => {
             'https://example.wordpress.com/2024/06/some-post/?feed=rss',
             'https://example.wordpress.com/2024/06/some-post/feed/rss2/',
             'https://example.wordpress.com/2024/06/some-post/?feed=rss2',
+            'https://example.wordpress.com/2024/06/some-post/feed/rss/',
           ],
           hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
         },
@@ -1438,17 +1214,6 @@ describe('wordpressHandler', () => {
         key: 'wordpress:post-comments',
         label: 'Post comments',
         format: 'atom',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the post comments hint for a post feed in another case', () => {
-      const value = 'https://example.edublogs.org/2014/07/24/link-check-notice/Feed/'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:post-comments',
-        label: 'Post comments',
-        format: 'rss',
       }
 
       expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
@@ -1593,17 +1358,6 @@ describe('wordpressHandler', () => {
 
     it('should return the category hint for a URL-encoded category feed query', () => {
       const value = 'https://example.wordpress.com/category/c%2B%2B/?feed=rss'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:category',
-        label: 'Category',
-        format: 'rss',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the category hint for a capitalized category route', () => {
-      const value = 'https://example.wordpress.com/Category/tech/feed/'
       const expected: DiscoverUriHint = {
         key: 'wordpress:category',
         label: 'Category',

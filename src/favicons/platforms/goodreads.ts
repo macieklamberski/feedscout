@@ -1,4 +1,5 @@
 import { goodreads } from 'urlatlas'
+import { goodreads as goodreadsFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getMetaContent, hasClass } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -16,11 +17,11 @@ const parseAvatar = (html: string): Array<string> => {
   })
   const src = avatar?.attribs.src ?? getMetaContent(html, 'og:image')
 
-  if (!src || goodreads.favicons.readUrl(src)?.key === 'placeholder') {
+  if (!src || goodreadsFavicons.readUrl(src)?.key === 'placeholder') {
     return []
   }
 
-  return [goodreads.favicons.getMainFaviconUrl(src) ?? src]
+  return [goodreadsFavicons.getMainFaviconUrl(src) ?? src]
 }
 
 export const goodreadsHandler: PlatformHandler = {

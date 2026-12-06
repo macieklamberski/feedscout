@@ -159,6 +159,13 @@ describe('bookwyrmHandler', () => {
         expect(result).toEqual([])
       })
 
+      it('should return empty array for the default avatar with a hashed name', () => {
+        const value = '<img class="avatar" src="/static/images/default_avi.5f1e3c9a2b7d.jpg">'
+        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', value)
+
+        expect(result).toEqual([])
+      })
+
       it('should return empty array for an invalid avatar URL', () => {
         const result = bookwyrmHandler.resolve(
           'https://books.example.com/user/reader',

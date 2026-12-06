@@ -59,7 +59,7 @@ const generatorOnlyHtml = `
 
 describe('isEdlioHtml', () => {
   it('should return true for the list-pack script', () => {
-    expect(isEdlioHtml(homeHtml)).toBe(true)
+    expect(isEdlioHtml(homeHtml, 'https://example.com/')).toBe(true)
   })
 
   it('should return false for the generator meta alone', () => {
@@ -125,40 +125,6 @@ describe('edlioHandler', () => {
       ]
 
       expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
-    })
-
-    it('should return the linked category feed spelled in another case', () => {
-      const value = 'https://example.com/apps/news/'
-      const content = '<link rel="alternate" href="/apps/news/rss?CategoryID=12345" />'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/apps/news/rss?categoryid=12345',
-          hint: { key: 'edlio:news-category', label: 'News category' },
-        },
-        {
-          uri: 'https://example.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should return the linked assignments feed spelled in another case', () => {
-      const value = 'https://example.com/apps/classes/67890/assignments/'
-      const content = '<a href="/apps/classes/assignment_rss.jsp?classrec_id=67890">RSS</a>'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/apps/classes/assignment_rss.jsp?classREC_ID=67890',
-          hint: { key: 'edlio:assignments', label: 'Assignments' },
-        },
-        {
-          uri: 'https://example.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the news feed for a class page without the assignments link', () => {

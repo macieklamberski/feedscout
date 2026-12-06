@@ -1,5 +1,5 @@
 import { parseUrl } from 'trousse'
-import { gitlab } from 'urlatlas'
+import { gitlab as gitlabFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { gitlabHandler as gitlabFeedHandler, parseGitlabUrl } from '../../feeds/platforms/gitlab.js'
 import type { FaviconEnricher } from '../types.js'
@@ -37,8 +37,8 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     host: parsedUrl.host,
     namespace: ref.id,
   }
-  const userApi = gitlab.favicons.getFaviconEntry('api', { values, variant: 'user' })
-  const groupApi = gitlab.favicons.getFaviconEntry('api', { values, variant: 'group' })
+  const userApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'user' })
+  const groupApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'group' })
 
   if (!userApi || !groupApi) {
     return []

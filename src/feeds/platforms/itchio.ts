@@ -1,8 +1,7 @@
-import { decodePercent, getAnyOf, isAnyOf, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { getAnyOf } from 'trousse'
 import { itchio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { decodeSegments, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: devlog.
@@ -21,23 +20,9 @@ export type ItchioUrl =
   | { kind: 'section'; section: string }
   | { kind: 'home' }
 
-const domains = itchio.hosts.tenant
-const mainHosts = ['itch.io', 'www.itch.io']
+type SortValues = { sort?: string }
 
-const byUserRegex = /^\/games\/by-([^/]+)/i
-const tagRegex = /^\/games\/tag-([^/]+)/i
-const platformRegex = /^\/games\/platform-([^/]+)/i
-const genreRegex = /^\/games\/genre-([^/]+)/i
-const madeWithRegex = /^\/games\/made-with-([^/]+)/i
-const sortRegex = /^\/games\/([^/]+)/i
-// A listing with two or more filters, such as /games/newest/tag-horror, has its feed at its path.
-const combinedListingRegex = /^\/games\/([^/]+(?:\/[^/]+)+)/i
-// A listing of one sort and one tag or creator, such as newest/tag-horror.
-const sortedListingRegex = /^(?<sort>[^/]+)\/(?<filter>tag|by)-(?<value>[^/]+)$/i
-const firstSegmentRegex = /^\/([^/]+)/
-const gamesRegex = /^\/games\/?$/i
-const devlogsRegex = /^\/devlogs\/?$/i
-
+// The table reads a sort or a section in any case, and the feed is built in the list's spelling.
 const sections = [
   'tools',
   'game-assets',
@@ -59,101 +44,61 @@ const sorts = [
 
 const feeds = withHintLabels(itchio.feeds)
 
+const getSort = (values: SortValues): string | undefined => {
+  return getAnyOf(values.sort, sorts)
+}
+
 export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = itchio.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (!isHostOf(parsedUrl, mainHosts) && !isSubdomainOf(parsedUrl, domains)) {
-    return
+  if (page.key === 'game') {
+    return { kind: 'game', creator: page.values.creator, game: page.values.game }
   }
 
-  const { pathname } = parsedUrl
-
-  // Subdomain: creator pages ({creator}.itch.io).
-  if (!isHostOf(url, mainHosts)) {
-    const creator = getTenantSubdomain(url, domains)
-
-    if (!creator) {
-      return
-    }
-
-    const game = pathname.match(firstSegmentRegex)?.[1]
-
-    if (game) {
-      return { kind: 'game', creator, game: decodePercent(game) }
-    }
-
-    return { kind: 'creator', creator }
+  if (page.key === 'creator') {
+    return { kind: 'creator', creator: page.values.creator, sort: getSort(page.values) }
   }
 
-  const filters = pathname.match(combinedListingRegex)?.[1]
-
-  if (filters) {
-    const sorted = sortedListingRegex.exec(filters)?.groups
-    const sort = getAnyOf(sorted?.sort, sorts)
-
-    if (sorted && sort && isAnyOf(sorted.filter, 'tag')) {
-      return { kind: 'tag', tag: decodePercent(sorted.value), sort }
-    }
-
-    if (sorted && sort) {
-      return { kind: 'creator', creator: decodePercent(sorted.value), sort }
-    }
-
-    return { kind: 'listing', filters: decodeSegments(filters) }
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag, sort: getSort(page.values) }
   }
 
-  const creator = pathname.match(byUserRegex)?.[1]
-
-  if (creator) {
-    return { kind: 'creator', creator: decodePercent(creator) }
+  if (page.key === 'platform') {
+    return { kind: 'platform', platform: page.values.platform }
   }
 
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag: decodePercent(tag) }
+  if (page.key === 'genre') {
+    return { kind: 'genre', genre: page.values.genre }
   }
 
-  const platform = pathname.match(platformRegex)?.[1]
-
-  if (platform) {
-    return { kind: 'platform', platform: decodePercent(platform) }
+  if (page.key === 'madeWith') {
+    return { kind: 'madeWith', engine: page.values.engine }
   }
 
-  const genre = pathname.match(genreRegex)?.[1]
-
-  if (genre) {
-    return { kind: 'genre', genre: decodePercent(genre) }
+  // A listing with two or more filters, such as /games/newest/tag-horror, has its feed at its path.
+  if (page.key === 'listing') {
+    return { kind: 'listing', filters: page.values.filters ?? [] }
   }
 
-  const engine = pathname.match(madeWithRegex)?.[1]
-
-  if (engine) {
-    return { kind: 'madeWith', engine: decodePercent(engine) }
+  if (page.key === 'games') {
+    return { kind: 'games', sort: getSort(page.values) }
   }
 
-  const sort = getAnyOf(pathname.match(sortRegex)?.[1], sorts)
-
-  if (sort) {
-    return { kind: 'games', sort }
-  }
-
-  if (gamesRegex.test(pathname)) {
-    return { kind: 'games' }
-  }
-
-  if (devlogsRegex.test(pathname)) {
+  if (page.key === 'devlogs') {
     return { kind: 'devlogs' }
   }
 
-  // /{section} (tools, game-assets, soundtracks, physical-games, books, comics, misc)
-  const section = getAnyOf(pathname.match(firstSegmentRegex)?.[1], sections)
+  if (page.key === 'section') {
+    const section = getAnyOf(page.values.section, sections)
 
-  if (section) {
+    if (!section) {
+      return
+    }
+
     return { kind: 'section', section }
   }
 

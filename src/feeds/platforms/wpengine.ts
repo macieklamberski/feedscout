@@ -1,56 +1,30 @@
-import { getOrigin } from 'trousse'
 import { wpengine } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
-import {
-  composeWordpressFeeds,
-  getWordpressFeedHint,
-  parseWordpressPage,
-  type WordpressUrl,
-} from './wordpress.js'
+import { composeWordpressFeeds, getWordpressFeedHint } from './wordpress.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, post-comments.
 // Handler needed for: posts.
 
-export type WpengineUrl = WordpressUrl
-
-const domains = wpengine.hosts.tenant
-
-export const parseWpengineUrl = (url: string): WpengineUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return parseWordpressPage(url)
-}
+const feeds = withHintLabels(wpengine.feeds)
 
 export const wpengineHandler: PlatformHandler = {
   match: (url) => {
-    return parseWpengineUrl(url) !== undefined
+    return wpengine.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseWpengineUrl(url)
+    const page = wpengine.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
-
-    return composeWordpressFeeds(origin, parsed)
+    return composeWordpressFeeds(feeds, page)
   },
 
   getFeedHint: (url) => {
-    if (!getTenantSubdomain(url, domains)) {
-      return
-    }
-
-    return getWordpressFeedHint(url)
+    return getWordpressFeedHint(wpengine.feeds, url)
   },
 }

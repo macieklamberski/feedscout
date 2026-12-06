@@ -1,4 +1,4 @@
-import { coerceArray, getOrigin, parseJson } from 'trousse'
+import { coerceArray, parseJson } from 'trousse'
 import { yeswiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -96,18 +96,22 @@ export const yeswikiHandler: PlatformHandler = {
 
   resolve: (url, content, headers) => {
     const { installPath, formIds } = getYeswikiPage(content, headers)
-    const origin = getOrigin(url)
+    const page = yeswiki.pages.readUrl(url, { isAnyHost: true })
 
-    if (!origin) {
+    if (!page) {
       return []
     }
 
-    const root = `${origin}${installPath}`
+    const base = installPath.split('/').filter(Boolean)
+    const values = { scheme: page.values.scheme, host: page.values.host, base }
+    const rawValues = { base }
 
     return [
-      ...formIds.map((formId) => feeds.getFeedEntry('form-entries', { values: { root, formId } })),
-      feeds.getFeedEntry('entries', { values: { root } }),
-      feeds.getFeedEntry('recent-changes', { values: { root } }),
+      ...formIds.map((formId) => {
+        return feeds.getFeedEntry('form-entries', { values: { ...values, formId }, rawValues })
+      }),
+      feeds.getFeedEntry('entries', { values, rawValues }),
+      feeds.getFeedEntry('recent-changes', { values, rawValues }),
     ]
   },
 }

@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { myanimelist } from 'urlatlas'
+import { myanimelist as myanimelistFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -21,11 +22,11 @@ const parseAvatar = (html: string): Array<string> => {
   })
   const src = avatar?.attribs['data-src']
 
-  if (!src || myanimelist.favicons.readUrl(src)?.key === 'placeholder') {
+  if (!src || myanimelistFavicons.readUrl(src)?.key === 'placeholder') {
     return []
   }
 
-  return [myanimelist.favicons.getMainFaviconUrl(src) ?? src]
+  return [myanimelistFavicons.getMainFaviconUrl(src) ?? src]
 }
 
 export const myanimelistHandler: PlatformHandler = {

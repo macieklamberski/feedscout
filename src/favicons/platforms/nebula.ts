@@ -1,5 +1,6 @@
 import { isNonEmptyString, parseJson } from 'trousse'
 import { nebula } from 'urlatlas'
+import { nebula as nebulaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson } from '../utils.js'
@@ -86,7 +87,7 @@ export const nebulaEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = nebula.favicons.getFaviconEntry('api', { values: { slug: ref.id } })
+  const api = nebulaFavicons.getFaviconEntry('api', { values: { slug: ref.id } })
 
   if (!api) {
     return []

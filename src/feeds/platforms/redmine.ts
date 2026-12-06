@@ -1,4 +1,12 @@
-import { encodePathSegment, isAnyOf, isPresent, isString, parseUrl, resolveUrl } from 'trousse'
+import {
+  encodePathSegment,
+  getPathSegments,
+  isAnyOf,
+  isPresent,
+  isString,
+  parseUrl,
+  resolveUrl,
+} from 'trousse'
 import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -18,25 +26,23 @@ import {
 // Handler needed for: activity, issues, news, project-issues, project-news, projects.
 
 export type RedminePage = (
-  | { kind: 'home'; root: string }
-  | { kind: 'projects'; root: string }
-  | { kind: 'issues'; root: string; project?: string }
-  | { kind: 'issue'; root: string; issueId: string }
-  | { kind: 'user'; root: string; userId: string }
-  | { kind: 'news'; root: string; project?: string }
-  | { kind: 'activity'; root: string; project?: string }
-  | { kind: 'project'; root: string; project: string; hasIssues: boolean; hasNews: boolean }
-  | { kind: 'board'; root: string; project: string; boardId: string }
-  | { kind: 'repository'; root: string; project: string; repository: string }
-) & { alternateHrefs: Array<string>; project?: string }
+  | { kind: 'home' }
+  | { kind: 'projects' }
+  | { kind: 'issues'; project?: string }
+  | { kind: 'issue'; issueId: string }
+  | { kind: 'user'; userId: string }
+  | { kind: 'news'; project?: string }
+  | { kind: 'activity'; project?: string }
+  | { kind: 'project'; project: string; hasIssues: boolean; hasNews: boolean }
+  | { kind: 'board'; project: string; boardId: string }
+  | { kind: 'repository'; project: string; repository: string }
+) & { base: Array<string>; alternateHrefs: Array<string>; project?: string }
 
 type RedmineFeedKey = Parameters<typeof feeds.getFeedUrl>[0]
 
 const poweredByRegex = /Powered by <a\s[^<>]*href="https?:\/\/www\.redmine\.org\/"/
 const projectClassRegex = /(?:^|\s)project-(\S+)/
-const repositoryRevisionsRegex = /\/repository\/([^/"?#]+)\/revisions\b/i
 const schemeRegex = /^https?:/
-const trailingSlashRegex = /\/$/
 // The pages of a project, which an anonymous reader sees only for a public project.
 const projectKeys = [
   'project',
@@ -61,13 +67,39 @@ export const isRedmineHeaders = (headers: Headers): boolean => {
 }
 
 // The top menu's home link names the install root, which can be a sub-path such as /redmine.
-const getRootPath = (url: string, content: string | undefined): string => {
+const getBase = (url: string, content: string | undefined): Array<string> => {
   const homeLink = findElement(content, (element) => {
     return element.name === 'a' && hasClass(element, 'home')
   })
-  const homeUrl = resolveUrl(homeLink?.attribs.href ?? '/', url)
 
-  return parseUrl(homeUrl)?.pathname.replace(trailingSlashRegex, '') ?? ''
+  return getPathSegments(parseUrl(homeLink?.attribs.href ?? '/', url) ?? '')
+}
+
+const readRevisionsRepository = (
+  href: string | undefined,
+  url: string,
+  base: Array<string>,
+): string | undefined => {
+  const feed = redmine.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true, base })
+
+  if (feed?.key !== 'revisions') {
+    return
+  }
+
+  // The repository is read from page markup, and a feed path can encode a `/` in it.
+  return encodePathSegment(feed.values.repository)
+}
+
+// The bare repository page names its default repository only in its own feed links.
+const findRepository = (
+  url: string,
+  content: string | undefined,
+  base: Array<string>,
+): string | undefined => {
+  const feedLink = findElement(content, (element) => {
+    return readRevisionsRepository(element.attribs.href, url, base) !== undefined
+  })
+  return readRevisionsRepository(feedLink?.attribs.href, url, base)
 }
 
 // The project menu lists a module only when it is on and the reader may see it, and the feed of a
@@ -113,9 +145,7 @@ export const getRedminePage = (
   url: string,
   content: string | undefined,
 ): RedminePage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
@@ -140,67 +170,64 @@ export const getRedminePage = (
   const classProject = body?.attribs.class?.match(projectClassRegex)?.[1]
   // The class is page markup, which can hold a `/`.
   const project = classProject ? encodePathSegment(classProject) : undefined
-  const rootPath = getRootPath(url, content)
-  const root = `${parsedUrl.origin}${rootPath}`
+  const base = getBase(url, content)
   const alternateHrefs = getAlternateHrefs(url, content)
-  const read = redmine.pages.readUrl(url, { isAnyHost: true, base: rootPath })
+  const read = redmine.pages.readUrl(url, { isAnyHost: true, base })
 
   if (!project && isAnyOf(read?.key, projectKeys)) {
     return
   }
 
   if (read?.key === 'project-issues') {
-    return { kind: 'issues', root, alternateHrefs, project }
+    return { kind: 'issues', base, alternateHrefs, project }
   }
 
   if (read?.key === 'project-news') {
-    return { kind: 'news', root, alternateHrefs, project }
+    return { kind: 'news', base, alternateHrefs, project }
   }
 
   if (read?.key === 'project-activity') {
-    return { kind: 'activity', root, alternateHrefs, project }
+    return { kind: 'activity', base, alternateHrefs, project }
   }
 
   if (read?.key === 'board' && project) {
-    return { kind: 'board', root, alternateHrefs, project, boardId: read.values.boardId }
+    return { kind: 'board', base, alternateHrefs, project, boardId: read.values.boardId }
   }
 
-  // The bare repository page names its default repository only in its own feed links.
-  const linkedRepository = content?.match(repositoryRevisionsRegex)?.[1]
-  const repository = linkedRepository ? encodePathSegment(linkedRepository) : undefined
+  const repository = findRepository(url, content, base)
 
   if (read?.key === 'repository' && project && repository) {
-    return { kind: 'repository', root, alternateHrefs, project, repository }
+    return { kind: 'repository', base, alternateHrefs, project, repository }
   }
 
   if (read?.key === 'issue') {
-    return { kind: 'issue', root, alternateHrefs, issueId: read.values.issueId }
+    return { kind: 'issue', base, alternateHrefs, issueId: read.values.issueId }
   }
 
   if (read?.key === 'user') {
-    return { kind: 'user', root, alternateHrefs, userId: read.values.userId }
+    return { kind: 'user', base, alternateHrefs, userId: read.values.userId }
   }
 
   if (read?.key === 'projects') {
-    return { kind: 'projects', root, alternateHrefs }
+    return { kind: 'projects', base, alternateHrefs }
   }
 
   if (read?.key === 'issues') {
-    return { kind: 'issues', root, alternateHrefs }
+    return { kind: 'issues', base, alternateHrefs }
   }
 
   if (read?.key === 'news') {
-    return { kind: 'news', root, alternateHrefs }
+    return { kind: 'news', base, alternateHrefs }
   }
 
   if (read?.key === 'activity') {
-    return { kind: 'activity', root, alternateHrefs }
+    return { kind: 'activity', base, alternateHrefs }
   }
 
   if (project) {
     return {
       kind: 'project',
-      root,
+      base,
       alternateHrefs,
       project,
       hasIssues: hasMenuItem(content, 'issues'),
@@ -208,7 +235,7 @@ export const getRedminePage = (
     }
   }
 
-  return { kind: 'home', root, alternateHrefs }
+  return { kind: 'home', base, alternateHrefs }
 }
 
 export const redmineHandler: PlatformHandler = {
@@ -227,15 +254,21 @@ export const redmineHandler: PlatformHandler = {
       return []
     }
 
-    // An install under a sub-path such as /redmine keeps it in the root of every feed.
-    const params: PlatformFeedParams = { root: page.root, project: page.project }
+    const siteFeeds = feeds.forSite(url)
+
+    if (!siteFeeds) {
+      return []
+    }
+
+    // An install under a sub-path such as /redmine keeps it in the base of every feed.
+    const params: PlatformFeedParams = { base: page.base, project: page.project }
 
     const getFeedEntry = (
       key: RedmineFeedKey,
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
       return withAlternateSpelling(
-        feeds.getFeedEntry(key, { values: { ...params, ...values } }),
+        siteFeeds.getFeedEntry(key, { values: { ...params, ...values } }),
         page.alternateHrefs,
       )
     }

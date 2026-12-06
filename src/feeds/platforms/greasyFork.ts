@@ -8,12 +8,12 @@ import { findDescendant, findElement, hasClass } from '../../common/utils.js'
 // Handler needed for: new, updated, user.
 
 export type GreasyForkUrl =
-  | { kind: 'user'; locale: string; userId: string }
-  | { kind: 'script'; locale: string }
-  | { kind: 'home'; locale: string }
+  | { kind: 'user'; locale?: string; userId: string }
+  | { kind: 'script'; locale?: string }
+  | { kind: 'home'; locale?: string }
 export type GreasyForkPage =
-  | { kind: 'user'; locale: string; userId: string }
-  | { kind: 'home'; locale: string }
+  | { kind: 'user'; locale?: string; userId: string }
+  | { kind: 'home'; locale?: string }
 
 const feeds = withHintLabels(greasyFork.feeds)
 
@@ -24,8 +24,7 @@ export const parseGreasyForkUrl = (url: string): GreasyForkUrl | undefined => {
     return
   }
 
-  // A page without a locale redirects to one by the browser language.
-  const locale = page.values.locale ?? 'en'
+  const { locale } = page.values
 
   if (page.key === 'user') {
     return { kind: 'user', locale, userId: page.values.userId }
@@ -76,7 +75,7 @@ export const greasyForkHandler: PlatformHandler = {
       return []
     }
 
-    const params = { scheme: 'https', locale: page.locale }
+    const params = { locale: page.locale }
 
     if (page.kind === 'user') {
       return [pageFeeds.getFeedEntry('user', { values: { ...params, userId: page.userId } })]

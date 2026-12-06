@@ -1,4 +1,4 @@
-import { isAnyOf } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
 import { shinobi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -9,9 +9,15 @@ import { findElement, hasMarker } from '../../common/utils.js'
 const feeds = withHintLabels(shinobi.feeds)
 
 // Every blog page prints the Ninja Blog banner, whose logo loads from the blog's own host.
-export const isShinobiHtml = (content: string): boolean => {
+export const isShinobiHtml = (content: string, url?: string): boolean => {
   const logo = findElement(content, (element) => {
-    return element.name === 'img' && isAnyOf(element.attribs.src, '/admin/img/blogheader_logo.png')
+    const src = parseUrl(element.attribs.src, url)
+
+    return (
+      element.name === 'img' &&
+      getOrigin(src) === getOrigin(url) &&
+      shinobi.pages.readUrl(src?.href ?? '', { isAnyHost: true })?.key === 'banner'
+    )
   })
 
   return logo !== undefined

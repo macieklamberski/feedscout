@@ -43,7 +43,7 @@ describe('isXenforoHtml', () => {
 
 describe('parseXenforoUrl', () => {
   it('should return the forum for a short forum route', () => {
-    const expected: XenforoUrl = { kind: 'forum', basePath: '', route: 'f', forumPath: 'general.2' }
+    const expected: XenforoUrl = { kind: 'forum', route: 'f', forumPath: 'general.2' }
 
     expect(parseXenforoUrl('https://forum.example/f/general.2/')).toEqual(expected)
   })
@@ -51,7 +51,6 @@ describe('parseXenforoUrl', () => {
   it('should return the forum with a canonical route for a capitalized one', () => {
     const expected: XenforoUrl = {
       kind: 'forum',
-      basePath: '',
       route: 'forums',
       forumPath: 'general.2',
     }
@@ -62,7 +61,6 @@ describe('parseXenforoUrl', () => {
   it('should return the forum with the sub-path the board is mounted under', () => {
     const expected: XenforoUrl = {
       kind: 'forum',
-      basePath: '/community',
       route: 'forums',
       forumPath: 'general.2',
     }
@@ -88,7 +86,6 @@ describe('getXenforoPage', () => {
     const value = 'https://example.com/community/forums/news.12/'
     const expected: XenforoPage = {
       kind: 'forum',
-      basePath: '/community',
       route: 'forums',
       forumPath: 'news.12',
     }
@@ -98,13 +95,13 @@ describe('getXenforoPage', () => {
 
   it('should return the base path the config prints for a board page', () => {
     const value = 'https://example.com/community/whats-new/'
-    const expected: XenforoPage = { kind: 'board', basePath: '/community' }
+    const expected: XenforoPage = { kind: 'board', base: ['community'] }
 
     expect(getXenforoPage(value, configHtml)).toEqual(expected)
   })
 
-  it('should return an empty base path for a board page without content', () => {
-    const expected: XenforoPage = { kind: 'board', basePath: '' }
+  it('should return an empty base for a board page without content', () => {
+    const expected: XenforoPage = { kind: 'board', base: [] }
 
     expect(getXenforoPage('https://example.com/community/', undefined)).toEqual(expected)
   })
@@ -113,8 +110,8 @@ describe('getXenforoPage', () => {
     expect(getXenforoPage('not-a-url', configHtml)).toBeUndefined()
   })
 
-  it('should return an empty base path when the config path does not hold the page', () => {
-    const expected: XenforoPage = { kind: 'board', basePath: '' }
+  it('should return an empty base when the config path does not hold the page', () => {
+    const expected: XenforoPage = { kind: 'board', base: [] }
 
     expect(getXenforoPage('https://example.com/whats-new/', configHtml)).toEqual(expected)
   })

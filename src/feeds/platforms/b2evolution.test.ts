@@ -294,16 +294,16 @@ describe('b2evolutionHandler', () => {
       expect(b2evolutionHandler.resolve('https://example.com/blogs/', value)).toEqual([])
     })
 
-    it('should drop a disp parameter in front of the skin from the comments feeds', () => {
+    it('should drop a disp parameter in front of the skin from the feeds', () => {
       const value =
         '<a href="https://example.com/index.php?blog=2&amp;disp=posts&amp;tempskin=_rss2&amp;disp=comments">Comments</a>'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2&disp=posts',
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?tempskin=_atom&blog=2&disp=posts',
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
