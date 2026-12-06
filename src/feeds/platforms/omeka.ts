@@ -128,13 +128,9 @@ export const omekaHandler: PlatformHandler = {
 
     const { base } = page
 
-    if (page.kind === 'browse') {
-      const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
+    const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
 
-      if (!browseUrl) {
-        return []
-      }
-
+    if (page.kind === 'browse' && browseUrl) {
       const key = hasFilter(new URLSearchParams(page.query))
         ? 'omeka:filtered-items'
         : 'omeka:items'
