@@ -1,4 +1,4 @@
-import { coerceArray, isHttpUrl, isString, normalizeUrl, resolveFeedScheme } from 'trousse'
+import { coerceArray, isHttpUrl, isString, normalizeUrl } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -25,6 +25,7 @@ import {
   normalizeUriEntry,
   omitReadPages,
   reportError,
+  resolveInputUrl,
   stripHash,
 } from './utils.js'
 
@@ -76,7 +77,7 @@ const runDiscover = async <TValid>(
   let requestedUrl: string | undefined
 
   if (inputUrl) {
-    requestedUrl = resolveFeedScheme(inputUrl)
+    requestedUrl = resolveInputUrl(inputUrl)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 

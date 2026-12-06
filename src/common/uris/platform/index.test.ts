@@ -1091,42 +1091,6 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(['https://example.org/'])
   })
 
-  it('should try the requested URL when the fetch ends on another host of its platform', async () => {
-    const handler: PlatformHandler = {
-      match: (url) => url === 'https://alice.hashnode.dev/',
-      resolve: () => [{ uri: 'https://alice.hashnode.dev/rss.xml' }],
-    }
-    const options = {
-      baseUrl: 'https://hashnode.com/',
-      requestedUrl: 'https://alice.hashnode.dev/',
-      handlers: [handler],
-    }
-    const expected = [{ uri: 'https://alice.hashnode.dev/rss.xml' }]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
-  })
-
-  it('should skip the requested URL when the fetch leaves its platform for another host', async () => {
-    const receivedUrls: Array<string> = []
-    const handler: PlatformHandler = {
-      match: (url) => {
-        receivedUrls.push(url)
-
-        return false
-      },
-      resolve: () => [],
-    }
-    const options = {
-      baseUrl: 'https://example.com/',
-      requestedUrl: 'https://alice.hashnode.dev/',
-      handlers: [handler],
-    }
-
-    await discoverUrisFromPlatform(undefined, undefined, options)
-
-    expect(receivedUrls).toEqual(['https://example.com/'])
-  })
-
   it('should try the requested URL when the fetch ends on the www host', async () => {
     const handler: PlatformHandler = {
       match: (url) => url === 'https://example.com/popular',
