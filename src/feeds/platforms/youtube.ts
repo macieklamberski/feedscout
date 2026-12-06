@@ -65,13 +65,9 @@ const extractChannelIdFromContent = (content: string): string | undefined => {
 }
 
 const getPlaylistEntry = (playlistId: string | undefined): DiscoverUriEntry | undefined => {
-  for (const key of playlistKeys) {
-    const entry = feeds.getFeedEntry(key, { values: { playlistId } })
-
-    if (entry) {
-      return entry
-    }
-  }
+  return playlistKeys
+    .map((key) => feeds.getFeedEntry(key, { values: { playlistId } }))
+    .find((entry) => entry !== undefined)
 }
 
 const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> => {

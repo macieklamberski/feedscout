@@ -29,11 +29,10 @@ const getPinwBase = (url: string, content: string | undefined): Array<string> | 
     return
   }
 
-  const pageSegments = getPathSegments(url)
   const rawBase = player.rawValues?.base
-  const base = Array.isArray(rawBase) ? rawBase : []
+  const basePath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `${segment}/`).join('')
 
-  if (!base.every((segment, index) => segment === pageSegments[index])) {
+  if (!`${getPathSegments(url).join('/')}/`.startsWith(basePath)) {
     return
   }
 

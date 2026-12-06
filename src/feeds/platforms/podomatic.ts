@@ -31,13 +31,7 @@ export const podomaticHandler: PlatformHandler = {
     }
 
     // A show has its own subdomain, where the directory page of the show redirects.
-    const entry = feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })
-
-    if (!entry) {
-      return []
-    }
-
-    return [entry]
+    return [feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,
