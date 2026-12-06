@@ -1,6 +1,10 @@
 import { parseUrl } from 'trousse'
 import { opencartJournal } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
 
@@ -9,7 +13,7 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 export type OpencartJournalPage = {
   kind: 'store'
-  storeUrl: string
+  site: PlatformSite
   version: 'journal2' | 'journal3'
 }
 
@@ -56,13 +60,13 @@ export const getOpencartJournalPage = (
     return
   }
 
-  const storeUrl = parseUrl('.', baseUrl)?.href
+  const site = readPlatformSite(opencartJournal.pages, parseUrl('.', baseUrl)?.href ?? '')
 
-  if (!storeUrl) {
+  if (!site) {
     return
   }
 
-  return { kind: 'store', storeUrl, version }
+  return { kind: 'store', site, version }
 }
 
 export const opencartJournalHandler: PlatformHandler = {
@@ -72,25 +76,17 @@ export const opencartJournalHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getOpencartJournalPage(url, content)
-    const pageFeeds = feeds.forSite(url)
 
-    if (!page || !pageFeeds) {
+    if (!page) {
       return []
     }
 
-    const root = page.storeUrl
+    const values = { ...page.site, version: page.version }
 
     if (page.version === 'journal2') {
-      return [
-        pageFeeds.getFeedEntry('blog', { values: { root, version: page.version }, format: 'rss' }),
-      ]
+      return [feeds.getFeedEntry('blog', { values, format: 'rss' })]
     }
 
-    return [
-      pageFeeds.getFeedSpellings('blog', {
-        values: { root, version: page.version },
-        format: 'rss',
-      }),
-    ]
+    return [feeds.getFeedSpellings('blog', { values, format: 'rss' })]
   },
 }
