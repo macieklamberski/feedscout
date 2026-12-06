@@ -31,14 +31,20 @@ describe('getPubliiPage', () => {
 
   it('should return the site root a media link names', () => {
     const value = 'https://example.com/blog/first-post.html'
-    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com/blog' }
+    const expected: PubliiPage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.com', base: ['blog'] },
+    }
 
     expect(getPubliiPage(value, mediaHtml)).toEqual(expected)
   })
 
   it('should return the origin for a page with the generator meta alone', () => {
     const value = 'https://example.com/blog/first-post.html'
-    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com' }
+    const expected: PubliiPage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+    }
 
     expect(getPubliiPage(value, publiiHtml)).toEqual(expected)
   })
@@ -58,7 +64,10 @@ describe('getPubliiPage', () => {
 
   it('should return the origin for a media link on another host with the generator meta', () => {
     const value = 'https://example.com/first-post.html'
-    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://example.com' }
+    const expected: PubliiPage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+    }
 
     expect(getPubliiPage(value, `${publiiHtml}${cdnMediaHtml}`)).toEqual(expected)
   })
@@ -66,7 +75,10 @@ describe('getPubliiPage', () => {
   it('should return the site root a media link names on the www host', () => {
     const value = 'https://example.com/blog/first-post.html'
     const content = '<img src="https://www.example.com/blog/media/website/logo.png">'
-    const expected: PubliiPage = { kind: 'site', siteUrl: 'https://www.example.com/blog' }
+    const expected: PubliiPage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'www.example.com', base: ['blog'] },
+    }
 
     expect(getPubliiPage(value, content)).toEqual(expected)
   })

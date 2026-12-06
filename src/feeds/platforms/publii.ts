@@ -1,6 +1,10 @@
 import { getOrigin } from 'trousse'
 import { publii } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
 
@@ -20,7 +24,7 @@ export const isPubliiHtml = (content: string): boolean => {
   return hasGenerator(content) || mediaUrlRegex.test(content)
 }
 
-export type PubliiPage = { kind: 'site'; siteUrl: string }
+export type PubliiPage = { kind: 'site'; site: PlatformSite }
 
 // A media link names the site root only when the page sits under it. One on another host is a CDN
 // or an image of another site.
@@ -36,23 +40,24 @@ const getMediaSiteUrl = (url: string, content: string | undefined): string | und
 
 // Without a media link that holds the page, the generator meta alone puts the site at the origin.
 export const getPubliiPage = (url: string, content: string | undefined): PubliiPage | undefined => {
-  const siteUrl = getMediaSiteUrl(url, content)
+  const mediaSiteUrl = getMediaSiteUrl(url, content)
+  const mediaSite = mediaSiteUrl ? readPlatformSite(publii.pages, mediaSiteUrl) : undefined
 
-  if (siteUrl) {
-    return { kind: 'site', siteUrl }
+  if (mediaSite) {
+    return { kind: 'site', site: mediaSite }
   }
 
   if (!content || !hasGenerator(content)) {
     return
   }
 
-  const origin = getOrigin(url)
+  const site = readPlatformSite(publii.pages, getOrigin(url) ?? '')
 
-  if (!origin) {
+  if (!site) {
     return
   }
 
-  return { kind: 'site', siteUrl: origin }
+  return { kind: 'site', site }
 }
 
 export const publiiHandler: PlatformHandler = {
@@ -66,15 +71,14 @@ export const publiiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPubliiPage(url, content)
-    const pageFeeds = feeds.forSite(url)
 
-    if (!page || !pageFeeds) {
+    if (!page) {
       return []
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
-      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'json' }),
+      feeds.getFeedEntry('posts', { values: page.site, format: 'atom' }),
+      feeds.getFeedEntry('posts', { values: page.site, format: 'json' }),
     ]
   },
 }

@@ -1,14 +1,18 @@
 import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { type Element, findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type PlonePage =
-  | { kind: 'search'; portalUrl: string; query: string }
-  | { kind: 'site'; portalUrl: string }
+  | { kind: 'search'; site: PlatformSite; query: string }
+  | { kind: 'site'; site: PlatformSite }
   | { kind: 'folder'; folderUrl: string }
 
 const portalTypeRegex = /^portaltype-/
@@ -91,11 +95,13 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
     searchPage?.key === 'search' ? plone.pages.buildUrl('site', searchPage.values) : undefined
 
   if (searchPortalUrl) {
-    return {
-      kind: 'search',
-      portalUrl: portalUrl ?? searchPortalUrl,
-      query: parsedUrl.search.slice(1),
+    const site = readPlatformSite(plone.pages, portalUrl ?? searchPortalUrl)
+
+    if (!site) {
+      return
     }
+
+    return { kind: 'search', site, query: parsedUrl.search.slice(1) }
   }
 
   const siteUrl = portalUrl ?? parsedUrl.origin
@@ -103,7 +109,13 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 
   // The site root links the site feeds even when a document is its default page.
   if (pageUrl === siteUrl || contextUrl === siteUrl) {
-    return { kind: 'site', portalUrl: siteUrl }
+    const site = readPlatformSite(plone.pages, siteUrl)
+
+    if (!site) {
+      return
+    }
+
+    return { kind: 'site', site }
   }
 
   if (!contextUrl || anyWordMatchesAnyOf(body?.attribs.class ?? '', itemPortalTypes)) {
@@ -134,11 +146,11 @@ export const ploneHandler: PlatformHandler = {
       const searchPage = plone.pages.readUrl(url, { isAnyHost: true })
       const query = searchPage?.key === 'search' ? searchPage.values.query : undefined
 
-      return [pageFeeds.getFeedEntry('search', { values: { root: page.portalUrl, query } })]
+      return [pageFeeds.getFeedEntry('search', { values: { ...page.site, query } })]
     }
 
     if (page.kind === 'site') {
-      const params = { root: page.portalUrl }
+      const params = page.site
 
       return [
         pageFeeds.getFeedEntry('site', { values: params, format: 'rdf' }),
