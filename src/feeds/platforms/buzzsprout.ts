@@ -1,44 +1,25 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { buzzsprout } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, digitsRegex } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type BuzzsproutUrl = { kind: 'podcast'; podcastId: string }
-
-const hosts = ['buzzsprout.com', 'www.buzzsprout.com']
-
-export const parseBuzzsproutUrl = (url: string): BuzzsproutUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [podcastId] = getPathSegments(url)
-
-  if (!podcastId || !digitsRegex.test(podcastId)) {
-    return
-  }
-
-  return { kind: 'podcast', podcastId }
-}
+const feeds = withHintLabels(buzzsprout.feeds)
 
 export const buzzsproutHandler: PlatformHandler = {
   match: (url) => {
-    return parseBuzzsproutUrl(url) !== undefined
+    return buzzsprout.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBuzzsproutUrl(url)
+    const page = buzzsprout.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://rss.buzzsprout.com/${parsed.podcastId}.rss`,
-        hint: composeHint('buzzsprout:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

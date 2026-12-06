@@ -1,51 +1,22 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type KktixUrl, kktixHandler, parseKktixUrl } from './kktix.js'
-
-describe('parseKktixUrl', () => {
-  it('should return the organizer for an organizer page', () => {
-    const expected: KktixUrl = { kind: 'organizer', organizer: 'example' }
-
-    expect(parseKktixUrl('https://example.kktix.cc/')).toEqual(expected)
-  })
-
-  it('should return the organizer for an event page', () => {
-    const expected: KktixUrl = { kind: 'organizer', organizer: 'example' }
-
-    expect(parseKktixUrl('https://example.kktix.cc/events/a1b2c3d4')).toEqual(expected)
-  })
-
-  it('should return the organizer in lowercase for an uppercase host', () => {
-    const expected: KktixUrl = { kind: 'organizer', organizer: 'example' }
-
-    expect(parseKktixUrl('https://EXAMPLE.kktix.cc/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www subdomain', () => {
-    expect(parseKktixUrl('https://www.kktix.cc/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseKktixUrl('https://kktix.cc/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseKktixUrl('https://a.example.kktix.cc/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseKktixUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { kktixHandler } from './kktix.js'
 
 describe('kktixHandler', () => {
   describe('match', () => {
-    it('should match an organizer page', () => {
-      expect(kktixHandler.match('https://example.kktix.cc/')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://example.kktix.cc/'],
+      [true, 'https://EXAMPLE.kktix.cc/'],
+      [false, 'https://www.kktix.cc/'],
+      [false, 'https://kktix.cc/'],
+      [false, 'https://a.example.kktix.cc/'],
+      [false, 'https://example.com/'],
+    ]
 
-    it('should not match the www subdomain', () => {
-      expect(kktixHandler.match('https://www.kktix.cc/')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(kktixHandler.match(url)).toBe(expected)
     })
   })
 
@@ -58,7 +29,7 @@ describe('kktixHandler', () => {
       const value = 'https://example.kktix.cc/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.kktix.cc/events.atom?locale=zh-TW',
+          uri: 'https://example.kktix.cc/events.atom',
           hint: { key: 'kktix:events', label: 'Events' },
         },
       ]
@@ -70,7 +41,7 @@ describe('kktixHandler', () => {
       const value = 'https://example.kktix.cc/events/a1b2c3d4'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.kktix.cc/events.atom?locale=zh-TW',
+          uri: 'https://example.kktix.cc/events.atom',
           hint: { key: 'kktix:events', label: 'Events' },
         },
       ]
@@ -78,16 +49,44 @@ describe('kktixHandler', () => {
       expect(kktixHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the feed on https for an http page', () => {
+    it('should return the feed under the page scheme for an http page', () => {
       const value = 'http://example.kktix.cc/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.kktix.cc/events.atom?locale=zh-TW',
+          uri: 'http://example.kktix.cc/events.atom',
           hint: { key: 'kktix:events', label: 'Events' },
         },
       ]
 
       expect(kktixHandler.resolve(value)).toEqual(expected)
     })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the events hint for the events feed with another locale', () => {
+      const value = 'https://example.kktix.cc/events.atom?locale=ja'
+      const expected: DiscoverUriHint = { key: 'kktix:events', label: 'Events' }
+
+      expect(kktixHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})
+
+describe('discoverUrisFromPlatform', () => {
+  it('should return the feed URL as given for the events feed without a locale', async () => {
+    const value = 'https://example.kktix.cc/events.atom'
+    const options = {
+      ...defaultPlatformOptions,
+      handlers: [kktixHandler],
+      baseUrl: value,
+    }
+    const expected: Array<DiscoverUriEntry> = [
+      {
+        uri: 'https://example.kktix.cc/events.atom',
+        hint: { key: 'kktix:events', label: 'Events' },
+      },
+    ]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

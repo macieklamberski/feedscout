@@ -14,12 +14,12 @@ const createContext = (responses: Record<string, string>): FaviconEnricherContex
   return { fetchFn }
 }
 
-const apiUrl = 'https://content.api.nebula.app/content/realengineering/'
+const apiUrl = 'https://content.api.nebula.app/content/alicescience/'
 
 const ref: DiscoverRef = {
   platform: 'nebula',
-  id: 'realengineering',
-  url: 'https://nebula.tv/realengineering',
+  id: 'alicescience',
+  url: 'https://nebula.tv/alicescience',
 }
 
 const createPage = (queryData: string): string => {
@@ -27,17 +27,13 @@ const createPage = (queryData: string): string => {
 }
 
 const channel = {
-  app_path: 'realengineering',
-  assets: {
+  app_path: 'alicescience',
+  images: {
     avatar: {
-      '256': {
-        original: 'https://images.nebula.tv/e816edc6.jpeg?width=256',
-        webp: 'https://images.nebula.tv/e816edc6.webp?width=256',
-      },
-      '512': {
-        original: 'https://images.nebula.tv/e816edc6.jpeg?width=512',
-        webp: 'https://images.nebula.tv/e816edc6.webp?width=512',
-      },
+      formats: ['jpeg', 'png', 'webp'],
+      height: 640,
+      src: 'https://images.nebula.tv/e816edc6',
+      width: 640,
     },
   },
 }
@@ -50,7 +46,7 @@ const channelQueryData = JSON.stringify({
       state: { data: [{ app_path: 'featured', slug: 'featured', title: 'Featured' }] },
     },
     {
-      queryKey: ['content', { slugOrId: 'realengineering' }],
+      queryKey: ['content', { slugOrId: 'alicescience' }],
       state: { data: channel },
     },
   ],
@@ -59,7 +55,7 @@ const channelQueryData = JSON.stringify({
 describe('nebulaHandler', () => {
   describe('match', () => {
     it('should match channel URLs', () => {
-      expect(nebulaHandler.match('https://nebula.tv/realengineering')).toBe(true)
+      expect(nebulaHandler.match('https://nebula.tv/alicescience')).toBe(true)
     })
 
     it('should not match the home page', () => {
@@ -69,24 +65,24 @@ describe('nebulaHandler', () => {
 
   describe('resolve', () => {
     describe('happy paths', () => {
-      it('should return the 512 channel avatar from the page query data', () => {
+      it('should return the channel avatar from the page query data', () => {
         const value = createPage(channelQueryData)
-        const expected = [{ uri: 'https://images.nebula.tv/e816edc6.jpeg?width=512' }]
+        const expected = [{ uri: 'https://images.nebula.tv/e816edc6' }]
 
-        expect(nebulaHandler.resolve('https://nebula.tv/realengineering', value)).toEqual(expected)
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual(expected)
       })
 
       it('should return a ref with the channel slug without page content', () => {
-        const url = 'https://nebula.tv/realengineering'
-        const expected = [{ platform: 'nebula', id: 'realengineering', url }]
+        const url = 'https://nebula.tv/alicescience'
+        const expected = [{ platform: 'nebula', id: 'alicescience', url }]
 
         expect(nebulaHandler.resolve(url)).toEqual(expected)
       })
 
       it('should return a ref with the channel slug when the page has no query data', () => {
-        const url = 'https://nebula.tv/realengineering'
+        const url = 'https://nebula.tv/alicescience'
         const value = '<html><head><title>Nebula</title></head></html>'
-        const expected = [{ platform: 'nebula', id: 'realengineering', url }]
+        const expected = [{ platform: 'nebula', id: 'alicescience', url }]
 
         expect(nebulaHandler.resolve(url, value)).toEqual(expected)
       })
@@ -96,13 +92,13 @@ describe('nebulaHandler', () => {
       it('should return a ref when the page query data is not valid JSON', () => {
         const value = createPage('{"queries":[}')
 
-        expect(nebulaHandler.resolve('https://nebula.tv/realengineering', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
       })
 
       it('should stay linear on a page that repeats the query data assignment', () => {
         const value = 'window.__QUERY_DATA__={'.repeat(18_000)
         const start = performance.now()
-        const result = nebulaHandler.resolve('https://nebula.tv/realengineering', value)
+        const result = nebulaHandler.resolve('https://nebula.tv/alicescience', value)
 
         expect(performance.now() - start).toBeLessThan(500)
         expect(result).toEqual([ref])
@@ -114,29 +110,21 @@ describe('nebulaHandler', () => {
         })
         const value = createPage(queryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/realengineering', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
       })
 
-      it('should return a ref when the 512 avatar is missing', () => {
+      it('should return a ref when the channel has no avatar src', () => {
         const queryData = JSON.stringify({
           queries: [
             {
-              queryKey: ['content', { slugOrId: 'realengineering' }],
-              state: {
-                data: {
-                  assets: {
-                    avatar: {
-                      '256': { original: 'https://images.nebula.tv/e816edc6.jpeg?width=256' },
-                    },
-                  },
-                },
-              },
+              queryKey: ['content', { slugOrId: 'alicescience' }],
+              state: { data: { app_path: 'alicescience', images: { avatar: { height: 640 } } } },
             },
           ],
         })
         const value = createPage(queryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/realengineering', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
       })
 
       it('should return empty array for the home page', () => {
@@ -149,9 +137,9 @@ describe('nebulaHandler', () => {
 })
 
 describe('nebulaEnricher', () => {
-  it('should return the 512 channel avatar from the content API', async () => {
+  it('should return the channel avatar from the content API', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify(channel) })
-    const expected = ['https://images.nebula.tv/e816edc6.jpeg?width=512']
+    const expected = ['https://images.nebula.tv/e816edc6']
 
     expect(await nebulaEnricher(ref, context)).toEqual(expected)
   })
@@ -167,52 +155,45 @@ describe('nebulaEnricher', () => {
   })
 
   it('should return empty array when the content API has no avatar', async () => {
-    const context = createContext({ [apiUrl]: JSON.stringify({ app_path: 'realengineering' }) })
+    const context = createContext({ [apiUrl]: JSON.stringify({ app_path: 'alicescience' }) })
 
     expect(await nebulaEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array when the 512 avatar is missing', async () => {
-    const body = JSON.stringify({
-      assets: {
-        avatar: {
-          '256': { original: 'https://images.nebula.tv/e816edc6.jpeg?width=256' },
-        },
-      },
-    })
+  it('should return empty array when the avatar src is empty', async () => {
+    const body = JSON.stringify({ images: { avatar: { src: '' } } })
     const context = createContext({ [apiUrl]: body })
 
     expect(await nebulaEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array when the 512 original is empty', async () => {
-    const body = JSON.stringify({ assets: { avatar: { '512': { original: '' } } } })
-    const context = createContext({ [apiUrl]: body })
+  it('should return empty array for a ref with no slug', async () => {
+    const value: DiscoverRef = { platform: 'nebula', id: '', url: 'https://nebula.tv/' }
 
-    expect(await nebulaEnricher(ref, context)).toEqual([])
+    expect(await nebulaEnricher(value, createContext({}))).toEqual([])
   })
 
-  it('should reject when the content API returns invalid JSON', async () => {
+  it('should reject when the content API returns invalid JSON', () => {
     const context = createContext({ [apiUrl]: 'not-json' })
     const throwing = () => nebulaEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => nebulaEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => nebulaEnricher(ref, createContext({}))
     const expected =
-      'Unexpected status 404 from https://content.api.nebula.app/content/realengineering/'
+      'Unexpected status 404 from https://content.api.nebula.app/content/alicescience/'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

@@ -1,32 +1,31 @@
-import { encodePathSegment, getPathSegments } from 'trousse'
+import { sermonNet } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers church.
-// Handler needed for: channel.
+// Generic finds: church.
+// Handler needed for: channel, channel-audio-pdf, channel-media, channel-video.
 
 export type SermonNetUrl = { kind: 'church' } | { kind: 'channel'; channel: string }
 export type SermonNetPage =
   | { kind: 'church'; channels: Array<string> }
   | { kind: 'channel'; channel: string }
 
-const domains = ['sermon.net']
-
 // The page links no feed. It embeds the channels and series of its media centre as JSON, and each
 // one the church owns serves a feed.
 const channelRegex = /"is_series":(?:false|true),"url":"([^"]+)"/g
 
+const feeds = withHintLabels(sermonNet.feeds)
+
 export const parseSermonNetUrl = (url: string): SermonNetUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  const page = sermonNet.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  // A channel page and its postings sit at `/{mediaCentre}/{channel}`.
-  const [, channel] = getPathSegments(url)
-
-  if (channel) {
-    return { kind: 'channel', channel }
+  if (page.key === 'channel') {
+    return { kind: 'channel', channel: page.values.channel }
   }
 
   return { kind: 'church' }
@@ -40,6 +39,12 @@ export const getSermonNetPage = (
 
   if (!parsed) {
     return
+  }
+
+  // Without the page only the URL names the channel, and the church feed is another channel on
+  // some sites.
+  if (parsed.kind === 'channel' && !content) {
+    return parsed
   }
 
   const channels: Array<string> = []
@@ -65,37 +70,39 @@ export const sermonNetHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSermonNetPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-
+    // The church's feed needs no value from the page, so every page builds it after its own feeds.
     if (page.kind === 'channel') {
+      const values = { channel: page.channel }
+      const rawValues = sermonNet.pages.readUrl(url)?.rawValues
+
       return [
-        {
-          uri: `${origin}/rss/${page.channel}/audio`,
-          hint: composeHint('sermon-net:channel'),
-        },
+        pageFeeds.getFeedEntry('channel', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-media', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-video', { values, rawValues }),
+        pageFeeds.getFeedEntry('channel-audio-pdf', { values, rawValues }),
+        pageFeeds.getFeedEntry('church'),
       ]
     }
 
-    if (page.channels.length > 0) {
-      return page.channels.map((channel) => {
-        // The channel is page text, which can hold a `/`.
-        const uri = `${origin}/rss/${encodePathSegment(channel)}/audio`
-
-        return { uri, hint: composeHint('sermon-net:channel') }
-      })
-    }
-
-    // A church whose media was removed lists no channel and still serves an empty feed here.
+    // The channel is page text, which can hold a `/`, and the table escapes it.
     return [
-      {
-        uri: `${origin}/rss`,
-        hint: composeHint('sermon-net:church'),
-      },
+      ...page.channels.flatMap((channel) => {
+        return [
+          pageFeeds.getFeedEntry('channel', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-media', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-video', { values: { channel } }),
+          pageFeeds.getFeedEntry('channel-audio-pdf', { values: { channel } }),
+        ]
+      }),
+      pageFeeds.getFeedEntry('church'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

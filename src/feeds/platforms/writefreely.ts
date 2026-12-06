@@ -1,39 +1,18 @@
-import { getPathSegments } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { parseUrl } from 'trousse'
+import { writefreely } from 'urlatlas'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  type Element,
-  findDescendant,
-  findElement,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { findDescendant, findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers singleUserArchive, singleUserLanguage, singleUserPage, singleUserPost, tag (guess, html), partly covers blog, blogTag, post.
+// Generic finds: blog, tag.
+// Handler needed for: reader.
 
-export type WritefreelyPage = { blogPath: string; tag?: string }
+export type WritefreelyPage = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 
-const tagPathRegex = /\/tag:([^/]+)/i
-const rootRouteRegex = /^\/(?:(?:tag|lang):|page\/\d+(?:\/|$)|archive\/?$)/i
 const blogPathRegex = /^\/(?:[^/]+\/)?$/
 
-const getUrlBlogPath = (url: string): string | undefined => {
-  const { pathname } = new URL(url)
-  const [first] = getPathSegments(url)
-
-  if (!first) {
-    return
-  }
-
-  // A single-user instance serves its tag, language, page and archive routes at the root.
-  if (rootRouteRegex.test(pathname)) {
-    return '/'
-  }
-
-  return `/${first}/`
-}
+const feeds = withHintLabels(writefreely.feeds)
 
 // A single-user instance serves its one blog at the root, and the blog title links to it.
 const getBlogPath = (content: string | undefined): string | undefined => {
@@ -52,14 +31,16 @@ const getBlogPath = (content: string | undefined): string | undefined => {
   return href
 }
 
-const isWriteStylesheet = (element: Element): boolean => {
-  return element.attribs.href?.startsWith('/css/write.css') ?? false
-}
+export const isWritefreelyHtml = (content: string, url?: string): boolean => {
+  const stylesheet = findElement(content, (element) => {
+    const href = parseUrl(element.attribs.href, url)?.href
 
-export const isWritefreelyHtml = (content: string): boolean => {
+    return writefreely.pages.readUrl(href ?? '', { isAnyHost: true })?.key === 'stylesheet'
+  })
+
   return (
     hasMetaContent(content, 'generator', 'WriteFreely') ||
-    findElement(content, isWriteStylesheet) !== undefined ||
+    stylesheet !== undefined ||
     // A Write.as blog on its own domain runs the same routes under the `Write.as` generator.
     hasMetaContent(content, 'generator', 'Write.as')
   )
@@ -69,28 +50,36 @@ const getWritefreelyPage = (
   url: string,
   content: string | undefined,
 ): WritefreelyPage | undefined => {
-  const urlBlogPath = getUrlBlogPath(url)
+  const page = writefreely.pages.readUrl(url, { isAnyHost: true })
   const blogPath = getBlogPath(content)
 
   // The root of a single-user instance is its blog, and a multi-user root redirects to /signup or
   // /read, so only a blog title linking the root names a blog there.
-  if (!urlBlogPath) {
-    if (blogPath !== '/') {
-      return
-    }
-
-    return { blogPath }
+  if (!page || (page.key === 'home' && blogPath !== '/')) {
+    return
   }
 
+  const blogPage = blogPath
+    ? writefreely.pages.readUrl(parseUrl(blogPath, url)?.href ?? '', { isAnyHost: true })
+    : page
+  const isBlog = blogPage?.key === 'blog' || blogPage?.key === 'tag'
+  const isTag = page.key === 'tag'
+
   return {
-    blogPath: blogPath ?? urlBlogPath,
-    tag: new URL(url).pathname.match(tagPathRegex)?.[1],
+    values: {
+      blog: isBlog ? blogPage.values.blog : undefined,
+      tag: isTag ? page.values.tag : undefined,
+    },
+    rawValues: {
+      blog: isBlog ? blogPage.rawValues?.blog : undefined,
+      tag: isTag ? page.rawValues?.tag : undefined,
+    },
   }
 }
 
 export const writefreelyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isWritefreelyHtml })) {
+    if (!hasMarker(content, headers, { html: isWritefreelyHtml }, url)) {
       return false
     }
 
@@ -99,28 +88,37 @@ export const writefreelyHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getWritefreelyPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const { blogPath, tag } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const { values = {}, rawValues } = page
 
-    if (tag) {
-      uris.push({
-        uri: `${origin}${blogPath}tag:${tag}/feed/`,
-        hint: composeHint('writefreely:tag'),
-      })
+    // The instance reader holds every blog of a multi-user instance.
+    if (values.blog && values.tag) {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('blog', { values, rawValues }),
+        pageFeeds.getFeedEntry('reader'),
+      ]
     }
 
-    uris.push({ uri: `${origin}${blogPath}feed/`, hint: composeHint('writefreely:blog') })
-
-    if (blogPath !== '/') {
-      uris.push({ uri: `${origin}/read/feed/`, hint: composeHint('writefreely:reader') })
+    if (values.blog) {
+      return [
+        pageFeeds.getFeedEntry('blog', { values, rawValues }),
+        pageFeeds.getFeedEntry('reader'),
+      ]
     }
 
-    return uris
+    if (values.tag) {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('blog', { values, rawValues }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('blog', { values, rawValues })]
   },
 }

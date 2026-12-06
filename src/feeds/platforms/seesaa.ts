@@ -1,48 +1,31 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { seesaa } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog, iiblog, seesaaBlog, seesaaSpace, sokuho, xblog (html), partly covers stablo.
+// Generic finds: posts.
+// Handler adds formats for: posts (rss).
 
-export type SeesaaUrl = { kind: 'blog' }
-
-const domains = [
-  'seesaa.net',
-  'iiblog.jp',
-  'seesaa.blog',
-  'seesaa.space',
-  'sokuho.org',
-  'stablo.jp',
-  'xblog.jp',
-]
-
-export const parseSeesaaUrl = (url: string): SeesaaUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(seesaa.feeds)
 
 export const seesaaHandler: PlatformHandler = {
   match: (url) => {
-    return parseSeesaaUrl(url) !== undefined
+    return seesaa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSeesaaUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!seesaa.pages.readUrl(url) || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({ uri: `${origin}/index20.rdf`, hint: composeHint('seesaa:posts', 'rss') })
-    uris.push({ uri: `${origin}/index.rdf`, hint: composeHint('seesaa:posts', 'rdf') })
-
-    return uris
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('podcast', { format: 'rss' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

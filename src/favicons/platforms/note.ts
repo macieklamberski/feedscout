@@ -1,8 +1,9 @@
-import { isNonEmptyString } from 'trousse'
+import { isNonEmptyString, parseJson } from 'trousse'
+import { note } from 'urlatlas'
+import { note as noteFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseNoteUrl } from '../../feeds/platforms/note.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'note'
 
@@ -11,24 +12,22 @@ const platform = 'note'
 const profileImageUrlRegex = /profileImageUrl\\?":\\?"((?:[^"\\]|\\u[\da-f]{4})+)/i
 
 const getOwner = (url: string): string | undefined => {
-  const parsed = parseNoteUrl(url)
+  const page = note.pages.readUrl(url)
 
-  if (parsed?.kind === 'note' || parsed?.kind === 'user' || parsed?.kind === 'magazine') {
-    return parsed.username
+  if (page?.key === 'note' || page?.key === 'user' || page?.key === 'magazine') {
+    return page.values.username
   }
 }
 
 const parseProfileImageUrl = (content: string): string | undefined => {
-  const match = content.match(profileImageUrlRegex)
+  const match = profileImageUrlRegex.exec(content)
 
   if (!match?.[1]) {
     return
   }
 
   // A broken page payload must not hide the creators API, which the ref falls back to.
-  try {
-    return JSON.parse(`"${match[1]}"`)
-  } catch {}
+  return parseJson<string>(`"${match[1]}"`)
 }
 
 export const noteHandler: PlatformHandler = {
@@ -44,7 +43,7 @@ export const noteHandler: PlatformHandler = {
     }
 
     // A magazine or article page payload describes the magazine or article, not its owner.
-    if (parseNoteUrl(url)?.kind === 'user' && content) {
+    if (note.pages.readUrl(url)?.key === 'user' && content) {
       const profileImageUrl = parseProfileImageUrl(content)
 
       if (isNonEmptyString(profileImageUrl)) {
@@ -62,12 +61,21 @@ export const noteEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://note.com/api/v2/creators/${ref.id}`)
-  const profileImageUrl = parseResponseJson(response)?.data?.profileImageUrl
+  const api = noteFavicons.getFaviconEntry('api', {
+    values: { username: ref.id },
+    rawValues: note.pages.readUrl(ref.url)?.rawValues,
+  })
 
-  if (isNonEmptyString(profileImageUrl)) {
-    return [profileImageUrl]
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const profileImageUrl = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  if (!profileImageUrl) {
+    return []
+  }
+
+  return [profileImageUrl]
 }

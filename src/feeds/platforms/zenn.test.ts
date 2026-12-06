@@ -1,102 +1,60 @@
 import { describe, expect, it } from 'bun:test'
-import type { ZennUrl } from './zenn.js'
-import { parseZennUrl, zennHandler } from './zenn.js'
-
-describe('parseZennUrl', () => {
-  it('should return the user for a profile page', () => {
-    const expected: ZennUrl = { kind: 'user', username: 'catnose99' }
-
-    expect(parseZennUrl('https://zenn.dev/catnose99')).toEqual(expected)
-  })
-
-  it('should return the post for an article page', () => {
-    const expected: ZennUrl = { kind: 'post', username: 'catnose99' }
-
-    expect(parseZennUrl('https://zenn.dev/catnose99/articles/some-article')).toEqual(expected)
-  })
-
-  it('should return the user for the www host', () => {
-    const expected: ZennUrl = { kind: 'user', username: 'catnose99' }
-
-    expect(parseZennUrl('https://www.zenn.dev/catnose99')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic page', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/topics/react')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic page with a capitalized topics segment', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/Topics/react')).toEqual(expected)
-  })
-
-  it('should return the topic for a topic feed URL', () => {
-    const expected: ZennUrl = { kind: 'topic', topic: 'react' }
-
-    expect(parseZennUrl('https://zenn.dev/topics/react/feed')).toEqual(expected)
-  })
-
-  it('should return the publication for a short publication page', () => {
-    const expected: ZennUrl = { kind: 'publication', publication: 'team_zenn' }
-
-    expect(parseZennUrl('https://zenn.dev/p/team_zenn')).toEqual(expected)
-  })
-
-  it('should return the publication for a short publication page with a capitalized p segment', () => {
-    const expected: ZennUrl = { kind: 'publication', publication: 'team_zenn' }
-
-    expect(parseZennUrl('https://zenn.dev/P/team_zenn')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: ZennUrl = { kind: 'home' }
-
-    expect(parseZennUrl('https://zenn.dev/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseZennUrl('https://example.com/catnose99')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseZennUrl('not-a-url')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { zennHandler } from './zenn.js'
 
 describe('zennHandler', () => {
   describe('match', () => {
-    it('should match a zenn.dev URL', () => {
-      expect(zennHandler.match('https://zenn.dev')).toBe(true)
-    })
+    const values: Array<[boolean, string]> = [
+      [true, 'https://zenn.dev'],
+      [true, 'https://zenn.dev/alice99'],
+      [true, 'https://www.zenn.dev/alice99'],
+      [true, 'https://zenn.dev/alice99/articles/some-article'],
+      [false, 'https://example.com'],
+      [false, 'https://example.com/alice99'],
+    ]
 
-    it('should not match another host', () => {
-      expect(zennHandler.match('https://example.com')).toBe(false)
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(zennHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
+    const trendingFeed: DiscoverUriEntry = {
+      uri: 'https://zenn.dev/feed',
+      hint: { key: 'zenn:trending', label: 'Trending' },
+    }
+
     it('should return feed URL for user', () => {
-      const value = 'https://zenn.dev/catnose99'
-      const expected = [
+      const value = 'https://zenn.dev/alice99'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://zenn.dev/catnose99/feed',
+          uri: 'https://zenn.dev/alice99/feed',
           hint: { key: 'zenn:posts', label: 'Posts' },
         },
+        {
+          uri: 'https://zenn.dev/alice99/feed?all=1',
+          hint: { key: 'zenn:all-posts', label: 'All posts' },
+        },
+        trendingFeed,
       ]
 
       expect(zennHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the user feed URL for an article page', () => {
-      const value = 'https://zenn.dev/catnose99/articles/some-article'
-      const expected = [
+      const value = 'https://zenn.dev/alice99/articles/some-article'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://zenn.dev/catnose99/feed',
+          uri: 'https://zenn.dev/alice99/feed',
           hint: { key: 'zenn:posts', label: 'Posts' },
         },
+        {
+          uri: 'https://zenn.dev/alice99/feed?all=1',
+          hint: { key: 'zenn:all-posts', label: 'All posts' },
+        },
+        trendingFeed,
       ]
 
       expect(zennHandler.resolve(value)).toEqual(expected)
@@ -104,23 +62,36 @@ describe('zennHandler', () => {
 
     it('should return feed URL for topic page', () => {
       const value = 'https://zenn.dev/topics/react'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://zenn.dev/topics/react/feed',
           hint: { key: 'zenn:topic', label: 'Topic' },
         },
+        trendingFeed,
       ]
 
       expect(zennHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a topic as the page writes it', async () => {
+      const value = 'https://zenn.dev/topics/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://zenn.dev/topics/c+plus/feed',
+        hint: { key: 'zenn:topic', label: 'Topic' },
+      }
+      const [topicFeed] = await zennHandler.resolve(value)
+
+      expect(topicFeed).toEqual(expected)
+    })
+
     it('should return feed URL for short publication page', () => {
       const value = 'https://zenn.dev/p/team_zenn'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://zenn.dev/p/team_zenn/feed',
           hint: { key: 'zenn:publication', label: 'Publication' },
         },
+        trendingFeed,
       ]
 
       expect(zennHandler.resolve(value)).toEqual(expected)
@@ -136,6 +107,31 @@ describe('zennHandler', () => {
       ]
 
       expect(zennHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the all posts hint for a user feed with all posts', () => {
+      const value = 'https://zenn.dev/alice/feed?all=1'
+      const expected: DiscoverUriHint = { key: 'zenn:all-posts', label: 'All posts' }
+
+      expect(zennHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an all posts feed over http as itself', async () => {
+      const value = 'http://zenn.dev/alice/feed?all=1'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [zennHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'zenn:all-posts', label: 'All posts' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,43 +1,33 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isProgrammer } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (guess, html), partly covers post.
+// Generic finds: comments, messages, posts, site.
+// Handler needed for: post-comments.
 
 export type IsProgrammerUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'post'; blog: string; postId: string }
 
-const domains = ['is-programmer.com']
-
-const postRegex = /^\/posts\/(\d+)(?:\.html)?(?:\/|$)/i
-
 // An unregistered name answers the sign-up page, served from the platform's own index account.
-const signUpPageRegex = /\/user_files\/index\/config\/favicon\.ico"/
+const signUpPageRegex = /\/user_files\/index\/config\/favicon\.ico"/i
 
+const feeds = withHintLabels(isProgrammer.feeds)
+
+// A deeper host such as www.{blog}.is-programmer.com answers the sign-up page.
 export const parseIsProgrammerUrl = (url: string): IsProgrammerUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = isProgrammer.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  // A deeper host such as www.{blog}.is-programmer.com answers the sign-up page.
-  const blog = getTenantSubdomain(parsedUrl, domains)
-
-  if (!blog) {
-    return
+  if (page.key === 'post') {
+    return { kind: 'post', blog: page.values.blog, postId: page.values.postId }
   }
 
-  const postId = parsedUrl.pathname.match(postRegex)?.[1]
-
-  if (postId) {
-    return { kind: 'post', blog, postId }
-  }
-
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const isProgrammerHandler: PlatformHandler = {
@@ -51,27 +41,29 @@ export const isProgrammerHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseIsProgrammerUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!parsed || !page) {
       return []
     }
 
-    // The host refuses connections on port 443, and every page links its feeds over http.
-    const origin = `http://${parsed.blog}.is-programmer.com`
-    const uris: Array<DiscoverUriEntry> = []
-
     if (parsed.kind === 'post') {
-      uris.push({
-        uri: `${origin}/posts/${parsed.postId}.rss`,
-        hint: composeHint('is-programmer:post-comments'),
-      })
+      return [
+        page.getFeedEntry('post-comments', { values: { postId: parsed.postId } }),
+        page.getFeedEntry('posts'),
+        page.getFeedEntry('comments'),
+        page.getFeedEntry('messages'),
+        page.getFeedEntry('site'),
+      ]
     }
 
-    uris.push({ uri: `${origin}/posts.rss`, hint: composeHint('is-programmer:posts') })
-    uris.push({ uri: `${origin}/comments.rss`, hint: composeHint('is-programmer:comments') })
-    uris.push({ uri: `${origin}/messages.rss`, hint: composeHint('is-programmer:messages') })
-    uris.push({ uri: `${origin}/site.rss`, hint: composeHint('is-programmer:site') })
-
-    return uris
+    return [
+      page.getFeedEntry('posts'),
+      page.getFeedEntry('comments'),
+      page.getFeedEntry('messages'),
+      page.getFeedEntry('site'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

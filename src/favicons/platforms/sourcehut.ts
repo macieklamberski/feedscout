@@ -1,6 +1,7 @@
+import { isAnyOf } from 'trousse'
+import { sourcehut } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
-import { parseSourcehutUrl } from '../../feeds/platforms/sourcehut.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
@@ -21,20 +22,21 @@ const parseAvatar = (html: string): Array<string> => {
 }
 
 export const sourcehutHandler: PlatformHandler = {
+  // A project page carries no avatar, and its README images are not the owner's icon.
   match: (url) => {
-    return parseSourcehutUrl(url) !== undefined
+    return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['user', 'repo'])
   },
 
   resolve: (url, content) => {
-    const parsed = parseSourcehutUrl(url)
+    const page = sourcehut.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page || page.key === 'project') {
       return []
     }
 
     // A repository page carries no avatar, while its owner's page does.
-    if (parsed.kind === 'repo') {
-      return [{ platform, id: parsed.owner, url }]
+    if (page.key === 'repo') {
+      return [{ platform, id: page.values.owner, url }]
     }
 
     if (!content) {
@@ -50,8 +52,14 @@ export const sourcehutEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const { origin } = new URL(ref.url)
-  const response = await context.fetchFn(`${origin}/~${ref.id}/`)
+  // The user page on sr.ht carries the same avatar as on git.sr.ht.
+  const userUrl = sourcehut.pages.buildUrl('user', { owner: ref.id })
+
+  if (!userUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(userUrl)
 
   return parseAvatar(getResponseText(response))
 }

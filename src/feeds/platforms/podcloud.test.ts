@@ -1,48 +1,29 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type PodcloudUrl, parsePodcloudUrl, podcloudHandler } from './podcloud.js'
-
-describe('parsePodcloudUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const expected: PodcloudUrl = { kind: 'show' }
-
-    expect(parsePodcloudUrl('https://alice-podcast.lepodcast.fr/')).toEqual(expected)
-  })
-
-  it('should return the show for an episode page', () => {
-    const expected: PodcloudUrl = { kind: 'show' }
-
-    expect(parsePodcloudUrl('https://alice-podcast.lepodcast.fr/first-episode')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parsePodcloudUrl('https://lepodcast.fr/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePodcloudUrl('https://www.example.lepodcast.fr/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePodcloudUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { podcloudHandler } from './podcloud.js'
 
 describe('podcloudHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.lepodcast.fr/first-episode'],
       [false, 'https://www.lepodcast.fr'],
+      [false, 'https://lepodcast.fr/'],
+      [false, 'https://www.example.lepodcast.fr/'],
+      [false, 'https://example.com/'],
     ]
 
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(podcloudHandler.match(url)).toBe(expected)
+    it.each(values)('should return %s for %s', (expected, value) => {
+      expect(podcloudHandler.match(value)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(podcloudHandler.resolve('https://example.com/')).toEqual([])
+      const value = 'https://example.com/'
+
+      expect(podcloudHandler.resolve(value)).toEqual([])
     })
 
     it('should return the show feed for an episode page', () => {
@@ -57,16 +38,44 @@ describe('podcloudHandler', () => {
       expect(podcloudHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the https feed for an http page', () => {
+    it('should return the feed under the page scheme for an http show page', () => {
       const value = 'http://alice-podcast.lepodcast.fr/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://alice-podcast.lepodcast.fr/rss',
+          uri: 'http://alice-podcast.lepodcast.fr/rss',
           hint: { key: 'podcloud:podcast', label: 'Podcast' },
         },
       ]
 
       expect(podcloudHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for the /feed show feed', () => {
+      const value = 'https://alice-podcast.lepodcast.fr/feed'
+      const expected: DiscoverUriHint = { key: 'podcloud:podcast', label: 'Podcast' }
+
+      expect(podcloudHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a show feed with a trailing slash as given with its key', async () => {
+      const value = 'https://alice-podcast.lepodcast.fr/rss/'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [podcloudHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice-podcast.lepodcast.fr/rss/',
+          hint: { key: 'podcloud:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

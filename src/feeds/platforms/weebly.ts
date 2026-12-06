@@ -1,69 +1,53 @@
-import { encodePathSegment, getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { isHostOf, parseUrl } from 'trousse'
+import { weebly } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElements,
-  formatSuffixRegex,
-  getTenantSubdomain,
-} from '../../common/utils.js'
+import { findElements } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WeeblyUrl = { kind: 'home' } | { kind: 'blog'; page?: string }
 export type WeeblyPage = { kind: 'home'; pages: Array<string> } | { kind: 'blog'; page?: string }
 
-const domains = ['weebly.com']
+const feeds = withHintLabels(weebly.feeds)
 
-// A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`. Any
-// other dot marks a file, such as `/favicon.ico`.
-const pageLinkRegex = /^\/([^/.]+)(?:\.html)?$/i
+export const getWeeblyPage = (url: string, content: string | undefined): WeeblyPage | undefined => {
+  const parsedUrl = parseUrl(url)
 
-export const parseWeeblyUrl = (url: string): WeeblyUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (!parsedUrl) {
+    return
+  }
+
+  const urlPage = weebly.pages.readUrl(url)
+
+  if (!urlPage) {
     return
   }
 
   // A blog sits under its page slug, such as /articles/feed, or under a numeric blog id, such as
   // /1/feed. A page address ends in `.html`, which redirects to the bare slug the blog feed sits
   // under.
-  const first = getPathSegments(url)[0]?.replace(formatSuffixRegex, '')
-
-  if (!first) {
-    return { kind: 'home' }
-  }
-
-  if (!isAnyOf(first, 'blog')) {
-    return { kind: 'blog', page: first }
-  }
-
-  return { kind: 'blog' }
-}
-
-export const getWeeblyPage = (url: string, content: string | undefined): WeeblyPage | undefined => {
-  const parsed = parseWeeblyUrl(url)
-
-  if (parsed?.kind !== 'home') {
-    return parsed
+  if (urlPage.key !== 'home') {
+    return { kind: 'blog', page: urlPage.values.page }
   }
 
   // A site can run a blog on any of its pages, and the home page links every page, so each page
   // it links is a blog candidate beside the default /blog. Validation drops the pages that are
   // not blogs.
-  const pages = new Set(['blog'])
-  const { hostname } = new URL(url)
+  const pages = new Set<string>()
   const anchors = content ? findElements(content, (element) => element.name === 'a') : []
 
+  // A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`.
   for (const anchor of anchors) {
-    const target = parseUrl(anchor.attribs.href ?? '', url)
+    const target = parseUrl(anchor.attribs.href, url)
 
-    if (target?.hostname !== hostname) {
+    if (!target || !isHostOf(target, parsedUrl.hostname)) {
       continue
     }
 
-    const page = target.pathname.match(pageLinkRegex)?.[1]
+    const page = weebly.pages.readUrl(target.href)
 
-    if (page) {
-      pages.add(isAnyOf(page, 'blog') ? 'blog' : page)
+    if (page?.key === 'page') {
+      pages.add(page.values.page)
     }
   }
 
@@ -72,32 +56,25 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
 
 export const weeblyHandler: PlatformHandler = {
   match: (url) => {
-    return parseWeeblyUrl(url) !== undefined
+    return weebly.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
     const page = getWeeblyPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    // A blog with no page slug is the default /blog.
+    const slugs = page.kind === 'home' ? [undefined, ...page.pages] : [page.page]
+    const rawValues = weebly.pages.readUrl(url)?.rawValues
 
-    if (page.kind === 'home') {
-      return page.pages.map((slug) => {
-        return {
-          uri: `${origin}/${encodePathSegment(slug)}/feed`,
-          hint: composeHint('weebly:blog'),
-        }
-      })
-    }
-
-    return [
-      {
-        uri: `${origin}/${encodePathSegment(page.page ?? 'blog')}/feed`,
-        hint: composeHint('weebly:blog'),
-      },
-    ]
+    return slugs.map((slug) =>
+      pageFeeds.getFeedEntry('blog', { values: { page: slug }, rawValues }),
+    )
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

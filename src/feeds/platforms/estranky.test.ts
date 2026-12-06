@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type EstrankyUrl, estrankyHandler, isEstrankyHtml, parseEstrankyUrl } from './estranky.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { estrankyHandler, isEstrankyHtml } from './estranky.js'
 
 const customDomainPage = `
   <link
@@ -44,6 +46,7 @@ describe('isEstrankyHtml', () => {
   })
 
   it('should return false for a saved copy loading the eoldal.hu assets by a relative path', () => {
+    const url = 'https://example.com/'
     const value = `
       <link
         rel="stylesheet"
@@ -56,7 +59,7 @@ describe('isEstrankyHtml', () => {
       ></script>
     `
 
-    expect(isEstrankyHtml(value)).toBe(false)
+    expect(isEstrankyHtml(value, url)).toBe(false)
   })
 
   it('should return false for a page linking the Estranky home page', () => {
@@ -72,50 +75,18 @@ describe('isEstrankyHtml', () => {
   })
 })
 
-describe('parseEstrankyUrl', () => {
-  it('should return the site for an estranky.cz subdomain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.cz/')).toEqual(expected)
-  })
-
-  it('should return the site for an estranky.sk subdomain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.sk/')).toEqual(expected)
-  })
-
-  it('should return the site for a www-prefixed site host', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('http://www.example.estranky.cz/')).toEqual(expected)
-  })
-
-  it('should return the site for an article page', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://example.estranky.cz/clanky/fkd-a/zapas.html')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseEstrankyUrl('https://www.estranky.cz/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseEstrankyUrl('https://estranky.sk/')).toBeUndefined()
-  })
-
-  it('should return the site for a custom domain', () => {
-    const expected: EstrankyUrl = { kind: 'site' }
-
-    expect(parseEstrankyUrl('https://www.example.com/clanky/aktuality/')).toEqual(expected)
-  })
-})
-
 describe('estrankyHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://example.estranky.cz/'],
+      [false, 'https://www.estranky.cz/'],
+      [false, 'https://estranky.sk/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(estrankyHandler.match(url)).toBe(expected)
+    })
+
     it('should return true for a site page', () => {
       expect(estrankyHandler.match('https://example.estranky.cz/fotoalbum/')).toBe(true)
     })
@@ -151,6 +122,34 @@ describe('estrankyHandler', () => {
         },
         {
           uri: 'https://example.estranky.sk/rss/slices/l/photos/data.xml',
+          hint: { key: 'estranky:photos-slice', label: 'Photo album (Web Slice)' },
+        },
+      ]
+
+      expect(estrankyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme and host of an http www site page', () => {
+      const value = 'http://www.example.estranky.cz/clanky/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://www.example.estranky.cz/rss/articles/data.xml',
+          hint: { key: 'estranky:posts', label: 'Posts' },
+        },
+        {
+          uri: 'http://www.example.estranky.cz/rss/photos/data.xml',
+          hint: { key: 'estranky:photos', label: 'Photos' },
+        },
+        {
+          uri: 'http://www.example.estranky.cz/rss/comments/data.xml',
+          hint: { key: 'estranky:comments', label: 'Comments' },
+        },
+        {
+          uri: 'http://www.example.estranky.cz/rss/slices/l/homepage/data.xml',
+          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
+        },
+        {
+          uri: 'http://www.example.estranky.cz/rss/slices/l/photos/data.xml',
           hint: { key: 'estranky:photos-slice', label: 'Photo album (Web Slice)' },
         },
       ]
@@ -321,6 +320,40 @@ describe('estrankyHandler', () => {
       ]
 
       expect(estrankyHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'http://['
+
+      expect(estrankyHandler.resolve(value)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a posts feed under photos.xml', () => {
+      const value = 'https://example.estranky.cz/rss/articles/photos.xml'
+      const expected: DiscoverUriHint = { key: 'estranky:posts', label: 'Posts' }
+
+      expect(estrankyHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a home page slice feed as itself', async () => {
+      const value = 'http://example.estranky.cz/rss/slices/l/homepage/data.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [estrankyHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.estranky.cz/rss/slices/l/homepage/data.xml',
+          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

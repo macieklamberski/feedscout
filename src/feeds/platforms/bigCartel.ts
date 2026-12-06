@@ -1,23 +1,24 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { isAnyOf, isHostOrSubdomainOf } from 'trousse'
+import { bigCartel } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers store (html).
-// Handler needed for: customDomainStore.
+// Handler needed for: products.
 
-export type BigCartelUrl = { kind: 'store' }
-
-const domains = ['bigcartel.com']
+const domains = bigCartel.hosts.tenant
 
 const frameOptionsRegex = /https:\/\/my\.bigcartel\.com/i
-const themeStylesheetRegex = /^\/theme_stylesheets\/\d+\/\d+\/theme\.css$/
+const themeStylesheetRegex = /^\/theme_stylesheets\/\d+\/\d+\/theme\.css$/i
+
+const feeds = withHintLabels(bigCartel.feeds)
 
 export const isBigCartelHtml = (content: string): boolean => {
   const stylesheet = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel?.toLowerCase() === 'stylesheet' &&
+      isAnyOf(element.attribs.rel, 'stylesheet') &&
       themeStylesheetRegex.test(element.attribs.href ?? '')
     )
   })
@@ -29,28 +30,26 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
   return frameOptionsRegex.test(headers.get('x-frame-options') ?? '')
 }
 
-export const parseBigCartelUrl = (url: string): BigCartelUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'store' }
-}
-
 export const bigCartelHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseBigCartelUrl(url) !== undefined
+      return bigCartel.pages.readUrl(url)?.key === 'store'
     }
 
-    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders })
+    return hasMarker(content, headers, { html: isBigCartelHtml, headers: isBigCartelHeaders }, url)
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const page = feeds.forSite(url)
+
+    if (!page) {
+      return []
+    }
 
     // The linked `/products.xml` is a Google Merchant feed whose items have no title or link, so it
     // parses with no items.
-    return [{ uri: `${origin}/products.rss`, hint: composeHint('big-cartel:products') }]
+    return [page.getFeedEntry('products')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

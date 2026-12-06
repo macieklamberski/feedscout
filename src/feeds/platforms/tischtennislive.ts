@@ -1,29 +1,18 @@
-import { composeQuery, getQueryParam, isAnyOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isHostOf, parseUrl } from 'trousse'
+import { tischtennislive } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic covers group, league (html), partly covers association.
-
-export type TischtennisliveUrl = { kind: 'association' }
+// Discoverability: Not discoverable without handler.
+// Handler needed for: dates, documents, news, tournaments.
 
 export type TischtennislivePage =
   | { kind: 'association' }
   | { kind: 'group'; group: string }
   | { kind: 'league'; league: string }
 
-const domains = ['tischtennislive.de']
-
-const resultsFeedPathRegex = /^\/Export\/Tischtennis\/RSS\.aspx$/i
-
-export const parseTischtennisliveUrl = (url: string): TischtennisliveUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'association' }
-}
+const feeds = withHintLabels(tischtennislive.feeds)
 
 // A results feed answers 200 to any id, and a made-up group id with another group's matches, so
 // the id is read from the feed link the page prints and never from the page url.
@@ -31,99 +20,86 @@ export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
 ): TischtennislivePage | undefined => {
-  const parsed = parseTischtennisliveUrl(url)
-
-  if (!parsed) {
+  if (!tischtennislive.pages.readUrl(url)) {
     return
   }
 
-  const { hostname } = new URL(url)
-  const link = findElement(content, (element) => {
-    if (element.name !== 'a') {
-      return false
+  const hostname = parseUrl(url)?.hostname ?? ''
+  const readLink = (href: string | undefined) => {
+    const linkUrl = parseUrl(href, url)
+
+    if (!linkUrl || !isHostOf(linkUrl, hostname)) {
+      return
     }
 
-    const linkUrl = parseUrl(element.attribs.href ?? '', url)
+    const feed = tischtennislive.pages.readUrl(linkUrl.href)
 
-    return linkUrl?.hostname === hostname && resultsFeedPathRegex.test(linkUrl.pathname)
+    if (feed?.key === 'association') {
+      return
+    }
+
+    return feed
+  }
+  const link = findElement(content, (element) => {
+    return element.name === 'a' && readLink(element.attribs.href) !== undefined
   })
-  const feedUrl = parseUrl(link?.attribs.href ?? '', url)
-  const id = getQueryParam(feedUrl?.searchParams, 'id') ?? ''
+  const feed = readLink(link?.attribs.href)
 
-  if (!digitsRegex.test(id)) {
-    return parsed
+  if (feed?.key === 'group') {
+    return { kind: 'group', group: feed.values.group }
   }
 
-  const type = getQueryParam(feedUrl?.searchParams, 'typ')
-
-  if (isAnyOf(type, 'Gruppe')) {
-    return { kind: 'group', group: id }
+  if (feed?.key === 'league') {
+    return { kind: 'league', league: feed.values.league }
   }
 
-  if (isAnyOf(type, 'Wett')) {
-    return { kind: 'league', league: id }
-  }
-
-  return parsed
+  return { kind: 'association' }
 }
 
 export const tischtennisliveHandler: PlatformHandler = {
   match: (url) => {
-    return parseTischtennisliveUrl(url) !== undefined
+    return tischtennislive.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
     const page = getTischtennislivePage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const resultsUrl = `${origin}/Export/Tischtennis/RSS.aspx`
-    const uris: Array<DiscoverUriEntry> = []
-
-    // Next=0 lists the matches of the last 10 days and Next=1 those of the next 10 days.
+    // The association's news, dates, documents and tournaments need no value from the page, so
+    // every page builds them after its own feeds.
     if (page.kind === 'group') {
-      uris.push({
-        uri: `${resultsUrl}${composeQuery({ Typ: 'Gruppe', ID: page.group, Next: '0' })}`,
-        hint: composeHint('tischtennislive:group-results'),
-      })
-      uris.push({
-        uri: `${resultsUrl}${composeQuery({ Typ: 'Gruppe', ID: page.group, Next: '1' })}`,
-        hint: composeHint('tischtennislive:group-fixtures'),
-      })
-
-      return uris
+      return [
+        pageFeeds.getFeedEntry('group-results', { values: { group: page.group } }),
+        pageFeeds.getFeedEntry('group-fixtures', { values: { group: page.group } }),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('dates'),
+        pageFeeds.getFeedEntry('documents'),
+        pageFeeds.getFeedEntry('tournaments'),
+      ]
     }
 
     if (page.kind === 'league') {
-      uris.push({
-        uri: `${resultsUrl}${composeQuery({ Typ: 'Wett', ID: page.league, Next: '0' })}`,
-        hint: composeHint('tischtennislive:league-results'),
-      })
-      uris.push({
-        uri: `${resultsUrl}${composeQuery({ Typ: 'Wett', ID: page.league, Next: '1' })}`,
-        hint: composeHint('tischtennislive:league-fixtures'),
-      })
-
-      return uris
+      return [
+        pageFeeds.getFeedEntry('league-results', { values: { league: page.league } }),
+        pageFeeds.getFeedEntry('league-fixtures', { values: { league: page.league } }),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('dates'),
+        pageFeeds.getFeedEntry('documents'),
+        pageFeeds.getFeedEntry('tournaments'),
+      ]
     }
 
-    uris.push({ uri: `${origin}/Export/RSS.aspx`, hint: composeHint('tischtennislive:news') })
-    uris.push({
-      uri: `${origin}/Export/RSS_Termine.aspx`,
-      hint: composeHint('tischtennislive:dates'),
-    })
-    uris.push({
-      uri: `${origin}/Export/RSS_Dokumente.aspx`,
-      hint: composeHint('tischtennislive:documents'),
-    })
-    uris.push({
-      uri: `${origin}/Export/Tischtennis/RSS_Turniere.aspx`,
-      hint: composeHint('tischtennislive:tournaments'),
-    })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('news'),
+      pageFeeds.getFeedEntry('dates'),
+      pageFeeds.getFeedEntry('documents'),
+      pageFeeds.getFeedEntry('tournaments'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,41 +1,32 @@
-import { parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { grav } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElement,
-  getCookieNames,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers listing (guess, html).
-// Handler needed for: home.
+// Handler needed for: page.
 
-export type GravUrl = { kind: 'home' } | { kind: 'page'; path: string }
-
-const trailingSlashRegex = /\/$/
-const htmlSuffixRegex = /\.html$/i
-const paginationRegex = /\/page:\d+$/i
-const gravAssetRegex = /\/user\/(?:themes|plugins)\//
 const gravCookieRegex = /^grav-site-[0-9a-f]+$/
 
+const assetTags = ['link', 'script']
+
+const feeds = withHintLabels(grav.feeds)
+
 // `GravCMS` in full, since the value is compared as a prefix and `Grav` matches `Gravity Forms`.
-export const isGravHtml = (content: string): boolean => {
+export const isGravHtml = (content: string, url?: string): boolean => {
   if (hasMetaContent(content, 'generator', 'GravCMS')) {
     return true
   }
 
   const asset = findElement(content, (element) => {
-    if (element.name === 'link') {
-      return gravAssetRegex.test(element.attribs.href ?? '')
+    if (!assetTags.includes(element.name)) {
+      return false
     }
 
-    if (element.name === 'script') {
-      return gravAssetRegex.test(element.attribs.src ?? '')
-    }
+    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
 
-    return false
+    return grav.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
 
   return asset !== undefined
@@ -45,50 +36,37 @@ export const isGravHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => gravCookieRegex.test(name))
 }
 
-export const parseGravUrl = (url: string): GravUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  // Grav serves `/blog.html` as the `/blog` page, whose feed is `/blog.rss`, and pages a listing
-  // with a `page:{n}` parameter.
-  const path = parsedUrl.pathname
-    .replace(trailingSlashRegex, '')
-    .replace(htmlSuffixRegex, '')
-    .replace(paginationRegex, '')
-
-  if (!path) {
-    return { kind: 'home' }
-  }
-
-  return { kind: 'page', path }
-}
-
 export const gravHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isGravHtml, headers: isGravHeaders })) {
+    if (!hasMarker(content, headers, { html: isGravHtml, headers: isGravHeaders }, url)) {
       return false
     }
 
-    return parseGravUrl(url) !== undefined
+    return grav.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseGravUrl(url)
+    const page = grav.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    // The site root has no path to suffix, so its feed is `/.rss`.
-    const pagePath = parsed.kind === 'home' ? `${origin}/` : `${origin}${parsed.path}`
+    // Grav serves `/blog.html` as the `/blog` page, whose feed is `/blog.rss`, and pages a listing
+    // with a `page:{n}` parameter.
+    if (page.key === 'page') {
+      const { values, rawValues } = page
+
+      return [
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'atom' }),
+      ]
+    }
 
     return [
-      { uri: `${pagePath}.rss`, hint: composeHint('grav:page', 'rss') },
-      { uri: `${pagePath}.atom`, hint: composeHint('grav:page', 'atom') },
+      pageFeeds.getFeedEntry('page', { format: 'rss' }),
+      pageFeeds.getFeedEntry('page', { format: 'atom' }),
     ]
   },
 }

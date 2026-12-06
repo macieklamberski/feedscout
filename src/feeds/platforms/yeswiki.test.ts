@@ -94,15 +94,15 @@ describe('isYeswikiHeaders', () => {
 describe('yeswikiHandler', () => {
   describe('match', () => {
     it('should match a page with the session cookie', () => {
-      expect(
-        yeswikiHandler.match('https://example.com/?PagePrincipale', pageHtml, rootHeaders),
-      ).toBe(true)
+      const value = 'https://example.com/?PagePrincipale'
+
+      expect(yeswikiHandler.match(value, pageHtml, rootHeaders)).toBe(true)
     })
 
     it('should not match a page without the session cookie', () => {
-      expect(
-        yeswikiHandler.match('https://example.com/?PagePrincipale', pageHtml, otherHeaders),
-      ).toBe(false)
+      const value = 'https://example.com/?PagePrincipale'
+
+      expect(yeswikiHandler.match(value, pageHtml, otherHeaders)).toBe(false)
     })
   })
 
@@ -328,6 +328,12 @@ describe('yeswikiHandler', () => {
       ]
 
       expect(yeswikiHandler.resolve(value, pageHtml, headers)).toEqual(expected)
+    })
+
+    it('should return empty array for a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toEqual([])
     })
   })
 })

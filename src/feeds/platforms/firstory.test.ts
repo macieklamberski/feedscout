@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { type FirstoryPage, firstoryHandler, getFirstoryPage } from './firstory.js'
 
 describe('getFirstoryPage', () => {
@@ -75,6 +78,34 @@ describe('firstoryHandler', () => {
 
     it('should return empty array when no content provided', () => {
       expect(firstoryHandler.resolve('https://open.firstory.fm/user/example')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed on open.firstory.fm', () => {
+      const value = 'https://open.firstory.fm/rss/user/ckabcdefgh0123456789klmno'
+      const expected: DiscoverUriHint = { key: 'firstory:podcast', label: 'Podcast' }
+
+      expect(firstoryHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a feed as itself', async () => {
+      const value = 'https://open.firstory.me/rss/user/ckabcdefgh0123456789klmno'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [firstoryHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://open.firstory.me/rss/user/ckabcdefgh0123456789klmno',
+          hint: { key: 'firstory:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

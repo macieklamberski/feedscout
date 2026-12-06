@@ -150,32 +150,49 @@ describe('getOjsPage', () => {
   it('should return the journal root under index.php', () => {
     const expected: OjsPage = {
       kind: 'journal',
-      journalUrl: 'https://example.com/index.php/journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['index.php', 'journal'],
     }
 
     expect(getOjsPage(journalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a rewritten install', () => {
-    const expected: OjsPage = { kind: 'journal', journalUrl: 'https://example.com/journal' }
+    const expected: OjsPage = {
+      kind: 'journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['journal'],
+    }
 
     expect(getOjsPage(rewrittenJournalHtml)).toEqual(expected)
   })
 
   it('should return the origin for a journal on its own domain', () => {
-    const expected: OjsPage = { kind: 'journal', journalUrl: 'https://example.com' }
+    const expected: OjsPage = { kind: 'journal', scheme: 'https', host: 'example.com' }
 
     expect(getOjsPage(domainJournalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 journal home with locale alternates', () => {
-    const expected: OjsPage = { kind: 'journal', journalUrl: 'https://example.com/journal' }
+    const expected: OjsPage = {
+      kind: 'journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['journal'],
+    }
 
     expect(getOjsPage(localeHomeHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 article page with locale alternates', () => {
-    const expected: OjsPage = { kind: 'journal', journalUrl: 'https://example.com/journal' }
+    const expected: OjsPage = {
+      kind: 'journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['journal'],
+    }
 
     expect(getOjsPage(localeArticleHtml)).toEqual(expected)
   })

@@ -142,12 +142,43 @@ describe('vbulletinHandler', () => {
       expect(vbulletinHandler.resolve('not-a-url')).toEqual([])
     })
 
+    it('should return the site feed at the origin for a rollup script src that does not parse', () => {
+      const content = apolytonHtml.replace(
+        'js/header-rollup-575.js',
+        'https://apo lyton.net/js/header-rollup-575.js',
+      )
+
+      expect(vbulletinHandler.resolve('https://apolyton.net/', content)).toEqual([
+        {
+          uri: 'https://apolyton.net/external.php?type=RSS2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
     it('should return the site feed from the root of the core script', () => {
       const value = 'https://www.aquaticquotient.com/forum/forum.php'
 
       expect(vbulletinHandler.resolve(value, aquaticQuotientHtml)).toEqual([
         {
           uri: 'https://www.aquaticquotient.com/forum/external.php?type=RSS2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
+    it('should return the site feed from the script directory for a core script with no host', () => {
+      const value = 'https://example.org/forum/forum.php'
+      const content = `
+        <script
+          type="text/javascript"
+          src="cdn://example.org/forum/clientscript/vbulletin-core.js?v=425"
+        ></script>
+      `
+
+      expect(vbulletinHandler.resolve(value, content)).toEqual([
+        {
+          uri: 'https://example.org/forum/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
         },
       ])
@@ -190,6 +221,21 @@ describe('vbulletinHandler', () => {
       ])
     })
 
+    it('should return the forum feed for an uppercase forum parameter', () => {
+      const value = 'https://example.com/forumdisplay.php?F=28'
+
+      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
+        {
+          uri: 'https://example.com/external.php?type=RSS2&forumids=28',
+          hint: { key: 'vbulletin:forum', label: 'Forum' },
+        },
+        {
+          uri: 'https://example.com/external.php?type=RSS2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
     it('should return only the site feed for a forum id with a letter', () => {
       const value = 'https://rangeroverclub.com/forumdisplay.php?f=28abc'
 
@@ -222,6 +268,24 @@ describe('vbulletinHandler', () => {
       expect(vbulletinHandler.resolve(value, loganClubHtml)).toEqual([
         {
           uri: 'https://www.loganclub.ro/forum/external?type=rss2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
+    it('should skip a vBulletin 5 header rollup script with no host', () => {
+      const value = 'https://example.org/forum/'
+      const content = `
+        <base href="https://example.org/forum/" />
+        <script
+          type="text/javascript"
+          src="cdn://example.org/js/header-rollup-575.js"
+        ></script>
+      `
+
+      expect(vbulletinHandler.resolve(value, content)).toEqual([
+        {
+          uri: 'https://example.org/forum/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
         },
       ])

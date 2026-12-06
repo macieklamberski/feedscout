@@ -1,90 +1,80 @@
-import { getSubdomain, isAnyOf, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { estranky } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers customDomainSite, site, skSite.
-
-export type EstrankyUrl = { kind: 'site' }
-
-export type EstrankyPage = { origin: string; sliceOrigin: string }
-
-const domains = ['estranky.cz', 'estranky.sk']
-
-const estrankyAssetRegex = /^(?:https?:)?\/\/s3[a-z]\.(?:estranky\.(?:cz|sk)|eoldal\.hu)\//
+// Generic finds: posts.
+// Handler needed for: comments, photos.
 
 const assetTags = ['link', 'script']
 
-// Every template loads its stylesheet and `ui.js` from the asset hosts, on a custom domain too.
-export const isEstrankyHtml = (content: string): boolean => {
-  const asset = findElement(content, (element) => {
-    const source = element.attribs.href ?? element.attribs.src ?? ''
+const feeds = withHintLabels(estranky.feeds)
 
-    return assetTags.includes(element.name) && estrankyAssetRegex.test(source)
+// Every template loads its stylesheet and `ui.js` from the asset hosts, on a custom domain too.
+export const isEstrankyHtml = (content: string, url?: string): boolean => {
+  const asset = findElement(content, (element) => {
+    if (!assetTags.includes(element.name)) {
+      return false
+    }
+
+    // A template loads some assets by a protocol-relative url.
+    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+
+    return estranky.pages.readUrl(assetUrl ?? '')?.key === 'asset'
   })
 
   return asset !== undefined
 }
 
-// The apex and www run Estranky itself. Every other host is one site.
-export const parseEstrankyUrl = (url: string): EstrankyUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || isHostOf(parsedUrl, domains)) {
-    return
-  }
-
-  if (isAnyOf(getSubdomain(parsedUrl, domains), 'www')) {
-    return
-  }
-
-  return { kind: 'site' }
-}
-
 // A slice template on a custom domain links the home page slice on the Estranky subdomain.
 // An eOldal slice template links its `eoldal.hu` subdomain, which no longer resolves, so its
 // slices stay on the page's origin.
-const getEstrankyPage = (url: string, content: string | undefined): EstrankyPage => {
-  const { origin } = new URL(url)
+const getSliceUrl = (url: string, content: string | undefined): string => {
   const anchor = findElement(content, (element) => {
-    const href = element.attribs.href ?? ''
+    if (element.name !== 'a' || element.attribs.rel !== 'feedurl') {
+      return false
+    }
 
-    return element.name === 'a' && element.attribs.rel === 'feedurl' && isSubdomainOf(href, domains)
+    return estranky.pages.readUrl(element.attribs.href ?? '')?.key === 'site'
   })
 
-  if (!anchor?.attribs.href) {
-    return { origin, sliceOrigin: origin }
-  }
-
-  return { origin, sliceOrigin: new URL(anchor.attribs.href).origin }
+  return anchor?.attribs.href ?? url
 }
 
 export const estrankyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isSubdomainOf(url, domains) && !hasMarker(content, headers, { html: isEstrankyHtml })) {
+    const isOwnHost = estranky.pages.readUrl(url) !== undefined
+
+    if (!isOwnHost && !hasMarker(content, headers, { html: isEstrankyHtml }, url)) {
       return false
     }
 
-    return parseEstrankyUrl(url) !== undefined
+    // The apex and www run Estranky itself. Every other host is one site.
+    const page = estranky.pages.readUrl(url, { isAnyHost: true })
+
+    return page !== undefined && page.key !== 'platform'
   },
 
   // A site serves the article feeds, the Web Slice feeds or both, by its template, and answers
   // 404 on a set it lacks. Its `photos.xml` and `comments.xml` links serve the posts feed.
   resolve: (url, content) => {
-    const { origin, sliceOrigin } = getEstrankyPage(url, content)
+    const siteFeeds = feeds.forSite(url)
+    const sliceFeeds = feeds.forSite(getSliceUrl(url, content))
+
+    if (!siteFeeds || !sliceFeeds) {
+      return []
+    }
 
     return [
-      { uri: `${origin}/rss/articles/data.xml`, hint: composeHint('estranky:posts') },
-      { uri: `${origin}/rss/photos/data.xml`, hint: composeHint('estranky:photos') },
-      { uri: `${origin}/rss/comments/data.xml`, hint: composeHint('estranky:comments') },
-      {
-        uri: `${sliceOrigin}/rss/slices/l/homepage/data.xml`,
-        hint: composeHint('estranky:homepage-slice'),
-      },
-      {
-        uri: `${sliceOrigin}/rss/slices/l/photos/data.xml`,
-        hint: composeHint('estranky:photos-slice'),
-      },
+      siteFeeds.getFeedEntry('posts'),
+      siteFeeds.getFeedEntry('photos'),
+      siteFeeds.getFeedEntry('comments'),
+      sliceFeeds.getFeedEntry('homepage-slice'),
+      sliceFeeds.getFeedEntry('photos-slice'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

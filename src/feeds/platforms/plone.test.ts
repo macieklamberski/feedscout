@@ -332,6 +332,18 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
     })
 
+    it('should return the search feed without a query for a search page without one', async () => {
+      const value = 'https://example.org/agency/@@search'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/agency/search_rss',
+          hint: { key: 'plone:search', label: 'Search' },
+        },
+      ]
+
+      expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
+    })
+
     it('should return the site feeds', async () => {
       const value = 'https://example.org/'
       const expected: Array<DiscoverUriEntry> = [
@@ -370,6 +382,32 @@ describe('ploneHandler', () => {
       ]
 
       expect(await ploneHandler.resolve(value, collectionHtml)).toEqual(expected)
+    })
+
+    it('should keep the plus of a folder path as the page writes it', async () => {
+      const value = 'https://example.org/news/r+d'
+      const content = collectionHtml.replace(
+        'data-base-url="https://example.org/news/region-news"',
+        'data-base-url="https://example.org/news/r+d"',
+      )
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/news/r+d/RSS',
+        hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+      }
+      const [folderFeed] = await ploneHandler.resolve(value, content)
+
+      expect(folderFeed).toEqual(expected)
+    })
+
+    it('should return nothing for a folder whose context URL is not absolute', async () => {
+      const value = 'https://example.org/news/region-news'
+      const content = collectionHtml.replace(
+        'data-base-url="https://example.org/news/region-news"',
+        'data-base-url="news/region-news"',
+      )
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(await ploneHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return nothing for a document page', async () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getRedminePage,
   isRedmineHeaders,
@@ -82,6 +84,12 @@ const formErrorProjectHtml = projectHtml.replace(
   '<a class="home" href="/">Home</a>',
   '<a class="home" href="/">Home</a><div id="errorExplanation"><ul><li>Invalid</li></ul></div>',
 )
+const userHtml = `
+  <body class="controller-users action-show avatars-on">
+    <a class="home" href="/">Home</a>
+    ${footerHtml}
+  </body>
+`
 const notFoundHtml = `
   <body class="has-main-menu controller-users action-show avatars-on">
     <a class="home" href="/">Home</a>
@@ -148,7 +156,7 @@ describe('getRedminePage', () => {
   it('should return the project of a project page', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -162,7 +170,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/wiki/Install'
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -175,7 +183,7 @@ describe('getRedminePage', () => {
   it('should return the project identifier the body class names', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -189,7 +197,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/issues'
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -201,7 +209,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/news'
     const expected: RedminePage = {
       kind: 'news',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -213,7 +221,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/activity'
     const expected: RedminePage = {
       kind: 'activity',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -225,7 +233,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/boards/3'
     const expected: RedminePage = {
       kind: 'board',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       boardId: '3',
@@ -238,7 +246,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
     const expected: RedminePage = {
       kind: 'repository',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: ['https://example.com/projects/acme-tools/repository/core/revisions'],
       project: 'acme-tools',
       repository: 'core',
@@ -249,11 +257,11 @@ describe('getRedminePage', () => {
 
   it('should escape a backslash in the repository the page links', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
-    const content = repositoryHtml.replaceAll('/repository/core/', '/repository/..\\core/')
+    const content = repositoryHtml.replaceAll('/repository/core/', '/repository/..%5Ccore/')
     const expected: RedminePage = {
       kind: 'repository',
-      root: 'https://example.com',
-      alternateHrefs: ['https://example.com/projects/acme-tools/core/revisions'],
+      base: [],
+      alternateHrefs: ['https://example.com/projects/acme-tools/repository/..%5Ccore/revisions'],
       project: 'acme-tools',
       repository: '..%5Ccore',
     }
@@ -265,7 +273,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -278,7 +286,7 @@ describe('getRedminePage', () => {
   it('should return the issue of an issue page', () => {
     const expected: RedminePage = {
       kind: 'issue',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       issueId: '4521',
     }
@@ -286,10 +294,22 @@ describe('getRedminePage', () => {
     expect(getRedminePage('https://example.com/issues/4521', projectHtml)).toEqual(expected)
   })
 
+  it('should return the user of a user page', () => {
+    const value = 'https://example.com/users/42'
+    const expected: RedminePage = {
+      kind: 'user',
+      base: [],
+      alternateHrefs: [],
+      userId: '42',
+    }
+
+    expect(getRedminePage(value, userHtml)).toEqual(expected)
+  })
+
   it('should return the site issues', () => {
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -297,7 +317,7 @@ describe('getRedminePage', () => {
   })
 
   it('should return the site news', () => {
-    const expected: RedminePage = { kind: 'news', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'news', base: [], alternateHrefs: [] }
 
     expect(getRedminePage('https://example.com/news', siteHtml)).toEqual(expected)
   })
@@ -305,7 +325,7 @@ describe('getRedminePage', () => {
   it('should return the site activity', () => {
     const expected: RedminePage = {
       kind: 'activity',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -315,7 +335,7 @@ describe('getRedminePage', () => {
   it('should return the project list', () => {
     const expected: RedminePage = {
       kind: 'projects',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -323,7 +343,7 @@ describe('getRedminePage', () => {
   })
 
   it('should return the home page for the root', () => {
-    const expected: RedminePage = { kind: 'home', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'home', base: [], alternateHrefs: [] }
 
     expect(getRedminePage('https://example.com/', siteHtml)).toEqual(expected)
   })
@@ -331,7 +351,7 @@ describe('getRedminePage', () => {
   it('should return the project of a news item page', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -342,16 +362,16 @@ describe('getRedminePage', () => {
   })
 
   it('should return the home page for a page outside any project', () => {
-    const expected: RedminePage = { kind: 'home', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'home', base: [], alternateHrefs: [] }
 
-    expect(getRedminePage('https://example.com/users/7', siteHtml)).toEqual(expected)
+    expect(getRedminePage('https://example.com/search', siteHtml)).toEqual(expected)
   })
 
   it('should return the root of an install under a sub-path', () => {
     const value = 'https://example.com/redmine/projects/acme-tools/issues'
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com/redmine',
+      base: ['redmine'],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -362,7 +382,7 @@ describe('getRedminePage', () => {
   it('should return the modules the project menu lists', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -377,7 +397,7 @@ describe('getRedminePage', () => {
   it('should return the news module when the project menu lists only news', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: false,
@@ -392,7 +412,7 @@ describe('getRedminePage', () => {
   it('should return the modules the project menu lists on a page outside the project path', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -405,7 +425,7 @@ describe('getRedminePage', () => {
   it('should return the project of a page with a form error block', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -431,7 +451,7 @@ describe('getRedminePage', () => {
     `
     const expected: RedminePage = {
       kind: 'board',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: ['http://example.com/projects/acme-tools/boards/3.atom'],
       project: 'acme-tools',
       boardId: '3',
@@ -494,15 +514,31 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/activity.atom',
-          hint: { key: 'redmine:activity', label: 'Activity' },
+          hint: { key: 'redmine:project-activity', label: 'Project activity' },
         },
         {
           uri: 'https://example.com/projects/acme-tools/issues.atom',
-          hint: { key: 'redmine:issues', label: 'Issues' },
+          hint: { key: 'redmine:project-issues', label: 'Project issues' },
         },
         {
           uri: 'https://example.com/projects/acme-tools/news.atom',
+          hint: { key: 'redmine:project-news', label: 'Project news' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
           hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -514,10 +550,26 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/activity.atom',
-          hint: { key: 'redmine:activity', label: 'Activity' },
+          hint: { key: 'redmine:project-activity', label: 'Project activity' },
         },
         {
           uri: 'https://example.com/projects/acme-tools/issues.atom',
+          hint: { key: 'redmine:project-issues', label: 'Project issues' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
           hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
@@ -530,11 +582,27 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/activity.atom',
-          hint: { key: 'redmine:activity', label: 'Activity' },
+          hint: { key: 'redmine:project-activity', label: 'Project activity' },
         },
         {
           uri: 'https://example.com/projects/acme-tools/news.atom',
+          hint: { key: 'redmine:project-news', label: 'Project news' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
           hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -546,6 +614,22 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/issues.atom',
+          hint: { key: 'redmine:project-issues', label: 'Project issues' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
           hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
@@ -558,7 +642,23 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/news.atom',
+          hint: { key: 'redmine:project-news', label: 'Project news' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
           hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -570,7 +670,23 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme-tools/activity.atom',
+          hint: { key: 'redmine:project-activity', label: 'Project activity' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
           hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -583,6 +699,22 @@ describe('redmineHandler', () => {
         {
           uri: 'https://example.com/projects/acme-tools/boards/3.atom',
           hint: { key: 'redmine:board', label: 'Forum' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -606,6 +738,22 @@ describe('redmineHandler', () => {
           uri: 'http://example.com/projects/acme-tools/boards/3.atom',
           hint: { key: 'redmine:board', label: 'Forum' },
         },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
+        },
       ]
 
       expect(redmineHandler.resolve(value, content)).toEqual(expected)
@@ -618,6 +766,22 @@ describe('redmineHandler', () => {
           uri: 'https://example.com/projects/acme-tools/repository/core/revisions.atom',
           hint: { key: 'redmine:revisions', label: 'Revisions' },
         },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
+        },
       ]
 
       expect(redmineHandler.resolve(value, repositoryHtml)).toEqual(expected)
@@ -629,6 +793,22 @@ describe('redmineHandler', () => {
           uri: 'https://example.com/issues/4521.atom',
           hint: { key: 'redmine:issue', label: 'Issue updates' },
         },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
+        },
       ]
 
       expect(redmineHandler.resolve('https://example.com/issues/4521', projectHtml)).toEqual(
@@ -636,11 +816,43 @@ describe('redmineHandler', () => {
       )
     })
 
+    it('should return the user activity, news and activity feeds for a user page', () => {
+      const value = 'https://example.com/users/42'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/activity.atom?user_id=42',
+          hint: { key: 'redmine:user-activity', label: 'User activity' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(redmineHandler.resolve(value, userHtml)).toEqual(expected)
+    })
+
     it('should return the site issues feed for the issues page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/issues.atom',
           hint: { key: 'redmine:issues', label: 'Issues' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
         },
       ]
 
@@ -653,6 +865,18 @@ describe('redmineHandler', () => {
           uri: 'https://example.com/news.atom',
           hint: { key: 'redmine:news', label: 'News' },
         },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
+        },
       ]
 
       expect(redmineHandler.resolve('https://example.com/news', siteHtml)).toEqual(expected)
@@ -663,6 +887,18 @@ describe('redmineHandler', () => {
         {
           uri: 'https://example.com/activity.atom',
           hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -675,12 +911,24 @@ describe('redmineHandler', () => {
           uri: 'https://example.com/projects.atom',
           hint: { key: 'redmine:projects', label: 'Projects' },
         },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
+        },
       ]
 
       expect(redmineHandler.resolve('https://example.com/projects', siteHtml)).toEqual(expected)
     })
 
-    it('should return the site news and activity feeds for the home page', () => {
+    it('should return the site feeds for the home page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/news.atom',
@@ -689,6 +937,14 @@ describe('redmineHandler', () => {
         {
           uri: 'https://example.com/activity.atom',
           hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
+          hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
@@ -705,11 +961,102 @@ describe('redmineHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/projects/acme%3Ftools/issues.atom',
+          hint: { key: 'redmine:project-issues', label: 'Project issues' },
+        },
+        {
+          uri: 'https://example.com/news.atom',
+          hint: { key: 'redmine:news', label: 'News' },
+        },
+        {
+          uri: 'https://example.com/activity.atom',
+          hint: { key: 'redmine:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://example.com/projects.atom',
+          hint: { key: 'redmine:projects', label: 'Projects' },
+        },
+        {
+          uri: 'https://example.com/issues.atom',
           hint: { key: 'redmine:issues', label: 'Issues' },
         },
       ]
 
       expect(redmineHandler.resolve(value, content)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the issue hint for an issue feed on planio.com', () => {
+      const value = 'https://example.planio.com/issues/12345.atom'
+      const expected: DiscoverUriHint = {
+        key: 'redmine:issue',
+        label: 'Issue updates',
+      }
+
+      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the issues hint when every parameter lays the list out', () => {
+      const value = 'https://example.plan.io/issues.atom?per_page=50&sort=id%3Adesc'
+      const expected: DiscoverUriHint = {
+        key: 'redmine:issues',
+        label: 'Issues',
+      }
+
+      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the filtered issues hint for a saved query', () => {
+      const value = 'https://example.plan.io/issues.atom?query_id=17&sort=updated_on%3Adesc'
+      const expected: DiscoverUriHint = {
+        key: 'redmine:filtered-issues',
+        label: 'Filtered issues',
+      }
+
+      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the filtered issues hint for a filter named with brackets', () => {
+      const value =
+        'https://example.plan.io/issues.atom?set_filter=1&f%5B%5D=status_id&op%5Bstatus_id%5D=c'
+      const expected: DiscoverUriHint = {
+        key: 'redmine:filtered-issues',
+        label: 'Filtered issues',
+      }
+
+      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the filtered project issues hint for a filtered project list', () => {
+      const value = 'https://example.plan.io/projects/acme/issues.atom?set_filter=1&tracker_id=1'
+      const expected: DiscoverUriHint = {
+        key: 'redmine:project-filtered-issues',
+        label: 'Filtered project issues',
+      }
+
+      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a filtered project issues feed as itself', async () => {
+      const value = 'https://example.plan.io/projects/acme/issues.atom?set_filter=1&status_id=c'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [redmineHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: {
+            key: 'redmine:project-filtered-issues',
+            label: 'Filtered project issues',
+          },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

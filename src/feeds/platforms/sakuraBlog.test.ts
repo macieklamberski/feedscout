@@ -1,37 +1,29 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { parseSakuraBlogUrl, type SakuraBlogUrl, sakuraBlogHandler } from './sakuraBlog.js'
-
-describe('parseSakuraBlogUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: SakuraBlogUrl = { kind: 'blog', hostname: 'alice.sblo.jp' }
-
-    expect(parseSakuraBlogUrl('http://alice.sblo.jp/')).toEqual(expected)
-  })
-
-  it('should return the blog for an article page', () => {
-    const expected: SakuraBlogUrl = { kind: 'blog', hostname: 'alice.sblo.jp' }
-
-    expect(parseSakuraBlogUrl('http://alice.sblo.jp/article/123456.html')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSakuraBlogUrl('http://sblo.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a Seesaa blog', () => {
-    expect(parseSakuraBlogUrl('https://alice.seesaa.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSakuraBlogUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { sakuraBlogHandler } from './sakuraBlog.js'
 
 describe('sakuraBlogHandler', () => {
   describe('match', () => {
     it('should return true for a blog subdomain', () => {
       expect(sakuraBlogHandler.match('http://alice.sblo.jp/')).toBe(true)
+    })
+
+    it('should return true for an article page', () => {
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/article/123456.html')).toBe(true)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(sakuraBlogHandler.match('http://sblo.jp/')).toBe(false)
+    })
+
+    it('should return false for a Seesaa blog', () => {
+      expect(sakuraBlogHandler.match('https://alice.seesaa.net/')).toBe(false)
+    })
+
+    it('should return false for a url that does not parse', () => {
+      expect(sakuraBlogHandler.match('not a url')).toBe(false)
     })
 
     it('should return false for the www host', () => {
@@ -52,11 +44,11 @@ describe('sakuraBlogHandler', () => {
       expect(sakuraBlogHandler.resolve('https://example.com/')).toEqual([])
     })
 
-    it('should return RSS 2.0 and RDF feeds over http for an https blog URL', () => {
+    it('should return the classic feeds over http and rss.xml on the page scheme', () => {
       const value = 'https://alice.sblo.jp/article/123456.html'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://alice.sblo.jp/index20.rdf',
+          uri: ['http://alice.sblo.jp/index20.rdf', 'https://alice.sblo.jp/rss.xml'],
           hint: { key: 'sakura-blog:posts', label: 'Posts', format: 'rss' },
         },
         {
@@ -66,6 +58,34 @@ describe('sakuraBlogHandler', () => {
       ]
 
       expect(sakuraBlogHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for the rss.xml feed of a newer blog', () => {
+      const value = 'https://alice.sblo.jp/rss.xml'
+      const expected: DiscoverUriHint = { key: 'sakura-blog:posts', label: 'Posts', format: 'rss' }
+
+      expect(sakuraBlogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an RDF feed on the www host of a blog as itself', async () => {
+      const value = 'http://www.alice.sblo.jp/index.rdf'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [sakuraBlogHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://www.alice.sblo.jp/index.rdf',
+          hint: { key: 'sakura-blog:posts', label: 'Posts', format: 'rdf' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

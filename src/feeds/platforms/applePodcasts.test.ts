@@ -1,47 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import {
   type ApplePodcastsPage,
-  type ApplePodcastsUrl,
   applePodcastsHandler,
   getApplePodcastsPage,
-  parseApplePodcastsUrl,
 } from './applePodcasts.js'
-
-describe('parseApplePodcastsUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: ApplePodcastsUrl = { kind: 'podcast' }
-
-    expect(
-      parseApplePodcastsUrl('https://podcasts.apple.com/us/podcast/the-daily/id1200361736'),
-    ).toEqual(expected)
-  })
-
-  it('should return the podcast for a page without locale and name', () => {
-    const expected: ApplePodcastsUrl = { kind: 'podcast' }
-
-    expect(parseApplePodcastsUrl('https://podcasts.apple.com/podcast/id1200361736')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the podcast for a storefront longer than two letters', () => {
-    const expected: ApplePodcastsUrl = { kind: 'podcast' }
-
-    expect(
-      parseApplePodcastsUrl('https://podcasts.apple.com/xyz/podcast/the-daily/id1200361736'),
-    ).toEqual(expected)
-  })
-
-  it('should return undefined for a browse page', () => {
-    expect(parseApplePodcastsUrl('https://podcasts.apple.com/us/browse')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(
-      parseApplePodcastsUrl('https://example.com/us/podcast/the-daily/id1200361736'),
-    ).toBeUndefined()
-  })
-})
 
 describe('getApplePodcastsPage', () => {
   const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
@@ -116,6 +78,8 @@ describe('applePodcastsHandler', () => {
       [false, 'https://podcasts.apple.com/'],
       [false, 'https://music.apple.com/us/album/something/id123'],
       [false, 'https://example.com/us/podcast/name/id123'],
+      [true, 'https://podcasts.apple.com/xyz/podcast/the-daily/id1200361736'],
+      [false, 'https://podcasts.apple.com/us/browse'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

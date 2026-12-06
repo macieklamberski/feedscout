@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { parseV2exUrl, type V2exUrl, v2exHandler } from './v2ex.js'
 
 describe('parseV2exUrl', () => {
@@ -9,9 +12,9 @@ describe('parseV2exUrl', () => {
   })
 
   it('should return the member for a member page', () => {
-    const expected: V2exUrl = { kind: 'member', username: 'Livid' }
+    const expected: V2exUrl = { kind: 'member', username: 'Alice' }
 
-    expect(parseV2exUrl('https://www.v2ex.com/member/Livid')).toEqual(expected)
+    expect(parseV2exUrl('https://www.v2ex.com/member/Alice')).toEqual(expected)
   })
 
   it('should return the tab for a tab query', () => {
@@ -55,6 +58,11 @@ describe('v2exHandler', () => {
   })
 
   describe('resolve', () => {
+    const indexFeed: DiscoverUriEntry = {
+      uri: 'https://www.v2ex.com/index.xml',
+      hint: { key: 'v2ex:index', label: 'Index' },
+    }
+
     it('should return empty array for a URL outside V2EX', () => {
       expect(v2exHandler.resolve('https://example.com/')).toEqual([])
     })
@@ -73,23 +81,36 @@ describe('v2exHandler', () => {
 
     it('should return node feed for node page', () => {
       const value = 'https://www.v2ex.com/go/programmer'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://www.v2ex.com/feed/programmer.xml',
           hint: { key: 'v2ex:node', label: 'Node' },
         },
+        indexFeed,
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a node as the page writes it', async () => {
+      const value = 'https://www.v2ex.com/go/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.v2ex.com/feed/c+plus.xml',
+        hint: { key: 'v2ex:node', label: 'Node' },
+      }
+      const [nodeFeed] = await v2exHandler.resolve(value)
+
+      expect(nodeFeed).toEqual(expected)
+    })
+
     it('should keep the case of a capitalized node', () => {
       const value = 'https://www.v2ex.com/go/Python'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://www.v2ex.com/feed/Python.xml',
           hint: { key: 'v2ex:node', label: 'Node' },
         },
+        indexFeed,
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
@@ -97,35 +118,38 @@ describe('v2exHandler', () => {
 
     it('should return node feed for node page with a capitalized go segment', () => {
       const value = 'https://www.v2ex.com/Go/programmer'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://www.v2ex.com/feed/programmer.xml',
           hint: { key: 'v2ex:node', label: 'Node' },
         },
+        indexFeed,
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return member feed for member page', () => {
-      const value = 'https://www.v2ex.com/member/livid'
-      const expected = [
+      const value = 'https://www.v2ex.com/member/alice'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.v2ex.com/feed/member/livid.xml',
+          uri: 'https://www.v2ex.com/feed/member/alice.xml',
           hint: { key: 'v2ex:member', label: 'Member' },
         },
+        indexFeed,
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return member feed for member page with a capitalized member segment', () => {
-      const value = 'https://www.v2ex.com/Member/livid'
-      const expected = [
+      const value = 'https://www.v2ex.com/Member/alice'
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.v2ex.com/feed/member/livid.xml',
+          uri: 'https://www.v2ex.com/feed/member/alice.xml',
           hint: { key: 'v2ex:member', label: 'Member' },
         },
+        indexFeed,
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
@@ -212,6 +236,31 @@ describe('v2exHandler', () => {
       ]
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the member hint for a member feed without www', () => {
+      const value = 'https://v2ex.com/feed/member/alicelucky.xml'
+      const expected: DiscoverUriHint = { key: 'v2ex:member', label: 'Member' }
+
+      expect(v2exHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return the index feed without www as itself', async () => {
+      const value = 'https://v2ex.com/index.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [v2exHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'v2ex:index', label: 'Index' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

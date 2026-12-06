@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getSapoBlogsPage,
   parseSapoBlogsUrl,
@@ -158,6 +160,26 @@ describe('sapoBlogsHandler', () => {
       expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the http scheme of an http blog page', () => {
+      const value = 'http://alice.blogs.sapo.pt/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the post comments feed first for a post', () => {
       const value = 'https://alice.blogs.sapo.pt/a-new-address-1234567'
       const content = `
@@ -229,7 +251,7 @@ describe('sapoBlogsHandler', () => {
       expect(sapoBlogsHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should return the tag feed spelled as the page links it for a tag', () => {
+    it('should return the tag feed for a tag', () => {
       const value = 'https://alice.blogs.sapo.pt/tag/ant%C3%B3nio+costa'
       const expected: Array<DiscoverUriEntry> = [
         {
@@ -253,11 +275,11 @@ describe('sapoBlogsHandler', () => {
       expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should escape the characters the page escapes in a tag', () => {
+    it('should keep the punctuation of a tag as written', () => {
       const value = 'https://alice.blogs.sapo.pt/tag/don%27t+kill+%28me%29%21'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=don%27t%20kill%20%28me%29%21',
+          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=don%27t%20kill%20(me)!',
           hint: { key: 'sapo-blogs:tag', label: 'Tag' },
         },
         {
@@ -277,11 +299,11 @@ describe('sapoBlogsHandler', () => {
       expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should escape the slash in a tag', () => {
+    it('should keep the slash in a tag as written', () => {
       const value = 'https://alice.blogs.sapo.pt/tag/fim+de+ano+2010/11'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=fim%20de%20ano%202010%2F11',
+          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=fim%20de%20ano%202010/11',
           hint: { key: 'sapo-blogs:tag', label: 'Tag' },
         },
         {
@@ -299,6 +321,31 @@ describe('sapoBlogsHandler', () => {
       ]
 
       expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the post comments hint for a post comments feed', () => {
+      const value = 'https://blogs.sapo.pt/commentsrss.bml?blog=21ng&ditemid=62534'
+      const expected: DiscoverUriHint = { key: 'sapo-blogs:post-comments', label: 'Post comments' }
+
+      expect(sapoBlogsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a tag feed spelled with a plus and an escape as itself', async () => {
+      const value = 'https://alice.blogs.sapo.pt/data/rss?tag=ant%C3%B3nio+costa'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [sapoBlogsHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'sapo-blogs:tag', label: 'Tag' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

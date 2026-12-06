@@ -1,74 +1,59 @@
-import { getPathSegments, isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { laget } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: news.
 
-export type LagetUrl = { kind: 'team'; team: string }
-
-const hosts = ['laget.se', 'www.laget.se']
-const domains = ['laget.se']
-
-// A bare `laget.se` also matches other domains, such as `snickeribolaget.se`.
-const lagetAssetRegex = /^(?:https?:)?\/\/[a-z]-content\.laget\.se\//
+const domains = laget.hosts.tenant
 
 const assetTags = ['link', 'script']
+
+const feeds = withHintLabels(laget.feeds)
 
 // Both club templates load their stylesheets and scripts from the asset host, on an own domain too.
 export const isLagetHtml = (content: string): boolean => {
   const asset = findElement(content, (element) => {
-    const source = element.attribs.href ?? element.attribs.src ?? ''
+    if (!assetTags.includes(element.name)) {
+      return false
+    }
 
-    return assetTags.includes(element.name) && lagetAssetRegex.test(source)
+    // A protocol-relative source takes its scheme from the base, and a relative one reads no asset.
+    const source = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', 'https://laget.se')
+
+    return source !== undefined && laget.pages.readUrl(source)?.key === 'asset'
   })
 
   return asset !== undefined
 }
 
-export const parseLagetUrl = (url: string): LagetUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [team] = getPathSegments(url)
-
-  if (!team || team.includes('.')) {
-    return
-  }
-
-  return { kind: 'team', team }
-}
-
 export const lagetHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (isHostOrSubdomainOf(url, domains)) {
-      return parseLagetUrl(url) !== undefined
+      return laget.pages.readUrl(url)?.key === 'team'
     }
 
-    return hasMarker(content, headers, { html: isLagetHtml })
+    return hasMarker(content, headers, { html: isLagetHtml }, url)
   },
 
   resolve: (url) => {
-    const parsed = parseLagetUrl(url)
+    const page = laget.pages.readUrl(url)
 
-    if (parsed) {
+    if (page?.key === 'team') {
       // The team page links its feed with the team spelled as the request spelled it.
-      return [
-        {
-          uri: `https://www.laget.se/${parsed.team}/Home/NewsRss`,
-          hint: composeHint('laget:news'),
-        },
-      ]
+      return [feeds.getFeedEntry('news', { values: page.values, rawValues: page.rawValues })]
     }
 
-    if (isHostOrSubdomainOf(url, domains)) {
+    const pageFeeds = feeds.forSite(url)
+
+    if (isHostOrSubdomainOf(url, domains) || !pageFeeds) {
       return []
     }
 
-    // A club on its own domain serves its news feed at the domain root.
-    const { origin } = new URL(url)
-
-    return [{ uri: `${origin}/Home/NewsRss`, hint: composeHint('laget:news') }]
+    return [pageFeeds.getFeedEntry('news')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

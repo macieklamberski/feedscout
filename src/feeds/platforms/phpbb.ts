@@ -1,24 +1,21 @@
-import { composeQuery, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { parseUrl } from 'trousse'
+import { phpbb } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElement,
-  getCookieNames,
-  getNumericId,
-  getScriptDirectory,
-  hasElementWithId,
-  hasMarker,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasElementWithId, hasMarker } from '../../common/utils.js'
 import { isForumotionHtml } from './forumotion.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic partly covers board, forum, post, topic.
+// Discoverability: Discoverable without handler.
 
-export type PhpbbPage = { boardUrl: string; forumId?: string; topicId?: string }
+export type PhpbbPage = {
+  scheme: string
+  host: string
+  base?: Array<string>
+  forumId?: string
+  topicId?: string
+}
 
-const forumIdRegex = /[?&]f=(?<id>[^&#]+)/i
-const topicIdRegex = /[?&]t=(?<id>[^&#]+)/i
+const feeds = withHintLabels(phpbb.feeds)
 
 // Forumotion's phpBB3 template prints the same body id and serves none of phpBB's feeds.
 export const isPhpbbHtml = (content: string): boolean => {
@@ -40,66 +37,94 @@ export const isPhpbbHeaders = (headers: Headers): boolean => {
   })
 }
 
-const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | undefined => {
-  const parsedUrl = parseUrl(url)
+const readTopicId = (url: string | undefined): string | undefined => {
+  const page = phpbb.pages.readUrl(url ?? '', { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (page?.key !== 'topic') {
     return
   }
 
-  const { origin, pathname, search } = parsedUrl
+  return page.values.topicId
+}
+
+const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | undefined => {
+  const page = phpbb.pages.readUrl(url, { isAnyHost: true })
+
+  if (!page) {
+    return
+  }
+
   // A post link, `viewtopic.php?p={id}`, names no topic, and the page's canonical link does.
   const canonicalLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'canonical'
   })
+  const canonicalUrl = parseUrl(canonicalLink?.attribs.href, url)
 
   return {
     // A board is routinely mounted under a sub-path such as `/community`.
-    boardUrl: `${origin}${getScriptDirectory(pathname)}`,
-    forumId: getNumericId(search, forumIdRegex),
-    topicId:
-      getNumericId(search, topicIdRegex) ?? getNumericId(canonicalLink?.attribs.href, topicIdRegex),
+    scheme: page.values.scheme,
+    host: page.values.host,
+    base: page.values.base,
+    forumId: page.key === 'board' ? undefined : page.values.forumId,
+    topicId: readTopicId(url) ?? readTopicId(canonicalUrl?.href),
   }
 }
 
 export const phpbbHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders }, url)
   },
 
   resolve: (url, content) => {
     const page = getPhpbbPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { boardUrl, forumId, topicId } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const { forumId, topicId, ...site } = page
+
+    if (topicId && forumId) {
+      return [
+        pageFeeds.getFeedEntry('topic', { values: { ...site, topicId } }),
+        pageFeeds.getFeedEntry('forum', { values: { ...site, forumId } }),
+        pageFeeds.getFeedEntry('site', { values: site }),
+        pageFeeds.getFeedEntry('news', { values: site }),
+        pageFeeds.getFeedEntry('new-topics', { values: site }),
+        pageFeeds.getFeedEntry('active-topics', { values: site }),
+        pageFeeds.getFeedEntry('forums', { values: site }),
+      ]
+    }
 
     if (topicId) {
-      uris.push({
-        uri: `${boardUrl}/feed.php${composeQuery({ t: topicId })}`,
-        hint: composeHint('phpbb:topic'),
-      })
+      return [
+        pageFeeds.getFeedEntry('topic', { values: { ...site, topicId } }),
+        pageFeeds.getFeedEntry('site', { values: site }),
+        pageFeeds.getFeedEntry('news', { values: site }),
+        pageFeeds.getFeedEntry('new-topics', { values: site }),
+        pageFeeds.getFeedEntry('active-topics', { values: site }),
+        pageFeeds.getFeedEntry('forums', { values: site }),
+      ]
     }
 
     if (forumId) {
-      uris.push({
-        uri: `${boardUrl}/feed.php${composeQuery({ f: forumId })}`,
-        hint: composeHint('phpbb:forum'),
-      })
+      return [
+        pageFeeds.getFeedEntry('forum', { values: { ...site, forumId } }),
+        pageFeeds.getFeedEntry('site', { values: site }),
+        pageFeeds.getFeedEntry('news', { values: site }),
+        pageFeeds.getFeedEntry('new-topics', { values: site }),
+        pageFeeds.getFeedEntry('active-topics', { values: site }),
+        pageFeeds.getFeedEntry('forums', { values: site }),
+      ]
     }
 
-    // Each board-wide feed is an administrator toggle, so a board serves any subset of them.
-    uris.push(
-      { uri: `${boardUrl}/feed.php`, hint: composeHint('phpbb:site') },
-      { uri: `${boardUrl}/feed.php?mode=news`, hint: composeHint('phpbb:news') },
-      { uri: `${boardUrl}/feed.php?mode=topics`, hint: composeHint('phpbb:new-topics') },
-      { uri: `${boardUrl}/feed.php?mode=topics_active`, hint: composeHint('phpbb:active-topics') },
-      { uri: `${boardUrl}/feed.php?mode=forums`, hint: composeHint('phpbb:forums') },
-    )
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('site', { values: site }),
+      pageFeeds.getFeedEntry('news', { values: site }),
+      pageFeeds.getFeedEntry('new-topics', { values: site }),
+      pageFeeds.getFeedEntry('active-topics', { values: site }),
+      pageFeeds.getFeedEntry('forums', { values: site }),
+    ]
   },
 }

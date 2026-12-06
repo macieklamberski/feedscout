@@ -1,62 +1,39 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { rubygems } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers gem, version (html).
-// Handler needed for: home.
+// Generic finds: versions.
+// Handler needed for: latest-gems.
 
-export type RubygemsUrl = { kind: 'gem'; gem: string } | { kind: 'home' }
-
-const hosts = ['rubygems.org', 'www.rubygems.org']
-
-const gemRegex = /^\/gems\/([\w.-]+)(?:\/|$)/i
-
-export const parseRubygemsUrl = (url: string): RubygemsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const gem = parsedUrl.pathname.match(gemRegex)?.[1]
-
-  if (gem) {
-    return { kind: 'gem', gem }
-  }
-
-  // Every other page, the home page included, links the latest gems feed.
-  return { kind: 'home' }
-}
+const feeds = withHintLabels(rubygems.feeds)
 
 export const rubygemsHandler: PlatformHandler = {
   match: (url) => {
-    return parseRubygemsUrl(url) !== undefined
+    return rubygems.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseRubygemsUrl(url)
+    const page = rubygems.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    // Gem names are case-sensitive: /gems/RedCloth/versions.atom answers and /gems/redcloth 404s.
-    if (parsed.kind === 'gem') {
+    // The latest gems feed needs no value from the page, so every page builds it after its own
+    // feeds. Gem names are case-sensitive: /gems/RedCloth/versions.atom answers and /gems/redcloth
+    // 404s.
+    if (page.key === 'gem') {
       return [
-        {
-          uri: `https://rubygems.org/gems/${parsed.gem}/versions.atom`,
-          hint: composeHint('rubygems:versions'),
-        },
+        feeds.getFeedEntry('versions', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('latest-gems'),
       ]
     }
 
-    // Every page links the FeedBurner mirror of this feed, which now serves the home page HTML.
-    return [
-      {
-        uri: 'https://rubygems.org/gems.atom',
-        hint: composeHint('rubygems:latest-gems'),
-      },
-    ]
+    // Every other page, the home page included, links the latest gems feed, and every page links
+    // the FeedBurner mirror of this feed, which now serves the home page HTML.
+    return [feeds.getFeedEntry('latest-gems')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

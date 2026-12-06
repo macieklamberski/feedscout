@@ -1,31 +1,32 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { fc2 } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic covers blog, fc2Net, numberedBlog (html), partly covers 2nt.
+// Discoverability: Discoverable without handler.
 
-export type Fc2Url = { kind: 'blog' }
+export type Fc2Url =
+  | { kind: 'blog' }
+  | { kind: 'category'; category: string }
+  | { kind: 'tag'; tag: string }
 
-// A blog is one label under these domains.
-const domains = ['blog.2nt.com', 'fc2.net']
-
-const numberedSubdomainRegex = /^(?<blog>[^.]+)\.blog\d*$/i
+const feeds = withHintLabels(fc2.feeds)
 
 export const parseFc2Url = (url: string): Fc2Url | undefined => {
-  const blog = getTenantSubdomain(url, domains)
+  const page = fc2.pages.readUrl(url)
 
-  if (blog) {
-    return { kind: 'blog' }
+  if (!page) {
+    return
   }
 
-  // A blog on fc2.com is one label above a blog or blog{n} label.
-  const numberedSubdomain = getSubdomain(url, 'fc2.com')
-  const numberedBlog = numberedSubdomain?.match(numberedSubdomainRegex)?.groups?.blog
-
-  if (numberedBlog && !isAnyOf(numberedBlog, 'www')) {
-    return { kind: 'blog' }
+  if (page.key === 'category') {
+    return { kind: 'category', category: page.values.category }
   }
+
+  if (page.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag }
+  }
+
+  return { kind: 'blog' }
 }
 
 export const fc2Handler: PlatformHandler = {
@@ -34,16 +35,39 @@ export const fc2Handler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    if (!parseFc2Url(url)) {
+    const parsed = parseFc2Url(url)
+    const page = feeds.forSite(url)
+
+    if (!parsed || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const rawValues = fc2.pages.readUrl(url)?.rawValues
+
+    if (parsed.kind === 'category') {
+      return [
+        page.getFeedEntry('category', { values: { category: parsed.category }, rawValues }),
+        page.getFeedEntry('posts'),
+        page.getFeedEntry('comments'),
+        page.getFeedEntry('trackbacks'),
+      ]
+    }
+
+    if (parsed.kind === 'tag') {
+      return [
+        page.getFeedEntry('tag', { values: { tag: parsed.tag }, rawValues }),
+        page.getFeedEntry('posts'),
+        page.getFeedEntry('comments'),
+        page.getFeedEntry('trackbacks'),
+      ]
+    }
 
     return [
-      { uri: `${origin}/?xml`, hint: composeHint('fc2:posts') },
-      { uri: `${origin}/?xml&comment`, hint: composeHint('fc2:comments') },
-      { uri: `${origin}/?xml&trackback`, hint: composeHint('fc2:trackbacks') },
+      page.getFeedEntry('posts'),
+      page.getFeedEntry('comments'),
+      page.getFeedEntry('trackbacks'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

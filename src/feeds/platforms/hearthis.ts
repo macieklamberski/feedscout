@@ -1,45 +1,31 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { hearthis } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HearthisUrl = { kind: 'profile'; username: string }
-
-const hosts = ['hearthis.at', 'www.hearthis.at']
-
-export const parseHearthisUrl = (url: string): HearthisUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'profile', username }
-}
+const feeds = withHintLabels(hearthis.feeds)
 
 export const hearthisHandler: PlatformHandler = {
   match: (url) => {
-    return parseHearthisUrl(url) !== undefined
+    return hearthis.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHearthisUrl(url)
+    const page = hearthis.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `https://hearthis.at/${parsed.username}/podcast/`,
-        hint: composeHint('hearthis:tracks'),
-      },
-      { uri: 'https://hearthis.at/new_tracks.rss', hint: composeHint('hearthis:new-tracks') },
+      feeds.getFeedEntry('tracks', { values, rawValues }),
+      feeds.getFeedEntry('track-list', { values, rawValues }),
+      feeds.getFeedEntry('new-tracks'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

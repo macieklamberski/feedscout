@@ -1,51 +1,32 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { canpan } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog.
+// Generic finds: posts.
+// Handler adds formats for: posts (rss).
 
-export type CanpanUrl = { kind: 'blog'; blog: string }
-
-const hosts = ['blog.canpan.info']
-
-export const parseCanpanUrl = (url: string): CanpanUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [blog] = getPathSegments(url)
-
-  if (!blog) {
-    return
-  }
-
-  return { kind: 'blog', blog }
-}
+const feeds = withHintLabels(canpan.feeds)
 
 export const canpanHandler: PlatformHandler = {
   match: (url) => {
-    return parseCanpanUrl(url) !== undefined
+    return canpan.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseCanpanUrl(url)
+    const page = canpan.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { blog } = parsed
+    const { values, rawValues } = page
 
     return [
-      {
-        uri: `https://blog.canpan.info/${blog}/index2_0.xml`,
-        hint: composeHint('canpan:posts', 'rss'),
-      },
-      {
-        uri: `https://blog.canpan.info/${blog}/index1_0.rdf`,
-        hint: composeHint('canpan:posts', 'rdf'),
-      },
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rdf' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

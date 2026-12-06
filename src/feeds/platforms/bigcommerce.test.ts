@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { bigcommerceHandler, isBigcommerceHeaders } from './bigcommerce.js'
 
 const bigcommerceHeaders = new Headers([
@@ -169,10 +171,105 @@ describe('bigcommerceHandler', () => {
       expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
     })
 
+    it('should escape a space in the search query as %20', () => {
+      const value = 'https://www.example.com/search.php?search_query=red+hat'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.example.com/rss.php?action=searchproducts&search_query=red%20hat&type=rss',
+          hint: { key: 'bigcommerce:search', label: 'Search', format: 'rss' },
+        },
+        {
+          uri: 'https://www.example.com/rss.php?action=searchproducts&search_query=red%20hat&type=atom',
+          hint: { key: 'bigcommerce:search', label: 'Search', format: 'atom' },
+        },
+        ...storeFeeds,
+      ]
+
+      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
+    })
+
     it('should return the store feeds on a search page without a query', () => {
       const value = 'https://www.example.com/search.php'
 
       expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(storeFeeds)
+    })
+
+    it('should keep the http scheme of the store', () => {
+      const value = 'http://alice.mybigcommerce.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?type=rss',
+          hint: { key: 'bigcommerce:new-products', label: 'New products', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?type=atom',
+          hint: { key: 'bigcommerce:new-products', label: 'New products', format: 'atom' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=popularproducts&type=rss',
+          hint: { key: 'bigcommerce:popular-products', label: 'Popular products', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=popularproducts&type=atom',
+          hint: { key: 'bigcommerce:popular-products', label: 'Popular products', format: 'atom' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=featuredproducts&type=rss',
+          hint: { key: 'bigcommerce:featured-products', label: 'Featured products', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=featuredproducts&type=atom',
+          hint: {
+            key: 'bigcommerce:featured-products',
+            label: 'Featured products',
+            format: 'atom',
+          },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=newblogs&type=rss',
+          hint: { key: 'bigcommerce:blog', label: 'Blog', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.mybigcommerce.com/rss.php?action=newblogs&type=atom',
+          hint: { key: 'bigcommerce:blog', label: 'Blog', format: 'atom' },
+        },
+      ]
+
+      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the RSS hint for the new products feed without a type', () => {
+      const value = 'https://alice.mybigcommerce.com/rss.php'
+      const expected: DiscoverUriHint = {
+        key: 'bigcommerce:new-products',
+        label: 'New products',
+        format: 'rss',
+      }
+
+      expect(bigcommerceHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return a category feed without a type as itself through the Platform method', async () => {
+      const value = 'https://alice.mybigcommerce.com/rss.php?categoryid=18'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.mybigcommerce.com/rss.php?categoryid=18',
+          hint: {
+            key: 'bigcommerce:category-new-products',
+            label: 'New products in category',
+            format: 'rss',
+          },
+        },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [bigcommerceHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

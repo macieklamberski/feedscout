@@ -1,13 +1,12 @@
-import { getPathSegments, isHostOf, isSubdomainOf, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
+import { wix } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type WixUrl = { kind: 'freeSite'; site: string } | { kind: 'site' }
-
-const domains = ['wixsite.com']
-const assetHosts = ['static.parastorage.com']
+const feeds = withHintLabels(wix.feeds)
 
 export const isWixHtml = (content: string): boolean => {
   if (hasMetaContent(content, 'generator', 'Wix.com')) {
@@ -15,7 +14,9 @@ export const isWixHtml = (content: string): boolean => {
   }
 
   const script = findElement(content, (element) => {
-    return element.name === 'script' && isHostOf(element.attribs.src ?? '', assetHosts)
+    return (
+      element.name === 'script' && wix.pages.readUrl(element.attribs.src ?? '')?.key === 'asset'
+    )
   })
 
   return script !== undefined
@@ -25,45 +26,31 @@ export const isWixHeaders = (headers: Headers): boolean => {
   return headers.has('x-wix-request-id')
 }
 
-// A free site lives under a path on `{account}.wixsite.com`, whose root answers 404.
-export const parseWixUrl = (url: string): WixUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const [site] = getPathSegments(parsedUrl)
-
-  if (isSubdomainOf(parsedUrl, domains) && site) {
-    return { kind: 'freeSite', site }
-  }
-
-  return { kind: 'site' }
-}
-
 export const wixHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders })) {
+    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
       return false
     }
 
-    return parseWixUrl(url) !== undefined
+    return parseUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseWixUrl(url)
+    const page = wix.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    if (parsed.kind === 'freeSite') {
-      return [{ uri: `${origin}/${parsed.site}/blog-feed.xml`, hint: composeHint('wix:blog') }]
+    // A free site lives under a path on `{account}.wixsite.com` or `{account}.wixstudio.com`, whose
+    // root answers 404.
+    if (page?.key === 'freeSite') {
+      return [pageFeeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
     }
 
-    return [{ uri: `${origin}/blog-feed.xml`, hint: composeHint('wix:blog') }]
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -28,28 +28,28 @@ describe('getPowerpressPage', () => {
 
   it('should return the home url the play-in-new-window link names', () => {
     const value = 'https://example.com/blog/2024/01/episode-1/'
-    const expected: PowerpressPage = { kind: 'site', homeUrl: 'https://example.com/blog' }
+    const expected: PowerpressPage = { kind: 'site', base: ['blog'] }
 
     expect(getPowerpressPage(value, blogPinwHtml)).toEqual(expected)
   })
 
   it('should return the origin without content', () => {
     const value = 'https://example.com/blog/2024/01/episode-1/'
-    const expected: PowerpressPage = { kind: 'site', homeUrl: 'https://example.com' }
+    const expected: PowerpressPage = { kind: 'site', base: [] }
 
     expect(getPowerpressPage(value, undefined)).toEqual(expected)
   })
 
   it('should return the origin for a link on another host', () => {
     const value = 'https://example.org/blog/2024/01/episode-1/'
-    const expected: PowerpressPage = { kind: 'site', homeUrl: 'https://example.org' }
+    const expected: PowerpressPage = { kind: 'site', base: [] }
 
     expect(getPowerpressPage(value, blogPinwHtml)).toEqual(expected)
   })
 
   it('should return the origin for a link whose root does not hold the page', () => {
     const value = 'https://example.com/blogger/2024/01/episode-1/'
-    const expected: PowerpressPage = { kind: 'site', homeUrl: 'https://example.com' }
+    const expected: PowerpressPage = { kind: 'site', base: [] }
 
     expect(getPowerpressPage(value, blogPinwHtml)).toEqual(expected)
   })
@@ -57,9 +57,15 @@ describe('getPowerpressPage', () => {
   it('should drop the trailing slash of a home url at the root', () => {
     const value = 'https://example.com/2024/01/episode-1/'
     const content = `<a onclick="return powerpress_pinw('https://example.com/?powerpress_pinw=123-podcast');">Play in new window</a>`
-    const expected: PowerpressPage = { kind: 'site', homeUrl: 'https://example.com' }
+    const expected: PowerpressPage = { kind: 'site', base: [] }
 
     expect(getPowerpressPage(value, content)).toEqual(expected)
+  })
+
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not-a-url'
+
+    expect(getPowerpressPage(value, undefined)).toBeUndefined()
   })
 })
 

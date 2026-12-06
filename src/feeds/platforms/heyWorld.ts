@@ -1,44 +1,25 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { heyWorld } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type HeyWorldUrl = { kind: 'blog'; username: string }
-
-const hosts = ['world.hey.com']
-
-export const parseHeyWorldUrl = (url: string): HeyWorldUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'blog', username }
-}
+const feeds = withHintLabels(heyWorld.feeds)
 
 export const heyWorldHandler: PlatformHandler = {
   match: (url) => {
-    return parseHeyWorldUrl(url) !== undefined
+    return heyWorld.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHeyWorldUrl(url)
+    const page = heyWorld.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://world.hey.com/${parsed.username}/feed.atom`,
-        hint: composeHint('hey-world:blog'),
-      },
-    ]
+    return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

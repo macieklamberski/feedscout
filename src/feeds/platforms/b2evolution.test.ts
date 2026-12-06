@@ -241,23 +241,29 @@ describe('b2evolutionHandler', () => {
       expect(b2evolutionHandler.resolve('https://example.com/', content)).toEqual(blogFeeds)
     })
 
+    it('should return the feeds of a blog linking its feed by a relative URL', () => {
+      const value = '<link rel="alternate" href="/?tempskin=_rss2" />'
+
+      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(blogFeeds)
+    })
+
     it('should return the feeds of a blog named in the query', () => {
       const value = 'https://example.com/blogs/index.php?blog=3'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_rss2',
+          uri: 'https://example.com/blogs/index.php?tempskin=_rss2&blog=3',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_atom',
+          uri: 'https://example.com/blogs/index.php?tempskin=_atom&blog=3',
           hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_rss2&disp=comments',
+          uri: 'https://example.com/blogs/index.php?tempskin=_rss2&disp=comments&blog=3',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
         },
         {
-          uri: 'https://example.com/blogs/index.php?blog=3&tempskin=_atom&disp=comments',
+          uri: 'https://example.com/blogs/index.php?tempskin=_atom&disp=comments&blog=3',
           hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
         },
       ]
@@ -279,6 +285,113 @@ describe('b2evolutionHandler', () => {
       ]
 
       expect(b2evolutionHandler.resolve('https://example.com/a-post', postHtml)).toEqual(expected)
+    })
+
+    it('should return empty array for a feed link with no query before its skin', () => {
+      const value =
+        '<link rel="alternate" type="application/rss+xml" href="https://example.com/blogs/index.php&amp;tempskin=_rss2" />'
+
+      expect(b2evolutionHandler.resolve('https://example.com/blogs/', value)).toEqual([])
+    })
+
+    it('should drop a disp parameter in front of the skin from the feeds', () => {
+      const value =
+        '<a href="https://example.com/index.php?blog=2&amp;disp=posts&amp;tempskin=_rss2&amp;disp=comments">Comments</a>'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
+        },
+      ]
+
+      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+    })
+
+    it('should drop an empty parameter from the feed link query', () => {
+      const value =
+        '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;&amp;tempskin=_rss2" />'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
+        },
+      ]
+
+      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+    })
+
+    it('should percent-encode a non-ASCII value in the feed link query', () => {
+      const value =
+        '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;cat=日本&amp;tempskin=_rss2" />'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2&cat=%E6%97%A5%E6%9C%AC',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2&cat=%E6%97%A5%E6%9C%AC',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2&cat=%E6%97%A5%E6%9C%AC',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2&cat=%E6%97%A5%E6%9C%AC',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
+        },
+      ]
+
+      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+    })
+
+    it('should drop a skin repeated in front of the feed link skin', () => {
+      const value =
+        '<link rel="alternate" type="application/rss+xml" href="https://example.com/index.php?blog=2&amp;tempskin=x&amp;tempskin=_rss2" />'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&blog=2',
+          hint: { key: 'b2evolution:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_rss2&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/index.php?tempskin=_atom&disp=comments&blog=2',
+          hint: { key: 'b2evolution:comments', label: 'Comments', format: 'atom' },
+        },
+      ]
+
+      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
     })
 
     it('should return empty array for the 404 page of an unknown blog path', () => {

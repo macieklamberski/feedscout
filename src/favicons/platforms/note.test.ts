@@ -111,6 +111,17 @@ describe('noteEnricher', () => {
     expect(await noteEnricher(ref, context)).toEqual([avatarUrl])
   })
 
+  it('should keep a plus in the username as written', async () => {
+    const context = createContext({
+      'https://note.com/api/v2/creators/alice+bob': JSON.stringify({
+        data: { urlname: 'alice+bob', profileImageUrl: avatarUrl },
+      }),
+    })
+    const value: DiscoverRef = { ...ref, id: 'alice+bob', url: 'https://note.com/alice+bob' }
+
+    expect(await noteEnricher(value, context)).toEqual([avatarUrl])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const otherRef: DiscoverRef = {
       platform: 'mastodon',
@@ -119,6 +130,11 @@ describe('noteEnricher', () => {
     }
 
     expect(await noteEnricher(otherRef, createContext({}))).toBeUndefined()
+  })
+  it('should return empty array for a ref without a username', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await noteEnricher(value, createContext({}))).toEqual([])
   })
 
   it('should return empty array when profileImageUrl is absent', async () => {
@@ -139,28 +155,28 @@ describe('noteEnricher', () => {
     expect(await noteEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({
       'https://note.com/api/v2/creators/alice': 'not json',
     })
     const throwing = () => noteEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => noteEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => noteEnricher(ref, createContext({}))
     const expected = 'Unexpected status 404 from https://note.com/api/v2/creators/alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

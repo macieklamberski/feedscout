@@ -1,30 +1,23 @@
-import {
-  composeQuery,
-  decodeSegment,
-  isHostOrSubdomainOf,
-  parseUrl,
-  startsWithAnyOf,
-} from 'trousse'
+import { getPathSegments, parseUrl } from 'trousse'
+import { tender } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type TenderPage =
-  | { kind: 'site'; siteUrl: string }
-  | { kind: 'discussion'; siteUrl: string; category: string; discussion: string }
-
-const domains = ['tenderapp.com']
+  | { kind: 'site'; base: Array<string> }
+  | { kind: 'discussion'; base: Array<string>; category: string; discussion: string }
 
 const settingsLineRegex = /\bTender = \{[^\n]*/
 const settingsRootRegex = /"root":"(?<root>\/[^"]*)"/
 const sessionCookieRegex = /^_tender\d*_session$/
-const helpRootRegex = /^\/help(?:\/|$)/i
-const discussionPathRegex = /^\/discussions\/([^/]+)\/(\d+[^/]*)\/?$/i
-const trailingSlashRegex = /\/$/
 // A missing page answers 404 with the stock Rails error page inside the site layout, and a
 // made-up category would otherwise get the site's feed.
 const errorPageRegex = /<!-- This file lives in public\/404\.html -->/
+
+const feeds = withHintLabels(tender.feeds)
 
 const getSettingsRoot = (content: string | undefined): string | undefined => {
   const settingsLine = content?.match(settingsLineRegex)?.[0]
@@ -42,24 +35,22 @@ export const isTenderHeaders = (headers: Headers): boolean => {
 }
 
 // A site can live under `/help/`, which the settings script names as its root.
-const getRoot = (pathname: string, content: string | undefined): string => {
+const getBase = (url: string, content: string | undefined): Array<string> => {
   const root = getSettingsRoot(content)
 
   if (root) {
-    return root.replace(trailingSlashRegex, '')
+    return getPathSegments(parseUrl(root, url) ?? '')
   }
 
-  if (helpRootRegex.test(pathname)) {
-    return '/help'
+  if (tender.pages.readUrl(url, { isAnyHost: true })?.key === 'help') {
+    return ['help']
   }
 
-  return ''
+  return []
 }
 
 export const getTenderPage = (url: string, content: string | undefined): TenderPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
@@ -69,32 +60,27 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
     return
   }
 
-  if (isHostOrSubdomainOf(url, domains)) {
-    if (!getTenantSubdomain(url, domains)) {
-      return
-    }
+  if (tender.pages.readUrl(url)?.key === 'platform') {
+    return
   }
 
-  const root = getRoot(parsedUrl.pathname, content)
-  const siteUrl = `${parsedUrl.origin}${root}`
-  const sitePath = startsWithAnyOf(parsedUrl.pathname, [`${root}/`])
-    ? parsedUrl.pathname.slice(root.length)
-    : '/'
-  const [, category, discussion] = sitePath.match(discussionPathRegex) ?? []
+  const base = getBase(url, content)
+  const match = tender.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (category && discussion) {
-    return { kind: 'discussion', siteUrl, category, discussion }
+  if (match?.key === 'discussion') {
+    const { category, discussion } = match.values
+
+    return { kind: 'discussion', base, category, discussion }
   }
 
-  return { kind: 'site', siteUrl }
+  return { kind: 'site', base }
 }
 
 export const tenderHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const isHosted = isHostOrSubdomainOf(url, domains)
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
-    if (!isHosted && !hasMarker(content, headers, markers)) {
+    if (!tender.isOwnHost(url) && !hasMarker(content, headers, markers, url)) {
       return false
     }
 
@@ -103,28 +89,27 @@ export const tenderHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getTenderPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
+    const { base } = page
+
     if (page.kind === 'discussion') {
-      const { siteUrl, category, discussion } = page
+      const { category, discussion } = page
+      const rawValues = tender.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
+      const values = { base, category, discussion }
 
-      // The page links its comments feed with the discussion repeated as `discussion_id`.
-      const query = composeQuery({ discussion_id: decodeSegment(discussion) ?? discussion })
-
-      return [
-        {
-          uri: `${siteUrl}/discussions/${category}/${discussion}.atom${query}`,
-          hint: composeHint('tender:discussion'),
-        },
-      ]
+      return [pageFeeds.getFeedEntry('discussion', { values, rawValues })]
     }
 
     return [
-      { uri: `${page.siteUrl}/discussions.atom`, hint: composeHint('tender:discussions') },
-      { uri: `${page.siteUrl}/comments/recent.atom`, hint: composeHint('tender:comments') },
+      pageFeeds.getFeedEntry('discussions', { values: { base } }),
+      pageFeeds.getFeedEntry('comments', { values: { base } }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

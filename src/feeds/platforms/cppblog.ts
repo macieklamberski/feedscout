@@ -1,104 +1,70 @@
-import { encodePathSegment, getPathSegments, isAnyOf, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { cppblog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers favorite (html), partly covers blog, category.
+// Generic finds: category, favorites, posts.
+// Handler needed for: comments.
 
-export type CppblogUrl =
-  | { kind: 'blog'; username: string }
-  | { kind: 'category'; username: string; categoryId: string }
-  | { kind: 'favorite'; username: string; favoriteId: string }
-
-const hosts = ['cppblog.com', 'www.cppblog.com']
-// The https certificate has expired, and every page links its feeds at this origin, the apex too.
-const feedsOrigin = 'http://www.cppblog.com'
-
-const listPageRegex = /^(\d+)\.html$/i
-const feedLinkRegex = /^https?:\/\/(?:www\.)?cppblog\.com\/([^/]+)\/rss\.aspx$/i
-
-export const parseCppblogUrl = (url: string): CppblogUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username, section, page] = getPathSegments(url)
-
-  if (!username || username.includes('.')) {
-    return
-  }
-
-  const listId = page?.match(listPageRegex)?.[1]
-
-  if (listId && isAnyOf(section, 'category')) {
-    return { kind: 'category', username, categoryId: listId }
-  }
-
-  if (listId && isAnyOf(section, 'favorite')) {
-    return { kind: 'favorite', username, favoriteId: listId }
-  }
-
-  return { kind: 'blog', username }
-}
+const feeds = withHintLabels(cppblog.feeds)
 
 // The site answers a blog in any case and under aliases, and its pages link the blog's own feed.
 const getFeedUsername = (content: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.id === 'RSSLink'
   })
+  const feed = cppblog.feeds.readUrl(link?.attribs.href ?? '')
 
-  const username = link?.attribs.href?.match(feedLinkRegex)?.[1]
-
-  if (!username) {
+  if (feed?.key !== 'posts') {
     return
   }
 
-  return encodePathSegment(username)
-}
-
-const getCppblogPage = (url: string, content: string | undefined): CppblogUrl | undefined => {
-  const parsed = parseCppblogUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, username: getFeedUsername(content) ?? parsed.username }
+  return feed.values.username
 }
 
 export const cppblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseCppblogUrl(url) !== undefined
+    return cppblog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const page = getCppblogPage(url, content)
+    const page = cppblog.pages.readUrl(url)
 
     if (!page) {
       return []
     }
 
-    const blogUrl = `${feedsOrigin}/${page.username}`
-    const uris: Array<DiscoverUriEntry> = []
+    const { rawValues } = page
+    const params = { username: getFeedUsername(content) ?? page.values.username }
 
-    if (page.kind === 'category') {
-      uris.push({
-        uri: `${blogUrl}/category/${page.categoryId}.html/rss`,
-        hint: composeHint('cppblog:category'),
-      })
+    if (page.key === 'category') {
+      return [
+        feeds.getFeedEntry('category', {
+          values: { ...params, categoryId: page.values.categoryId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
+      ]
     }
 
-    if (page.kind === 'favorite') {
-      uris.push({
-        uri: `${blogUrl}/favorite/${page.favoriteId}.html/rss`,
-        hint: composeHint('cppblog:favorites'),
-      })
+    if (page.key === 'favorite') {
+      return [
+        feeds.getFeedEntry('favorites', {
+          values: { ...params, favoriteId: page.values.favoriteId },
+          rawValues,
+        }),
+        feeds.getFeedEntry('posts', { values: params, rawValues }),
+        feeds.getFeedEntry('comments', { values: params, rawValues }),
+      ]
     }
 
-    uris.push({ uri: `${blogUrl}/rss.aspx`, hint: composeHint('cppblog:posts') })
-    uris.push({ uri: `${blogUrl}/CommentsRSS.aspx`, hint: composeHint('cppblog:comments') })
-
-    return uris
+    return [
+      feeds.getFeedEntry('posts', { values: params, rawValues }),
+      feeds.getFeedEntry('comments', { values: params, rawValues }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

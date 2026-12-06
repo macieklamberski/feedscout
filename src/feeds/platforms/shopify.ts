@@ -1,49 +1,48 @@
-import { getPathSegments, isAnyOf } from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { shopify } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker, letterGroupsRegex } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ShopifyUrl = { kind: 'blog'; handle: string; locale?: string }
-
-const shopifyRegex = /shopify/i
+const feeds = withHintLabels(shopify.feeds)
 
 export const isShopifyHeaders = (headers: Headers): boolean => {
-  return shopifyRegex.test(headers.get('powered-by') ?? '')
-}
-
-export const parseShopifyUrl = (url: string): ShopifyUrl | undefined => {
-  const segments = getPathSegments(url)
-  // A market's locale folder, as in `/en-us/blogs/news` or `/zh-hant-hk/blogs/news`.
-  const locale = letterGroupsRegex.test(segments[0] ?? '') ? segments[0] : undefined
-  const [first, handle] = locale ? segments.slice(1) : segments
-
-  if (!isAnyOf(first, 'blogs') || !handle) {
-    return
-  }
-
-  return { kind: 'blog', handle, locale }
+  return includesAnyOf(headers.get('powered-by'), 'shopify')
 }
 
 export const shopifyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isShopifyHeaders })) {
+    if (!hasMarker(content, headers, { headers: isShopifyHeaders }, url)) {
       return false
     }
 
-    return parseShopifyUrl(url) !== undefined
+    return shopify.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseShopifyUrl(url)
+    const page = shopify.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const storeUrl = parsed.locale ? `${origin}/${parsed.locale}` : origin
+    // A localized page builds the feed of the unlocalized blog.
+    const { rawValues } = page
 
-    return [{ uri: `${storeUrl}/blogs/${parsed.handle}.atom`, hint: composeHint('shopify:blog') }]
+    if (page.key === 'blog-tag') {
+      const { handle, tag } = page.values
+
+      return [
+        pageFeeds.getFeedEntry('blog', { values: { handle }, rawValues }),
+        pageFeeds.getFeedEntry('blog-tag', { values: { handle, tag }, rawValues }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('blog', { values: { handle: page.values.handle }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

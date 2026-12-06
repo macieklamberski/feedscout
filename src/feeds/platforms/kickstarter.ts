@@ -1,59 +1,44 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { kickstarter } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers discover, project (guess, html).
-// Handler needed for: home.
+// Generic finds: updates.
+// Handler needed for: projects.
 
-export type KickstarterUrl =
-  | { kind: 'project'; creator: string; project: string }
-  | { kind: 'home' }
-
-const hosts = ['kickstarter.com', 'www.kickstarter.com']
-
-export const parseKickstarterUrl = (url: string): KickstarterUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [first, creator, project] = getPathSegments(url)
-
-  // Project page: kickstarter.com/projects/{creator}/{project}
-  if (isAnyOf(first, 'projects') && creator && project) {
-    return { kind: 'project', creator, project }
-  }
-
-  return { kind: 'home' }
-}
+const feeds = withHintLabels(kickstarter.feeds)
 
 export const kickstarterHandler: PlatformHandler = {
   match: (url) => {
-    return parseKickstarterUrl(url) !== undefined
+    return kickstarter.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseKickstarterUrl(url)
+    const page = kickstarter.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'project') {
+    // The new projects feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (page.key === 'project') {
       return [
-        {
-          uri: `https://www.kickstarter.com/projects/${parsed.creator}/${parsed.project}/posts.atom`,
-          hint: composeHint('kickstarter:updates'),
-        },
+        feeds.getFeedEntry('updates', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('projects'),
+      ]
+    }
+
+    if (page.key === 'page') {
+      return [
+        feeds.getFeedEntry('page', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('projects'),
       ]
     }
 
     // Homepage or discover pages - return global new projects feed.
-    return [
-      {
-        uri: 'https://www.kickstarter.com/projects/feed.atom',
-        hint: composeHint('kickstarter:projects'),
-      },
-    ]
+    return [feeds.getFeedEntry('projects')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

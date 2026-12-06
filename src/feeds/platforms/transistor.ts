@@ -1,45 +1,45 @@
-import { isHostOf } from 'trousse'
+import { transistor } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type TransistorUrl = { kind: 'show'; slug: string }
-export type TransistorPage = TransistorUrl
+export type TransistorPage = { kind: 'show'; slug: string }
 
-const domains = ['transistor.fm']
-// The feed host serves every show by path, so it names no show.
-const feedHosts = ['feeds.transistor.fm']
+const feeds = withHintLabels(transistor.feeds)
 
-// The show page links its feed, and the feed slug is not always the subdomain.
-const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([^/"'?#\s<>&\\]+)/
+const readFeedSlug = (href: string | undefined): string | undefined => {
+  const feed = transistor.feeds.readUrl(href ?? '')
 
-export const parseTransistorUrl = (url: string): TransistorUrl | undefined => {
-  const slug = getTenantSubdomain(url, domains)
-
-  if (!slug || isHostOf(url, feedHosts)) {
+  if (feed?.key !== 'podcast') {
     return
   }
 
-  return { kind: 'show', slug }
+  return feed.values.slug
 }
 
 export const getTransistorPage = (
   url: string,
   content: string | undefined,
 ): TransistorPage | undefined => {
-  const parsed = parseTransistorUrl(url)
+  const page = transistor.pages.readUrl(url)
 
-  if (!parsed) {
+  if (!page) {
     return
   }
 
-  return { kind: 'show', slug: content?.match(feedSlugRegex)?.[1] ?? parsed.slug }
+  // The show page links its feed, and the feed slug is not always the subdomain.
+  const feedLink = findElement(content, (element) => {
+    return readFeedSlug(element.attribs.href) !== undefined
+  })
+
+  return { kind: 'show', slug: readFeedSlug(feedLink?.attribs.href) ?? page.values.slug }
 }
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    return parseTransistorUrl(url) !== undefined
+    return transistor.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
@@ -49,11 +49,8 @@ export const transistorHandler: PlatformHandler = {
       return []
     }
 
-    return [
-      {
-        uri: `https://feeds.transistor.fm/${page.slug}`,
-        hint: composeHint('transistor:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { slug: page.slug } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

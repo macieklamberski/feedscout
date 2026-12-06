@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { GitlabUrl } from './gitlab.js'
 import { gitlabHandler, isGitlabHeaders, isGitlabHtml, parseGitlabUrl } from './gitlab.js'
 
@@ -303,6 +306,17 @@ describe('gitlabHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://gitlab.com/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
+        hint: { key: 'gitlab:releases', label: 'Releases' },
+      }
+      const [projectFeed] = await gitlabHandler.resolve(value)
+
+      expect(projectFeed).toEqual(expected)
+    })
+
     it('should return atom feed for user page', () => {
       const value = 'https://gitlab.com/gitlab-org'
       const expected = [
@@ -385,6 +399,53 @@ describe('gitlabHandler', () => {
       ]
 
       expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return no feeds for the site root', () => {
+      const value = 'https://gitlab.com/'
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of a self-hosted page served over http', () => {
+      const value = 'http://gitlab.example.com:8080/team'
+      const expected = [
+        {
+          uri: 'http://gitlab.example.com:8080/team.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the activity hint for a namespace feed', () => {
+      const value = 'https://gitlab.com/0xa.atom'
+      const expected: DiscoverUriHint = { key: 'gitlab:activity', label: 'Activity' }
+
+      expect(gitlabHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a tags feed as itself', async () => {
+      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [gitlabHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom',
+          hint: { key: 'gitlab:tags', label: 'Tags' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

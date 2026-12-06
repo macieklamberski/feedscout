@@ -1,42 +1,53 @@
-import { composeQuery, getQueryParam } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { bigcommerce } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers category, home, search.
-
-const searchPathRegex = /^\/search\.php$/i
-const categoryFeedRegex = /^[^?#]*\/rss\.php\?(?:[^#]*&)?categoryid=(?<categoryId>[1-9]\d*)/i
+// Generic finds: blog, category-new-products, category-popular-products, new-products, popular-products, search.
+// Handler needed for: featured-products.
 
 export type BigcommercePage =
   | { kind: 'category'; categoryId: string }
   | { kind: 'search'; query: string }
   | { kind: 'home' }
 
+const feeds = withHintLabels(bigcommerce.feeds)
+
 export const isBigcommerceHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('SHOP_SESSION_TOKEN')
 }
 
+const readCategoryFeed = (href: string | undefined, url: string): string | undefined => {
+  const feedUrl = href && resolveUrl(href, url)
+  const feed = feedUrl ? bigcommerce.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
+
+  if (feed?.key !== 'category-new-products' && feed?.key !== 'category-popular-products') {
+    return
+  }
+
+  return feed.values.categoryId
+}
+
 // A category url carries only its slug, and rss.php answers a made-up category id with an
 // empty feed, so the id comes from the feed link the category page prints.
-const getCategoryId = (content: string | undefined): string | undefined => {
+const getCategoryId = (content: string | undefined, url: string): string | undefined => {
   const link = findElement(content, (element) => {
-    return element.name === 'link' && categoryFeedRegex.test(element.attribs.href ?? '')
+    return element.name === 'link' && readCategoryFeed(element.attribs.href, url) !== undefined
   })
 
-  return link?.attribs.href?.match(categoryFeedRegex)?.groups?.categoryId
+  return readCategoryFeed(link?.attribs.href, url)
 }
 
 const getBigcommercePage = (url: string, content: string | undefined): BigcommercePage => {
-  const { pathname, searchParams } = new URL(url)
-  const query = getQueryParam(searchParams, 'search_query')
+  const page = bigcommerce.pages.readUrl(url, { isAnyHost: true })
 
-  if (searchPathRegex.test(pathname) && query) {
-    return { kind: 'search', query }
+  if (page?.key === 'search' && page.values.query) {
+    return { kind: 'search', query: page.values.query }
   }
 
-  const categoryId = getCategoryId(content)
+  const categoryId = getCategoryId(content, url)
 
   if (categoryId) {
     return { kind: 'category', categoryId }
@@ -46,82 +57,73 @@ const getBigcommercePage = (url: string, content: string | undefined): Bigcommer
 }
 
 export const bigcommerceHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isBigcommerceHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isBigcommerceHeaders }, url)
   },
 
   resolve: (url, content) => {
     const page = getBigcommercePage(url, content)
-    const feedUrl = `${new URL(url).origin}/rss.php`
-    const uris: Array<DiscoverUriEntry> = []
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
 
     if (page.kind === 'category') {
-      const { categoryId } = page
+      const params = { categoryId: page.categoryId }
 
-      uris.push(
-        {
-          uri: `${feedUrl}${composeQuery({ categoryid: categoryId, type: 'rss' })}`,
-          hint: composeHint('bigcommerce:category-new-products', 'rss'),
-        },
-        {
-          uri: `${feedUrl}${composeQuery({ categoryid: categoryId, type: 'atom' })}`,
-          hint: composeHint('bigcommerce:category-new-products', 'atom'),
-        },
-        {
-          uri: `${feedUrl}${composeQuery({ action: 'popularproducts', categoryid: categoryId, type: 'rss' })}`,
-          hint: composeHint('bigcommerce:category-popular-products', 'rss'),
-        },
-        {
-          uri: `${feedUrl}${composeQuery({ action: 'popularproducts', categoryid: categoryId, type: 'atom' })}`,
-          hint: composeHint('bigcommerce:category-popular-products', 'atom'),
-        },
-      )
+      return [
+        pageFeeds.getFeedEntry('category-new-products', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('category-new-products', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('category-popular-products', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('category-popular-products', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+        pageFeeds.getFeedEntry('blog', { format: 'atom' }),
+      ]
     }
 
     if (page.kind === 'search') {
-      const params = { action: 'searchproducts', search_query: page.query }
+      const rawValues = bigcommerce.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-      uris.push(
-        {
-          uri: `${feedUrl}?${new URLSearchParams({ ...params, type: 'rss' })}`,
-          hint: composeHint('bigcommerce:search', 'rss'),
-        },
-        {
-          uri: `${feedUrl}?${new URLSearchParams({ ...params, type: 'atom' })}`,
-          hint: composeHint('bigcommerce:search', 'atom'),
-        },
-      )
+      return [
+        pageFeeds.getFeedEntry('search', {
+          values: { query: page.query },
+          rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('search', {
+          values: { query: page.query },
+          rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+        pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+        pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+        pageFeeds.getFeedEntry('blog', { format: 'atom' }),
+      ]
     }
 
-    uris.push(
-      { uri: `${feedUrl}?type=rss`, hint: composeHint('bigcommerce:new-products', 'rss') },
-      { uri: `${feedUrl}?type=atom`, hint: composeHint('bigcommerce:new-products', 'atom') },
-      {
-        uri: `${feedUrl}?action=popularproducts&type=rss`,
-        hint: composeHint('bigcommerce:popular-products', 'rss'),
-      },
-      {
-        uri: `${feedUrl}?action=popularproducts&type=atom`,
-        hint: composeHint('bigcommerce:popular-products', 'atom'),
-      },
-      {
-        uri: `${feedUrl}?action=featuredproducts&type=rss`,
-        hint: composeHint('bigcommerce:featured-products', 'rss'),
-      },
-      {
-        uri: `${feedUrl}?action=featuredproducts&type=atom`,
-        hint: composeHint('bigcommerce:featured-products', 'atom'),
-      },
-      {
-        uri: `${feedUrl}?action=newblogs&type=rss`,
-        hint: composeHint('bigcommerce:blog', 'rss'),
-      },
-      {
-        uri: `${feedUrl}?action=newblogs&type=atom`,
-        hint: composeHint('bigcommerce:blog', 'atom'),
-      },
-    )
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('new-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('new-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('popular-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('popular-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('featured-products', { format: 'rss' }),
+      pageFeeds.getFeedEntry('featured-products', { format: 'atom' }),
+      pageFeeds.getFeedEntry('blog', { format: 'rss' }),
+      pageFeeds.getFeedEntry('blog', { format: 'atom' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

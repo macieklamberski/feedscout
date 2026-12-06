@@ -1,68 +1,78 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { getPathSegments, isHostOf } from 'trousse'
+import { publicInbox } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type PublicInboxPage =
-  | { kind: 'inbox'; inboxUrl: string }
-  | { kind: 'message'; inboxUrl: string; messageId: string }
+  | { kind: 'inbox'; base: Array<string> }
+  | { kind: 'message'; base: Array<string>; messageId: string }
 
-// lore.kernel.org answers a page request from a browser user agent with an Anubis challenge, and
-// from curl with 403, while its feeds still answer.
-const hosts = ['lore.kernel.org']
-// A file at the root, such as the list of inboxes, is no inbox.
-const fileRegex = /\.(?:html?|txt|json|xml|ico)$/i
+const hosts = publicInbox.hosts.exact
 
 // The core navigation links help relative to the page, one `../` per level below the inbox root.
-const helpLinkRegex = /href="((?:\.\.\/)*)_\/text\/help\/?"/
+const helpLinkRegex = /href="((?:\.\.\/)*)_\/text\/help\/?"/i
+
+const feeds = withHintLabels(publicInbox.feeds)
 
 export const isPublicInboxHtml = (content: string): boolean => {
   return helpLinkRegex.test(content) && content.includes('_/text/color')
 }
 
-export const getPublicInboxPage = (url: string, content?: string): PublicInboxPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+// A help link holds one `../` per level below the inbox root, so the root is read against the
+// page path, which a page without a trailing slash shortens if the link is resolved.
+const getInboxSegments = (url: string, content: string | undefined): Array<string> | undefined => {
+  if (!content || !isPublicInboxHtml(content)) {
     return
   }
 
   const segments = getPathSegments(url)
-  let rootLength: number
+  const upLevels = helpLinkRegex.exec(content)?.[1] ?? ''
+  const rootLength = segments.length - upLevels.length / 3
 
-  if (content && isPublicInboxHtml(content)) {
-    const upLevels = content.match(helpLinkRegex)?.[1] ?? ''
-    rootLength = segments.length - upLevels.length / 3
-  } else if (isHostOf(url, hosts) && segments.length > 0) {
-    rootLength = 1
-  } else {
+  if (rootLength < 0) {
     return
   }
 
-  if (rootLength < 0 || fileRegex.test(segments[rootLength - 1] ?? '')) {
+  return segments.slice(0, rootLength)
+}
+
+// A file at the root, such as the list of inboxes, is no inbox, which the table checks.
+const readPublicInboxUrl = (url: string, content: string | undefined) => {
+  const segments = getInboxSegments(url, content)
+
+  if (segments) {
+    return publicInbox.pages.readUrl(url, { isAnyHost: true, base: segments })
+  }
+
+  if (isHostOf(url, hosts)) {
+    return publicInbox.pages.readUrl(url)
+  }
+}
+
+export const getPublicInboxPage = (url: string, content?: string): PublicInboxPage | undefined => {
+  const page = readPublicInboxUrl(url, content)
+
+  if (!page) {
     return
   }
 
-  const inboxPath = segments
-    .slice(0, rootLength)
-    .map((segment) => `${segment}/`)
-    .join('')
-  const inboxUrl = `${parsedUrl.origin}/${inboxPath}`
-  const messageId = segments[rootLength]
+  // lore.kernel.org names its inbox in the first segment, any other host by the help link.
+  const inbox = 'inbox' in page.values ? page.values.inbox : undefined
+  const base = inbox ? [inbox] : (page.values.base ?? [])
 
-  // Every Message-ID carries an `@`, and no route segment of an inbox does.
-  if (messageId?.includes('@')) {
-    return { kind: 'message', inboxUrl, messageId }
+  if (page.key === 'message') {
+    return { kind: 'message', base, messageId: page.values.messageId }
   }
 
-  return { kind: 'inbox', inboxUrl }
+  return { kind: 'inbox', base }
 }
 
 export const publicInboxHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isHostOf(url, hosts) && !hasMarker(content, headers, { html: isPublicInboxHtml })) {
+    if (!isHostOf(url, hosts) && !hasMarker(content, headers, { html: isPublicInboxHtml }, url)) {
       return false
     }
 
@@ -71,26 +81,25 @@ export const publicInboxHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPublicInboxPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const inboxFeed: DiscoverUriEntry = {
-      uri: `${page.inboxUrl}new.atom`,
-      hint: composeHint('public-inbox:messages'),
-    }
+    const rawValues = readPublicInboxUrl(url, content)?.rawValues
 
     if (page.kind === 'message') {
+      const values = { base: page.base, messageId: page.messageId }
+
       return [
-        {
-          uri: `${page.inboxUrl}${page.messageId}/t.atom`,
-          hint: composeHint('public-inbox:thread'),
-        },
-        inboxFeed,
+        pageFeeds.getFeedEntry('thread', { values, rawValues }),
+        pageFeeds.getFeedEntry('messages', { values: { base: page.base } }),
       ]
     }
 
-    return [inboxFeed]
+    return [pageFeeds.getFeedEntry('messages', { values: { base: page.base } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

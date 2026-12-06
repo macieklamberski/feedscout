@@ -1,56 +1,33 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { openedition } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers journal.
+// Generic finds: documents, issues.
+// Handler needed for: reviews.
 
-export type OpeneditionUrl = { kind: 'journal'; journal: string }
-
-const hosts = ['journals.openedition.org']
-
-export const parseOpeneditionUrl = (url: string): OpeneditionUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [journal] = getPathSegments(url)
-
-  // A dotted segment such as feed.php is a file of the site.
-  if (!journal || journal.includes('.')) {
-    return
-  }
-
-  return { kind: 'journal', journal }
-}
+const feeds = withHintLabels(openedition.feeds)
 
 export const openeditionHandler: PlatformHandler = {
   match: (url) => {
-    return parseOpeneditionUrl(url) !== undefined
+    return openedition.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseOpeneditionUrl(url)
+    const page = openedition.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const backendUrl = `https://journals.openedition.org/${parsed.journal}/backend`
+    const { values, rawValues } = page
 
     return [
-      {
-        uri: `${backendUrl}?format=rssdocuments`,
-        hint: composeHint('openedition:documents'),
-      },
-      {
-        uri: `${backendUrl}?format=rssnumeros`,
-        hint: composeHint('openedition:issues'),
-      },
-      {
-        uri: `${backendUrl}?format=rssdocuments&type=review`,
-        hint: composeHint('openedition:reviews'),
-      },
+      feeds.getFeedEntry('documents', { values, rawValues }),
+      feeds.getFeedEntry('issues', { values, rawValues }),
+      feeds.getFeedEntry('reviews', { values, rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,28 +1,17 @@
-import { composeQuery, getQueryParam, isSubdomainOf, parseUrl, resolveUrl } from 'trousse'
+import { getOrigin, resolveUrl } from 'trousse'
+import { legistar } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  findElements,
-  getCookieNames,
-  hasMarker,
-  hexOrHyphenRegex,
-} from '../../common/utils.js'
+import { composeHint, findElements, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LegistarUrl =
-  | { kind: 'legislation'; id: string; guid: string }
-  | { kind: 'meeting'; id: string; guid: string }
 export type LegistarPage = { kind: 'legislation' | 'meeting'; feedUrl: string }
-
-const domains = ['legistar.com']
-
-const legislationPathRegex = /^\/LegislationDetail\.aspx$/i
-const meetingPathRegex = /^\/MeetingDetail\.aspx$/i
 
 // Legistar's load balancer sets this cookie on every page, on a client's custom domain too.
 const cookieName = 'BIGipServerinsite.legistar.com_443'
+
+const feeds = withHintLabels(legistar.feeds)
 
 // Every page loads the share widget under Legistar's own account, on a custom domain too.
 export const isLegistarHtml = (content: string): boolean => {
@@ -33,30 +22,17 @@ export const isLegistarHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes(cookieName)
 }
 
-export const parseLegistarUrl = (url: string): LegistarUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+// The page link writes the feed's parameters in its own order, beside others such as `Title`. The
+// feed table reads a GUID in any case, so both links are compared as it reads them.
+const isSameFeed = (href: string, feedUrl: string): boolean => {
+  const linked = legistar.feeds.readUrl(href, { isAnyHost: true })
+  const built = legistar.feeds.readUrl(feedUrl, { isAnyHost: true })
 
-  if (!parsedUrl) {
-    return
+  if (!linked || linked.key !== built?.key || getOrigin(href) !== getOrigin(feedUrl)) {
+    return false
   }
 
-  const id = getQueryParam(parsedUrl.searchParams, 'id')
-  const guid = getQueryParam(parsedUrl.searchParams, 'guid')
-
-  // Feed.ashx answers 410 to an id without its own GUID, so both must come from the page URL.
-  if (!id || !guid || !digitsRegex.test(id) || !hexOrHyphenRegex.test(guid)) {
-    return
-  }
-
-  if (legislationPathRegex.test(parsedUrl.pathname)) {
-    return { kind: 'legislation', id, guid }
-  }
-
-  if (!meetingPathRegex.test(parsedUrl.pathname)) {
-    return
-  }
-
-  return { kind: 'meeting', id, guid }
+  return linked.values.id === built.values.id && linked.values.guid === built.values.guid
 }
 
 // A meeting page's alternate link appends a `Title` the page URL does not carry, so the feed is
@@ -66,16 +42,14 @@ const getFeedUrl = (url: string, content: string | undefined, feedUrl: string): 
     return feedUrl
   }
 
-  const feedKey = feedUrl.toLowerCase()
   const links = findElements(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
     const href = resolveUrl(link.attribs.href ?? '', url)
-    const hrefKey = href?.toLowerCase()
 
-    if (href && (hrefKey === feedKey || hrefKey?.startsWith(`${feedKey}&`))) {
+    if (href && isSameFeed(href, feedUrl)) {
       return href
     }
   }
@@ -87,35 +61,49 @@ export const getLegistarPage = (
   url: string,
   content: string | undefined,
 ): LegistarPage | undefined => {
-  const parsed = parseLegistarUrl(url)
+  // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
+  const page = legistar.pages.readUrl(url, { isAnyHost: true })
+  const pageFeeds = feeds.forSite(url)
 
-  if (!parsed) {
+  if (!page || !pageFeeds) {
     return
   }
 
-  const { origin } = new URL(url)
+  if (page.key === 'legislation') {
+    const feedUrl = pageFeeds.getFeedUrl('legislation', {
+      values: page.values,
+      rawValues: page.rawValues,
+    })
 
-  if (parsed.kind === 'legislation') {
-    const query = composeQuery({ M: 'LD', ID: parsed.id, GUID: parsed.guid })
+    if (!feedUrl) {
+      return
+    }
 
-    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, `${origin}/Feed.ashx${query}`) }
+    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl) }
   }
 
-  const query = composeQuery({ M: 'CalendarDetail', ID: parsed.id, GUID: parsed.guid })
+  const feedUrl = pageFeeds.getFeedUrl('meeting', {
+    values: page.values,
+    rawValues: page.rawValues,
+  })
 
-  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, `${origin}/Feed.ashx${query}`) }
+  if (!feedUrl) {
+    return
+  }
+
+  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, feedUrl) }
 }
 
 export const legistarHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
-      !isSubdomainOf(url, domains) &&
-      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders })
+      !legistar.isOwnHost(url) &&
+      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders }, url)
     ) {
       return false
     }
 
-    return parseLegistarUrl(url) !== undefined
+    return legistar.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
@@ -131,4 +119,6 @@ export const legistarHandler: PlatformHandler = {
 
     return [{ uri: page.feedUrl, hint: composeHint('legistar:meeting') }]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

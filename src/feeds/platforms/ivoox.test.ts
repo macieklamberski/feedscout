@@ -1,33 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  getIvooxPage,
-  type IvooxPage,
-  type IvooxUrl,
-  ivooxHandler,
-  parseIvooxUrl,
-} from './ivoox.js'
-
-describe('parseIvooxUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: IvooxUrl = { kind: 'podcast', podcastId: '1234' }
-
-    expect(parseIvooxUrl('https://www.ivoox.com/podcast-name_sq_f1234_1.html')).toEqual(expected)
-  })
-
-  it('should return the episode for an episode page', () => {
-    const expected: IvooxUrl = { kind: 'episode' }
-
-    expect(parseIvooxUrl('https://www.ivoox.com/episode-name_rf_123_1.html')).toEqual(expected)
-  })
-
-  it('should return undefined for any other page', () => {
-    expect(parseIvooxUrl('https://www.ivoox.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseIvooxUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getIvooxPage, type IvooxPage, ivooxHandler } from './ivoox.js'
 
 describe('getIvooxPage', () => {
   const episodeUrl = 'https://www.ivoox.com/episode-name_rf_123_1.html'
@@ -147,6 +122,31 @@ describe('ivooxHandler', () => {
 
       expect(elapsed).toBeLessThan(1000)
       expect(result).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed on the site host', () => {
+      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
+      const expected: DiscoverUriHint = { key: 'ivoox:podcast', label: 'Podcast' }
+
+      expect(ivooxHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a podcast feed on the site host as itself', async () => {
+      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'ivoox:podcast', label: 'Podcast' } },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [ivooxHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

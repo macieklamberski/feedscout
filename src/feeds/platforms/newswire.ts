@@ -1,85 +1,148 @@
-import { getAnyOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { newswire } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers newsroom (guess, html), partly covers beat, contentType.
+// Generic finds: newsroom.
+// Handler needed for: audio, beat, events, images, news, press-releases, social, videos.
 
-export type NewswireUrl =
-  | { kind: 'newsroom'; newsroom: string }
-  | { kind: 'beat'; newsroom: string; beat: string }
-  | { kind: 'contentType'; newsroom: string; contentType: NewswireContentType }
-
-type NewswireContentType = (typeof contentTypes)[number]
-
-const domains = ['newswire.com']
-
-const beatPathRegex = /^\/browse\/beat\/([a-z0-9-]+)\/?$/i
-const contentTypePathRegex = /^\/browse\/([^/]+)\/?$/i
-
-const contentTypes = ['news', 'pr', 'social'] as const
-
-export const parseNewswireUrl = (url: string): NewswireUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-  const newsroom = getTenantSubdomain(url, domains)
-
-  if (!pathname || !newsroom) {
-    return
-  }
-
-  const beat = pathname.match(beatPathRegex)?.[1]
-
-  if (beat) {
-    return { kind: 'beat', newsroom, beat }
-  }
-
-  const contentType = getAnyOf(pathname.match(contentTypePathRegex)?.[1], contentTypes)
-
-  if (contentType) {
-    return { kind: 'contentType', newsroom, contentType }
-  }
-
-  return { kind: 'newsroom', newsroom }
-}
+const feeds = withHintLabels(newswire.feeds)
 
 export const newswireHandler: PlatformHandler = {
   match: (url) => {
-    return parseNewswireUrl(url) !== undefined
+    return newswire.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNewswireUrl(url)
+    const page = newswire.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    // A made-up beat redirects to the newsroom's /browse page, which validation drops.
-    if (parsed.kind === 'beat') {
-      uris.push({
-        uri: `${origin}/browse/rss/beat/${parsed.beat}`,
-        hint: composeHint('newswire:beat'),
-      })
+    // The newsroom and its content type feeds need no value from the page, so every page builds
+    // them after its own feeds. A made-up beat redirects to the newsroom's /browse page, which
+    // validation drops.
+    if (page.key === 'beat') {
+      return [
+        pageFeeds.getFeedEntry('beat', {
+          values: page.values,
+          rawValues: page.rawValues,
+        }),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
     }
 
-    if (parsed.kind === 'contentType' && parsed.contentType === 'news') {
-      uris.push({ uri: `${origin}/browse/rss/news`, hint: composeHint('newswire:news') })
+    if (page.key === 'news') {
+      return [
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
     }
 
-    if (parsed.kind === 'contentType' && parsed.contentType === 'pr') {
-      uris.push({ uri: `${origin}/browse/rss/pr`, hint: composeHint('newswire:press-releases') })
+    if (page.key === 'pr') {
+      return [
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
     }
 
-    if (parsed.kind === 'contentType' && parsed.contentType === 'social') {
-      uris.push({ uri: `${origin}/browse/rss/social`, hint: composeHint('newswire:social') })
+    if (page.key === 'social') {
+      return [
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
     }
 
-    uris.push({ uri: `${origin}/browse/rss`, hint: composeHint('newswire:newsroom') })
+    if (page.key === 'image') {
+      return [
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
+    }
 
-    return uris
+    if (page.key === 'video') {
+      return [
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('events'),
+      ]
+    }
+
+    if (page.key === 'audio') {
+      return [
+        pageFeeds.getFeedEntry('audio'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('events'),
+      ]
+    }
+
+    if (page.key === 'event') {
+      return [
+        pageFeeds.getFeedEntry('events'),
+        pageFeeds.getFeedEntry('newsroom'),
+        pageFeeds.getFeedEntry('news'),
+        pageFeeds.getFeedEntry('press-releases'),
+        pageFeeds.getFeedEntry('social'),
+        pageFeeds.getFeedEntry('images'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('audio'),
+      ]
+    }
+
+    return [
+      pageFeeds.getFeedEntry('newsroom'),
+      pageFeeds.getFeedEntry('news'),
+      pageFeeds.getFeedEntry('press-releases'),
+      pageFeeds.getFeedEntry('social'),
+      pageFeeds.getFeedEntry('images'),
+      pageFeeds.getFeedEntry('videos'),
+      pageFeeds.getFeedEntry('audio'),
+      pageFeeds.getFeedEntry('events'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { getSportadminPage, type SportadminPage, sportadminHandler } from './sportadmin.js'
 
 const menu = `
@@ -184,8 +186,49 @@ describe('sportadminHandler', () => {
       expect(sportadminHandler.resolve(value, homeContent)).toEqual(expected)
     })
 
+    it('should keep the http scheme of a page opened over http', () => {
+      const value = 'http://exampleclub.web.sportadmin.se/start/?ID=2001'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://exampleclub.web.sportadmin.se/rss/?SID=1002',
+          hint: { key: 'sportadmin:team', label: 'Team news' },
+        },
+        {
+          uri: 'http://exampleclub.web.sportadmin.se/rss/',
+          hint: { key: 'sportadmin:news', label: 'Club news' },
+        },
+      ]
+
+      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+    })
+
     it('should return no feeds for another host', () => {
       expect(sportadminHandler.resolve('https://example.com/', teamContent)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the team hint for a team feed', () => {
+      const value = 'https://exampleclub.web.sportadmin.se/rss/?SID=12345'
+      const expected: DiscoverUriHint = { key: 'sportadmin:team', label: 'Team news' }
+
+      expect(sportadminHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a team feed as itself', async () => {
+      const value = 'https://exampleclub.web.sportadmin.se/rss/?SID=12345'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [sportadminHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'sportadmin:team', label: 'Team news' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

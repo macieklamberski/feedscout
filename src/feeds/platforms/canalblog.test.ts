@@ -1,41 +1,21 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type CanalblogUrl, canalblogHandler, parseCanalblogUrl } from './canalblog.js'
-
-describe('parseCanalblogUrl', () => {
-  it('should return the blog for a blog home page', () => {
-    const expected: CanalblogUrl = { kind: 'blog' }
-
-    expect(parseCanalblogUrl('https://alice.canalblog.com/')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: CanalblogUrl = { kind: 'blog' }
-
-    expect(
-      parseCanalblogUrl('https://alice.canalblog.com/archives/2024/05/19/12345678.html'),
-    ).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseCanalblogUrl('https://www.canalblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseCanalblogUrl('https://www.alice.canalblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseCanalblogUrl('https://canalblog.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCanalblogUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { canalblogHandler } from './canalblog.js'
 
 describe('canalblogHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [false, 'https://www.canalblog.com/'],
+      [false, 'https://www.alice.canalblog.com/'],
+      [false, 'https://canalblog.com/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(canalblogHandler.match(url)).toBe(expected)
+    })
+
     it('should match a blog URL', () => {
       expect(canalblogHandler.match('https://alice.canalblog.com/')).toBe(true)
     })
@@ -58,8 +38,48 @@ describe('canalblogHandler', () => {
       expect(canalblogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the scheme of an HTTP blog page', () => {
+      const value = 'http://alice.canalblog.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.canalblog.com/rss',
+          hint: { key: 'canalblog:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(canalblogHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Canalblog', () => {
       expect(canalblogHandler.resolve('https://example.com/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts key for the posts feed', () => {
+      const value = 'https://alice.canalblog.com/rss'
+      const expected: DiscoverUriHint = { key: 'canalblog:posts', label: 'Posts' }
+
+      expect(canalblogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return the posts feed as itself', async () => {
+      const value = 'https://alice.canalblog.com/rss'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [canalblogHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.canalblog.com/rss',
+          hint: { key: 'canalblog:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

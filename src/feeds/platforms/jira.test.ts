@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { isJiraHtml, jiraHandler } from './jira.js'
 
 const jiraHtml = `
@@ -114,6 +117,12 @@ describe('jiraHandler', () => {
     it('should not match a Data Center path without content', () => {
       expect(jiraHandler.match('https://jira.example.org/browse/ABC-1')).toBe(false)
     })
+
+    it('should not match a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(jiraHandler.match(value, jiraHtml)).toBe(false)
+    })
   })
 
   describe('resolve', () => {
@@ -122,11 +131,11 @@ describe('jiraHandler', () => {
       const content = '<meta name="ajs-project-key" content="A&amp;B">'
       const expected = [
         {
-          uri: 'https://jira.example.org/plugins/servlet/streams?key=A%26B',
+          uri: 'https://jira.example.org/activity?key=A%26B',
           hint: { key: 'jira:project', label: 'Project' },
         },
         {
-          uri: 'https://jira.example.org/plugins/servlet/streams',
+          uri: 'https://jira.example.org/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -136,13 +145,17 @@ describe('jiraHandler', () => {
 
     it('should return the project and site feeds for a capitalized browse segment', () => {
       const value = 'https://example.atlassian.net/Browse/ABC-1'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.atlassian.net/plugins/servlet/streams?key=ABC',
+          uri: 'https://example.atlassian.net/si/jira.issueviews:issue-xml/ABC-1/ABC-1.xml',
+          hint: { key: 'jira:issue', label: 'Issue', format: 'rss' },
+        },
+        {
+          uri: 'https://example.atlassian.net/activity?key=ABC',
           hint: { key: 'jira:project', label: 'Project' },
         },
         {
-          uri: 'https://example.atlassian.net/plugins/servlet/streams',
+          uri: 'https://example.atlassian.net/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -152,13 +165,17 @@ describe('jiraHandler', () => {
 
     it('should return the project and site streams for an issue path', () => {
       const value = 'https://jira.example.org/browse/ABC-1'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://jira.example.org/plugins/servlet/streams?key=ABC',
+          uri: 'https://jira.example.org/si/jira.issueviews:issue-xml/ABC-1/ABC-1.xml',
+          hint: { key: 'jira:issue', label: 'Issue', format: 'rss' },
+        },
+        {
+          uri: 'https://jira.example.org/activity?key=ABC',
           hint: { key: 'jira:project', label: 'Project' },
         },
         {
-          uri: 'https://jira.example.org/plugins/servlet/streams',
+          uri: 'https://jira.example.org/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -170,11 +187,11 @@ describe('jiraHandler', () => {
       const value = 'https://example.atlassian.net/jira/software/projects/ABC/boards/1'
       const expected = [
         {
-          uri: 'https://example.atlassian.net/plugins/servlet/streams?key=ABC',
+          uri: 'https://example.atlassian.net/activity?key=ABC',
           hint: { key: 'jira:project', label: 'Project' },
         },
         {
-          uri: 'https://example.atlassian.net/plugins/servlet/streams',
+          uri: 'https://example.atlassian.net/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -184,13 +201,17 @@ describe('jiraHandler', () => {
 
     it('should prefix the context path', () => {
       const value = 'https://example.org/jira/browse/ABC-1'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/jira/plugins/servlet/streams?key=ABC',
+          uri: 'https://example.org/jira/si/jira.issueviews:issue-xml/ABC-1/ABC-1.xml',
+          hint: { key: 'jira:issue', label: 'Issue', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/jira/activity?key=ABC',
           hint: { key: 'jira:project', label: 'Project' },
         },
         {
-          uri: 'https://example.org/jira/plugins/servlet/streams',
+          uri: 'https://example.org/jira/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -202,7 +223,27 @@ describe('jiraHandler', () => {
       const value = 'https://example.atlassian.net/'
       const expected = [
         {
-          uri: 'https://example.atlassian.net/plugins/servlet/streams',
+          uri: 'https://example.atlassian.net/activity',
+          hint: { key: 'jira:site', label: 'Site activity' },
+        },
+      ]
+
+      expect(jiraHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the feeds under the page scheme for an http Cloud page', () => {
+      const value = 'http://example.atlassian.net/browse/ABC-1'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.atlassian.net/si/jira.issueviews:issue-xml/ABC-1/ABC-1.xml',
+          hint: { key: 'jira:issue', label: 'Issue', format: 'rss' },
+        },
+        {
+          uri: 'http://example.atlassian.net/activity?key=ABC',
+          hint: { key: 'jira:project', label: 'Project' },
+        },
+        {
+          uri: 'http://example.atlassian.net/activity',
           hint: { key: 'jira:site', label: 'Site activity' },
         },
       ]
@@ -212,6 +253,37 @@ describe('jiraHandler', () => {
 
     it('should return an empty array for a Confluence path', () => {
       expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toEqual([])
+    })
+
+    it('should return an empty array for a URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(jiraHandler.resolve(value)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the project hint for a project feed', () => {
+      const value = 'https://carolsoft.atlassian.net/plugins/servlet/streams?key=XWS'
+      const expected: DiscoverUriHint = { key: 'jira:project', label: 'Project' }
+
+      expect(jiraHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a project feed as itself', async () => {
+      const value = 'https://carolsoft.atlassian.net/plugins/servlet/streams?key=XWS'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'jira:project', label: 'Project' } },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [jiraHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

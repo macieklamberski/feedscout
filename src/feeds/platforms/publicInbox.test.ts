@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getPublicInboxPage,
   isPublicInboxHtml,
@@ -62,7 +64,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -72,7 +74,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -82,7 +84,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox/?q=ubootvarfs'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -92,7 +94,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://list.orgmode.org/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://list.orgmode.org/',
+      base: [],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -102,7 +104,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://mirror.b10c.me/lists/bitcoindev/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://mirror.b10c.me/lists/bitcoindev/',
+      base: ['lists', 'bitcoindev'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -110,11 +112,11 @@ describe('getPublicInboxPage', () => {
 
   it('should return the message of a message page', () => {
     const value =
-      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-mgorny@gentoo.org/'
+      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://public-inbox.gentoo.org/gentoo-dev/',
-      messageId: '20261003070146.686610-1-mgorny@gentoo.org',
+      base: ['gentoo-dev'],
+      messageId: '20261003070146.686610-1-alice@gentoo.org',
     }
 
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
@@ -122,11 +124,11 @@ describe('getPublicInboxPage', () => {
 
   it('should return the message of a thread page', () => {
     const value =
-      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-mgorny@gentoo.org/T/'
+      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/T/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://public-inbox.gentoo.org/gentoo-dev/',
-      messageId: '20261003070146.686610-1-mgorny@gentoo.org',
+      base: ['gentoo-dev'],
+      messageId: '20261003070146.686610-1-alice@gentoo.org',
     }
 
     expect(getPublicInboxPage(value, threadHtml)).toEqual(expected)
@@ -137,7 +139,7 @@ describe('getPublicInboxPage', () => {
       'https://lore.altlinux.org/sisyphus-incominger/girar.task.435315.1.1@gyle.mskdc.altlinux.org/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://lore.altlinux.org/sisyphus-incominger/',
+      base: ['sisyphus-incominger'],
       messageId: 'girar.task.435315.1.1@gyle.mskdc.altlinux.org',
     }
 
@@ -148,20 +150,20 @@ describe('getPublicInboxPage', () => {
     const value = 'https://list.orgmode.org/87bj9ct0ci.fsf@icloud.com/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://list.orgmode.org/',
+      base: [],
       messageId: '87bj9ct0ci.fsf@icloud.com',
     }
 
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
   })
 
-  it('should keep a percent-encoded message id as it is', () => {
+  it('should decode a percent-encoded message id', () => {
     const value =
-      'https://inbox.kyleam.com/snakemake-mode/kyleam%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com/'
+      'https://inbox.example.com/example-mode/alice%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://inbox.kyleam.com/snakemake-mode/',
-      messageId: 'kyleam%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com',
+      base: ['example-mode'],
+      messageId: 'alice/snakemake-mode/issues/11/211507107@github.com',
     }
 
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
@@ -171,7 +173,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value, anubisHtml)).toEqual(expected)
@@ -181,7 +183,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/T/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://lore.kernel.org/all/',
+      base: ['all'],
       messageId: '20200511194017.313c2881@xps13',
     }
 
@@ -192,7 +194,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value)).toEqual(expected)
@@ -202,7 +204,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/_/text/help/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value)).toEqual(expected)
@@ -273,8 +275,120 @@ describe('publicInboxHandler', () => {
       expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
     })
 
+    it('should return the inbox feed for a lore.kernel.org list page', () => {
+      const value = 'https://lore.kernel.org/example/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.kernel.org/example/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
+    })
+
+    it('should return the thread and inbox feeds for a self-hosted message page', () => {
+      const value = 'https://lore.example.org/example/20260101000000.12345-1-alice@example.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.example.org/example/20260101000000.12345-1-alice@example.com/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+        {
+          uri: 'https://lore.example.org/example/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
+    })
+
+    it('should keep the plus of a message id as the page writes it', async () => {
+      const value = 'https://example.org/lists/git/20240101.abc+def@example.org/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/lists/git/20240101.abc+def@example.org/t.atom',
+        hint: { key: 'public-inbox:thread', label: 'Thread' },
+      }
+      const [threadFeed] = await publicInboxHandler.resolve(value, messageHtml)
+
+      expect(threadFeed).toEqual(expected)
+    })
+
+    it('should return the feeds under the page scheme for a lore.kernel.org page over http', () => {
+      const value = 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+        {
+          uri: 'http://lore.kernel.org/example/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of a self-hosted inbox over http', () => {
+      const value = 'http://lore.example.org/example/20260101000000.12345-1-alice@example.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://lore.example.org/example/20260101000000.12345-1-alice@example.com/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+        {
+          uri: 'http://lore.example.org/example/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
+    })
+
+    it('should keep a two-level inbox root on lore.kernel.org', () => {
+      const value = 'https://lore.kernel.org/example/lists/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.kernel.org/example/lists/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
+    })
+
     it('should return empty array for a page that does not parse', () => {
       expect(publicInboxHandler.resolve('https://example.com/', anubisHtml)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the thread hint for a thread feed with a percent-encoded message id', () => {
+      const value =
+        'https://lore.kernel.org/example/alice%2Fexample%2Fissues%2F1%2F12345@github.com/t.atom'
+      const expected: DiscoverUriHint = { key: 'public-inbox:thread', label: 'Thread' }
+
+      expect(publicInboxHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a thread feed over http as itself', async () => {
+      const value = 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+      ]
+      const uris = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [publicInboxHandler],
+        baseUrl: value,
+      })
+
+      expect(uris).toEqual(expected)
     })
   })
 })

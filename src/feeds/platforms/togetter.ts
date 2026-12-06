@@ -1,55 +1,46 @@
-import { isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { togetter } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers page (html).
-// Handler needed for: user.
+// Handler needed for: curator, hot, news, recent.
 
-export type TogetterUrl = { kind: 'user'; username: string } | { kind: 'home' }
+export const hosts = togetter.hosts.exact
 
-export const hosts = ['togetter.com', 'www.togetter.com']
-const userPathRegex = /^\/id\/([^/]+)/i
-
-export const parseTogetterUrl = (url: string): TogetterUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const username = parsedUrl.pathname.match(userPathRegex)?.[1]
-
-  if (!username) {
-    return { kind: 'home' }
-  }
-
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(togetter.feeds)
 
 export const togetterHandler: PlatformHandler = {
   match: (url) => {
-    return parseTogetterUrl(url) !== undefined
+    return togetter.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseTogetterUrl(url)
+    const page = togetter.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const hot: DiscoverUriEntry = { uri: `${origin}/rss/hot`, hint: composeHint('togetter:hot') }
-
-    if (parsed.kind === 'user') {
+    // The news, recent and popular feeds need no value from the page, so every page builds them
+    // after its own feeds.
+    if (page.key === 'user') {
       return [
-        { uri: `${origin}/rss/id/${parsed.username}`, hint: composeHint('togetter:curator') },
-        hot,
+        feeds.getFeedEntry('curator', {
+          values: { username: page.values.username },
+          rawValues: page.rawValues,
+        }),
+        feeds.getFeedEntry('news'),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('hot'),
       ]
     }
 
-    return [{ uri: `${origin}/rss/news`, hint: composeHint('togetter:news') }, hot]
+    if (page.key === 'recent') {
+      return [feeds.getFeedEntry('recent'), feeds.getFeedEntry('news'), feeds.getFeedEntry('hot')]
+    }
+
+    return [feeds.getFeedEntry('news'), feeds.getFeedEntry('recent'), feeds.getFeedEntry('hot')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

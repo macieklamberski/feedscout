@@ -1,34 +1,25 @@
+import { podcloud } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type PodcloudUrl = { kind: 'show' }
-
-const domains = ['lepodcast.fr']
-
-export const parsePodcloudUrl = (url: string): PodcloudUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'show' }
-}
+const feeds = withHintLabels(podcloud.feeds)
 
 export const podcloudHandler: PlatformHandler = {
   match: (url) => {
-    return parsePodcloudUrl(url) !== undefined
+    return podcloud.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePodcloudUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!podcloud.pages.readUrl(url) || !page) {
       return []
     }
 
-    const { hostname } = new URL(url)
-
-    return [{ uri: `https://${hostname}/rss`, hint: composeHint('podcloud:podcast') }]
+    return [page.getFeedEntry('podcast')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { isWritefreelyHtml, writefreelyHandler } from './writefreely.js'
 
 const writefreelyHtml = '<meta name="generator" content="WriteFreely">'
@@ -10,7 +11,9 @@ describe('isWritefreelyHtml', () => {
   })
 
   it('should return true for the stylesheet a theme keeps', () => {
-    expect(isWritefreelyHtml('<link rel="stylesheet" href="/css/write.css?v=1" />')).toBe(true)
+    const value = '<link rel="stylesheet" href="/css/write.css?v=1" />'
+
+    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
   })
 
   it('should return true for a single-quoted stylesheet link', () => {
@@ -21,7 +24,7 @@ describe('isWritefreelyHtml', () => {
       />
     `
 
-    expect(isWritefreelyHtml(value)).toBe(true)
+    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
   })
 
   it('should return true for a Write.as blog on its own domain', () => {
@@ -55,6 +58,11 @@ describe('writefreelyHandler', () => {
 
     it('should not match without content', () => {
       expect(writefreelyHandler.match('https://example.org/alice')).toBe(false)
+    })
+    it('should not match a url that does not parse', () => {
+      const value = 'not a url'
+
+      expect(writefreelyHandler.match(value, writefreelyHtml)).toBe(false)
     })
   })
 
@@ -167,6 +175,17 @@ describe('writefreelyHandler', () => {
       ]
 
       expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should keep the + of a blog and a tag as the page writes them', async () => {
+      const value = 'https://example.org/c+plus/tag:c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/c+plus/tag:c+plus/feed/',
+        hint: { key: 'writefreely:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await writefreelyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
     })
 
     it('should build the tag feed of a single-user instance', () => {

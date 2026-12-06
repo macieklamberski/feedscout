@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import {
-  hasSkycmsRssList,
-  isSkycmsHeaders,
-  isSkycmsHtml,
-  parseSkycmsUrl,
-  type SkycmsUrl,
-  skycmsHandler,
-} from './skycms.js'
+import { hasSkycmsRssList, isSkycmsHeaders, isSkycmsHtml, skycmsHandler } from './skycms.js'
 
 const skycmsHeaders = new Headers([
   ['set-cookie', 'cms_public=9392a29a661cd8b0ceb9e7264ef82d32; path=/; secure; HttpOnly'],
@@ -34,6 +27,7 @@ const iconHtml = `
     href="/cms/public/image/default/bip_v4/favicon/favicon-32x32.png"
   >
 `
+const pageUrl = 'https://example.com/1225/mapa-biuletynu.html'
 const siteHtml = `
   <li class="nav-item">
     <a
@@ -61,7 +55,7 @@ describe('isSkycmsHeaders', () => {
 
 describe('isSkycmsHtml', () => {
   it('should return true for a template icon', () => {
-    expect(isSkycmsHtml(iconHtml)).toBe(true)
+    expect(isSkycmsHtml(iconHtml, pageUrl)).toBe(true)
   })
 
   it('should return true for an older template icon', () => {
@@ -72,7 +66,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(true)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return true for a client-branded template icon', () => {
@@ -83,7 +77,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(true)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for a client icon outside the bulletin template', () => {
@@ -94,13 +88,13 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a template path outside a link element', () => {
     const value = '<a href="/cms/public/image/default/bip_v4/x.pdf">Pobierz</a>'
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a shared asset path', () => {
@@ -111,7 +105,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a stylesheet of a site outside the bulletin template', () => {
@@ -122,51 +116,21 @@ describe('isSkycmsHtml', () => {
       />
     `
 
-    expect(isSkycmsHtml(value)).toBe(false)
+    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
   })
 })
 
 describe('hasSkycmsRssList', () => {
   it('should return true for a link to the feed list', () => {
-    expect(hasSkycmsRssList(bipHtml)).toBe(true)
+    expect(hasSkycmsRssList(bipHtml, pageUrl)).toBe(true)
   })
 
   it('should return false for a site without the feed list', () => {
-    expect(hasSkycmsRssList(siteHtml)).toBe(false)
+    expect(hasSkycmsRssList(siteHtml, pageUrl)).toBe(false)
   })
 
   it('should return false without content', () => {
-    expect(hasSkycmsRssList(undefined)).toBe(false)
-  })
-})
-
-describe('parseSkycmsUrl', () => {
-  it('should return the id and slug of a page', () => {
-    const expected: SkycmsUrl = { kind: 'page', pageId: '2503', slug: 'miasto-i-gmina' }
-
-    expect(parseSkycmsUrl('https://example.com/2503/miasto-i-gmina.html')).toEqual(expected)
-  })
-
-  it('should return the page of a URL with a query', () => {
-    const expected: SkycmsUrl = { kind: 'page', pageId: '2571', slug: 'ogloszenia' }
-
-    expect(parseSkycmsUrl('https://example.com/2571/ogloszenia.html?page=2')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseSkycmsUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the XML copy of a page', () => {
-    expect(parseSkycmsUrl('https://example.com/xml/2503/miasto-i-gmina.html')).toBeUndefined()
-  })
-
-  it('should return undefined for a page feed', () => {
-    expect(parseSkycmsUrl('https://example.com/rss/2503/miasto-i-gmina.html')).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseSkycmsUrl('not-a-url')).toBeUndefined()
+    expect(hasSkycmsRssList(undefined, pageUrl)).toBe(false)
   })
 })
 
@@ -199,6 +163,22 @@ describe('skycmsHandler', () => {
     it('should not match the home page', () => {
       expect(skycmsHandler.match('https://example.com/', bipHtml, skycmsHeaders)).toBe(false)
     })
+
+    it('should not match the XML copy of a page', () => {
+      const value = 'https://example.com/xml/2503/miasto-i-gmina.html'
+
+      expect(skycmsHandler.match(value, bipHtml, skycmsHeaders)).toBe(false)
+    })
+
+    it('should not match a page feed', () => {
+      const value = 'https://example.com/rss/2503/miasto-i-gmina.html'
+
+      expect(skycmsHandler.match(value, bipHtml, skycmsHeaders)).toBe(false)
+    })
+
+    it('should not match an unparsable URL', () => {
+      expect(skycmsHandler.match('not-a-url', bipHtml, skycmsHeaders)).toBe(false)
+    })
   })
 
   describe('resolve', () => {
@@ -216,6 +196,29 @@ describe('skycmsHandler', () => {
       ]
 
       expect(skycmsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the page feed for a URL with a query', () => {
+      const value = 'https://example.com/2571/ogloszenia.html?page=2'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/rss/2571/ogloszenia.html',
+          hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
+        },
+      ]
+
+      expect(skycmsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a slug as the page writes it', async () => {
+      const value = 'https://example.com/2503/miasto+gmina.html'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/rss/2503/miasto+gmina.html',
+        hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
+      }
+      const [pageFeed] = await skycmsHandler.resolve(value)
+
+      expect(pageFeed).toEqual(expected)
     })
   })
 })

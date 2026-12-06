@@ -1,65 +1,36 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { isAnyOf } from 'trousse'
+import { sourcehut } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic partly covers log.
-// Handler needed for: repo.
+// Discoverability: Not discoverable without handler.
+// Handler needed for: commits, refs.
 
-export type SourcehutUrl =
-  | { kind: 'user'; owner: string }
-  | { kind: 'repo'; owner: string; repo: string }
+export const hosts = sourcehut.hosts.exact
 
-export const hosts = ['git.sr.ht']
-const userHosts = ['sr.ht', 'todo.sr.ht', ...hosts]
-
-export const parseSourcehutUrl = (url: string): SourcehutUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const [first, repo] = getPathSegments(parsedUrl)
-
-  // length: keeps a bare ~ with no owner after it out
-  if (!first?.startsWith('~') || first.length < 2) {
-    return
-  }
-
-  const owner = first.slice(1)
-
-  if (repo && isHostOf(parsedUrl, hosts)) {
-    return { kind: 'repo', owner, repo }
-  }
-
-  if (!repo && isHostOf(parsedUrl, userHosts)) {
-    return { kind: 'user', owner }
-  }
-}
+const feeds = withHintLabels(sourcehut.feeds)
 
 export const sourcehutHandler: PlatformHandler = {
   match: (url) => {
-    return parseSourcehutUrl(url)?.kind === 'repo'
+    return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['repo', 'project'])
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const parsed = parseSourcehutUrl(url)
+    const page = sourcehut.pages.readUrl(url)
 
-    if (parsed?.kind !== 'repo') {
+    if (page?.key === 'project') {
+      return [feeds.getFeedEntry('project', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    if (page?.key !== 'repo') {
       return []
     }
 
     return [
-      {
-        uri: `${origin}/~${parsed.owner}/${parsed.repo}/log/rss.xml`,
-        hint: composeHint('sourcehut:commits'),
-      },
-      {
-        uri: `${origin}/~${parsed.owner}/${parsed.repo}/refs/rss.xml`,
-        hint: composeHint('sourcehut:refs'),
-      },
+      feeds.getFeedEntry('commits', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('refs', { values: page.values, rawValues: page.rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

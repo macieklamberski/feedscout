@@ -1,33 +1,41 @@
-import { isHostOf, isHostOrSubdomainOf } from 'trousse'
+import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { jugem } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type JugemUrl = { kind: 'blog'; blog: string } | { kind: 'customDomain' }
+export type JugemUrl =
+  | { kind: 'blog'; blog: string }
+  | { kind: 'theme'; category: string; theme: string }
+  | { kind: 'customDomain' }
 
-const domains = ['jugem.cc', 'jugem.jp']
-const assetHosts = ['imaging.jugem.jp']
-const cookieScriptPath = './template/js/cookie.js'
+const domains = jugem.hosts.tenant
 
-const isJugemAsset = (assetUrl: string | undefined): boolean => {
-  if (!assetUrl) {
-    return false
+const feeds = withHintLabels(jugem.feeds)
+
+const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): boolean => {
+  const resolvedUrl = resolveUrl(assetUrl ?? '', url) ?? ''
+
+  if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
+    return true
   }
 
-  return assetUrl === cookieScriptPath || isHostOf(assetUrl, assetHosts)
+  // A custom domain serves the cookie script from its own host, which the table does not list.
+  return jugem.pages.readUrl(resolvedUrl, { isAnyHost: true })?.key === 'asset'
 }
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
-// its relative path, on a custom domain too.
-export const isJugemHtml = (content: string): boolean => {
+// its relative path, on a custom domain too. A blog page sits at the host root.
+export const isJugemHtml = (content: string, url?: string): boolean => {
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
-      return isJugemAsset(element.attribs.href)
+      return isJugemAsset(element.attribs.href, url)
     }
 
     if (element.name === 'script') {
-      return isJugemAsset(element.attribs.src)
+      return isJugemAsset(element.attribs.src, url)
     }
 
     return false
@@ -41,13 +49,18 @@ export const parseJugemUrl = (url: string): JugemUrl | undefined => {
     return { kind: 'customDomain' }
   }
 
-  const blog = getTenantSubdomain(url, domains)
+  const page = jugem.pages.readUrl(url)
 
-  if (!blog) {
+  // A portal theme page, /theme/c{n}/{id}/, lists posts from many blogs under one theme.
+  if (page?.key === 'theme') {
+    return { kind: 'theme', category: page.values.category, theme: page.values.theme }
+  }
+
+  if (page?.key !== 'blog' || !page.values.blog) {
     return
   }
 
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const jugemHandler: PlatformHandler = {
@@ -55,7 +68,7 @@ export const jugemHandler: PlatformHandler = {
     const parsed = parseJugemUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isJugemHtml })
+      return hasMarker(content, headers, { html: isJugemHtml }, url)
     }
 
     return parsed !== undefined
@@ -63,16 +76,26 @@ export const jugemHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseJugemUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!parsed || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
+    if (parsed.kind === 'theme') {
+      return [
+        page.getFeedEntry('theme', {
+          values: { category: parsed.category, theme: parsed.theme },
+          format: 'rdf',
+        }),
+      ]
+    }
 
     return [
-      { uri: `${origin}/?mode=rss`, hint: composeHint('jugem:posts', 'rdf') },
-      { uri: `${origin}/?mode=atom`, hint: composeHint('jugem:posts', 'atom') },
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

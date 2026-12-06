@@ -1,26 +1,30 @@
 import { DomUtils } from 'htmlparser2'
-import { parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { netcrew } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: updates.
 
-export type NetcrewUrl = { kind: 'home' }
+const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 
-const homePathRegex = /^\/(?:index\.html)?$/i
-const searchScriptRegex = /^\/ssi\/js\/search-trend\.js(?:\?|$)/
-const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//
+const feeds = withHintLabels(netcrew.feeds)
+
+const readAssetKey = (href: string | undefined, url: string | undefined): string | undefined => {
+  return netcrew.pages.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })?.key
+}
 
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
 // from `/ssi/css/` at the site root.
-export const isNetcrewHtml = (content: string): boolean => {
+export const isNetcrewHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && searchScriptRegex.test(element.attribs.src ?? '')
+    return element.name === 'script' && readAssetKey(element.attribs.src, url) === 'script'
   })
   const stylesheet = findElement(content, (element) => {
     if (element.name === 'link') {
-      return (element.attribs.href ?? '').startsWith('/ssi/css/')
+      return readAssetKey(element.attribs.href, url) === 'stylesheet'
     }
 
     // Some templates load every stylesheet through an import in a style element.
@@ -35,42 +39,27 @@ export const isNetcrewHtml = (content: string): boolean => {
 }
 
 // Section feeds are named by internal ids the page url does not carry, so only the home page is
-// parsed. A section page links its own feed.
-export const parseNetcrewUrl = (url: string): NetcrewUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !homePathRegex.test(parsedUrl.pathname)) {
-    return
-  }
-
-  return { kind: 'home' }
+// read. A section page links its own feed.
+const isHomePage = (url: string): boolean => {
+  return netcrew.pages.readUrl(url, { isAnyHost: true })?.key === 'home'
 }
 
 export const netcrewHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNetcrewHtml })) {
+    if (!hasMarker(content, headers, { html: isNetcrewHtml }, url)) {
       return false
     }
 
-    return parseNetcrewUrl(url) !== undefined
+    return isHomePage(url)
   },
 
   resolve: (url) => {
-    const parsed = parseNetcrewUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!isHomePage(url) || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    // The list id names the format, `10` for RSS 1.0 and `20` for RSS 2.0, and an install serves
-    // one of them.
-    return [
-      {
-        uri: [`${origin}/rss/10/list1.xml`, `${origin}/rss/20/list1.xml`],
-        hint: composeHint('netcrew:updates'),
-      },
-    ]
+    return [pageFeeds.getFeedSpellings('updates')]
   },
 }

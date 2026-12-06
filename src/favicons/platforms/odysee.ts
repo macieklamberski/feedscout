@@ -1,6 +1,6 @@
 import { isHttpUrl, isNonEmptyString } from 'trousse'
+import { odysee } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseOdyseeUrl } from '../../feeds/platforms/odysee.js'
 import type { FaviconEnricher } from '../types.js'
 import { parseResponseJson } from '../utils.js'
 
@@ -9,13 +9,13 @@ const platform = 'odysee'
 const apiUrl = 'https://api.na-backend.odysee.com/api/v1/proxy?m=resolve'
 
 const getChannel = (url: string): string | undefined => {
-  const parsed = parseOdyseeUrl(url)
+  const page = odysee.pages.readUrl(url)
 
-  if (!parsed?.claimId) {
-    return parsed?.name
+  if (!page?.values.claimId) {
+    return page?.values.name
   }
 
-  return `${parsed.name}:${parsed.claimId}`
+  return `${page.values.name}:${page.values.claimId}`
 }
 
 export const odyseeHandler: PlatformHandler = {

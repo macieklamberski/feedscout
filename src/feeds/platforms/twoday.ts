@@ -1,65 +1,43 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { twoday } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: posts, topic.
+// Handler needed for: commented, summary.
 
-export type TwodayUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'topic'; blog: string; topic: string }
-
-const domains = ['twoday.net']
-
-const topicRegex = /^\/topics\/([^/]+)(?:\/|$)/i
-
-export const parseTwodayUrl = (url: string): TwodayUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-
-  if (!pathname) {
-    return
-  }
-
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  const topic = pathname.match(topicRegex)?.[1]
-
-  if (topic) {
-    return { kind: 'topic', blog, topic }
-  }
-
-  return { kind: 'blog', blog }
-}
+const feeds = withHintLabels(twoday.feeds)
 
 export const twodayHandler: PlatformHandler = {
   match: (url) => {
-    return parseTwodayUrl(url) !== undefined
+    return twoday.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseTwodayUrl(url)
+    const page = twoday.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    if (parsed.kind === 'topic') {
-      uris.push({
-        uri: `${origin}/topics/${parsed.topic}/index.rdf`,
-        hint: composeHint('twoday:topic'),
-      })
+    if (page.key === 'topic') {
+      return [
+        pageFeeds.getFeedEntry('topic', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
+        pageFeeds.getFeedEntry('summary'),
+        pageFeeds.getFeedEntry('comments'),
+        pageFeeds.getFeedEntry('commented'),
+      ]
     }
 
-    // A blog's skin links either spelling, and both serve the same feed.
-    uris.push({ uri: [`${origin}/index.rdf`, `${origin}/rss`], hint: composeHint('twoday:posts') })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts'),
+      pageFeeds.getFeedEntry('summary'),
+      pageFeeds.getFeedEntry('comments'),
+      pageFeeds.getFeedEntry('commented'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

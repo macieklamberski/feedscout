@@ -1,39 +1,38 @@
-import { composeQuery } from 'trousse'
+import { startsWithAnyOf } from 'trousse'
+import { civicplus } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: agenda-center, alert-center, blog, calendar, jobs, media-center, news-flash, pages, photo-gallery, real-estate.
 
-const layoutAssetRegex = /^\/Areas\/Layout\/Assets\//
+// CivicPlus numbers its modules. A module page prints its number in a hidden `pageModuleID` input,
+// and the module's feed carries the same number as `ModID`. A number with no feed answers 200 with
+// an empty body, so only the modules that serve an all-categories feed are listed.
+const moduleKeys = new Map<string, CivicplusFeedKey>([
+  ['1', 'news-flash'],
+  ['51', 'blog'],
+  ['53', 'photo-gallery'],
+  ['58', 'calendar'],
+  ['63', 'alert-center'],
+  ['64', 'real-estate'],
+  ['65', 'agenda-center'],
+  ['66', 'jobs'],
+  ['92', 'media-center'],
+])
 
-type CivicplusModule = { query: Record<string, string>; hint: string }
+const feeds = withHintLabels(civicplus.feeds)
 
-// The all-categories feed of each module that serves one. A module id with no feed answers 200
-// with an empty body.
-const modules: Array<CivicplusModule> = [
-  { query: { ModID: '1', CID: 'All-newsflash.xml' }, hint: 'civicplus:news-flash' },
-  { query: { ModID: '51', CID: 'All-blog.xml' }, hint: 'civicplus:blog' },
-  { query: { ModID: '53', CID: 'All-0' }, hint: 'civicplus:photo-gallery' },
-  { query: { ModID: '58', CID: 'All-calendar.xml' }, hint: 'civicplus:calendar' },
-  { query: { ModID: '63', CID: 'All-0' }, hint: 'civicplus:alert-center' },
-  { query: { ModID: '64', CID: 'All-0' }, hint: 'civicplus:real-estate' },
-  { query: { ModID: '65', CID: 'All-0' }, hint: 'civicplus:agenda-center' },
-  { query: { ModID: '66', CID: 'All-0', CommunityJobs: 'False' }, hint: 'civicplus:jobs' },
-  { query: { ModID: '92', CID: 'All-civicmedia.xml' }, hint: 'civicplus:media-center' },
-]
+type CivicplusFeedKey = Parameters<typeof feeds.getFeedEntry>[0]
 
-// The site-wide feed of new and updated pages, for the home page and content pages.
-const pagesModule: CivicplusModule = {
-  query: { ModID: '76', CID: 'All-0' },
-  hint: 'civicplus:pages',
-}
-
-export type CivicplusPage = { kind: 'module'; origin: string; module: CivicplusModule }
+export type CivicplusPage = { kind: 'module'; key: CivicplusFeedKey }
 
 export const isCivicplusHtml = (content: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && layoutAssetRegex.test(element.attribs.src ?? '')
+    return (
+      element.name === 'script' && startsWithAnyOf(element.attribs.src, '/Areas/Layout/Assets/')
+    )
   })
 
   return script !== undefined
@@ -43,30 +42,29 @@ export const isCivicplusHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('CP_IsMobile')
 }
 
-// Every module page prints its module id in a hidden `pageModuleID` input, left empty on the
-// home page and on content pages. A page with no module feed gets the site-wide Pages feed.
-const getCivicplusPage = (url: string, content: string | undefined): CivicplusPage => {
+// The `pageModuleID` input is left empty on the home page and on content pages. A page with no
+// module feed gets the site-wide Pages feed.
+const getCivicplusPage = (content: string | undefined): CivicplusPage => {
   const input = findElement(content, (element) => {
     return element.name === 'input' && element.attribs.id === 'pageModuleID'
   })
-  const pageModule = modules.find(({ query }) => query.ModID === input?.attribs.value)
 
-  return { kind: 'module', origin: new URL(url).origin, module: pageModule ?? pagesModule }
+  return { kind: 'module', key: moduleKeys.get(input?.attribs.value ?? '') ?? 'pages' }
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
   },
 
   resolve: (url, content) => {
-    const page = getCivicplusPage(url, content)
+    const page = getCivicplusPage(content)
+    const pageFeeds = feeds.forSite(url)
 
-    return [
-      {
-        uri: `${page.origin}/RSSFeed.aspx${composeQuery(page.module.query)}`,
-        hint: composeHint(page.module.hint),
-      },
-    ]
+    if (!pageFeeds) {
+      return []
+    }
+
+    return [pageFeeds.getFeedEntry(page.key)]
   },
 }

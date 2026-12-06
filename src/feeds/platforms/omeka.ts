@@ -1,75 +1,25 @@
-import { isAnyOf, parseUrl } from 'trousse'
+import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
+import { omeka } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  type Element,
-  findElement,
-  hasMarker,
-  isRootOfPage,
-} from '../../common/utils.js'
+import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type OmekaPage =
   | { kind: 'browse'; rootUrl: string; query: string }
+  | { kind: 'item'; rootUrl: string; id: string }
+  | { kind: 'tag'; rootUrl: string; tag: string }
   | { kind: 'page'; rootUrl: string }
-
-// Omeka Classic serves plugin views and core scripts from under the install root, as in
-// `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`. WordPress plugins can ship
-// the same `views/public/` path under `/wp-content/plugins/`, so that prefix never counts. The
-// core `application/views/scripts/` path is any Zend Framework 1 layout, so only Omeka's own files
-// under it count.
-const assetRootRegex =
-  /^((?:(?!\/wp-content\/)[^\s])*?)\/(?:plugins\/[^/\s]+\/views\/(?:public|shared)\/|application\/views\/scripts\/(?:css\/(?:public|iconfonts)\.css|javascripts\/globals\.js))/
-const itemsBrowseRegex = /^\/items(?:\/browse)?\/?$/i
-const trailingSlashRegex = /\/$/
 
 // Omeka drops these from the browse query when it prints the page's feed links.
 const excludedQueryParams = ['page', 'submit_search', 'output']
+// A sorted feed stays the items feed, so these do not make a browse query a filter either.
+const sortQueryParams = ['sort_dir', 'sort_field']
 
-const getAssetPath = (element: Element): string => {
-  if (element.name === 'link') {
-    return element.attribs.href ?? ''
-  }
+const feeds = withHintLabels(omeka.feeds)
 
-  if (element.name === 'script') {
-    return element.attribs.src ?? ''
-  }
-
-  return ''
-}
-
-const getAssetRoot = (content: string | undefined): string | undefined => {
-  const asset = findElement(content, (element) => assetRootRegex.test(getAssetPath(element)))
-
-  if (!asset) {
-    return
-  }
-
-  return getAssetPath(asset).match(assetRootRegex)?.[1]
-}
-
-export const isOmekaHtml = (content: string): boolean => {
-  return getAssetRoot(content) !== undefined
-}
-
-export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
-  const assetRoot = getAssetRoot(content)
-  const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
-
-  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
-    return
-  }
-
-  const { origin, pathname, searchParams } = new URL(url)
-  const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
-  const rootUrl = `${origin}${rootPath}`
-  const routePath = pathname.slice(rootPath.length)
-
-  if (!itemsBrowseRegex.test(routePath)) {
-    return { kind: 'page', rootUrl }
-  }
-
+const getBrowseQuery = (searchParams: URLSearchParams): string => {
   const queryParams = new URLSearchParams()
 
   for (const [name, value] of searchParams) {
@@ -78,9 +28,81 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
     }
   }
 
-  const query = queryParams.toString()
+  return queryParams.toString()
+}
 
-  if (!query) {
+const hasFilter = (searchParams: URLSearchParams): boolean => {
+  return [...searchParams.keys()].some((name) => {
+    return !isAnyOf(name, excludedQueryParams) && !isAnyOf(name, sortQueryParams)
+  })
+}
+
+type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
+
+// Omeka Classic serves plugin views and core scripts from under the install root, as in
+// `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
+const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | undefined => {
+  const href = element.name === 'script' ? element.attribs.src : element.attribs.href
+
+  if (!isAnyOf(element.name, ['link', 'script']) || !href) {
+    return
+  }
+
+  const asset = omeka.pages.readUrl(resolveUrl(href, url) ?? '', { isAnyHost: true })
+
+  if (asset?.key !== 'asset') {
+    return
+  }
+
+  return asset
+}
+
+const findAsset = (
+  content: string | undefined,
+  url: string | undefined,
+): OmekaUrlPage | undefined => {
+  const element = findElement(content, (element) => readAsset(element, url) !== undefined)
+
+  if (!element) {
+    return
+  }
+
+  return readAsset(element, url)
+}
+
+export const isOmekaHtml = (content: string, url?: string): boolean => {
+  return findAsset(content, url) !== undefined
+}
+
+export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
+  const parsedUrl = parseUrl(url)
+  const asset = findAsset(content, url)
+
+  if (!parsedUrl || !asset || !isHostOf(parsedUrl, asset.values.host)) {
+    return
+  }
+
+  const rawBase = asset.rawValues?.base
+  const rootPath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `/${segment}`).join('')
+  const page = omeka.pages.readUrl(url, { isAnyHost: true, base: rootPath })
+
+  if (!page) {
+    return
+  }
+
+  const rootUrl = `${parsedUrl.origin}${rootPath}`
+
+  if (page.key === 'item') {
+    return { kind: 'item', rootUrl, id: page.values.id }
+  }
+
+  if (page.key === 'tag') {
+    return { kind: 'tag', rootUrl, tag: page.values.tag }
+  }
+
+  const query = getBrowseQuery(parsedUrl.searchParams)
+
+  if (page.key !== 'browse' || !query) {
     return { kind: 'page', rootUrl }
   }
 
@@ -89,7 +111,7 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
 
 export const omekaHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOmekaHtml })) {
+    if (!hasMarker(content, headers, { html: isOmekaHtml }, url)) {
       return false
     }
 
@@ -103,24 +125,43 @@ export const omekaHandler: PlatformHandler = {
       return []
     }
 
-    const browseUrl = `${page.rootUrl}/items/browse`
-
     if (page.kind === 'browse') {
+      const browseUrl = `${page.rootUrl}/items/browse`
+      const key = hasFilter(new URLSearchParams(page.query))
+        ? 'omeka:filtered-items'
+        : 'omeka:items'
+
       return [
-        {
-          uri: `${browseUrl}?${page.query}&output=rss2`,
-          hint: composeHint('omeka:filtered-items', 'rss'),
-        },
-        {
-          uri: `${browseUrl}?${page.query}&output=atom`,
-          hint: composeHint('omeka:filtered-items', 'atom'),
-        },
+        { uri: `${browseUrl}?${page.query}&output=rss2`, hint: composeHint(key, 'rss') },
+        { uri: `${browseUrl}?${page.query}&output=atom`, hint: composeHint(key, 'atom') },
+      ]
+    }
+
+    if (page.kind === 'tag') {
+      const values = { root: page.rootUrl, tag: page.tag }
+      const rawValues = omeka.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
+      return [
+        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
+      ]
+    }
+
+    if (page.kind === 'item') {
+      return [
+        feeds.getFeedEntry('item', { values: { root: page.rootUrl, id: page.id }, format: 'atom' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
       ]
     }
 
     return [
-      { uri: `${browseUrl}?output=rss2`, hint: composeHint('omeka:items', 'rss') },
-      { uri: `${browseUrl}?output=atom`, hint: composeHint('omeka:items', 'atom') },
+      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
+      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

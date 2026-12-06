@@ -1,9 +1,17 @@
-import { encodePathSegment, isAnyOf, isPresent, parseUrl, resolveUrl } from 'trousse'
-import type { DiscoverUriHint } from '../../common/types.js'
+import {
+  encodePathSegment,
+  getPathSegments,
+  isAnyOf,
+  isPresent,
+  isString,
+  parseUrl,
+  resolveUrl,
+} from 'trousse'
+import { redmine } from 'urlatlas'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  composeHint,
-  digitsRegex,
   findDescendant,
   findElement,
   findElements,
@@ -14,25 +22,39 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers activity, board, home, issue, issues, news, projectActivity, projectIssues, projectNews, projects, repository (html), partly covers project.
+// Generic finds: board, issue, project-activity, revisions.
+// Handler needed for: activity, issues, news, project-issues, project-news, projects.
 
 export type RedminePage = (
-  | { kind: 'home'; root: string }
-  | { kind: 'projects'; root: string }
-  | { kind: 'issues'; root: string; project?: string }
-  | { kind: 'issue'; root: string; issueId: string }
-  | { kind: 'news'; root: string; project?: string }
-  | { kind: 'activity'; root: string; project?: string }
-  | { kind: 'project'; root: string; project: string; hasIssues: boolean; hasNews: boolean }
-  | { kind: 'board'; root: string; project: string; boardId: string }
-  | { kind: 'repository'; root: string; project: string; repository: string }
-) & { alternateHrefs: Array<string> }
+  | { kind: 'home' }
+  | { kind: 'projects' }
+  | { kind: 'issues'; project?: string }
+  | { kind: 'issue'; issueId: string }
+  | { kind: 'user'; userId: string }
+  | { kind: 'news'; project?: string }
+  | { kind: 'activity'; project?: string }
+  | { kind: 'project'; project: string; hasIssues: boolean; hasNews: boolean }
+  | { kind: 'board'; project: string; boardId: string }
+  | { kind: 'repository'; project: string; repository: string }
+) & { base: Array<string>; alternateHrefs: Array<string>; project?: string }
+
+type RedmineFeedKey = Parameters<typeof feeds.getFeedUrl>[0]
 
 const poweredByRegex = /Powered by <a\s[^<>]*href="https?:\/\/www\.redmine\.org\/"/
 const projectClassRegex = /(?:^|\s)project-(\S+)/
-const repositoryRevisionsRegex = /\/repository\/([^/"?#]+)\/revisions\b/
 const schemeRegex = /^https?:/
-const trailingSlashRegex = /\/$/
+// The pages of a project, which an anonymous reader sees only for a public project.
+const projectKeys = [
+  'project',
+  'project-issues',
+  'project-news',
+  'project-activity',
+  'board',
+  'repository',
+  'issue',
+]
+
+const feeds = withHintLabels(redmine.feeds)
 
 // The core layout prints the footer link, and Bitnami stacks swap it for their own, which
 // still keep the description meta.
@@ -45,13 +67,39 @@ export const isRedmineHeaders = (headers: Headers): boolean => {
 }
 
 // The top menu's home link names the install root, which can be a sub-path such as /redmine.
-const getRootPath = (url: string, content: string | undefined): string => {
+const getBase = (url: string, content: string | undefined): Array<string> => {
   const homeLink = findElement(content, (element) => {
     return element.name === 'a' && hasClass(element, 'home')
   })
-  const homeUrl = resolveUrl(homeLink?.attribs.href ?? '/', url)
 
-  return parseUrl(homeUrl ?? '')?.pathname.replace(trailingSlashRegex, '') ?? ''
+  return getPathSegments(parseUrl(homeLink?.attribs.href ?? '/', url) ?? '')
+}
+
+const readRevisionsRepository = (
+  href: string | undefined,
+  url: string,
+  base: Array<string>,
+): string | undefined => {
+  const feed = redmine.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true, base })
+
+  if (feed?.key !== 'revisions') {
+    return
+  }
+
+  // The repository is read from page markup, and a feed path can encode a `/` in it.
+  return encodePathSegment(feed.values.repository)
+}
+
+// The bare repository page names its default repository only in its own feed links.
+const findRepository = (
+  url: string,
+  content: string | undefined,
+  base: Array<string>,
+): string | undefined => {
+  const feedLink = findElement(content, (element) => {
+    return readRevisionsRepository(element.attribs.href, url, base) !== undefined
+  })
+  return readRevisionsRepository(feedLink?.attribs.href, url, base)
 }
 
 // The project menu lists a module only when it is on and the reader may see it, and the feed of a
@@ -82,13 +130,22 @@ const getAlternateSpelling = (uri: string, alternateHrefs: Array<string>): strin
   return alternateHrefs.find((href) => href.replace(schemeRegex, '') === address) ?? uri
 }
 
+const withAlternateSpelling = (
+  entry: DiscoverUriEntry | undefined,
+  alternateHrefs: Array<string>,
+): DiscoverUriEntry | undefined => {
+  if (!entry || !isString(entry.uri)) {
+    return entry
+  }
+
+  return { ...entry, uri: getAlternateSpelling(entry.uri, alternateHrefs) }
+}
+
 export const getRedminePage = (
   url: string,
   content: string | undefined,
 ): RedminePage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
@@ -113,72 +170,64 @@ export const getRedminePage = (
   const classProject = body?.attribs.class?.match(projectClassRegex)?.[1]
   // The class is page markup, which can hold a `/`.
   const project = classProject ? encodePathSegment(classProject) : undefined
-  const rootPath = getRootPath(url, content)
-  const root = `${parsedUrl.origin}${rootPath}`
+  const base = getBase(url, content)
   const alternateHrefs = getAlternateHrefs(url, content)
-  const isUnderRoot =
-    parsedUrl.pathname === rootPath || parsedUrl.pathname.startsWith(`${rootPath}/`)
-  const pathname = isUnderRoot ? parsedUrl.pathname.slice(rootPath.length) : parsedUrl.pathname
-  const [first, second, third, fourth] = pathname.split('/').filter(Boolean)
+  const read = redmine.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (isAnyOf(first, 'projects') && second) {
-    if (!project) {
-      return
-    }
-
-    if (isAnyOf(third, 'issues') && !fourth) {
-      return { kind: 'issues', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'news') && !fourth) {
-      return { kind: 'news', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'activity') && !fourth) {
-      return { kind: 'activity', root, alternateHrefs, project }
-    }
-
-    if (isAnyOf(third, 'boards') && fourth && digitsRegex.test(fourth)) {
-      return { kind: 'board', root, alternateHrefs, project, boardId: fourth }
-    }
-
-    // The bare repository page names its default repository only in its own feed links.
-    const linkedRepository = content?.match(repositoryRevisionsRegex)?.[1]
-    const repository = linkedRepository ? encodePathSegment(linkedRepository) : undefined
-
-    if (isAnyOf(third, 'repository') && repository) {
-      return { kind: 'repository', root, alternateHrefs, project, repository }
-    }
+  if (!project && isAnyOf(read?.key, projectKeys)) {
+    return
   }
 
-  if (isAnyOf(first, 'issues') && second && digitsRegex.test(second)) {
-    if (!project) {
-      return
-    }
-
-    return { kind: 'issue', root, alternateHrefs, issueId: second }
+  if (read?.key === 'project-issues') {
+    return { kind: 'issues', base, alternateHrefs, project }
   }
 
-  if (!second && isAnyOf(first, 'projects')) {
-    return { kind: 'projects', root, alternateHrefs }
+  if (read?.key === 'project-news') {
+    return { kind: 'news', base, alternateHrefs, project }
   }
 
-  if (!second && isAnyOf(first, 'issues')) {
-    return { kind: 'issues', root, alternateHrefs }
+  if (read?.key === 'project-activity') {
+    return { kind: 'activity', base, alternateHrefs, project }
   }
 
-  if (!second && isAnyOf(first, 'news')) {
-    return { kind: 'news', root, alternateHrefs }
+  if (read?.key === 'board' && project) {
+    return { kind: 'board', base, alternateHrefs, project, boardId: read.values.boardId }
   }
 
-  if (!second && isAnyOf(first, 'activity')) {
-    return { kind: 'activity', root, alternateHrefs }
+  const repository = findRepository(url, content, base)
+
+  if (read?.key === 'repository' && project && repository) {
+    return { kind: 'repository', base, alternateHrefs, project, repository }
+  }
+
+  if (read?.key === 'issue') {
+    return { kind: 'issue', base, alternateHrefs, issueId: read.values.issueId }
+  }
+
+  if (read?.key === 'user') {
+    return { kind: 'user', base, alternateHrefs, userId: read.values.userId }
+  }
+
+  if (read?.key === 'projects') {
+    return { kind: 'projects', base, alternateHrefs }
+  }
+
+  if (read?.key === 'issues') {
+    return { kind: 'issues', base, alternateHrefs }
+  }
+
+  if (read?.key === 'news') {
+    return { kind: 'news', base, alternateHrefs }
+  }
+
+  if (read?.key === 'activity') {
+    return { kind: 'activity', base, alternateHrefs }
   }
 
   if (project) {
     return {
       kind: 'project',
-      root,
+      base,
       alternateHrefs,
       project,
       hasIssues: hasMenuItem(content, 'issues'),
@@ -186,12 +235,12 @@ export const getRedminePage = (
     }
   }
 
-  return { kind: 'home', root, alternateHrefs }
+  return { kind: 'home', base, alternateHrefs }
 }
 
 export const redmineHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders })) {
+    if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders }, url)) {
       return false
     }
 
@@ -205,67 +254,182 @@ export const redmineHandler: PlatformHandler = {
       return []
     }
 
-    const { root } = page
-    const scope = 'project' in page && page.project ? `${root}/projects/${page.project}` : root
-    const uris: Array<{ uri: string; hint: DiscoverUriHint }> = []
+    const siteFeeds = feeds.forSite(url)
 
-    if (page.kind === 'home') {
-      uris.push(
-        { uri: `${root}/news.atom`, hint: composeHint('redmine:news') },
-        { uri: `${root}/activity.atom`, hint: composeHint('redmine:activity') },
+    if (!siteFeeds) {
+      return []
+    }
+
+    // An install under a sub-path such as /redmine keeps it in the base of every feed.
+    const params: PlatformFeedParams = { base: page.base, project: page.project }
+
+    const getFeedEntry = (
+      key: RedmineFeedKey,
+      values?: PlatformFeedParams,
+    ): DiscoverUriEntry | undefined => {
+      return withAlternateSpelling(
+        siteFeeds.getFeedEntry(key, { values: { ...params, ...values } }),
+        page.alternateHrefs,
       )
     }
 
+    // The site news, activity, projects and issues need no value from the page, so every page
+    // builds them after its own feeds.
+    if (page.kind === 'home') {
+      return [
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
+    }
+
     if (page.kind === 'projects') {
-      uris.push({ uri: `${root}/projects.atom`, hint: composeHint('redmine:projects') })
+      return [
+        getFeedEntry('projects'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('issues'),
+      ]
     }
 
     if (page.kind === 'issues') {
-      uris.push({ uri: `${scope}/issues.atom`, hint: composeHint('redmine:issues') })
+      if (page.project) {
+        return [
+          getFeedEntry('project-issues'),
+          getFeedEntry('news'),
+          getFeedEntry('activity'),
+          getFeedEntry('projects'),
+          getFeedEntry('issues'),
+        ]
+      }
+
+      return [
+        getFeedEntry('issues'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+      ]
     }
 
     if (page.kind === 'issue') {
-      uris.push({ uri: `${root}/issues/${page.issueId}.atom`, hint: composeHint('redmine:issue') })
+      return [
+        getFeedEntry('issue', { issueId: page.issueId }),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
+    }
+
+    if (page.kind === 'user') {
+      return [
+        getFeedEntry('user-activity', { userId: page.userId }),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+      ]
     }
 
     if (page.kind === 'news') {
-      uris.push({ uri: `${scope}/news.atom`, hint: composeHint('redmine:news') })
+      if (page.project) {
+        return [
+          getFeedEntry('project-news'),
+          getFeedEntry('news'),
+          getFeedEntry('activity'),
+          getFeedEntry('projects'),
+          getFeedEntry('issues'),
+        ]
+      }
+
+      return [
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
     }
 
     if (page.kind === 'activity') {
-      uris.push({ uri: `${scope}/activity.atom`, hint: composeHint('redmine:activity') })
+      if (page.project) {
+        return [
+          getFeedEntry('project-activity'),
+          getFeedEntry('news'),
+          getFeedEntry('activity'),
+          getFeedEntry('projects'),
+          getFeedEntry('issues'),
+        ]
+      }
+
+      return [
+        getFeedEntry('activity'),
+        getFeedEntry('news'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
+    }
+
+    if (page.kind === 'project' && page.hasIssues && page.hasNews) {
+      return [
+        getFeedEntry('project-activity'),
+        getFeedEntry('project-issues'),
+        getFeedEntry('project-news'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
+    }
+
+    if (page.kind === 'project' && page.hasIssues) {
+      return [
+        getFeedEntry('project-activity'),
+        getFeedEntry('project-issues'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
+    }
+
+    if (page.kind === 'project' && page.hasNews) {
+      return [
+        getFeedEntry('project-activity'),
+        getFeedEntry('project-news'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
     }
 
     if (page.kind === 'project') {
-      uris.push({ uri: `${scope}/activity.atom`, hint: composeHint('redmine:activity') })
-
-      if (page.hasIssues) {
-        uris.push({ uri: `${scope}/issues.atom`, hint: composeHint('redmine:issues') })
-      }
-
-      if (page.hasNews) {
-        uris.push({ uri: `${scope}/news.atom`, hint: composeHint('redmine:news') })
-      }
+      return [
+        getFeedEntry('project-activity'),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
     }
 
     if (page.kind === 'board') {
-      uris.push({
-        uri: `${scope}/boards/${page.boardId}.atom`,
-        hint: composeHint('redmine:board'),
-      })
+      return [
+        getFeedEntry('board', { boardId: page.boardId }),
+        getFeedEntry('news'),
+        getFeedEntry('activity'),
+        getFeedEntry('projects'),
+        getFeedEntry('issues'),
+      ]
     }
 
-    if (page.kind === 'repository') {
-      uris.push({
-        uri: `${scope}/repository/${page.repository}/revisions.atom`,
-        hint: composeHint('redmine:revisions'),
-      })
-    }
-
-    for (const entry of uris) {
-      entry.uri = getAlternateSpelling(entry.uri, page.alternateHrefs)
-    }
-
-    return uris
+    return [
+      getFeedEntry('revisions', { repository: page.repository }),
+      getFeedEntry('news'),
+      getFeedEntry('activity'),
+      getFeedEntry('projects'),
+      getFeedEntry('issues'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

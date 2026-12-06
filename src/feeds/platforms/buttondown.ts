@@ -1,44 +1,25 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { buttondown } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ButtondownUrl = { kind: 'newsletter'; username: string }
-
-const hosts = ['buttondown.com', 'www.buttondown.com', 'buttondown.email', 'www.buttondown.email']
-
-export const parseButtondownUrl = (url: string): ButtondownUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'newsletter', username }
-}
+const feeds = withHintLabels(buttondown.feeds)
 
 export const buttondownHandler: PlatformHandler = {
   match: (url) => {
-    return parseButtondownUrl(url) !== undefined
+    return buttondown.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseButtondownUrl(url)
+    const page = buttondown.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://buttondown.com/${parsed.username}/rss`,
-        hint: composeHint('buttondown:newsletter'),
-      },
-    ]
+    return [feeds.getFeedEntry('newsletter', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

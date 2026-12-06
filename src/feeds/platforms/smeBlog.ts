@@ -1,45 +1,33 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { smeBlog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, bot wall.
+// Discoverability: Discoverable without handler.
 
-export type SmeBlogUrl = { kind: 'blog'; username: string } | { kind: 'home' }
-
-const hosts = ['blog.sme.sk']
-
-export const parseSmeBlogUrl = (url: string): SmeBlogUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  if (!username) {
-    return { kind: 'home' }
-  }
-
-  return { kind: 'blog', username }
-}
+const feeds = withHintLabels(smeBlog.feeds)
 
 export const smeBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseSmeBlogUrl(url) !== undefined
+    return smeBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseSmeBlogUrl(url)
+    const page = smeBlog.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    if (parsed.kind === 'blog') {
-      return [{ uri: `${origin}/${parsed.username}/rss`, hint: composeHint('sme-blog:posts') }]
+    // The site feed needs no value from the page, so every page builds it after its own feeds.
+    if (page.key === 'blog') {
+      return [
+        feeds.getFeedEntry('posts', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('site'),
+      ]
     }
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('sme-blog:site') }]
+    return [feeds.getFeedEntry('site')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

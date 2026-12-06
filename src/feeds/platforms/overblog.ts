@@ -1,49 +1,25 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { overblog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type OverblogUrl = { kind: 'blog' }
-
-const domains = [
-  'over-blog.com',
-  'over-blog.de',
-  'over-blog.es',
-  'over-blog.fr',
-  'over-blog.it',
-  'over-blog.net',
-  'over-blog.org',
-  'over.blog',
-  'overblog.com',
-  'overblog.fr',
-]
-
-export const parseOverblogUrl = (url: string): OverblogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(overblog.feeds)
 
 export const overblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseOverblogUrl(url) !== undefined
+    return overblog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
-    const parsed = parseOverblogUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (overblog.pages.readUrl(url)?.key !== 'blog' || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({ uri: `${origin}/rss`, hint: composeHint('overblog:posts') })
-
-    return uris
+    return [page.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

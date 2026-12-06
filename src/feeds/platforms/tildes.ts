@@ -1,74 +1,62 @@
-import { composeQuery, getQueryParam, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { tildes } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: group, tag.
+// Handler needed for: topics.
 
-export type TildesUrl =
-  | { kind: 'group'; group: string; tag?: string }
-  | { kind: 'home'; tag?: string }
-
-const hosts = ['tildes.net', 'www.tildes.net']
-const groupRegex = /^\/~([^/]+)/
-
-export const parseTildesUrl = (url: string): TildesUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname, searchParams } = parsedUrl
-  const tag = getQueryParam(searchParams, 'tag')
-  const group = pathname.match(groupRegex)?.[1]
-
-  if (group) {
-    return { kind: 'group', group, tag }
-  }
-
-  return { kind: 'home', tag }
-}
+const feeds = withHintLabels(tildes.feeds)
 
 export const tildesHandler: PlatformHandler = {
   match: (url) => {
-    return parseTildesUrl(url) !== undefined
+    return tildes.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseTildesUrl(url)
+    const page = tildes.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
+    const { values, rawValues } = page
+    const { tag } = values
 
-    // Tildes' feed views honour the ?tag= query (forces order=NEW server-side).
-    const tagSuffix = parsed.tag ? composeQuery({ tag: parsed.tag }) : ''
+    // The site-wide topics feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (page.key === 'group') {
+      if (tag) {
+        return [
+          feeds.getFeedEntry('group-tag', { values, rawValues, format: 'rss' }),
+          feeds.getFeedEntry('group-tag', { values, rawValues, format: 'atom' }),
+          feeds.getFeedEntry('topics', { format: 'rss' }),
+          feeds.getFeedEntry('topics', { format: 'atom' }),
+        ]
+      }
 
-    if (parsed.kind === 'group') {
-      uris.push({
-        uri: `https://tildes.net/~${parsed.group}/topics.rss${tagSuffix}`,
-        hint: composeHint('tildes:group', 'rss'),
-      })
-      uris.push({
-        uri: `https://tildes.net/~${parsed.group}/topics.atom${tagSuffix}`,
-        hint: composeHint('tildes:group', 'atom'),
-      })
-
-      return uris
+      return [
+        feeds.getFeedEntry('group', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('group', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
+      ]
     }
 
-    uris.push({
-      uri: `https://tildes.net/topics.rss${tagSuffix}`,
-      hint: composeHint('tildes:topics', 'rss'),
-    })
-    uris.push({
-      uri: `https://tildes.net/topics.atom${tagSuffix}`,
-      hint: composeHint('tildes:topics', 'atom'),
-    })
+    if (tag) {
+      return [
+        feeds.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
+      ]
+    }
 
-    return uris
+    return [
+      feeds.getFeedEntry('topics', { format: 'rss' }),
+      feeds.getFeedEntry('topics', { format: 'atom' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

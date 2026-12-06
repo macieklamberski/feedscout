@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTenderPage,
   isTenderHeaders,
@@ -46,7 +48,7 @@ describe('isTenderHeaders', () => {
 
 describe('getTenderPage', () => {
   it('should return the site for the home page', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage('https://alice.tenderapp.com/', settingsHtml)).toEqual(expected)
   })
@@ -55,7 +57,7 @@ describe('getTenderPage', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions/1234-sync-is-stuck'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com',
+      base: [],
       category: 'questions',
       discussion: '1234-sync-is-stuck',
     }
@@ -65,20 +67,20 @@ describe('getTenderPage', () => {
 
   it('should return the site for a category page', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions'
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
   it('should return the site for a path that names no discussion', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions/new'
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
   it('should return the site under the root the settings script names', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com/help' }
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
 
     expect(getTenderPage('https://alice.tenderapp.com/', helpSettingsHtml)).toEqual(expected)
   })
@@ -87,7 +89,7 @@ describe('getTenderPage', () => {
     const value = 'https://alice.tenderapp.com/help/discussions/questions/138-refund'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com/help',
+      base: ['help'],
       category: 'questions',
       discussion: '138-refund',
     }
@@ -95,11 +97,11 @@ describe('getTenderPage', () => {
     expect(getTenderPage(value, helpSettingsHtml)).toEqual(expected)
   })
 
-  it('should return the discussion under /help/ without content', () => {
+  it('should return the discussion under /help/ at the origin without content', () => {
     const value = 'https://alice.tenderapp.com/help/discussions/questions/138-refund'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com/help',
+      base: [],
       category: 'questions',
       discussion: '138-refund',
     }
@@ -108,13 +110,13 @@ describe('getTenderPage', () => {
   })
 
   it('should return the site at the origin without content', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage('https://alice.tenderapp.com/kb', undefined)).toEqual(expected)
   })
 
   it('should return the site for a page outside the root', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com/help' }
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
 
     expect(getTenderPage('https://alice.tenderapp.com/about', helpSettingsHtml)).toEqual(expected)
   })
@@ -123,7 +125,7 @@ describe('getTenderPage', () => {
     const value = 'https://support.example.com/discussions/problems/960-build-stopped-working'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://support.example.com',
+      base: [],
       category: 'problems',
       discussion: '960-build-stopped-working',
     }
@@ -218,6 +220,18 @@ describe('tenderHandler', () => {
       expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
     })
 
+    it('should keep the plus of a category as the page writes it', () => {
+      const value = 'https://help.example.com/help/discussions/c+plus/12-hello'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://help.example.com/help/discussions/c+plus/12-hello.atom?discussion_id=12-hello',
+          hint: { key: 'tender:discussion', label: 'Discussion comments' },
+        },
+      ]
+
+      expect(tenderHandler.resolve(value, helpSettingsHtml)).toEqual(expected)
+    })
+
     it('should return the discussions and comments feeds for the home page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
@@ -264,6 +278,35 @@ describe('tenderHandler', () => {
 
     it('should return empty array for the www host', () => {
       expect(tenderHandler.resolve('https://www.tenderapp.com/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the discussion hint for a discussion feed without discussion_id', () => {
+      const value = 'https://alice.tenderapp.com/discussions/questions/123-printing.atom'
+      const expected: DiscoverUriHint = { key: 'tender:discussion', label: 'Discussion comments' }
+
+      expect(tenderHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a discussion feed under /help over http as itself', async () => {
+      const value =
+        'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [tenderHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing',
+          hint: { key: 'tender:discussion', label: 'Discussion comments' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

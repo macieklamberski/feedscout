@@ -1,34 +1,34 @@
+import { pagecord } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type PagecordUrl = { kind: 'blog' }
-
-const domains = ['pagecord.com']
-
-export const parsePagecordUrl = (url: string): PagecordUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(pagecord.feeds)
 
 export const pagecordHandler: PlatformHandler = {
   match: (url) => {
-    return parsePagecordUrl(url) !== undefined
+    return pagecord.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePagecordUrl(url)
+    const page = pagecord.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    // A page filtered by `?tag=` links the feed under the same filter.
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
 
-    return [{ uri: `${origin}/feed.xml`, hint: composeHint('pagecord:blog') }]
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

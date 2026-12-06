@@ -1,59 +1,33 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { letterboxd } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LetterboxdUrl = { kind: 'member'; username: string } | { kind: 'journal' }
-
-const hosts = ['letterboxd.com', 'www.letterboxd.com']
-
-export const parseLetterboxdUrl = (url: string): LetterboxdUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  // The editorial Letterboxd Journal.
-  if (isAnyOf(username, 'journal')) {
-    return { kind: 'journal' }
-  }
-
-  // Letterboxd names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
-  }
-
-  return { kind: 'member', username }
-}
+const feeds = withHintLabels(letterboxd.feeds)
 
 export const letterboxdHandler: PlatformHandler = {
   match: (url) => {
-    return parseLetterboxdUrl(url) !== undefined
+    return letterboxd.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseLetterboxdUrl(url)
+    const page = letterboxd.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'journal') {
-      return [
-        {
-          uri: 'https://letterboxd.com/journal/rss/',
-          hint: composeHint('letterboxd:journal'),
-        },
-      ]
+    // The journal feed needs no value from the page, so every page builds it after its own feeds.
+    if (page.key === 'journal') {
+      return [feeds.getFeedEntry('journal')]
     }
 
     return [
-      {
-        uri: `https://letterboxd.com/${parsed.username}/rss/`,
-        hint: composeHint('letterboxd:diary'),
-      },
+      feeds.getFeedEntry('diary', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('journal'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

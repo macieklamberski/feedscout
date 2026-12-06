@@ -1,41 +1,49 @@
+import { viabloga } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog.
+// Generic finds: posts.
+// Handler needed for: category, comments, wiki.
 
-export type ViablogaUrl = { kind: 'blog' }
-
-const domains = ['viabloga.com']
-
-export const parseViablogaUrl = (url: string): ViablogaUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(viabloga.feeds)
 
 export const viablogaHandler: PlatformHandler = {
   match: (url) => {
-    return parseViablogaUrl(url) !== undefined
+    return viabloga.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseViablogaUrl(url)
+    const page = viabloga.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    if (page.key === 'category') {
+      return [
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+        pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+        pageFeeds.getFeedEntry('wiki', { format: 'rdf' }),
+      ]
+    }
 
     return [
-      { uri: `${origin}/index.xml`, hint: composeHint('viabloga:posts', 'rss') },
-      { uri: `${origin}/atom.xml`, hint: composeHint('viabloga:posts', 'atom') },
-      { uri: `${origin}/index.rdf`, hint: composeHint('viabloga:posts', 'rdf') },
-      { uri: `${origin}/comments.xml`, hint: composeHint('viabloga:comments', 'rss') },
-      { uri: `${origin}/wiki.rdf`, hint: composeHint('viabloga:wiki', 'rdf') },
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
+      pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+      pageFeeds.getFeedEntry('wiki', { format: 'rdf' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,35 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  getMailchimpPage,
-  type MailchimpPage,
-  type MailchimpUrl,
-  mailchimpHandler,
-  parseMailchimpUrl,
-} from './mailchimp.js'
-
-describe('parseMailchimpUrl', () => {
-  it('should return the archive for a campaign archive page', () => {
-    const expected: MailchimpUrl = { kind: 'archive', userId: 'abc', listId: 'def' }
-
-    expect(parseMailchimpUrl('https://us1.campaign-archive.com/home/?u=abc&id=def')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the campaign for a single campaign page', () => {
-    const expected: MailchimpUrl = { kind: 'campaign', userId: 'abc' }
-
-    expect(parseMailchimpUrl('https://us1.campaign-archive.com/?u=abc&id=def')).toEqual(expected)
-  })
-
-  it('should return undefined without the list id', () => {
-    expect(parseMailchimpUrl('https://us1.campaign-archive.com/home/?u=abc')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseMailchimpUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getMailchimpPage, type MailchimpPage, mailchimpHandler } from './mailchimp.js'
 
 describe('getMailchimpPage', () => {
   const campaignUrl = 'https://us1.campaign-archive.com/?u=abc123def456&id=9a8b7c6d5e'
@@ -99,6 +72,10 @@ describe('mailchimpHandler', () => {
     it('should not match without both ids', () => {
       expect(mailchimpHandler.match('https://us17.campaign-archive.com/?u=abc123')).toBe(false)
       expect(mailchimpHandler.match('https://us17.campaign-archive.com/')).toBe(false)
+    })
+
+    it('should not match an archive page without the list id', () => {
+      expect(mailchimpHandler.match('https://us1.campaign-archive.com/home/?u=abc')).toBe(false)
     })
 
     it('should not match other hosts', () => {
@@ -190,6 +167,36 @@ describe('mailchimpHandler', () => {
 
     it('should return an empty array without both ids', () => {
       expect(mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the archive key for an archive feed on campaign-archive1.com', () => {
+      const value =
+        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
+      const expected: DiscoverUriHint = { key: 'mailchimp:archive', label: 'Archive' }
+
+      expect(mailchimpHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an archive feed on campaign-archive1.com as itself', async () => {
+      const value =
+        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [mailchimpHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

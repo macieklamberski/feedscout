@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import type { FetchFnResponse } from '../common/types.js'
-import { createStatusError, getResponseText, parseResponseJson } from './utils.js'
+import {
+  createStatusError,
+  getPointedUrl,
+  getPointerValue,
+  getResponseText,
+  parseResponseJson,
+} from './utils.js'
 
 const createResponse = (
   body: FetchFnResponse['body'],
@@ -74,5 +80,58 @@ describe('parseResponseJson', () => {
     const throwing = () => parseResponseJson(createResponse('{"error":"not found"}', 404))
 
     expect(throwing).toThrow('Unexpected status 404')
+  })
+})
+
+describe('getPointerValue', () => {
+  it('should return the value a pointer names', () => {
+    const value = { images: { avatar: { src: 'https://example.com/avatar.jpg' } } }
+    const expected = 'https://example.com/avatar.jpg'
+
+    expect(getPointerValue(value, '/images/avatar/src')).toBe(expected)
+  })
+
+  it('should read an array item by its index', () => {
+    const value = { icons: ['https://example.com/small.png', 'https://example.com/big.png'] }
+    const expected = 'https://example.com/big.png'
+
+    expect(getPointerValue(value, '/icons/1')).toBe(expected)
+  })
+
+  it('should unescape a slash and a tilde in a segment', () => {
+    const value = { 'a/b': { 'c~d': 'https://example.com/avatar.jpg' } }
+    const expected = 'https://example.com/avatar.jpg'
+
+    expect(getPointerValue(value, '/a~1b/c~0d')).toBe(expected)
+  })
+
+  it('should return the whole document for the empty pointer', () => {
+    const value = { avatar: 'https://example.com/avatar.jpg' }
+
+    expect(getPointerValue(value, '')).toBe(value)
+  })
+
+  it('should return undefined for a path through a string', () => {
+    const value = { avatar: 'https://example.com/avatar.jpg' }
+
+    expect(getPointerValue(value, '/avatar/src')).toBeUndefined()
+  })
+})
+
+describe('getPointedUrl', () => {
+  it('should return the first pointer that names a non-empty string', () => {
+    const value = {
+      assets: { avatar: '' },
+      images: { avatar: { src: 'https://example.com/a.jpg' } },
+    }
+    const expected = 'https://example.com/a.jpg'
+
+    expect(getPointedUrl(value, ['/assets/avatar', '/images/avatar/src'])).toBe(expected)
+  })
+
+  it('should return undefined when no pointer names a string', () => {
+    const value = { assets: {} }
+
+    expect(getPointedUrl(value, ['/assets/avatar'])).toBeUndefined()
   })
 })

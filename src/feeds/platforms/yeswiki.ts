@@ -1,7 +1,8 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { coerceArray, parseJson } from 'trousse'
+import { yeswiki } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  composeHint,
   digitsRegex,
   type Element,
   findElements,
@@ -11,28 +12,28 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, list (html), partly covers entry.
+// Generic finds: recent-changes.
+// Handler needed for: entries, form-entries.
 
 export type YeswikiPage = { installPath: string; formIds: Array<string> }
 
 type BazarListParams = { idtypeannonce?: string | Array<string>; externalModeActivated?: boolean }
 
-const sessionCookieRegex = /^YesWiki-/
 const sessionCookiePathRegex = /(?:^|,)\s*YesWiki-[^=]+=[^,]*?;\s*path=([^;,\s]+)/i
 const formClassRegex = /^id(\d+)$/
 const whitespaceRegex = /\s+/
 
 const formElementClasses = ['BAZ_cadre_fiche', 'bazar-entry', 'bazar-list-dynamic-container']
 
+const feeds = withHintLabels(yeswiki.feeds)
+
 // YesWiki names its session `YesWiki-main`, or `YesWiki-{path}` under a sub-path.
 export const isYeswikiHeaders = (headers: Headers): boolean => {
-  return getCookieNames(headers).some((name) => sessionCookieRegex.test(name))
+  return getCookieNames(headers).some((name) => name.startsWith('YesWiki-'))
 }
 
 const parseListParams = (value: string | undefined): BazarListParams | undefined => {
-  try {
-    return JSON.parse(value ?? '')
-  } catch {}
+  return parseJson<BazarListParams>(value)
 }
 
 const readFormIds = (element: Element): Array<string> => {
@@ -53,7 +54,7 @@ const readFormIds = (element: Element): Array<string> => {
     return []
   }
 
-  return [params.idtypeannonce ?? []].flat().map(String)
+  return coerceArray(params.idtypeannonce).map(String)
 }
 
 // A made-up form id still answers with a placeholder feed, so ids come only from what the page
@@ -89,28 +90,28 @@ const getYeswikiPage = (content: string | undefined, headers: Headers | undefine
 }
 
 export const yeswikiHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { headers: isYeswikiHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isYeswikiHeaders }, url)
   },
 
   resolve: (url, content, headers) => {
-    const { origin } = new URL(url)
     const { installPath, formIds } = getYeswikiPage(content, headers)
-    const wikiUrl = `${origin}${installPath}`
-    const uris: Array<DiscoverUriEntry> = []
+    const page = yeswiki.pages.readUrl(url, { isAnyHost: true })
 
-    for (const formId of formIds) {
-      uris.push({
-        uri: `${wikiUrl}?BazaR/rss&id=${encodeURIComponent(formId)}`,
-        hint: composeHint('yeswiki:form-entries'),
-      })
+    if (!page) {
+      return []
     }
 
-    uris.push(
-      { uri: `${wikiUrl}?BazaR/rss`, hint: composeHint('yeswiki:entries') },
-      { uri: `${wikiUrl}?DerniersChangementsRSS/xml`, hint: composeHint('yeswiki:recent-changes') },
-    )
+    const base = installPath.split('/').filter(Boolean)
+    const values = { scheme: page.values.scheme, host: page.values.host, base }
+    const rawValues = { base }
 
-    return uris
+    return [
+      ...formIds.map((formId) => {
+        return feeds.getFeedEntry('form-entries', { values: { ...values, formId }, rawValues })
+      }),
+      feeds.getFeedEntry('entries', { values, rawValues }),
+      feeds.getFeedEntry('recent-changes', { values, rawValues }),
+    ]
   },
 }

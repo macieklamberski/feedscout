@@ -1,39 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import { parseRssComUrl, type RssComUrl, rssComHandler } from './rssCom.js'
-
-describe('parseRssComUrl', () => {
-  it('should return the podcast for a podcast page', () => {
-    const expected: RssComUrl = { kind: 'podcast', show: 'podcasting101' }
-
-    expect(parseRssComUrl('https://rss.com/podcasts/podcasting101')).toEqual(expected)
-  })
-
-  it('should return the podcast for a localized podcast page', () => {
-    const expected: RssComUrl = { kind: 'podcast', show: 'podcasting101' }
-
-    expect(parseRssComUrl('https://rss.com/es/podcasts/podcasting101')).toEqual(expected)
-  })
-
-  it('should return the podcast for a three-letter locale', () => {
-    const expected: RssComUrl = { kind: 'podcast', show: 'podcasting101' }
-
-    expect(parseRssComUrl('https://rss.com/fil/podcasts/podcasting101')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseRssComUrl('https://rss.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRssComUrl('https://example.com/podcasts/podcasting101')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { rssComHandler } from './rssCom.js'
 
 describe('rssComHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://rss.com/podcasts/podcasting101'],
       [true, 'https://www.rss.com/podcasts/some-show'],
+      [true, 'https://rss.com/fil/podcasts/podcasting101'],
+      [false, 'https://rss.com/xx/podcasts/podcasting101'],
       [false, 'https://rss.com'],
       [false, 'https://example.com'],
     ]
@@ -84,6 +61,17 @@ describe('rssComHandler', () => {
       expect(rssComHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the + of a show as the page writes it', async () => {
+      const value = 'https://rss.com/podcasts/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://media.rss.com/c+plus/feed.xml',
+        hint: { key: 'rss-com:podcast', label: 'Podcast' },
+      }
+      const [podcastFeed] = await rssComHandler.resolve(value)
+
+      expect(podcastFeed).toEqual(expected)
+    })
+
     it('should return empty array for root path', () => {
       const value = 'https://rss.com/'
 
@@ -118,6 +106,31 @@ describe('rssComHandler', () => {
       ]
 
       expect(rssComHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed', () => {
+      const value = 'https://media.rss.com/charismanews/feed.xml'
+      const expected: DiscoverUriHint = { key: 'rss-com:podcast', label: 'Podcast' }
+
+      expect(rssComHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a podcast feed as itself', async () => {
+      const value = 'https://media.rss.com/charismanews/feed.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [rssComHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'rss-com:podcast', label: 'Podcast' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

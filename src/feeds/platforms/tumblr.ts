@@ -1,6 +1,6 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { tumblr } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic covers blog, wwwBlog (html).
@@ -8,44 +8,20 @@ import { composeHint, getHostOrigin, getTenantSubdomain } from '../../common/uti
 
 export type TumblrUrl = { kind: 'blog'; blog: string } | { kind: 'tag'; blog: string; tag: string }
 
-const hosts = ['tumblr.com', 'www.tumblr.com']
-export const domains = ['tumblr.com']
+const feeds = withHintLabels(tumblr.feeds)
 
-const tagRegex = /^\/tagged\/([^/]+)/i
-
+// www.tumblr.com/{blog} and the legacy www.tumblr.com/blog/view/{blog} show a blog, and
+// www.tumblr.com/{blog}/tagged/{tag} its tagged posts.
 export const parseTumblrUrl = (url: string): TumblrUrl | undefined => {
-  // www.tumblr.com/{blog} and the legacy www.tumblr.com/blog/view/{blog} show a blog, and
-  // www.tumblr.com/{blog}/tagged/{tag} its tagged posts.
-  if (isHostOf(url, hosts)) {
-    const [first, second, third] = getPathSegments(url)
-    const blog = isAnyOf(first, 'blog') && isAnyOf(second, 'view') ? third : first
+  const page = tumblr.pages.readUrl(url)
 
-    // Tumblr names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-    if (!blog || blog.includes('.')) {
-      return
-    }
-
-    if (isAnyOf(second, 'tagged') && third) {
-      return { kind: 'tag', blog, tag: third }
-    }
-
-    return { kind: 'blog', blog }
+  if (page?.key === 'tag') {
+    return { kind: 'tag', blog: page.values.blog, tag: page.values.tag }
   }
 
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
+  if (page?.key === 'blog') {
+    return { kind: 'blog', blog: page.values.blog }
   }
-
-  // Tagged posts: /tagged/{tag}.
-  const tag = new URL(url).pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', blog, tag }
-  }
-
-  return { kind: 'blog', blog }
 }
 
 export const tumblrHandler: PlatformHandler = {
@@ -55,22 +31,34 @@ export const tumblrHandler: PlatformHandler = {
 
   resolve: (url) => {
     const parsed = parseTumblrUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!parsed || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const blogOrigin = isHostOf(url, hosts) ? getHostOrigin(`${parsed.blog}.tumblr.com`) : origin
+    const { blog } = parsed
 
-    if (!blogOrigin) {
-      return []
-    }
-
+    // The blog's posts and podcast need no value from the page but its blog, so every page builds
+    // them after its own feeds.
     if (parsed.kind === 'tag') {
-      return [{ uri: `${blogOrigin}/tagged/${parsed.tag}/rss`, hint: composeHint('tumblr:tag') }]
+      return [
+        page.getFeedEntry('tag', {
+          values: { blog, tag: parsed.tag },
+          rawValues: tumblr.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('posts', { values: { blog } }),
+        page.getFeedEntry('theme-posts', { values: { blog } }),
+        page.getFeedEntry('podcast', { values: { blog } }),
+      ]
     }
 
-    return [{ uri: `${blogOrigin}/rss`, hint: composeHint('tumblr:posts') }]
+    return [
+      page.getFeedEntry('posts', { values: { blog } }),
+      page.getFeedEntry('theme-posts', { values: { blog } }),
+      page.getFeedEntry('podcast', { values: { blog } }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,74 +1,51 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { ocnk } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type OcnkUrl = { kind: 'shop'; shop: string } | { kind: 'customDomain' }
-
-const domains = ['ocnk.net']
-
-const cartScriptRegex =
-  /^(?:https?:\/\/[^/]+)?\/res\/[^/]+\/js\/(?:ocnk|pack\/ocnk-min)\.js(?:\?|$)/
+const feeds = withHintLabels(ocnk.feeds)
 
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
-export const isOcnkHtml = (content: string): boolean => {
+export const isOcnkHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && cartScriptRegex.test(element.attribs.src ?? '')
+    const src = resolveUrl(element.attribs.src ?? '', url) ?? ''
+
+    return (
+      element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'
+    )
   })
 
   return script !== undefined
 }
 
-export const parseOcnkUrl = (url: string): OcnkUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
-    return { kind: 'customDomain' }
-  }
-
-  const shop = getTenantSubdomain(url, domains)
-
-  if (!shop) {
-    return
-  }
-
-  return { kind: 'shop', shop }
+// A custom domain is recognised by the cart script, and the platform host only on a shop
+// subdomain.
+const isShopPage = (url: string): boolean => {
+  return ocnk.pages.readUrl(url)?.key === 'shop'
 }
 
 export const ocnkHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseOcnkUrl(url)
-
-    if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isOcnkHtml })
+    if (!ocnk.isOwnHost(url)) {
+      return hasMarker(content, headers, { html: isOcnkHtml }, url)
     }
 
-    return parsed !== undefined
+    return isShopPage(url)
   },
 
   resolve: (url) => {
-    const parsed = parseOcnkUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if ((ocnk.isOwnHost(url) && !isShopPage(url)) || !page) {
       return []
     }
 
-    // A custom-domain shop spells its alternate link on its own origin.
-    if (parsed.kind === 'customDomain') {
-      return [
-        {
-          uri: `${new URL(url).origin}/rss/rss.php`,
-          hint: composeHint('ocnk:products', 'rdf'),
-        },
-      ]
-    }
-
-    // Every shop page redirects to https and its alternate link spells the feed with https.
-    return [
-      {
-        uri: `https://${parsed.shop}.ocnk.net/rss/rss.php`,
-        hint: composeHint('ocnk:products', 'rdf'),
-      },
-    ]
+    return [page.getFeedEntry('products', { format: 'rdf' })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

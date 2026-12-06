@@ -1,48 +1,25 @@
-import { getPathSegments, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { rakutenBlog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type RakutenBlogUrl = { kind: 'blog'; username: string }
-
-const hosts = ['plaza.rakuten.co.jp']
-
-export const parseRakutenBlogUrl = (url: string): RakutenBlogUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  // Rakuten blog names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
-  }
-
-  return { kind: 'blog', username }
-}
+const feeds = withHintLabels(rakutenBlog.feeds)
 
 export const rakutenBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseRakutenBlogUrl(url) !== undefined
+    return rakutenBlog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseRakutenBlogUrl(url)
+    const page = rakutenBlog.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({
-      uri: `https://api.plaza.rakuten.ne.jp/${parsed.username}/rss/`,
-      hint: composeHint('rakuten-blog:posts'),
-    })
-
-    return uris
+    return [feeds.getFeedEntry('posts', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

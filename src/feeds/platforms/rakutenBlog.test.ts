@@ -1,43 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { parseRakutenBlogUrl, type RakutenBlogUrl, rakutenBlogHandler } from './rakutenBlog.js'
-
-describe('parseRakutenBlogUrl', () => {
-  it('should return the username for a blog home page', () => {
-    const expected: RakutenBlogUrl = { kind: 'blog', username: 'example' }
-
-    expect(parseRakutenBlogUrl('https://plaza.rakuten.co.jp/example/')).toEqual(expected)
-  })
-
-  it('should return the username for a diary entry page', () => {
-    const value = 'https://plaza.rakuten.co.jp/example/diary/201107010000/'
-    const expected: RakutenBlogUrl = { kind: 'blog', username: 'example' }
-
-    expect(parseRakutenBlogUrl(value)).toEqual(expected)
-  })
-
-  it('should keep the case of the username', () => {
-    const expected: RakutenBlogUrl = { kind: 'blog', username: 'Example' }
-
-    expect(parseRakutenBlogUrl('https://plaza.rakuten.co.jp/Example/')).toEqual(expected)
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseRakutenBlogUrl('https://plaza.rakuten.co.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for the feed host', () => {
-    expect(parseRakutenBlogUrl('https://api.plaza.rakuten.ne.jp/example/rss/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted first segment', () => {
-    expect(parseRakutenBlogUrl('https://plaza.rakuten.co.jp/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRakutenBlogUrl('https://example.com/example/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { rakutenBlogHandler } from './rakutenBlog.js'
 
 describe('rakutenBlogHandler', () => {
   describe('match', () => {
@@ -47,6 +12,18 @@ describe('rakutenBlogHandler', () => {
 
     it('should not match other hosts', () => {
       expect(rakutenBlogHandler.match('https://example.com/another/')).toBe(false)
+    })
+
+    it('should not match the home page', () => {
+      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/')).toBe(false)
+    })
+
+    it('should not match the feed host', () => {
+      expect(rakutenBlogHandler.match('https://api.plaza.rakuten.ne.jp/example/rss/')).toBe(false)
+    })
+
+    it('should not match a dotted first segment', () => {
+      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/robots.txt')).toBe(false)
     })
   })
 
@@ -63,8 +40,58 @@ describe('rakutenBlogHandler', () => {
       expect(rakutenBlogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the case of the username', async () => {
+      const value = 'https://plaza.rakuten.co.jp/Example/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://api.plaza.rakuten.ne.jp/Example/rss/',
+        hint: { key: 'rakuten-blog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await rakutenBlogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://plaza.rakuten.co.jp/alice+bob/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://api.plaza.rakuten.ne.jp/alice+bob/rss/',
+        hint: { key: 'rakuten-blog:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await rakutenBlogHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Rakuten Blog', () => {
       expect(rakutenBlogHandler.resolve('https://example.com/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a posts feed at the blog root on the feed host', () => {
+      const value = 'https://api.plaza.rakuten.ne.jp/carolpink/'
+      const expected: DiscoverUriHint = { key: 'rakuten-blog:posts', label: 'Posts' }
+
+      expect(rakutenBlogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a posts feed as itself', async () => {
+      const value = 'https://api.plaza.rakuten.ne.jp/alicestaff/rss/'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [rakutenBlogHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://api.plaza.rakuten.ne.jp/alicestaff/rss/',
+          hint: { key: 'rakuten-blog:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

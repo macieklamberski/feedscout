@@ -18,10 +18,12 @@ import { atyponHandler } from './platforms/atypon.js'
 import { audioboomHandler } from './platforms/audioboom.js'
 import { aushaHandler } from './platforms/ausha.js'
 import { b2evolutionHandler } from './platforms/b2evolution.js'
+import { bangumiHandler } from './platforms/bangumi.js'
 import { bearblogHandler } from './platforms/bearblog.js'
 import { behanceHandler } from './platforms/behance.js'
 import { bigCartelHandler } from './platforms/bigCartel.js'
 import { bigcommerceHandler } from './platforms/bigcommerce.js'
+import { bingHandler } from './platforms/bing.js'
 import { bitchuteHandler } from './platforms/bitchute.js'
 import { blogaliaHandler } from './platforms/blogalia.js'
 import { bloggangHandler } from './platforms/bloggang.js'
@@ -46,7 +48,6 @@ import { cnblogsHandler } from './platforms/cnblogs.js'
 import { cocologHandler } from './platforms/cocolog.js'
 import { colorMeShopHandler } from './platforms/colorMeShop.js'
 import { comicfuryHandler } from './platforms/comicfury.js'
-import { confluenceHandler } from './platforms/confluence.js'
 import { cppblogHandler } from './platforms/cppblog.js'
 import { cratesIoHandler } from './platforms/cratesIo.js'
 import { csdnHandler } from './platforms/csdn.js'
@@ -68,7 +69,6 @@ import { edlioHandler } from './platforms/edlio.js'
 import { eklablogHandler } from './platforms/eklablog.js'
 import { estrankyHandler } from './platforms/estranky.js'
 import { exblogHandler } from './platforms/exblog.js'
-import { exportersIndiaHandler } from './platforms/exportersIndia.js'
 import { fc2Handler } from './platforms/fc2.js'
 import { firesideHandler } from './platforms/fireside.js'
 import { firstoryHandler } from './platforms/firstory.js'
@@ -90,9 +90,9 @@ import { gnuboardHandler } from './platforms/gnuboard.js'
 import { goodreadsHandler } from './platforms/goodreads.js'
 import { goopeHandler } from './platforms/goope.js'
 import { gravHandler } from './platforms/grav.js'
+import { greasyForkHandler } from './platforms/greasyFork.js'
 import { habrHandler } from './platforms/habr.js'
 import { hackernewsHandler } from './platforms/hackernews.js'
-import { haleyJobsHandler } from './platforms/haleyJobs.js'
 import { hashnodeHandler } from './platforms/hashnode.js'
 import { hatenaAntennaHandler } from './platforms/hatenaAntenna.js'
 import { hatenaBookmarkHandler } from './platforms/hatenaBookmark.js'
@@ -179,7 +179,6 @@ import { pikaHandler } from './platforms/pika.js'
 import { pinboardHandler } from './platforms/pinboard.js'
 import { pinterestHandler } from './platforms/pinterest.js'
 import { pixelfedHandler } from './platforms/pixelfed.js'
-import { placementIndiaHandler } from './platforms/placementIndia.js'
 import { pleromaHandler } from './platforms/pleroma.js'
 import { ploneHandler } from './platforms/plone.js'
 import { plurkHandler } from './platforms/plurk.js'
@@ -206,7 +205,6 @@ import { purotHandler } from './platforms/purot.js'
 import { pypiHandler } from './platforms/pypi.js'
 import { qiitaHandler } from './platforms/qiita.js'
 import { rakutenBlogHandler } from './platforms/rakutenBlog.js'
-import { realEstateIndiaHandler } from './platforms/realEstateIndia.js'
 import { redcircleHandler } from './platforms/redcircle.js'
 import { redditHandler } from './platforms/reddit.js'
 import { redmineHandler } from './platforms/redmine.js'
@@ -243,7 +241,6 @@ import { substackHandler } from './platforms/substack.js'
 import { svbtleHandler } from './platforms/svbtle.js'
 import { sverigesRadioHandler } from './platforms/sverigesRadio.js'
 import { syosetuHandler } from './platforms/syosetu.js'
-import { talentsoftHandler } from './platforms/talentsoft.js'
 import { teletypeHandler } from './platforms/teletype.js'
 import { tenderHandler } from './platforms/tender.js'
 import { textpatternHandler } from './platforms/textpattern.js'
@@ -251,7 +248,6 @@ import { tildesHandler } from './platforms/tildes.js'
 import { tischtennisliveHandler } from './platforms/tischtennislive.js'
 import { tistoryHandler } from './platforms/tistory.js'
 import { togetterHandler } from './platforms/togetter.js'
-import { tourTravelWorldHandler } from './platforms/tourTravelWorld.js'
 import { transistorHandler } from './platforms/transistor.js'
 import { travellerspointHandler } from './platforms/travellerspoint.js'
 import { tumblrHandler } from './platforms/tumblr.js'
@@ -277,7 +273,6 @@ import { writefreelyHandler } from './platforms/writefreely.js'
 import { xenforoHandler } from './platforms/xenforo.js'
 import { ximalayaHandler } from './platforms/ximalaya.js'
 import { yeswikiHandler } from './platforms/yeswiki.js'
-import { ymCareersHandler } from './platforms/ymCareers.js'
 import { youtubeHandler } from './platforms/youtube.js'
 import { zenfolioHandler } from './platforms/zenfolio.js'
 import { zennHandler } from './platforms/zenn.js'
@@ -406,10 +401,12 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     audioboomHandler,
     aushaHandler,
     b2evolutionHandler,
+    bangumiHandler,
     bearblogHandler,
     behanceHandler,
     bigCartelHandler,
     bigcommerceHandler,
+    bingHandler,
     bitchuteHandler,
     blogHuHandler,
     blogaliaHandler,
@@ -434,7 +431,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     cocologHandler,
     colorMeShopHandler,
     comicfuryHandler,
-    confluenceHandler,
     cppblogHandler,
     cratesIoHandler,
     csdnHandler,
@@ -456,7 +452,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     eklablogHandler,
     estrankyHandler,
     exblogHandler,
-    exportersIndiaHandler,
     fc2Handler,
     firesideHandler,
     firstoryHandler,
@@ -478,9 +473,9 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     goodreadsHandler,
     goopeHandler,
     gravHandler,
+    greasyForkHandler,
     habrHandler,
     hackernewsHandler,
-    haleyJobsHandler,
     hashnodeHandler,
     hatenaAntennaHandler,
     hatenaBookmarkHandler,
@@ -567,7 +562,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     pinboardHandler,
     pinterestHandler,
     pixelfedHandler,
-    placementIndiaHandler,
     pleromaHandler,
     ploneHandler,
     plurkHandler,
@@ -594,7 +588,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     pypiHandler,
     qiitaHandler,
     rakutenBlogHandler,
-    realEstateIndiaHandler,
     redcircleHandler,
     redditHandler,
     redmineHandler,
@@ -631,7 +624,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     svbtleHandler,
     sverigesRadioHandler,
     syosetuHandler,
-    talentsoftHandler,
     teletypeHandler,
     tenderHandler,
     textpatternHandler,
@@ -639,7 +631,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     tischtennisliveHandler,
     tistoryHandler,
     togetterHandler,
-    tourTravelWorldHandler,
     transistorHandler,
     travellerspointHandler,
     tumblrHandler,
@@ -665,7 +656,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     xenforoHandler,
     ximalayaHandler,
     yeswikiHandler,
-    ymCareersHandler,
     youtubeHandler,
     zenfolioHandler,
     zennHandler,

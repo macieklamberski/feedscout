@@ -1,153 +1,151 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { blogspot } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog, blogPost, customDomainBlog, customDomainLabel, label.
+// Generic finds: comments, post-comments, posts.
+// Handler needed for: comments-summary, label, label-summary, posts-summary.
 
-export type BlogspotUrl = { kind: 'label'; label: string } | { kind: 'post' } | { kind: 'blog' }
 export type BlogspotPage =
   | { kind: 'label'; label: string }
   | { kind: 'post'; postId?: string }
   | { kind: 'blog' }
 
-// Matches blogspot.com and Blogger's country domains like .co.uk, .com.br and .de, which still
-// serve feeds. getTenantSubdomain then refuses www and nested subdomains.
-// length: keeps any suffix but a two-letter country code out
-const blogspotDomainRegex = /\.(blogspot\.(?:com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2}))$/
-const labelRegex = /^\/search\/label\/([^/]+)/i
-const postRegex = /^\/\d{4}\/\d{2}\/[^/]+\.html$/i
-const postCommentsFeedRegex = /\/feeds\/(\d+)\/comments\/default/i
-const widgetsScriptRegex = /^(?:https?:)?\/\/www\.blogger\.com\/static\/v1\/widgets\//
+const feeds = withHintLabels(blogspot.feeds)
 
 // Blogger loads its widget script from this path on blogspot.com and custom domains alike,
 // whatever the theme. A tag, not the text: READMEs and archived copies quote the url too.
-export const isBlogspotHtml = (content: string): boolean => {
+export const isBlogspotHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && widgetsScriptRegex.test(element.attribs.src ?? '')
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+
+    return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
   })
 
   return script !== undefined
 }
 
-export const parseBlogspotUrl = (url: string): BlogspotUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+const readPostId = (href: string | undefined, url: string): string | undefined => {
+  const feedUrl = href && resolveUrl(href, url)
+  const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
-  if (!parsedUrl) {
+  if (feed?.key !== 'post-comments') {
     return
   }
 
-  const { pathname } = parsedUrl
-  // Label page: /search/label/{label}
-  const label = pathname.match(labelRegex)?.[1]
-
-  if (label) {
-    return { kind: 'label', label }
-  }
-
-  // Post page: /{year}/{month}/{slug}.html
-  if (postRegex.test(pathname)) {
-    return { kind: 'post' }
-  }
-
-  return { kind: 'blog' }
+  return feed.values.postId
 }
 
 export const getBlogspotPage = (
   url: string,
   content: string | undefined,
 ): BlogspotPage | undefined => {
-  const parsed = parseBlogspotUrl(url)
+  const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 
-  if (parsed?.kind !== 'post') {
-    return parsed
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'label') {
+    return { kind: 'label', label: page.values.label }
+  }
+
+  if (page.key !== 'post') {
+    return { kind: 'blog' }
   }
 
   // The post id is not in the URL, so it is read from the comments feed link in the page.
   const commentsFeedLink = findElement(content, (element) => {
-    return postCommentsFeedRegex.test(element.attribs.href ?? '')
+    return readPostId(element.attribs.href, url) !== undefined
   })
-  const postId = commentsFeedLink?.attribs.href?.match(postCommentsFeedRegex)?.[1]
 
-  return { kind: 'post', postId }
+  return { kind: 'post', postId: readPostId(commentsFeedLink?.attribs.href, url) }
 }
 
 export const blogspotHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsedUrl = parseUrl(url)
+    const page = blogspot.pages.readUrl(url)
 
-    if (!parsedUrl) {
-      return false
-    }
-
-    const domain = parsedUrl.hostname.match(blogspotDomainRegex)?.[1]
-
-    if (domain && getTenantSubdomain(parsedUrl, [domain])) {
+    if (page && page.key !== 'asset') {
       return true
     }
 
-    return hasMarker(content, headers, { html: isBlogspotHtml })
+    return hasMarker(content, headers, { html: isBlogspotHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getBlogspotPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    // A blog's name builds its feeds on blogspot.com. Without one, as on a blog's own domain,
+    // they are built on the page's host.
+    const ownPage = blogspot.pages.readUrl(url)
+    const blog = ownPage && ownPage.key !== 'asset' ? ownPage.values.blog : undefined
+    const params = { blog }
 
     if (page.kind === 'label') {
-      uris.push({
-        uri: `${origin}/feeds/posts/default/-/${page.label}`,
-        hint: composeHint('blogspot:label', 'atom'),
-      })
-      uris.push({
-        uri: `${origin}/feeds/posts/default/-/${page.label}?alt=rss`,
-        hint: composeHint('blogspot:label', 'rss'),
-      })
+      const rawLabel = blogspot.pages.readUrl(url, { isAnyHost: true })?.rawValues?.label
+      const values = { blog, labels: page.label }
+      const rawValues = { labels: rawLabel }
+
+      return [
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label-summary', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
+      ]
     }
 
     if (page.kind === 'post' && page.postId) {
-      uris.push({
-        uri: `${origin}/feeds/${page.postId}/comments/default`,
-        hint: composeHint('blogspot:post-comments', 'atom'),
-      })
-      uris.push({
-        uri: `${origin}/feeds/${page.postId}/comments/default?alt=rss`,
-        hint: composeHint('blogspot:post-comments', 'rss'),
-      })
+      return [
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
+      ]
     }
 
-    // Always include main blog feeds.
-    uris.push({
-      uri: `${origin}/feeds/posts/default`,
-      hint: composeHint('blogspot:posts', 'atom'),
-    })
-    uris.push({
-      uri: `${origin}/feeds/posts/default?alt=rss`,
-      hint: composeHint('blogspot:posts', 'rss'),
-    })
-    uris.push({
-      uri: `${origin}/feeds/posts/summary`,
-      hint: composeHint('blogspot:posts-summary', 'atom'),
-    })
-    uris.push({
-      uri: `${origin}/feeds/posts/summary?alt=rss`,
-      hint: composeHint('blogspot:posts-summary', 'rss'),
-    })
-    uris.push({
-      uri: `${origin}/feeds/comments/default`,
-      hint: composeHint('blogspot:comments', 'atom'),
-    })
-    uris.push({
-      uri: `${origin}/feeds/comments/default?alt=rss`,
-      hint: composeHint('blogspot:comments', 'rss'),
-    })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts-summary', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('comments-summary', { values: params, format: 'rss' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

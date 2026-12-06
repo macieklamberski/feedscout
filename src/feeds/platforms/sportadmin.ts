@@ -1,37 +1,52 @@
-import { composeQuery, getQueryParam, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { parseUrl, resolveUrl } from 'trousse'
+import { sportadmin } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, digitsRegex, findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers club (guess), partly covers team, teamNewTemplate.
+// Generic finds: news.
+// Handler needed for: team.
 
 export type SportadminPage = { kind: 'club' } | { kind: 'team'; sectionId: string }
 
-const domains = ['web.sportadmin.se']
-
-// The link to the other layout, "Gå till Webbversion" or its app counterpart.
-const layoutLinkRegex = /^\.\.\/\?SID=(\d+)&platform=(?:app|web)$/i
 // The next game widget, which the classic template prints on the club home page alone.
 const nextGameRegex = /wNextGame\.asp\?SID=(\d+)/i
 
-const findLayoutSectionId = (content: string | undefined): string | undefined => {
+const feeds = withHintLabels(sportadmin.feeds)
+
+const readLayoutSectionId = (href: string | undefined, url: string): string | undefined => {
+  if (!href) {
+    return
+  }
+
+  const page = sportadmin.pages.readUrl(resolveUrl(href, url) ?? '')
+
+  if (page?.key !== 'layout') {
+    return
+  }
+
+  return page.values.sectionId
+}
+
+// The link to the other layout, "Gå till Webbversion" or its app counterpart.
+const findLayoutSectionId = (url: string, content: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
-    return element.name === 'a' && layoutLinkRegex.test(element.attribs.href ?? '')
+    return element.name === 'a' && readLayoutSectionId(element.attribs.href, url) !== undefined
   })
 
-  return link?.attribs.href?.match(layoutLinkRegex)?.[1]
+  return readLayoutSectionId(link?.attribs.href, url)
 }
 
 // The new template answers an unknown section with the club home page, whose canonical is the
 // root, and its feed then serves the club news items.
 const getUrlSectionId = (url: string, content: string | undefined): string | undefined => {
-  const sectionId = getQueryParam(new URL(url).searchParams, 'sid')
+  const page = sportadmin.pages.readUrl(url)
   const canonical = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'canonical'
   })?.attribs.href
 
-  if (!sectionId || !digitsRegex.test(sectionId) || !canonical) {
+  if (!canonical || (page?.key !== 'section' && page?.key !== 'layout')) {
     return
   }
 
@@ -39,20 +54,20 @@ const getUrlSectionId = (url: string, content: string | undefined): string | und
     return
   }
 
-  return sectionId
+  return page.values.sectionId
 }
 
 export const getSportadminPage = (
   url: string,
   content: string | undefined,
 ): SportadminPage | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
+  if (!sportadmin.pages.readUrl(url)) {
     return
   }
 
   // On the classic template a team url redirects to `/start/?ID={page}`, so the layout link names
   // the team. The new template prints no layout link and keeps `/?SID={id}` in the url.
-  const sectionId = findLayoutSectionId(content) ?? getUrlSectionId(url, content)
+  const sectionId = findLayoutSectionId(url, content) ?? getUrlSectionId(url, content)
 
   // On the club home page the layout link names the root section, whose feed serves the club
   // news items.
@@ -70,23 +85,21 @@ export const sportadminHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSportadminPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
     if (page.kind === 'team') {
-      uris.push({
-        uri: `${origin}/rss/${composeQuery({ SID: page.sectionId })}`,
-        hint: composeHint('sportadmin:team'),
-      })
+      return [
+        pageFeeds.getFeedEntry('team', { values: { sectionId: page.sectionId } }),
+        pageFeeds.getFeedEntry('news'),
+      ]
     }
 
-    uris.push({ uri: `${origin}/rss/`, hint: composeHint('sportadmin:news') })
-
-    return uris
+    return [pageFeeds.getFeedEntry('news')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

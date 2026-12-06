@@ -1,29 +1,24 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isLooseMatch } from 'trousse'
+import { prlog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type PrlogUrl = { kind: 'pressroom'; pressroomId: string }
 export type PrlogPage = PrlogUrl
 
-const hosts = ['pressroom.prlog.org']
+const feeds = withHintLabels(prlog.feeds)
 
 export const parsePrlogUrl = (url: string): PrlogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = prlog.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [pressroomId] = getPathSegments(parsedUrl)
-
-  if (!pressroomId) {
-    return
-  }
-
-  return { kind: 'pressroom', pressroomId }
+  return { kind: 'pressroom', pressroomId: page.values.pressroomId }
 }
 
 // The pressroom id answers in any case, and the page's feed alternate spells it as registered,
@@ -44,7 +39,7 @@ export const getPrlogPage = (url: string, content: string | undefined): PrlogPag
   })
   const linked = parsePrlogUrl(link?.attribs.href ?? '')
 
-  if (linked && linked.pressroomId.toLowerCase() === parsed.pressroomId.toLowerCase()) {
+  if (linked && isLooseMatch(linked.pressroomId, parsed.pressroomId)) {
     return linked
   }
 
@@ -63,14 +58,13 @@ export const prlogHandler: PlatformHandler = {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({
-      uri: `${origin}/${page.pressroomId}/latest.xml`,
-      hint: composeHint('prlog:press-releases'),
-    })
-
-    return uris
+    return [
+      feeds.getFeedEntry('press-releases', {
+        values: { pressroomId: page.pressroomId },
+        rawValues: prlog.pages.readUrl(url)?.rawValues,
+      }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

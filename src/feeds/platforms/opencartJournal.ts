@@ -1,16 +1,19 @@
 import { parseUrl } from 'trousse'
+import { opencartJournal } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (html).
-// Handler needed for: home.
+// Handler needed for: blog.
 
 export type OpencartJournalPage = {
   kind: 'store'
   storeUrl: string
   version: 'journal2' | 'journal3'
 }
+
+const feeds = withHintLabels(opencartJournal.feeds)
 
 // Journal prints its version on the `<html>` element of every page: `data-j2v` on Journal 2,
 // `data-jv` on Journal 3. Other scripts put `data-jv` on form fields, never on `<html>`.
@@ -47,36 +50,47 @@ export const getOpencartJournalPage = (
 
   const base = findElement(content, (element) => element.name === 'base')
   // The store is the base's directory: an empty base would otherwise keep the page's own query.
-  const baseUrl = parseUrl(base?.attribs.href ?? '/', url) ?? new URL('/', url)
-  const storeUrl = new URL('.', baseUrl).href
+  const baseUrl = parseUrl(base?.attribs.href ?? '/', url) ?? parseUrl('/', url)
+
+  if (!baseUrl) {
+    return
+  }
+
+  const storeUrl = parseUrl('.', baseUrl)?.href
+
+  if (!storeUrl) {
+    return
+  }
 
   return { kind: 'store', storeUrl, version }
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isOpencartJournalHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getOpencartJournalPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const blogRoute = `${page.storeUrl}index.php?route=${page.version}/blog`
+    const root = page.storeUrl
 
     if (page.version === 'journal2') {
-      return [{ uri: `${blogRoute}/feed`, hint: composeHint('opencart-journal:blog', 'rss') }]
+      return [
+        pageFeeds.getFeedEntry('blog', { values: { root, version: page.version }, format: 'rss' }),
+      ]
     }
 
     return [
-      {
-        // OpenCart 4 separates a route's method with a dot and answers the slash form with a 404.
-        uri: [`${blogRoute}/feed`, `${blogRoute}.feed`],
-        hint: composeHint('opencart-journal:blog', 'rss'),
-      },
+      pageFeeds.getFeedSpellings('blog', {
+        values: { root, version: page.version },
+        format: 'rss',
+      }),
     ]
   },
 }

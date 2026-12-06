@@ -1,20 +1,16 @@
-import { getPathSegments, isAnyOf } from 'trousse'
+import { isAnyOf } from 'trousse'
+import { ojs } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElement,
-  getCookieNames,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, issue (html), partly covers article.
+// Generic finds: articles.
+// Handler needed for: announcements.
 
-export type OjsPage = { kind: 'journal'; journalUrl: string }
+export type OjsPage = { kind: 'journal'; scheme: string; host: string; base?: Array<string> }
 
-// OJS loads its theme stylesheets through the component router under the journal's root.
-const componentRouterRegex = /^(https?:\/\/.+?)\/\$\$\$call\$\$\$\//i
+const feeds = withHintLabels(ojs.feeds)
 
 export const isOjsHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Open Journal Systems')
@@ -24,29 +20,36 @@ export const isOjsHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('OJSSID')
 }
 
+const readComponentUrl = (href: string | undefined) => {
+  return ojs.pages.readUrl(href ?? '', { isAnyHost: true })
+}
+
+// OJS loads its theme stylesheets through the component router under the journal's root.
 export const getOjsPage = (content: string | undefined): OjsPage | undefined => {
   const stylesheet = findElement(content, (element) => {
-    return element.name === 'link' && componentRouterRegex.test(element.attribs.href ?? '')
+    return element.name === 'link' && readComponentUrl(element.attribs.href) !== undefined
   })
-  const rootUrl = stylesheet?.attribs.href?.match(componentRouterRegex)?.[1]
+  const component = readComponentUrl(stylesheet?.attribs.href)
 
-  if (!rootUrl) {
+  if (!component) {
     return
   }
 
+  const { scheme, host, base } = component.values
+
   // The site-wide pages of a multi-journal install sit under the reserved `index` path.
-  if (isAnyOf(getPathSegments(rootUrl).at(-1), 'index')) {
+  if (isAnyOf(base?.at(-1), 'index')) {
     return
   }
 
   // An OJS 3.5 locale feed url loops on a cookie redirect without a cookie, so the root, which
   // redirects to the default locale, is emitted.
-  return { kind: 'journal', journalUrl: rootUrl }
+  return { kind: 'journal', scheme, host, base }
 }
 
 export const ojsHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders })) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders }, url)) {
       return false
     }
 
@@ -60,16 +63,15 @@ export const ojsHandler: PlatformHandler = {
       return []
     }
 
-    const articles = `${page.journalUrl}/gateway/plugin/WebFeedGatewayPlugin`
-    const announcements = `${page.journalUrl}/gateway/plugin/AnnouncementFeedGatewayPlugin`
+    const params = { scheme: page.scheme, host: page.host, base: page.base }
 
     return [
-      { uri: `${articles}/atom`, hint: composeHint('ojs:articles', 'atom') },
-      { uri: `${articles}/rss`, hint: composeHint('ojs:articles', 'rdf') },
-      { uri: `${articles}/rss2`, hint: composeHint('ojs:articles', 'rss') },
-      { uri: `${announcements}/atom`, hint: composeHint('ojs:announcements', 'atom') },
-      { uri: `${announcements}/rss`, hint: composeHint('ojs:announcements', 'rdf') },
-      { uri: `${announcements}/rss2`, hint: composeHint('ojs:announcements', 'rss') },
+      feeds.getFeedEntry('articles', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('articles', { values: params, format: 'rdf' }),
+      feeds.getFeedEntry('articles', { values: params, format: 'rss' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'atom' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'rdf' }),
+      feeds.getFeedEntry('announcements', { values: params, format: 'rss' }),
     ]
   },
 }

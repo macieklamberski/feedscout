@@ -1,17 +1,13 @@
-import { isNonEmptyString, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
+import { bookwyrm } from 'urlatlas'
+import { bookwyrm as bookwyrmFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
-import {
-  bookwyrmHandler as bookwyrmFeedHandler,
-  parseBookwyrmUrl,
-} from '../../feeds/platforms/bookwyrm.js'
+import { bookwyrmHandler as bookwyrmFeedHandler } from '../../feeds/platforms/bookwyrm.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'bookwyrm'
-
-// Served in place of an avatar to users who never uploaded one.
-const defaultAvatarRegex = /\/images\/default_avi\.jpg$/
 
 const findAvatarSrc = (content: string | undefined): string | undefined => {
   const avatar = findElement(content, (element) => {
@@ -21,34 +17,35 @@ const findAvatarSrc = (content: string | undefined): string | undefined => {
   return avatar?.attribs.src
 }
 
+// Users who never uploaded an avatar get the instance's default one.
+const isPlaceholder = (image: string): boolean => {
+  return bookwyrmFavicons.readUrl(image, { isAnyHost: true })?.key === 'placeholder'
+}
+
 export const bookwyrmHandler: PlatformHandler = {
   match: bookwyrmFeedHandler.match,
 
   resolve: (url, content) => {
-    const parsed = parseBookwyrmUrl(url)
+    const page = bookwyrm.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // Only the profile page carries the avatar, so other user pages go to the actor JSON.
-    const avatarSrc = parsed.kind === 'profile' ? findAvatarSrc(content) : undefined
+    const avatarSrc = page.key === 'profile' ? findAvatarSrc(content) : undefined
 
     if (!avatarSrc) {
-      return [{ platform, id: parsed.username, url }]
+      return [{ platform, id: page.values.username, url }]
     }
 
-    if (defaultAvatarRegex.test(avatarSrc)) {
+    const avatarUrl = parseUrl(avatarSrc, url)?.href
+
+    if (!avatarUrl || isPlaceholder(avatarUrl)) {
       return []
     }
 
-    const avatarUrl = parseUrl(avatarSrc, url)
-
-    if (!avatarUrl) {
-      return []
-    }
-
-    return [{ uri: avatarUrl.href }]
+    return [{ uri: avatarUrl }]
   },
 }
 
@@ -57,14 +54,20 @@ export const bookwyrmEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const { origin } = new URL(ref.url)
-  const response = await context.fetchFn(`${origin}/user/${ref.id}.json`)
-  const data = parseResponseJson(response)
-  const iconUrl = data?.icon?.url
+  const values = { username: ref.id }
+  const rawValues = bookwyrm.pages.readUrl(ref.url, { isAnyHost: true })?.rawValues
+  const api = bookwyrmFavicons.forSite(ref.url)?.getFaviconEntry('api', { values, rawValues })
 
-  if (isNonEmptyString(iconUrl) && !defaultAvatarRegex.test(iconUrl)) {
-    return [iconUrl]
+  if (!api) {
+    return
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const iconUrl = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  if (!iconUrl || isPlaceholder(iconUrl)) {
+    return []
+  }
+
+  return [iconUrl]
 }

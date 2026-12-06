@@ -1,42 +1,33 @@
-import { isHostOf } from 'trousse'
+import { podbean } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: podcast.
+// Handler needed for: latest.
 
-export type PodbeanUrl = { kind: 'podcast'; show: string }
-
-const domains = ['podbean.com']
-// The feed host serves every show by path, so it names no show.
-const feedHosts = ['feed.podbean.com']
-
-export const parsePodbeanUrl = (url: string): PodbeanUrl | undefined => {
-  const show = getTenantSubdomain(url, domains)
-
-  if (!show || isHostOf(url, feedHosts)) {
-    return
-  }
-
-  return { kind: 'podcast', show }
-}
+const feeds = withHintLabels(podbean.feeds)
 
 export const podbeanHandler: PlatformHandler = {
+  // The feed host serves every show by path, so it names no show.
   match: (url) => {
-    return parsePodbeanUrl(url) !== undefined
+    return podbean.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url) => {
-    const parsed = parsePodbeanUrl(url)
+    const page = podbean.pages.readUrl(url)
 
-    if (!parsed) {
+    if (page?.key !== 'podcast') {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `https://feed.podbean.com/${parsed.show}/feed.xml`,
-        hint: composeHint('podbean:podcast'),
-      },
+      feeds.getFeedEntry('podcast', { values, rawValues }),
+      feeds.getFeedEntry('latest', { values, rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

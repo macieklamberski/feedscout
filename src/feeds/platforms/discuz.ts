@@ -1,28 +1,15 @@
-import { composeQuery, getQueryParam, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { discuz, discuzLegacy } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  getCookieNames,
-  getMetaContent,
-  getScriptDirectory,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { getCookieNames, getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home (html), partly covers board.
-// Handler needed for: archiverBoard.
+// Handler needed for: board, site.
 
-export type DiscuzUrl = { kind: 'board'; boardId: string } | { kind: 'site' }
-
-export type DiscuzPage = DiscuzUrl & { isLegacy: boolean }
-
-const archiverBoardRegex = /\/archiver\/\??fid-(\d+)\.html/i
-const archiverPathRegex = /\/archiver\/.*$/i
-const boardPathRegex = /\/forum-(\d+)-/i
 const legacyGeneratorRegex = /^Discuz! (?:Archiver )?\d/i
+
+const feeds = withHintLabels(discuz.feeds)
+const legacyFeeds = withHintLabels(discuzLegacy.feeds)
 
 export const isDiscuzHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Discuz!')
@@ -44,99 +31,42 @@ const isLegacyDiscuz = (content: string | undefined): boolean => {
   return legacyGeneratorRegex.test(getMetaContent(content, 'generator') ?? '')
 }
 
-export const parseDiscuzUrl = (url: string): DiscuzUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const { pathname, search, searchParams } = parsedUrl
-  const queryId = getQueryParam(searchParams, 'fid')
-
-  if (queryId && digitsRegex.test(queryId)) {
-    return { kind: 'board', boardId: queryId }
-  }
-
-  // The archiver carries the board in the query key, as in `archiver/?fid-22.html`, or in the path
-  // with rewrites on, as in `archiver/fid-22.html`.
-  const boardId =
-    pathname.match(boardPathRegex)?.[1] ?? `${pathname}${search}`.match(archiverBoardRegex)?.[1]
-
-  if (boardId) {
-    return { kind: 'board', boardId }
-  }
-
-  return { kind: 'site' }
-}
-
-export const getDiscuzPage = (url: string, content: string | undefined): DiscuzPage | undefined => {
-  const parsed = parseDiscuzUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, isLegacy: isLegacyDiscuz(content) }
-}
-
 export const discuzHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders })) {
+    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders }, url)) {
       return false
     }
 
-    return parseDiscuzUrl(url) !== undefined
+    return discuz.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
-    const page = getDiscuzPage(url, content)
+    // Discuz! pages sit in the install directory, such as `/forum/`, beside `forum.php` or
+    // `rss.php`, except the archiver, served from `archiver/` inside it. The read names that
+    // directory as the base.
+    const page = discuz.pages.readUrl(url, { isAnyHost: true })
 
     if (!page) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
-    const installUrl = new URL(url)
+    const { values } = page
 
-    // Discuz! pages sit in the install directory, such as `/forum/`, beside `forum.php` or
-    // `rss.php`, except the archiver, served from `archiver/` inside it.
-    const pagePath = installUrl.pathname.replace(archiverPathRegex, '/')
-
-    installUrl.pathname = `${getScriptDirectory(pagePath)}/`
-
-    if (page.isLegacy) {
-      if (page.kind === 'board') {
-        const boardQuery = composeQuery({ fid: page.boardId, auth: '0' })
-
-        uris.push({
-          uri: new URL(`rss.php${boardQuery}`, installUrl).href,
-          hint: composeHint('discuz:board'),
-        })
+    if (isLegacyDiscuz(content)) {
+      if (page.key === 'board') {
+        return [
+          legacyFeeds.getFeedEntry('board', { values }),
+          legacyFeeds.getFeedEntry('site', { values }),
+        ]
       }
 
-      uris.push({
-        uri: new URL('rss.php?auth=0', installUrl).href,
-        hint: composeHint('discuz:site'),
-      })
-
-      return uris
+      return [legacyFeeds.getFeedEntry('site', { values })]
     }
 
-    if (page.kind === 'board') {
-      const boardQuery = composeQuery({ mod: 'rss', fid: page.boardId, auth: '0' })
-
-      uris.push({
-        uri: new URL(`forum.php${boardQuery}`, installUrl).href,
-        hint: composeHint('discuz:board'),
-      })
+    if (page.key === 'board') {
+      return [feeds.getFeedEntry('board', { values }), feeds.getFeedEntry('site', { values })]
     }
 
-    uris.push({
-      uri: new URL('forum.php?mod=rss', installUrl).href,
-      hint: composeHint('discuz:site'),
-    })
-
-    return uris
+    return [feeds.getFeedEntry('site', { values })]
   },
 }

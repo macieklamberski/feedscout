@@ -1,41 +1,29 @@
-import {
-  encodePathSegment,
-  getPathSegments,
-  getQueryParam,
-  isAnyOf,
-  isHostOf,
-  parseUrl,
-} from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { nebula } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers channel, explore, home, videos (html), partly covers videosCategory.
+// Generic finds: category, category-plus, videos, videos-plus.
+// Handler needed for: channels, originals, videos-all, videos-all-plus.
 
 export type NebulaUrl = { kind: 'channel'; slug: string } | { kind: 'explore'; category?: string }
 
-export const hosts = ['nebula.tv', 'www.nebula.tv']
+export const hosts = nebula.hosts.exact
 
-// /explore is the canonical landing page (Nebula 301s root and /videos to it).
-// Treated as the global feed surface, not a creator slug.
-const globalPaths = ['videos', 'explore']
+const feeds = withHintLabels(nebula.feeds)
 
 export const parseNebulaUrl = (url: string): NebulaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = nebula.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [slug] = getPathSegments(parsedUrl)
-
-  // The root, /videos and /explore[/{tab}], optionally filtered by category.
-  if (!slug || isAnyOf(slug, globalPaths)) {
-    return { kind: 'explore', category: getQueryParam(parsedUrl.searchParams, 'category') }
+  if (page.key === 'explore') {
+    return { kind: 'explore', category: page.values.category }
   }
 
-  return { kind: 'channel', slug }
+  return { kind: 'channel', slug: page.values.slug }
 }
 
 export const nebulaHandler: PlatformHandler = {
@@ -51,53 +39,35 @@ export const nebulaHandler: PlatformHandler = {
     }
 
     if (parsed.kind === 'explore') {
-      // The category comes out of the query decoded, and it goes into a path.
-      const category = encodePathSegment(parsed.category ?? '')
-      const uris: Array<DiscoverUriEntry> = []
+      const { category } = parsed
 
       if (category) {
-        uris.push({
-          uri: `https://rss.nebula.app/video/categories/${category}.rss`,
-          hint: composeHint('nebula:category'),
-        })
-        uris.push({
-          uri: `https://rss.nebula.app/video/categories/${category}.rss?plus=true`,
-          hint: composeHint('nebula:category-plus'),
-        })
+        return [
+          feeds.getFeedEntry('category', { values: { category } }),
+          feeds.getFeedEntry('category-plus', { values: { category } }),
+          feeds.getFeedEntry('videos-all'),
+          feeds.getFeedEntry('videos-all-plus'),
+          feeds.getFeedEntry('originals'),
+          feeds.getFeedEntry('channels'),
+        ]
       }
 
-      uris.push({
-        uri: 'https://rss.nebula.app/video.rss',
-        hint: composeHint('nebula:videos-all'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video.rss?plus=true',
-        hint: composeHint('nebula:videos-all-plus'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video/categories/originals.rss',
-        hint: composeHint('nebula:originals'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video/channels.rss',
-        hint: composeHint('nebula:channels'),
-      })
-
-      return uris
+      return [
+        feeds.getFeedEntry('videos-all'),
+        feeds.getFeedEntry('videos-all-plus'),
+        feeds.getFeedEntry('originals'),
+        feeds.getFeedEntry('channels'),
+      ]
     }
 
-    const { slug } = parsed
-    const uris: Array<DiscoverUriEntry> = []
+    const values = { slug: parsed.slug }
+    const rawValues = nebula.pages.readUrl(url)?.rawValues
 
-    uris.push({
-      uri: `https://rss.nebula.app/video/channels/${slug}.rss`,
-      hint: composeHint('nebula:videos'),
-    })
-    uris.push({
-      uri: `https://rss.nebula.app/video/channels/${slug}.rss?plus=true`,
-      hint: composeHint('nebula:videos-plus'),
-    })
-
-    return uris
+    return [
+      feeds.getFeedEntry('videos', { values, rawValues }),
+      feeds.getFeedEntry('videos-plus', { values, rawValues }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

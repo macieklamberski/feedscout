@@ -1,10 +1,11 @@
-import { isSubdomainOf } from 'trousse'
+import { nethouse } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['nethouse.ru', 'nethouse.me']
+const feeds = withHintLabels(nethouse.feeds)
 
 export const isNethouseHeaders = (headers: Headers): boolean => {
   return headers.get('x-generator') === 'nethouse'
@@ -12,20 +13,23 @@ export const isNethouseHeaders = (headers: Headers): boolean => {
 
 export const nethouseHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (isSubdomainOf(url, domains)) {
-      return getTenantSubdomain(url, domains) !== undefined
+    if (nethouse.isOwnHost(url)) {
+      return nethouse.pages.readUrl(url)?.key === 'site'
     }
 
-    return hasMarker(content, headers, { headers: isNethouseHeaders })
+    return hasMarker(content, headers, { headers: isNethouseHeaders }, url)
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const page = feeds.forSite(url)
+
+    if (!page) {
+      return []
+    }
 
     // A site with a section turned off answers its feed with 404.
-    return [
-      { uri: `${origin}/posts/rss`, hint: composeHint('nethouse:news') },
-      { uri: `${origin}/articles/rss`, hint: composeHint('nethouse:articles') },
-    ]
+    return [page.getFeedEntry('news'), page.getFeedEntry('articles')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

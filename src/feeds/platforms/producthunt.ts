@@ -1,6 +1,6 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { producthunt } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -9,29 +9,22 @@ export type ProducthuntUrl =
   | { kind: 'topic'; topic: string }
   | { kind: 'home' }
 
-export const hosts = ['producthunt.com', 'www.producthunt.com']
-
-const productRegex = /^\/products\/([^/]+)(?:\/|$)/i
-const topicRegex = /^\/topics\/([^/]+)\/?$/i
+const feeds = withHintLabels(producthunt.feeds)
 
 // Every page links the site-wide product feed, so any other page reads as the home page.
 export const parseProducthuntUrl = (url: string): ProducthuntUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = producthunt.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const slug = parsedUrl.pathname.match(productRegex)?.[1]
-
-  if (slug) {
-    return { kind: 'product', slug }
+  if (page.key === 'product') {
+    return { kind: 'product', slug: page.values.slug }
   }
 
-  const topic = parsedUrl.pathname.match(topicRegex)?.[1]
-
-  if (topic) {
-    return { kind: 'topic', topic }
+  if (page.key === 'topic') {
+    return { kind: 'topic', topic: page.values.topic }
   }
 
   return { kind: 'home' }
@@ -49,11 +42,15 @@ export const producthuntHandler: PlatformHandler = {
       return []
     }
 
-    return [
-      {
-        uri: 'https://www.producthunt.com/feed',
-        hint: composeHint('producthunt:products'),
-      },
-    ]
+    if (parsed.kind === 'topic') {
+      return [
+        feeds.getFeedEntry('category', { values: { category: parsed.topic } }),
+        feeds.getFeedEntry('products'),
+      ]
+    }
+
+    return [feeds.getFeedEntry('products')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,15 +1,14 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isPresent } from 'trousse'
+import { ning } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers topic.
-// Handler needed for: home.
+// Generic finds: topic.
+// Handler needed for: activity, blog, blog-featured, events, forum, forum-featured, groups, groups-featured, members, members-featured, photos, photos-featured, videos, videos-featured.
 
-export type NingUrl = { kind: 'topic'; topic: string } | { kind: 'home' }
-
-const topicRegex = /^\/forum\/topics\/([^/]+)\/?$/i
+const feeds = withHintLabels(ning.feeds)
 
 // Ning 3 networks send the same `ning_session` cookie and `x-xn-trace-token` header but serve
 // none of these feeds, and only the classic networks load assets from this path.
@@ -17,55 +16,91 @@ export const isNingHtml = (content: string): boolean => {
   return content.includes('static.ning.com/socialnetworkmain/')
 }
 
-export const parseNingUrl = (url: string): NingUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const topic = parsedUrl.pathname.match(topicRegex)?.[1]
-
-  if (topic) {
-    return { kind: 'topic', topic }
-  }
-
-  return { kind: 'home' }
-}
-
 export const ningHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNingHtml })) {
+    if (!hasMarker(content, headers, { html: isNingHtml }, url)) {
       return false
     }
 
-    return parseNingUrl(url) !== undefined
+    return ning.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNingUrl(url)
+    const page = ning.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const { values, rawValues } = page
 
-    if (parsed.kind === 'topic') {
-      uris.push({
-        uri: `${origin}/forum/topics/${parsed.topic}?feed=yes&xn_auth=no`,
-        hint: composeHint('ning:topic'),
-      })
+    // The featured posts and topics and the member, photo, video, event, group, page and notes
+    // lists need no value from the page, so every page builds them after its own feeds.
+    if (page.key === 'topic') {
+      return [
+        pageFeeds.getFeedEntry('topic', { values, rawValues }),
+        pageFeeds.getFeedEntry('forum-group', { values, rawValues }),
+        pageFeeds.getFeedEntry('activity'),
+        pageFeeds.getFeedEntry('blog'),
+        pageFeeds.getFeedEntry('blog-featured'),
+        pageFeeds.getFeedEntry('forum'),
+        pageFeeds.getFeedEntry('forum-featured'),
+        pageFeeds.getFeedEntry('members'),
+        pageFeeds.getFeedEntry('members-featured'),
+        pageFeeds.getFeedEntry('photos'),
+        pageFeeds.getFeedEntry('photos-featured'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('videos-featured'),
+        pageFeeds.getFeedEntry('events'),
+        pageFeeds.getFeedEntry('groups'),
+        pageFeeds.getFeedEntry('groups-featured'),
+        pageFeeds.getFeedEntry('pages'),
+        pageFeeds.getFeedEntry('notes'),
+      ].filter(isPresent)
     }
 
-    uris.push(
-      { uri: `${origin}/activity/log/list?fmt=rss`, hint: composeHint('ning:activity') },
-      { uri: `${origin}/profiles/blog/feed?xn_auth=no`, hint: composeHint('ning:blog') },
-      // The bare `/forum?feed=yes` answers with the forum page on some networks.
-      { uri: `${origin}/forum/topic/list?feed=yes&xn_auth=no`, hint: composeHint('ning:forum') },
-    )
+    if (page.key === 'group') {
+      return [
+        pageFeeds.getFeedEntry('forum-group', { values, rawValues }),
+        pageFeeds.getFeedEntry('activity'),
+        pageFeeds.getFeedEntry('blog'),
+        pageFeeds.getFeedEntry('blog-featured'),
+        pageFeeds.getFeedEntry('forum'),
+        pageFeeds.getFeedEntry('forum-featured'),
+        pageFeeds.getFeedEntry('members'),
+        pageFeeds.getFeedEntry('members-featured'),
+        pageFeeds.getFeedEntry('photos'),
+        pageFeeds.getFeedEntry('photos-featured'),
+        pageFeeds.getFeedEntry('videos'),
+        pageFeeds.getFeedEntry('videos-featured'),
+        pageFeeds.getFeedEntry('events'),
+        pageFeeds.getFeedEntry('groups'),
+        pageFeeds.getFeedEntry('groups-featured'),
+        pageFeeds.getFeedEntry('pages'),
+        pageFeeds.getFeedEntry('notes'),
+      ]
+    }
 
-    return uris
+    return [
+      pageFeeds.getFeedEntry('activity'),
+      pageFeeds.getFeedEntry('blog'),
+      pageFeeds.getFeedEntry('blog-featured'),
+      pageFeeds.getFeedEntry('forum'),
+      pageFeeds.getFeedEntry('forum-featured'),
+      pageFeeds.getFeedEntry('members'),
+      pageFeeds.getFeedEntry('members-featured'),
+      pageFeeds.getFeedEntry('photos'),
+      pageFeeds.getFeedEntry('photos-featured'),
+      pageFeeds.getFeedEntry('videos'),
+      pageFeeds.getFeedEntry('videos-featured'),
+      pageFeeds.getFeedEntry('events'),
+      pageFeeds.getFeedEntry('groups'),
+      pageFeeds.getFeedEntry('groups-featured'),
+      pageFeeds.getFeedEntry('pages'),
+      pageFeeds.getFeedEntry('notes'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

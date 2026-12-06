@@ -1,48 +1,29 @@
-import { isHostOf } from 'trousse'
+import { audioboom } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type AudioboomUrl = { kind: 'channel'; channelId: string }
-
-const hosts = ['audioboom.com', 'www.audioboom.com']
-const channelRegex = /^\/channels\/(?<segment>[^/]+)/i
-// The page answers at /channels/{id} and at its canonical /channels/{id}-{slug}.
-const channelIdRegex = /^(?<channelId>\d+)(?:-|$)/
-
-export const parseAudioboomUrl = (url: string): AudioboomUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const segment = new URL(url).pathname.match(channelRegex)?.groups?.segment
-  const channelId = segment?.match(channelIdRegex)?.groups?.channelId
-
-  if (!channelId) {
-    return
-  }
-
-  return { kind: 'channel', channelId }
-}
+const feeds = withHintLabels(audioboom.feeds)
 
 export const audioboomHandler: PlatformHandler = {
   match: (url) => {
-    return parseAudioboomUrl(url) !== undefined
+    return audioboom.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAudioboomUrl(url)
+    const page = audioboom.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://audioboom.com/channels/${parsed.channelId}.rss`,
-        hint: composeHint('audioboom:podcast'),
-      },
-    ]
+    if (page.key === 'playlist') {
+      return [feeds.getFeedEntry('playlist', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

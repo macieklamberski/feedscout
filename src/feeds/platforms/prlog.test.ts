@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getPrlogPage,
   type PrlogPage,
@@ -86,7 +88,41 @@ describe('prlogHandler', () => {
       const value = 'https://pressroom.prlog.org/Example_Co/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://pressroom.prlog.org/Example_Co/latest.xml',
+          uri: 'https://pressroom.prlog.org/example_co/latest.xml',
+          hint: { key: 'prlog:press-releases', label: 'Press releases' },
+        },
+      ]
+
+      expect(prlogHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a pressroom id as the page writes it', async () => {
+      const value = 'https://pressroom.prlog.org/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://pressroom.prlog.org/c+plus/latest.xml',
+        hint: { key: 'prlog:press-releases', label: 'Press releases' },
+      }
+      const [pressReleasesFeed] = await prlogHandler.resolve(value)
+
+      expect(pressReleasesFeed).toEqual(expected)
+    })
+
+    it('should keep the + of a pressroom id the feed spells in lowercase', async () => {
+      const value = 'https://pressroom.prlog.org/C+Plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://pressroom.prlog.org/c+plus/latest.xml',
+        hint: { key: 'prlog:press-releases', label: 'Press releases' },
+      }
+      const [pressReleasesFeed] = await prlogHandler.resolve(value)
+
+      expect(pressReleasesFeed).toEqual(expected)
+    })
+
+    it('should return the https feed for an http pressroom page', () => {
+      const value = 'http://pressroom.prlog.org/Example_Co/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://pressroom.prlog.org/example_co/latest.xml',
           hint: { key: 'prlog:press-releases', label: 'Press releases' },
         },
       ]
@@ -96,6 +132,31 @@ describe('prlogHandler', () => {
 
     it('should return empty array for a URL outside a pressroom', () => {
       expect(prlogHandler.resolve('https://pressroom.prlog.org/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the press releases hint for a pressroom feed', () => {
+      const value = 'https://pressroom.prlog.org/Example_Co/latest.xml'
+      const expected: DiscoverUriHint = { key: 'prlog:press-releases', label: 'Press releases' }
+
+      expect(prlogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a pressroom feed as itself', async () => {
+      const value = 'https://pressroom.prlog.org/Example_Co/latest.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [prlogHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'prlog:press-releases', label: 'Press releases' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

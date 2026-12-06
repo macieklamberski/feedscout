@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  isMobilizonHtml,
-  type MobilizonUrl,
-  mobilizonHandler,
-  parseMobilizonUrl,
-} from './mobilizon.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { isMobilizonHtml, mobilizonHandler } from './mobilizon.js'
 
 const mobilizonHtml =
   "<noscript>Mobilizon doesn't work properly without JavaScript enabled.</noscript>"
@@ -21,24 +17,6 @@ describe('isMobilizonHtml', () => {
 
   it('should return false for empty content', () => {
     expect(isMobilizonHtml('')).toBe(false)
-  })
-})
-
-describe('parseMobilizonUrl', () => {
-  it('should return the group for a group page', () => {
-    const expected: MobilizonUrl = { kind: 'group', group: 'framasoft' }
-
-    expect(parseMobilizonUrl('https://mobilizon.fr/@framasoft')).toEqual(expected)
-  })
-
-  it('should return the instance for another page', () => {
-    const expected: MobilizonUrl = { kind: 'instance' }
-
-    expect(parseMobilizonUrl('https://mobilizon.fr/search')).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseMobilizonUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -72,6 +50,17 @@ describe('mobilizonHandler', () => {
       ]
 
       expect(mobilizonHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://example.org/@board+games'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/@board+games/feed/atom',
+        hint: { key: 'mobilizon:group', label: 'Group' },
+      }
+      const [groupFeed] = await mobilizonHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {

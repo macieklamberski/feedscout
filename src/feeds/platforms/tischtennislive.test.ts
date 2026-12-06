@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTischtennislivePage,
-  parseTischtennisliveUrl,
   type TischtennislivePage,
-  type TischtennisliveUrl,
   tischtennisliveHandler,
 } from './tischtennislive.js'
 
@@ -43,38 +43,11 @@ const homeHtml = `
   <a href="?L1=Ergebnisse&L2=TTStaffeln&L2P=56789">1. Bezirksliga</a>
 `
 
-describe('parseTischtennisliveUrl', () => {
-  it('should return the association for an association subdomain', () => {
-    const expected: TischtennisliveUrl = { kind: 'association' }
-
-    expect(parseTischtennisliveUrl('https://musterkreis.tischtennislive.de/')).toEqual(expected)
-  })
-
-  it('should return the association for a page of the association', () => {
-    const value = 'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
-    const expected: TischtennisliveUrl = { kind: 'association' }
-
-    expect(parseTischtennisliveUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for the www product page', () => {
-    expect(parseTischtennisliveUrl('https://www.tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parseTischtennisliveUrl('https://www.musterkreis.tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseTischtennisliveUrl('https://tischtennislive.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseTischtennisliveUrl('https://example.com/')).toBeUndefined()
-  })
-})
-
 describe('getTischtennislivePage', () => {
+  it('should return undefined for a url that does not parse', () => {
+    expect(getTischtennislivePage('not a url', groupHtml)).toBeUndefined()
+  })
+
   it('should return the group a match overview links', () => {
     const value =
       'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L3=SpielUebersicht&Gruppe=1234'
@@ -152,6 +125,17 @@ describe('getTischtennislivePage', () => {
     expect(getTischtennislivePage(value, content)).toEqual(expected)
   })
 
+  it('should skip an anchor without an href', () => {
+    const value = 'https://musterkreis.tischtennislive.de/'
+    const content = `
+      <a name="top">Top</a>
+      <a href="/Export/Tischtennis/RSS.aspx?Typ=Gruppe&ID=1234&Next=0">RSS</a>
+    `
+    const expected: TischtennislivePage = { kind: 'group', group: '1234' }
+
+    expect(getTischtennislivePage(value, content)).toEqual(expected)
+  })
+
   it('should return the association for a results link without an id', () => {
     const value = 'https://musterkreis.tischtennislive.de/'
     const content = '<a href="/Export/Tischtennis/RSS.aspx?Typ=Wett&Next=0">RSS</a>'
@@ -189,6 +173,20 @@ describe('tischtennisliveHandler', () => {
     it('should return false for another host', () => {
       expect(tischtennisliveHandler.match('https://example.com/')).toBe(false)
     })
+
+    it('should return false for the www product page', () => {
+      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/')).toBe(false)
+    })
+
+    it('should return false for a dotted subdomain', () => {
+      const value = 'https://www.musterkreis.tischtennislive.de/'
+
+      expect(tischtennisliveHandler.match(value)).toBe(false)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(tischtennisliveHandler.match('https://tischtennislive.de/')).toBe(false)
+    })
   })
 
   describe('resolve', () => {
@@ -203,6 +201,22 @@ describe('tischtennisliveHandler', () => {
         {
           uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Gruppe&ID=1234&Next=1',
           hint: { key: 'tischtennislive:group-fixtures', label: 'Group fixtures' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS.aspx',
+          hint: { key: 'tischtennislive:news', label: 'News' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS_Termine.aspx',
+          hint: { key: 'tischtennislive:dates', label: 'Dates' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS_Dokumente.aspx',
+          hint: { key: 'tischtennislive:documents', label: 'Documents' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS_Turniere.aspx',
+          hint: { key: 'tischtennislive:tournaments', label: 'Tournaments' },
         },
       ]
 
@@ -219,6 +233,22 @@ describe('tischtennisliveHandler', () => {
         {
           uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=1',
           hint: { key: 'tischtennislive:league-fixtures', label: 'League fixtures' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS.aspx',
+          hint: { key: 'tischtennislive:news', label: 'News' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS_Termine.aspx',
+          hint: { key: 'tischtennislive:dates', label: 'Dates' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/RSS_Dokumente.aspx',
+          hint: { key: 'tischtennislive:documents', label: 'Documents' },
+        },
+        {
+          uri: 'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS_Turniere.aspx',
+          hint: { key: 'tischtennislive:tournaments', label: 'Tournaments' },
         },
       ]
 
@@ -249,8 +279,72 @@ describe('tischtennisliveHandler', () => {
       expect(tischtennisliveHandler.resolve(value, homeHtml)).toEqual(expected)
     })
 
+    it('should keep the http scheme of a page opened over http', () => {
+      const value = 'http://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=0',
+          hint: { key: 'tischtennislive:league-results', label: 'League results' },
+        },
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=1',
+          hint: { key: 'tischtennislive:league-fixtures', label: 'League fixtures' },
+        },
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/RSS.aspx',
+          hint: { key: 'tischtennislive:news', label: 'News' },
+        },
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/RSS_Termine.aspx',
+          hint: { key: 'tischtennislive:dates', label: 'Dates' },
+        },
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/RSS_Dokumente.aspx',
+          hint: { key: 'tischtennislive:documents', label: 'Documents' },
+        },
+        {
+          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS_Turniere.aspx',
+          hint: { key: 'tischtennislive:tournaments', label: 'Tournaments' },
+        },
+      ]
+
+      expect(tischtennisliveHandler.resolve(value, leagueHtml)).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside TischtennisLive', () => {
       expect(tischtennisliveHandler.resolve('https://example.com/', leagueHtml)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the group results hint for a group results feed', () => {
+      const value =
+        'https://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Gruppe&ID=1234&Next=0'
+      const expected: DiscoverUriHint = {
+        key: 'tischtennislive:group-results',
+        label: 'Group results',
+      }
+
+      expect(tischtennisliveHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a league fixtures feed over http as itself', async () => {
+      const value =
+        'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=1&Typ=Wett'
+      const hint: DiscoverUriHint = {
+        key: 'tischtennislive:league-fixtures',
+        label: 'League fixtures',
+      }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [tischtennisliveHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

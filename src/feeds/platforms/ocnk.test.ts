@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { isOcnkHtml, type OcnkUrl, ocnkHandler, parseOcnkUrl } from './ocnk.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { isOcnkHtml, ocnkHandler } from './ocnk.js'
 
 const pcScriptHtml = `
   <script
@@ -40,42 +42,15 @@ describe('isOcnkHtml', () => {
   })
 })
 
-describe('parseOcnkUrl', () => {
-  it('should return the shop for a shop subdomain', () => {
-    const expected: OcnkUrl = { kind: 'shop', shop: 'example' }
-
-    expect(parseOcnkUrl('https://example.ocnk.net/')).toEqual(expected)
-  })
-
-  it('should return the shop for a product page', () => {
-    const expected: OcnkUrl = { kind: 'shop', shop: 'example' }
-
-    expect(parseOcnkUrl('https://example.ocnk.net/product/24')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseOcnkUrl('https://www.ocnk.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseOcnkUrl('https://a.example.ocnk.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseOcnkUrl('https://ocnk.net/')).toBeUndefined()
-  })
-
-  it('should return a custom domain for another host', () => {
-    const expected: OcnkUrl = { kind: 'customDomain' }
-
-    expect(parseOcnkUrl('https://www.example.com/')).toEqual(expected)
-  })
-})
-
 describe('ocnkHandler', () => {
   describe('match', () => {
     it('should match a shop subdomain', () => {
       expect(ocnkHandler.match('https://example.ocnk.net/')).toBe(true)
+    })
+
+    it('should not match a nested subdomain or the apex domain', () => {
+      expect(ocnkHandler.match('https://a.example.ocnk.net/')).toBe(false)
+      expect(ocnkHandler.match('https://ocnk.net/')).toBe(false)
     })
 
     it('should not match another host', () => {
@@ -108,11 +83,11 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the https feed for a shop page on http', () => {
+    it('should return the feed under the page scheme for a shop page on http', () => {
       const value = 'http://example.ocnk.net/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.ocnk.net/rss/rss.php',
+          uri: 'http://example.ocnk.net/rss/rss.php',
           hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
         },
       ]
@@ -142,6 +117,31 @@ describe('ocnkHandler', () => {
       ]
 
       expect(ocnkHandler.resolve(value, pcScriptHtml)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the products hint for the products feed', () => {
+      const value = 'https://example.ocnk.net/rss/rss.php'
+      const expected: DiscoverUriHint = { key: 'ocnk:products', label: 'Products', format: 'rdf' }
+
+      expect(ocnkHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('through discoverUrisFromPlatform', () => {
+    it('should return the products feed as itself', async () => {
+      const value = 'https://example.ocnk.net/rss/rss.php'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [ocnkHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

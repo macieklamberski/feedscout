@@ -1,89 +1,15 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import {
-  type BubblelifePage,
-  type BubblelifeUrl,
-  bubblelifeHandler,
-  getBubblelifePage,
-  parseBubblelifeUrl,
-} from './bubblelife.js'
-
-describe('parseBubblelifeUrl', () => {
-  it('should return the community for a community page', () => {
-    const expected: BubblelifeUrl = { kind: 'community', community: 'idealplotter' }
-
-    expect(
-      parseBubblelifeUrl('https://sandysprings.bubblelife.com/community/idealplotter'),
-    ).toEqual(expected)
-  })
-
-  it('should return the community for a page under the community', () => {
-    const expected: BubblelifeUrl = { kind: 'community', community: 'idealplotter' }
-
-    expect(
-      parseBubblelifeUrl('https://sandysprings.bubblelife.com/community/idealplotter/type/rssinfo'),
-    ).toEqual(expected)
-  })
-
-  it('should keep the case of the community name', () => {
-    const expected: BubblelifeUrl = { kind: 'community', community: 'IdealPlotter' }
-
-    expect(
-      parseBubblelifeUrl('https://sandysprings.bubblelife.com/Community/IdealPlotter'),
-    ).toEqual(expected)
-  })
-
-  it('should return the library for a library page', () => {
-    const expected: BubblelifeUrl = {
-      kind: 'library',
-      community: 'denver_ireporter',
-      libraryId: '35828711',
-    }
-
-    expect(
-      parseBubblelifeUrl(
-        'https://denver.bubblelife.com/community/denver_ireporter/library/35828711',
-      ),
-    ).toEqual(expected)
-  })
-
-  it('should return the library for a post page', () => {
-    const value =
-      'https://denver.bubblelife.com/community/denver_ireporter/library/35828711/key/350370744/Colorados_Small_Business_Boom_Trends_and_Talent_Strategies_for_the_Future'
-    const expected: BubblelifeUrl = {
-      kind: 'library',
-      community: 'denver_ireporter',
-      libraryId: '35828711',
-    }
-
-    expect(parseBubblelifeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a city home page', () => {
-    expect(parseBubblelifeUrl('https://coppell.bubblelife.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a path sharing the community prefix', () => {
-    expect(
-      parseBubblelifeUrl('https://coppell.bubblelife.com/communitys/hall_law_pc_56'),
-    ).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseBubblelifeUrl('https://bubblelife.com/community/idealplotter')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBubblelifeUrl('https://example.com/community/idealplotter')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { type BubblelifePage, bubblelifeHandler, getBubblelifePage } from './bubblelife.js'
 
 describe('getBubblelifePage', () => {
   const libraryLinkHtml =
-    '<a href="/community/idealplotter/library/3569381092" title="News" class="blMobileItem">'
+    '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
 
   it('should return the community feed from its first library link', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/idealplotter'
+    const value = 'https://sandysprings.bubblelife.com/community/superplotter'
     const expected: BubblelifePage = { kind: 'community', feedId: '3569381092' }
 
     expect(getBubblelifePage(value, libraryLinkHtml)).toEqual(expected)
@@ -110,15 +36,30 @@ describe('getBubblelifePage', () => {
     expect(getBubblelifePage(value, content)).toEqual(expected)
   })
 
+  it('should return the news alert feed an rssinfo page links', () => {
+    const value = 'https://maplegrove.bubblelife.com/community/maplegrove_news/type/rssinfo'
+    const content = `
+      <a href="/rss?c=35671970">All Posts</a>
+      <a href="/rss?c=35600714,nofriends">Flash News Alerts</a>
+    `
+    const expected: BubblelifePage = {
+      kind: 'community',
+      feedId: '35671970',
+      alertId: '35600714',
+    }
+
+    expect(getBubblelifePage(value, content)).toEqual(expected)
+  })
+
   it('should fall back to the community for a library id the footer does not name', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/idealplotter/library/1'
+    const value = 'https://sandysprings.bubblelife.com/community/superplotter/library/1'
     const expected: BubblelifePage = { kind: 'community', feedId: '3569381092' }
 
     expect(getBubblelifePage(value, libraryLinkHtml)).toEqual(expected)
   })
 
   it('should return undefined without content', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/idealplotter'
+    const value = 'https://sandysprings.bubblelife.com/community/superplotter'
 
     expect(getBubblelifePage(value, undefined)).toBeUndefined()
   })
@@ -127,7 +68,7 @@ describe('getBubblelifePage', () => {
 describe('bubblelifeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://coppell.bubblelife.com/community/hall_law_pc_56'],
+      [true, 'https://coppell.bubblelife.com/community/acme_law_pc_56'],
       [false, 'https://coppell.bubblelife.com/'],
     ]
 
@@ -137,12 +78,26 @@ describe('bubblelifeHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the scheme of an http community page', () => {
+      const value = 'http://sandysprings.bubblelife.com/community/superplotter'
+      const content =
+        '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://sandysprings.bubblelife.com/rss?c=3569381092',
+          hint: { key: 'bubblelife:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should return the posts feed from the community library link', () => {
-      const value = 'https://sandysprings.bubblelife.com/community/idealplotter'
+      const value = 'https://sandysprings.bubblelife.com/community/superplotter'
       const content = `
         <link id="ctl00_linkRSS" rel="alternate" type="application/rss+xml" />
-        <a href="/community/idealplotter/library/3569381092" title="News" class="blMobileItem">
-        <a href="/community/idealplotter/library/3569381003" title="Calendar" class="blMobileItem">
+        <a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">
+        <a href="/community/superplotter/library/3569381003" title="Calendar" class="blMobileItem">
       `
       const expected: Array<DiscoverUriEntry> = [
         {
@@ -171,9 +126,9 @@ describe('bubblelifeHandler', () => {
     })
 
     it('should match the community name ignoring case', () => {
-      const value = 'https://sandysprings.bubblelife.com/community/IdealPlotter'
+      const value = 'https://sandysprings.bubblelife.com/community/SuperPlotter'
       const content =
-        '<a href="/community/idealplotter/library/3569381092" title="News" class="blMobileItem">'
+        '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://sandysprings.bubblelife.com/rss?c=3569381092',
@@ -195,7 +150,7 @@ describe('bubblelifeHandler', () => {
     })
 
     it('should return empty array without content', () => {
-      const value = 'https://sandysprings.bubblelife.com/community/idealplotter'
+      const value = 'https://sandysprings.bubblelife.com/community/superplotter'
 
       expect(bubblelifeHandler.resolve(value)).toEqual([])
     })
@@ -231,7 +186,7 @@ describe('bubblelifeHandler', () => {
       expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should return the posts feed from the rssinfo page', () => {
+    it('should return the posts and news alert feeds from the rssinfo page', () => {
       const value = 'https://plano.bubblelife.com/community/plano_news/type/rssinfo'
       const content = `
         <a href="/rss?c=35660940">All Posts</a>
@@ -241,6 +196,10 @@ describe('bubblelifeHandler', () => {
         {
           uri: 'https://plano.bubblelife.com/rss?c=35660940',
           hint: { key: 'bubblelife:posts', label: 'Posts' },
+        },
+        {
+          uri: 'https://plano.bubblelife.com/rss?c=35600714,nofriends',
+          hint: { key: 'bubblelife:news-alerts', label: 'News alerts' },
         },
       ]
 
@@ -255,6 +214,27 @@ describe('bubblelifeHandler', () => {
         {
           uri: 'https://denver.bubblelife.com/rss?c=35828711',
           hint: { key: 'bubblelife:library', label: 'Library' },
+        },
+      ]
+
+      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return the library and news alert feeds from the library rssinfo page', () => {
+      const value =
+        'https://maplegrove.bubblelife.com/community/maplegrove_news/library/35660940/type/rssinfo'
+      const content = `
+        <a href="/rss?c=35660940">All Posts</a>
+        <a href="/rss?c=35600714,nofriends">Flash News Alerts</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://maplegrove.bubblelife.com/rss?c=35660940',
+          hint: { key: 'bubblelife:library', label: 'Library' },
+        },
+        {
+          uri: 'https://maplegrove.bubblelife.com/rss?c=35600714,nofriends',
+          hint: { key: 'bubblelife:news-alerts', label: 'News alerts' },
         },
       ]
 
@@ -282,10 +262,10 @@ describe('bubblelifeHandler', () => {
     })
 
     it('should return the posts feed for a library id the footer does not name', () => {
-      const value = 'https://sandysprings.bubblelife.com/community/idealplotter/library/1'
+      const value = 'https://sandysprings.bubblelife.com/community/superplotter/library/1'
       const content = `
-        <a href="/community/idealplotter/library/3569381092" title="News" class="blMobileItem">
-        <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/idealplotter/type/rssinfo">
+        <a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">
+        <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/superplotter/type/rssinfo">
       `
       const expected: Array<DiscoverUriEntry> = [
         {
@@ -295,6 +275,31 @@ describe('bubblelifeHandler', () => {
       ]
 
       expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the library hint for a library feed', () => {
+      const value = 'https://maplegrove.bubblelife.com/rss?c=35660940'
+      const expected: DiscoverUriHint = { key: 'bubblelife:library', label: 'Library' }
+
+      expect(bubblelifeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a library feed as itself', async () => {
+      const value = 'https://alice.bubblelife.com/rss?c=12345'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'bubblelife:library', label: 'Library' } },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [bubblelifeHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

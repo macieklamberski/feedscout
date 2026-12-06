@@ -1,39 +1,25 @@
+import { jellypod } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type JellypodUrl = { kind: 'show' }
-
-const domains = ['jellypod.com']
-
-export const parseJellypodUrl = (url: string): JellypodUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'show' }
-}
+const feeds = withHintLabels(jellypod.feeds)
 
 export const jellypodHandler: PlatformHandler = {
   match: (url) => {
-    return parseJellypodUrl(url) !== undefined
+    return jellypod.pages.readUrl(url)?.key === 'show'
   },
 
   resolve: (url) => {
-    const parsed = parseJellypodUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!pageFeeds || jellypod.pages.readUrl(url)?.key !== 'show') {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    return [
-      {
-        uri: `${origin}/rss`,
-        hint: composeHint('jellypod:podcast'),
-      },
-    ]
+    return [pageFeeds.getFeedEntry('podcast')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

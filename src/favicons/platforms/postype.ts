@@ -1,50 +1,37 @@
-import { parseUrl } from 'trousse'
+import { postype } from 'urlatlas'
+import { postype as postypeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import {
-  parsePostypeUrl,
-  postypeHandler as postypeFeedHandler,
-} from '../../feeds/platforms/postype.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
 const platform = 'postype'
 
-// A channel without an avatar carries a placeholder from d33pksfia2a94m.cloudfront.net.
-const avatarHost = 'd3mcojo3jv0dbr.cloudfront.net'
-
-// The CDN center-crops to a square only when both sides fit inside the raw file, which is
-// often under 400 pixels on a side. Postype's own channel thumbnail asks for 200.
-const avatarQuery = '?w=200&h=200'
-
+// A channel without an avatar carries a placeholder as its og:image.
 const parseAvatar = (html: string): string | undefined => {
   const image = getMetaContent(html, 'og:image')
 
-  if (!image) {
+  if (!image || postypeFavicons.readUrl(image)?.key === 'placeholder') {
     return
   }
 
-  const parsedUrl = parseUrl(image)
-
-  if (!parsedUrl || parsedUrl.hostname !== avatarHost) {
-    return
-  }
-
-  return `${parsedUrl.origin}${parsedUrl.pathname}${avatarQuery}`
+  return postypeFavicons.getMainFaviconUrl(image) ?? image
 }
 
 export const postypeHandler: PlatformHandler = {
-  match: postypeFeedHandler.match,
+  match: (url) => {
+    return postype.pages.readUrl(url) !== undefined
+  },
 
   resolve: (url, content) => {
-    const parsed = parsePostypeUrl(url)
+    const page = postype.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // A post page carries the post cover as its og:image.
-    if (content && parsed.kind === 'channel') {
+    if (content && page.key === 'channel') {
       const avatar = parseAvatar(content)
 
       if (avatar) {
@@ -52,7 +39,7 @@ export const postypeHandler: PlatformHandler = {
       }
     }
 
-    return [{ platform, id: parsed.channel, url }]
+    return [{ platform, id: page.values.channel, url }]
   },
 }
 
@@ -61,7 +48,14 @@ export const postypeEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://www.postype.com/@${ref.id}`)
+  const rawValues = postype.pages.readUrl(ref.url)?.rawValues
+  const channelUrl = postype.pages.buildUrl('channel', { channel: ref.id }, { rawValues })
+
+  if (!channelUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(channelUrl)
   const avatar = parseAvatar(getResponseText(response))
 
   if (avatar) {

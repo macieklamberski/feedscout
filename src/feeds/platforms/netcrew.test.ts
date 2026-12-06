@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isNetcrewHtml, netcrewHandler, parseNetcrewUrl } from './netcrew.js'
+import { isNetcrewHtml, netcrewHandler } from './netcrew.js'
 
+const pageUrl = 'https://example.com/'
 const netcrewHtml = `
   <head>
     <style>
@@ -34,7 +35,7 @@ const otherHtml = `
 
 describe('isNetcrewHtml', () => {
   it('should return true for the template script and style paths', () => {
-    expect(isNetcrewHtml(netcrewHtml)).toBe(true)
+    expect(isNetcrewHtml(netcrewHtml, pageUrl)).toBe(true)
   })
 
   it('should return true for a search script with a version query', () => {
@@ -43,25 +44,25 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js?20240307am0900"></script>
     `
 
-    expect(isNetcrewHtml(value)).toBe(true)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for another script under the template path', () => {
-    expect(
-      isNetcrewHtml('<script src="/ssi/js/common.js"></script><link href="/ssi/css/top.css">'),
-    ).toBe(false)
+    const value = '<script src="/ssi/js/common.js"></script><link href="/ssi/css/top.css">'
+
+    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for the script path alone', () => {
-    expect(isNetcrewHtml(scriptsOnlyHtml)).toBe(false)
+    expect(isNetcrewHtml(scriptsOnlyHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for a script path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedScriptHtml)).toBe(false)
+    expect(isNetcrewHtml(nestedScriptHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for a style path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedStyleHtml)).toBe(false)
+    expect(isNetcrewHtml(nestedStyleHtml, pageUrl)).toBe(false)
   })
 
   it('should return true for a template that imports its styles', () => {
@@ -70,43 +71,21 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js"></script>
     `
 
-    expect(isNetcrewHtml(value)).toBe(true)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for the template paths outside asset elements', () => {
     const value = '<p>Scripts go in "/ssi/js/" and styles in "/ssi/css/".</p>'
 
-    expect(isNetcrewHtml(value)).toBe(false)
+    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for another CMS', () => {
-    expect(isNetcrewHtml(otherHtml)).toBe(false)
+    expect(isNetcrewHtml(otherHtml, pageUrl)).toBe(false)
   })
 
   it('should return false for empty content', () => {
-    expect(isNetcrewHtml('')).toBe(false)
-  })
-})
-
-describe('parseNetcrewUrl', () => {
-  it('should return the home page for the root', () => {
-    expect(parseNetcrewUrl('https://example.com/')).toEqual({ kind: 'home' })
-  })
-
-  it('should return the home page for the index file', () => {
-    expect(parseNetcrewUrl('https://example.com/index.html')).toEqual({ kind: 'home' })
-  })
-
-  it('should return undefined for a section page', () => {
-    expect(parseNetcrewUrl('https://example.com/soshiki/12/')).toBeUndefined()
-  })
-
-  it('should return undefined for an article page', () => {
-    expect(parseNetcrewUrl('https://example.com/site/news/1234.html')).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseNetcrewUrl('not-a-url')).toBeUndefined()
+    expect(isNetcrewHtml('', pageUrl)).toBe(false)
   })
 })
 
@@ -118,6 +97,16 @@ describe('netcrewHandler', () => {
 
     it('should not match a NetCrew CMS section page', () => {
       expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
+    })
+
+    it('should match the index file', () => {
+      expect(netcrewHandler.match('https://example.com/index.html', netcrewHtml)).toBe(true)
+    })
+
+    it('should not match an article page', () => {
+      expect(netcrewHandler.match('https://example.com/site/news/1234.html', netcrewHtml)).toBe(
+        false,
+      )
     })
 
     it('should not match without content', () => {

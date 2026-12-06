@@ -1,116 +1,70 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { qiita } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers officialColumns, organization, profile, tag (guess, html).
-// Handler needed for: popular.
+// Generic finds: organization, posts, tag.
+// Handler needed for: popular, zine.
 
-export type QiitaUrl =
-  | { kind: 'tag'; tag: string }
-  | { kind: 'organization'; organization: string }
-  | { kind: 'popularItems' }
-  | { kind: 'officialColumns' }
-  | { kind: 'user'; username: string }
-
-const hosts = ['qiita.com', 'www.qiita.com']
-
-const tagRegex = /^\/tags\/([^/]+)/i
-const organizationRegex = /^\/organizations\/([^/]+)/i
-const popularItemsRegex = /^\/popular-items(\/|$)/i
-const officialColumnsRegex = /^\/official-columns(\/|$)/i
-
-export const parseQiitaUrl = (url: string): QiitaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
-  }
-
-  const organization = pathname.match(organizationRegex)?.[1]
-
-  if (organization) {
-    return { kind: 'organization', organization }
-  }
-
-  if (popularItemsRegex.test(pathname)) {
-    return { kind: 'popularItems' }
-  }
-
-  // Qiita Zine.
-  if (officialColumnsRegex.test(pathname)) {
-    return { kind: 'officialColumns' }
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(qiita.feeds)
 
 export const qiitaHandler: PlatformHandler = {
   match: (url) => {
-    return parseQiitaUrl(url) !== undefined
+    return qiita.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseQiitaUrl(url)
+    const page = qiita.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'tag') {
+    const { values, rawValues } = page
+
+    // The popular items and Qiita Zine feeds need no value from the page, so every page builds them
+    // after its own feeds.
+    if (page.key === 'tag') {
       return [
-        {
-          uri: `https://qiita.com/tags/${parsed.tag}/feed.atom`,
-          hint: composeHint('qiita:tag'),
-        },
+        feeds.getFeedEntry('tag', { values, rawValues }),
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'organization') {
+    if (page.key === 'organization') {
       return [
-        {
-          uri: `https://qiita.com/organizations/${parsed.organization}/activities.atom`,
-          hint: composeHint('qiita:organization'),
-        },
+        feeds.getFeedEntry('organization', { values, rawValues }),
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'popularItems') {
+    if (page.key === 'popularItems') {
       return [
-        {
-          uri: 'https://qiita.com/popular-items/feed.atom',
-          hint: composeHint('qiita:popular'),
-        },
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
       ]
     }
 
-    if (parsed.kind === 'officialColumns') {
+    if (page.key === 'officialColumns') {
       return [
-        {
-          uri: 'https://qiita.com/official-columns/feed/',
-          hint: composeHint('qiita:zine'),
-        },
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
     return [
-      {
-        uri: `https://qiita.com/${parsed.username}/feed.atom`,
-        hint: composeHint('qiita:posts'),
-      },
+      feeds.getFeedEntry('posts', { values, rawValues }),
+      feeds.getFeedEntry('popular'),
+      feeds.getFeedEntry('zine', { format: 'rss' }),
+      feeds.getFeedEntry('zine', { format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,24 +1,34 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { MediumUrl } from './medium.js'
 import { mediumHandler, parseMediumUrl } from './medium.js'
 
 describe('parseMediumUrl', () => {
   it('should return the user for a profile', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'ev' }
+    const expected: MediumUrl = { kind: 'user', username: 'bob' }
 
-    expect(parseMediumUrl('https://medium.com/@ev')).toEqual(expected)
+    expect(parseMediumUrl('https://medium.com/@bob')).toEqual(expected)
+  })
+
+  it('should decode a percent-encoded tag', () => {
+    const value = 'https://medium.com/tag/caf%C3%A9'
+    const expected: MediumUrl = { kind: 'tag', tag: 'café' }
+
+    expect(parseMediumUrl(value)).toEqual(expected)
   })
 
   it('should return the user for a profile article', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'ev' }
+    const expected: MediumUrl = { kind: 'user', username: 'bob' }
 
-    expect(parseMediumUrl('https://medium.com/@ev/some-article')).toEqual(expected)
+    expect(parseMediumUrl('https://medium.com/@bob/some-article')).toEqual(expected)
   })
 
   it('should return the user for the www host', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'ev' }
+    const expected: MediumUrl = { kind: 'user', username: 'bob' }
 
-    expect(parseMediumUrl('https://www.medium.com/@ev')).toEqual(expected)
+    expect(parseMediumUrl('https://www.medium.com/@bob')).toEqual(expected)
   })
 
   it('should return the tag for a tag page', () => {
@@ -119,7 +129,7 @@ describe('parseMediumUrl', () => {
   })
 
   it('should return undefined for another host', () => {
-    expect(parseMediumUrl('https://example.com/@ev')).toBeUndefined()
+    expect(parseMediumUrl('https://example.com/@bob')).toBeUndefined()
   })
 
   it('should return undefined for an invalid URL', () => {
@@ -130,22 +140,33 @@ describe('parseMediumUrl', () => {
 describe('mediumHandler', () => {
   describe('match', () => {
     it('should match a medium.com URL', () => {
-      expect(mediumHandler.match('https://medium.com/@ev')).toBe(true)
+      expect(mediumHandler.match('https://medium.com/@bob')).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(mediumHandler.match('https://example.com/@ev')).toBe(false)
+      expect(mediumHandler.match('https://example.com/@bob')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return RSS feed URL for user profile', () => {
-      const value = 'https://medium.com/@ev'
+      const value = 'https://medium.com/@bob'
       const expected = [
-        { uri: 'https://medium.com/feed/@ev', hint: { key: 'medium:posts', label: 'Posts' } },
+        { uri: 'https://medium.com/@bob/feed', hint: { key: 'medium:posts', label: 'Posts' } },
       ]
 
       expect(mediumHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a username as the page writes it', async () => {
+      const value = 'https://medium.com/@bob+smith'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://medium.com/@bob+smith/feed',
+        hint: { key: 'medium:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await mediumHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should return RSS feed URL for publication', () => {
@@ -165,6 +186,18 @@ describe('mediumHandler', () => {
       const expected = [
         {
           uri: 'https://alice.medium.com/feed',
+          hint: { key: 'medium:publication', label: 'Publication' },
+        },
+      ]
+
+      expect(mediumHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the subdomain feed under the page scheme for an http publication', () => {
+      const value = 'http://alice.medium.com/some-article'
+      const expected = [
+        {
+          uri: 'http://alice.medium.com/feed',
           hint: { key: 'medium:publication', label: 'Publication' },
         },
       ]
@@ -212,6 +245,34 @@ describe('mediumHandler', () => {
       const value = 'https://medium.com/'
 
       expect(mediumHandler.resolve(value)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a user feed with the feed segment last', () => {
+      const value = 'https://medium.com/@alice.example/feed'
+      const expected: DiscoverUriHint = { key: 'medium:posts', label: 'Posts' }
+
+      expect(mediumHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a feed URL as itself', async () => {
+      const value = 'http://www.medium.com/@alice/feed'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: { key: 'medium:posts', label: 'Posts' },
+        },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [mediumHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

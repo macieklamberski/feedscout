@@ -1,58 +1,31 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type DasaugeUrl, dasaugeHandler, parseDasaugeUrl } from './dasauge.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { dasaugeHandler } from './dasauge.js'
 
-describe('parseDasaugeUrl', () => {
-  it('should return the username for a profile page', () => {
-    const expected: DasaugeUrl = { kind: 'profile', username: 'abstrusa' }
-
-    expect(parseDasaugeUrl('https://dasauge.de/-abstrusa/')).toEqual(expected)
-  })
-
-  it('should return the username for a portfolio page under a profile', () => {
-    const value = 'https://dasauge.de/-abstrusa/wilde-m%C3%B6hre-festival-logo-design/'
-    const expected: DasaugeUrl = { kind: 'profile', username: 'abstrusa' }
-
-    expect(parseDasaugeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the username for a profile on another dasauge host', () => {
-    const expected: DasaugeUrl = { kind: 'profile', username: 'abstrusa' }
-
-    expect(parseDasaugeUrl('https://dasauge.co.uk/-abstrusa/')).toEqual(expected)
-  })
-
-  it('should keep the percent-encoding of the username', () => {
-    const expected: DasaugeUrl = { kind: 'profile', username: 'alisia-sch%C3%A4fer' }
-
-    expect(parseDasaugeUrl('https://dasauge.de/-alisia-sch%C3%A4fer/')).toEqual(expected)
-  })
-
-  it('should return undefined for a directory listing', () => {
-    expect(parseDasaugeUrl('https://dasauge.de/profile/')).toBeUndefined()
-  })
-
-  it('should return undefined for a bare dash segment', () => {
-    expect(parseDasaugeUrl('https://dasauge.de/-/')).toBeUndefined()
-  })
-
-  it('should return undefined for the home page', () => {
-    expect(parseDasaugeUrl('https://dasauge.de/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDasaugeUrl('https://example.com/-abstrusa/')).toBeUndefined()
-  })
-})
+const jobsHint: DiscoverUriHint = { key: 'dasauge:jobs', label: 'Jobs', format: 'atom' }
+const workspacesHint: DiscoverUriHint = {
+  key: 'dasauge:workspaces',
+  label: 'Workspaces',
+  format: 'atom',
+}
 
 describe('dasaugeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://dasauge.de/-abstrusa/'],
-      [true, 'https://dasauge.ch/-abstrusa/'],
-      [true, 'https://dasauge.com/-abstrusa/'],
-      [true, 'https://dasauge.es/-abstrusa/'],
-      [false, 'https://dasauge.de/jobs/'],
+      [true, 'https://dasauge.de/-alice/'],
+      [true, 'https://dasauge.ch/-alice/'],
+      [true, 'https://dasauge.com/-alice/'],
+      [true, 'https://dasauge.es/-alice/'],
+      [true, 'https://dasauge.at/-alice/'],
+      [true, 'https://dasauge.co.uk/-alice/'],
+      [true, 'https://dasauge.fr/-alice/'],
+      [true, 'https://dasauge.de/'],
+      [true, 'https://dasauge.de/jobs/'],
+      [false, 'https://shop.dasauge.de/-alice/'],
+      [true, 'https://dasauge.de/-alice'],
+      [true, 'https://dasauge.co.uk/jobs/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -62,19 +35,52 @@ describe('dasaugeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside dasauge', () => {
-      expect(dasaugeHandler.resolve('https://example.com/-abstrusa/')).toEqual([])
+      expect(dasaugeHandler.resolve('https://example.com/-alice/')).toEqual([])
     })
 
-    it('should return the profile feed on the page host', () => {
-      const value = 'https://dasauge.at/-elmar-theurer/industriefotografie/'
+    it('should return the site-wide feeds on the page host', () => {
+      const value = 'https://dasauge.at/-carol-jones'
       const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://dasauge.at/-elmar-theurer/?rss',
-          hint: { key: 'dasauge:profile', label: 'Profile' },
-        },
+        { uri: 'https://dasauge.at/jobs/feed', hint: jobsHint },
+        { uri: 'https://dasauge.at/workspaces/feed', hint: workspacesHint },
       ]
 
       expect(dasaugeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of an http page', () => {
+      const value = 'http://dasauge.de/'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'http://dasauge.de/jobs/feed', hint: jobsHint },
+        { uri: 'http://dasauge.de/workspaces/feed', hint: workspacesHint },
+      ]
+
+      expect(dasaugeHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the profile hint for a profile feed on another dasauge host', () => {
+      const value = 'https://dasauge.co.uk/-alice/?rss='
+      const expected: DiscoverUriHint = { key: 'dasauge:profile', label: 'Profile' }
+
+      expect(dasaugeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a jobs feed as itself', async () => {
+      const value = 'http://dasauge.ch/jobs/feed'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'http://dasauge.ch/jobs/feed', hint: jobsHint },
+      ]
+      const uris = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [dasaugeHandler],
+        baseUrl: value,
+      })
+
+      expect(uris).toEqual(expected)
     })
   })
 })

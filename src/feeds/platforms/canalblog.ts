@@ -1,35 +1,25 @@
+import { canalblog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type CanalblogUrl = { kind: 'blog' }
-
-const domains = ['canalblog.com']
-
-export const parseCanalblogUrl = (url: string): CanalblogUrl | undefined => {
-  // A nested subdomain like a.b.canalblog.com fails TLS, since the certificate covers one label.
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(canalblog.feeds)
 
 export const canalblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseCanalblogUrl(url) !== undefined
+    return canalblog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
-    const parsed = parseCanalblogUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (canalblog.pages.readUrl(url)?.key !== 'blog' || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    return [{ uri: `${origin}/rss`, hint: composeHint('canalblog:posts') }]
+    return [pageFeeds.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

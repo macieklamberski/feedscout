@@ -1,25 +1,16 @@
-import { composeQuery, getQueryParam, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { parseUrl } from 'trousse'
+import { mybb } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  findElement,
-  getCookieNames,
-  hasClass,
-  hasMarker,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasClass, hasMarker } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic covers board, forum (html), partly covers thread.
+// Discoverability: Discoverable without handler.
 
-export type MybbPage = { boardUrl: string; forumId?: string }
+export type MybbPage = { root?: string; base?: Array<string>; forumId?: string }
 
-const forumScriptRegex = /\/forumdisplay\.php$/i
-const forumPathRegex = /\/forum-(\d+)(?:-page-\d+)?\.html$/i
-const threadPathRegex = /\/(?:showthread\.php|thread-\d+(?:-[a-z]+-\d+)?\.html)$/i
-const forumLinkRegex = /(?:^|\/)(?:forumdisplay\.php\?fid=|forum-)(\d+)(?:\.html)?$/i
 const rootPathRegex = /var rootpath = "([^"]+)"/
+
+const feeds = withHintLabels(mybb.feeds)
 
 // MyBB prepends the board's cookie prefix setting to the name.
 export const isMybbHeaders = (headers: Headers): boolean => {
@@ -32,22 +23,8 @@ export const isMybbHtml = (content: string): boolean => {
   return content.includes('var cookiePrefix =') && content.includes('var cookieDomain =')
 }
 
-// MyBB 1.8 prints the board URL as `rootpath`. Every MyBB script sits in the install
-// root, so on an older board the page's directory is the root.
-const getBoardUrl = (url: string, content: string | undefined): string => {
-  const rootPath = content?.match(rootPathRegex)?.[1]
-
-  if (rootPath) {
-    return rootPath
-  }
-
-  const { origin, pathname } = new URL(url)
-
-  return `${origin}${pathname.slice(0, pathname.lastIndexOf('/'))}`
-}
-
 // The core breadcrumb ends with the thread's forum, and its page list sits in a nested div.
-const getBreadcrumbForumId = (content: string | undefined): string | undefined => {
+const getBreadcrumbForumId = (url: string, content: string | undefined): string | undefined => {
   const navigation = findElement(content, (element) => {
     return element.name === 'div' && hasClass(element, 'navigation')
   })
@@ -58,73 +35,78 @@ const getBreadcrumbForumId = (content: string | undefined): string | undefined =
       continue
     }
 
-    forumId = child.attribs.href?.match(forumLinkRegex)?.[1] ?? forumId
+    const link = mybb.pages.readUrl(parseUrl(child.attribs.href ?? '', url)?.href ?? '', {
+      isAnyHost: true,
+    })
+
+    if (link?.key === 'forum') {
+      forumId = link.values.forumId
+    }
   }
 
   return forumId
 }
 
-const getForumId = (url: string, content: string | undefined): string | undefined => {
-  const { pathname, searchParams } = new URL(url)
-  const queryId = getQueryParam(searchParams, 'fid')
-
-  if (forumScriptRegex.test(pathname) && queryId && digitsRegex.test(queryId)) {
-    return queryId
-  }
-
-  const pathId = pathname.match(forumPathRegex)?.[1]
-
-  if (pathId) {
-    return pathId
-  }
-
-  if (threadPathRegex.test(pathname)) {
-    return getBreadcrumbForumId(content)
-  }
-}
-
+// MyBB 1.8 prints the board URL as `rootpath`. Every MyBB script sits in the install
+// root, so on an older board the page's directory is the root.
 const getMybbPage = (url: string, content: string | undefined): MybbPage | undefined => {
-  if (!parseUrl(url)) {
+  const page = mybb.pages.readUrl(url, { isAnyHost: true })
+
+  if (!page) {
     return
   }
 
-  return { boardUrl: getBoardUrl(url, content), forumId: getForumId(url, content) }
+  const root = content?.match(rootPathRegex)?.[1]
+  const { base } = page.values
+
+  if (page.key === 'forum') {
+    return { root, base, forumId: page.values.forumId }
+  }
+
+  if (page.key === 'thread') {
+    return { root, base, forumId: getBreadcrumbForumId(url, content) }
+  }
+
+  return { root, base }
 }
 
 export const mybbHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders }, url)
   },
 
   resolve: (url, content) => {
     const page = getMybbPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const feedUrl = `${page.boardUrl}/syndication.php`
-    const { forumId } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const { root } = page
+    const base = root ? undefined : page.base
+    const rawValues = mybb.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    if (forumId) {
-      uris.push(
-        {
-          uri: `${feedUrl}${composeQuery({ fid: forumId })}`,
-          hint: composeHint('mybb:forum', 'rss'),
-        },
-        {
-          uri: `${feedUrl}${composeQuery({ type: 'atom1.0', fid: forumId })}`,
-          hint: composeHint('mybb:forum', 'atom'),
-        },
-      )
+    if (page.forumId) {
+      return [
+        pageFeeds.getFeedEntry('forum', {
+          values: { root, base, forumId: page.forumId },
+          rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('forum', {
+          values: { root, base, forumId: page.forumId },
+          rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'atom' }),
+      ]
     }
 
-    uris.push(
-      { uri: feedUrl, hint: composeHint('mybb:threads', 'rss') },
-      { uri: `${feedUrl}?type=atom1.0`, hint: composeHint('mybb:threads', 'atom') },
-    )
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'atom' }),
+    ]
   },
 }

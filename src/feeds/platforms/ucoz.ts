@@ -1,102 +1,53 @@
-import { getAnyOf, getPathSegments, isHostOrSubdomainOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { ucoz } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getCookieNames, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: forum, forum-section, publ.
+// Handler needed for: news.
 
-type UcozModule = (typeof modules)[number]
+type UcozModule = Exclude<Parameters<typeof ucoz.feeds.getFeedEntry>[0], 'forum-section'>
 
 export type UcozUrl =
   | { kind: 'home' }
   | { kind: 'module'; module: UcozModule }
   | { kind: 'forumSection'; sectionId: string }
 
-const domains = [
-  '3dn.ru',
-  'at.ua',
-  'clan.su',
-  'do.am',
-  'moy.su',
-  'my1.ru',
-  'narod.ru',
-  'ucoz.ae',
-  'ucoz.club',
-  'ucoz.co.uk',
-  'ucoz.com',
-  'ucoz.com.br',
-  'ucoz.de',
-  'ucoz.es',
-  'ucoz.hu',
-  'ucoz.kz',
-  'ucoz.lv',
-  'ucoz.net',
-  'ucoz.org',
-  'ucoz.pl',
-  'ucoz.ru',
-  'ucoz.site',
-  'ucoz.ua',
-  'usite.pro',
-]
-
-// uCoz names its cookie `{cluster}{site}uCoz` after the site's system subdomain, custom domains too,
-// where the cluster is a digit or, on narod.ru, a letter.
+// uCoz names its cookie `{cluster}{site}uCoz` after the site's system subdomain, custom domains
+// too, where the cluster is a digit or, on narod.ru, a letter.
 const cookieNameRegex = /^[\da-z][\w-]*uCoz$/
-// A forum page is `/forum/{section}-{topic}-{page}`, and section 0 is the forum index.
-const forumSectionRegex = /^([1-9]\d*)(?:-|$)/
 
-const modules = ['blog', 'board', 'dir', 'forum', 'load', 'news', 'photo', 'publ', 'stuff'] as const
-
-const moduleHints: Record<UcozModule, string> = {
-  blog: 'ucoz:blog',
-  board: 'ucoz:board',
-  dir: 'ucoz:dir',
-  forum: 'ucoz:forum',
-  load: 'ucoz:load',
-  news: 'ucoz:news',
-  photo: 'ucoz:photo',
-  publ: 'ucoz:publ',
-  stuff: 'ucoz:stuff',
-}
+const feeds = withHintLabels(ucoz.feeds)
 
 export const isUcozHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => cookieNameRegex.test(name))
 }
 
 export const parseUcozUrl = (url: string): UcozUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = ucoz.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  // uCoz's own pages are no site.
+  if (!page || page.key === 'platform') {
     return
   }
 
-  if (isHostOrSubdomainOf(parsedUrl, domains) && !getTenantSubdomain(parsedUrl, domains)) {
-    return
+  if (page.key === 'forum-section') {
+    return { kind: 'forumSection', sectionId: page.values.sectionId }
   }
 
-  const [segment, subsegment] = getPathSegments(parsedUrl)
-  const module = getAnyOf(segment, modules)
-
-  if (module === 'forum') {
-    const sectionId = subsegment?.match(forumSectionRegex)?.[1]
-
-    if (sectionId) {
-      return { kind: 'forumSection', sectionId }
-    }
+  if (page.key === 'home' || page.key === 'site') {
+    return { kind: 'home' }
   }
 
-  if (module) {
-    return { kind: 'module', module }
-  }
-
-  return { kind: 'home' }
+  return { kind: 'module', module: page.key }
 }
 
 export const ucozHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (
-      !getTenantSubdomain(url, domains) &&
-      !hasMarker(content, headers, { headers: isUcozHeaders })
+      ucoz.pages.readUrl(url)?.key !== 'site' &&
+      !hasMarker(content, headers, { headers: isUcozHeaders }, url)
     ) {
       return false
     }
@@ -111,33 +62,28 @@ export const ucozHandler: PlatformHandler = {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const pageFeeds = feeds.forSite(url)
 
+    if (!pageFeeds) {
+      return []
+    }
+
+    // Every site runs the news module, so every page builds its feed after its own feeds, and the
+    // home page lists its news.
     if (parsed.kind === 'forumSection') {
-      uris.push(
-        {
-          uri: `${origin}/forum/${parsed.sectionId}-0-0-37`,
-          hint: composeHint('ucoz:forum-section'),
-        },
-        { uri: `${origin}/forum/rss`, hint: composeHint('ucoz:forum') },
-      )
-
-      return uris
+      return [
+        pageFeeds.getFeedEntry('forum-section', { values: { sectionId: parsed.sectionId } }),
+        pageFeeds.getFeedEntry('forum'),
+        pageFeeds.getFeedEntry('news'),
+      ]
     }
 
-    if (parsed.kind === 'module') {
-      uris.push({
-        uri: `${origin}/${parsed.module}/rss`,
-        hint: composeHint(moduleHints[parsed.module]),
-      })
-
-      return uris
+    if (parsed.kind === 'module' && parsed.module !== 'news') {
+      return [pageFeeds.getFeedEntry(parsed.module), pageFeeds.getFeedEntry('news')]
     }
 
-    // Every site runs the news module, and the home page lists its news.
-    uris.push({ uri: `${origin}/news/rss`, hint: composeHint('ucoz:news') })
-
-    return uris
+    return [pageFeeds.getFeedEntry('news')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

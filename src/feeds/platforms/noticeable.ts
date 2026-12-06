@@ -1,74 +1,66 @@
-import { isHostOrSubdomainOf, isSubdomainOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { noticeable } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers label, newspage, publication.
+// Generic finds: posts.
+// Handler needed for: label.
 
-export type NoticeableUrl = { kind: 'newspage' } | { kind: 'label'; label: string }
-
-const domains = ['noticeable.news']
-
-// A page combining labels, `/labels/{a},{b}`, has no feed of its own: `/{a},{b}.rss` answers 404.
-const labelPathRegex = /^\/labels\/([^/,]+)\/?$/i
+const feeds = withHintLabels(noticeable.feeds)
 
 // Every newspage template loads its styles from the Noticeable asset host, custom domains too.
 export const isNoticeableHtml = (content: string): boolean => {
   return content.includes('assets.noticeable.news/templates/')
 }
 
-export const parseNoticeableUrl = (url: string): NoticeableUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  if (isHostOrSubdomainOf(parsedUrl, domains) && !getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  const label = parsedUrl.pathname.match(labelPathRegex)?.[1]
-
-  if (label) {
-    return { kind: 'label', label }
-  }
-
-  return { kind: 'newspage' }
+// A custom domain reads only with any host allowed, and a noticeable.news host off a newspage
+// reads as the platform.
+const readNoticeablePage = (url: string) => {
+  return noticeable.pages.readUrl(url) ?? noticeable.pages.readUrl(url, { isAnyHost: true })
 }
 
 export const noticeableHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!isSubdomainOf(url, domains) && !hasMarker(content, headers, { html: isNoticeableHtml })) {
+    if (
+      !noticeable.isOwnHost(url) &&
+      !hasMarker(content, headers, { html: isNoticeableHtml }, url)
+    ) {
       return false
     }
 
-    return parseNoticeableUrl(url) !== undefined
+    const page = readNoticeablePage(url)
+
+    return page !== undefined && page.key !== 'platform'
   },
 
   resolve: (url) => {
-    const parsed = parseNoticeableUrl(url)
+    const page = readNoticeablePage(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || page.key === 'platform' || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    if (page.key === 'label') {
+      const { values, rawValues } = page
 
-    if (parsed.kind === 'label') {
-      const { label } = parsed
-
-      uris.push({ uri: `${origin}/${label}.rss`, hint: composeHint('noticeable:label', 'rss') })
-      uris.push({ uri: `${origin}/${label}.atom`, hint: composeHint('noticeable:label', 'atom') })
-      uris.push({ uri: `${origin}/${label}.json`, hint: composeHint('noticeable:label', 'json') })
+      return [
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('label', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'json' }),
+      ]
     }
 
-    uris.push({ uri: `${origin}/feed.rss`, hint: composeHint('noticeable:posts', 'rss') })
-    uris.push({ uri: `${origin}/feed.atom`, hint: composeHint('noticeable:posts', 'atom') })
-    uris.push({ uri: `${origin}/feed.json`, hint: composeHint('noticeable:posts', 'json') })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'json' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

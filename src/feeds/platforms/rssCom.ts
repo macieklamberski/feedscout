@@ -1,48 +1,25 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { rssCom } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type RssComUrl = { kind: 'podcast'; show: string }
-
-const hosts = ['rss.com', 'www.rss.com']
-// An optional locale prefix, e.g. /es/podcasts/, /it/podcasts/.
-const podcastRegex = /^\/(?:[a-z]+\/)?podcasts\/([^/]+)/i
-
-export const parseRssComUrl = (url: string): RssComUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const show = parsedUrl.pathname.match(podcastRegex)?.[1]
-
-  if (!show) {
-    return
-  }
-
-  return { kind: 'podcast', show }
-}
+const feeds = withHintLabels(rssCom.feeds)
 
 export const rssComHandler: PlatformHandler = {
   match: (url) => {
-    return parseRssComUrl(url) !== undefined
+    return rssCom.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseRssComUrl(url)
+    const page = rssCom.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://media.rss.com/${parsed.show}/feed.xml`,
-        hint: composeHint('rss-com:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

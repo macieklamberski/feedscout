@@ -45,13 +45,13 @@ describe('getDrupalPage', () => {
         data-drupal-selector="drupal-settings-json"
       >{"path":{"baseUrl":"\\/site\\/","pathPrefix":"","currentPath":"node\\/1"}}</script>
     `
-    const expected: DrupalPage = { kind: 'site', baseUrl: 'https://example.com/site/' }
+    const expected: DrupalPage = { kind: 'site', base: ['site'] }
 
     expect(getDrupalPage(value, content)).toEqual(expected)
   })
 
   it('should return the origin without content', () => {
-    const expected: DrupalPage = { kind: 'site', baseUrl: 'https://example.com/' }
+    const expected: DrupalPage = { kind: 'site' }
 
     expect(getDrupalPage('https://example.com/site/node/1', undefined)).toEqual(expected)
   })
@@ -64,7 +64,7 @@ describe('getDrupalPage', () => {
         data-drupal-selector="drupal-settings-json"
       >{"path":</script>
     `
-    const expected: DrupalPage = { kind: 'site', baseUrl: 'https://example.com/' }
+    const expected: DrupalPage = { kind: 'site' }
 
     expect(getDrupalPage(value, content)).toEqual(expected)
   })
@@ -77,12 +77,12 @@ describe('getDrupalPage', () => {
         data-drupal-selector="drupal-settings-json"
       >{"path":{"baseUrl":"https:\\/\\/example.org\\/"}}</script>
     `
-    const expected: DrupalPage = { kind: 'site', baseUrl: 'https://example.com/' }
+    const expected: DrupalPage = { kind: 'site' }
 
     expect(getDrupalPage(value, content)).toEqual(expected)
   })
 
-  it('should return the origin for a base path without a trailing slash', () => {
+  it('should return a base path without a trailing slash', () => {
     const value = 'https://example.com/site/node/1'
     const content = `
       <script
@@ -90,9 +90,15 @@ describe('getDrupalPage', () => {
         data-drupal-selector="drupal-settings-json"
       >{"path":{"baseUrl":"\\/site"}}</script>
     `
-    const expected: DrupalPage = { kind: 'site', baseUrl: 'https://example.com/' }
+    const expected: DrupalPage = { kind: 'site', base: ['site'] }
 
     expect(getDrupalPage(value, content)).toEqual(expected)
+  })
+
+  it('should return undefined for a url that does not parse', () => {
+    const value = 'not a url'
+
+    expect(getDrupalPage(value, undefined)).toBeUndefined()
   })
 })
 
@@ -159,6 +165,12 @@ describe('drupalHandler', () => {
       ]
 
       expect(drupalHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return empty array for a url that does not parse', () => {
+      const value = 'not a url'
+
+      expect(drupalHandler.resolve(value)).toEqual([])
     })
   })
 })

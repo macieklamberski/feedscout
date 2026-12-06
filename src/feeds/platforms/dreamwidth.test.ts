@@ -1,44 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type DreamwidthUrl, dreamwidthHandler, parseDreamwidthUrl } from './dreamwidth.js'
-
-describe('parseDreamwidthUrl', () => {
-  it('should return the journal for a journal subdomain', () => {
-    const expected: DreamwidthUrl = { kind: 'journal' }
-
-    expect(parseDreamwidthUrl('https://example.dreamwidth.org/')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const expected: DreamwidthUrl = { kind: 'journal', tag: 'books' }
-
-    expect(parseDreamwidthUrl('https://example.dreamwidth.org/tag/books')).toEqual(expected)
-  })
-
-  it('should return the user for a www users path', () => {
-    const expected: DreamwidthUrl = { kind: 'journal', username: 'some_user' }
-
-    expect(parseDreamwidthUrl('https://www.dreamwidth.org/users/some_user')).toEqual(expected)
-  })
-
-  it('should return the user for an apex users path', () => {
-    const expected: DreamwidthUrl = { kind: 'journal', username: 'some_user' }
-
-    expect(parseDreamwidthUrl('https://dreamwidth.org/users/some_user')).toEqual(expected)
-  })
-
-  it('should return undefined for the bare www host', () => {
-    expect(parseDreamwidthUrl('https://www.dreamwidth.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted www users path', () => {
-    expect(parseDreamwidthUrl('https://www.dreamwidth.org/users/robots.txt')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseDreamwidthUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { dreamwidthHandler } from './dreamwidth.js'
 
 describe('dreamwidthHandler', () => {
   describe('match', () => {
@@ -52,6 +16,13 @@ describe('dreamwidthHandler', () => {
       [false, 'https://www.dreamwidth.org'],
       [false, 'https://dreamwidth.org'],
       [false, 'https://example.com'],
+      [true, 'https://example.dreamwidth.org/'],
+      [true, 'https://www.dreamwidth.org/users/alice/tag/books'],
+      [true, 'https://example.dreamwidth.org/tag/books'],
+      [true, 'https://www.dreamwidth.org/users/some_user'],
+      [true, 'https://dreamwidth.org/users/some_user'],
+      [false, 'https://www.dreamwidth.org/'],
+      [false, 'https://www.dreamwidth.org/users/robots.txt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -66,6 +37,18 @@ describe('dreamwidthHandler', () => {
   describe('resolve', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.dreamwidth.org/~..'
+
+      expect(dreamwidthHandler.resolve(value)).toEqual([])
+    })
+
+    it('should return an empty array for a path username with an @', () => {
+      const value = 'https://www.dreamwidth.org/~carol@alice'
+
+      expect(dreamwidthHandler.resolve(value)).toEqual([])
+    })
+
+    it('should return an empty array for a path username that names the www host', () => {
+      const value = 'https://www.dreamwidth.org/~www'
 
       expect(dreamwidthHandler.resolve(value)).toEqual([])
     })
@@ -87,6 +70,26 @@ describe('dreamwidthHandler', () => {
         },
         {
           uri: 'https://alice.dreamwidth.org/data/userpics',
+          hint: { key: 'dreamwidth:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of an http journal page', () => {
+      const value = 'http://alice.dreamwidth.org'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.dreamwidth.org/data/rss',
+          hint: { key: 'dreamwidth:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.dreamwidth.org/data/atom',
+          hint: { key: 'dreamwidth:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'http://alice.dreamwidth.org/data/userpics',
           hint: { key: 'dreamwidth:userpics', label: 'Userpics', format: 'atom' },
         },
       ]
@@ -146,11 +149,11 @@ describe('dreamwidthHandler', () => {
       const value = 'https://bob.dreamwidth.org/tag/caf%C3%A9'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://bob.dreamwidth.org/data/rss?tag=café',
+          uri: 'https://bob.dreamwidth.org/data/rss?tag=caf%C3%A9',
           hint: { key: 'dreamwidth:posts-tag', label: 'Tag', format: 'rss' },
         },
         {
-          uri: 'https://bob.dreamwidth.org/data/atom?tag=café',
+          uri: 'https://bob.dreamwidth.org/data/atom?tag=caf%C3%A9',
           hint: { key: 'dreamwidth:posts-tag', label: 'Tag', format: 'atom' },
         },
         {
@@ -232,6 +235,30 @@ describe('dreamwidthHandler', () => {
       ]
 
       expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts key for an RSS feed', () => {
+      const value = 'https://alice.dreamwidth.org/data/rss'
+      const expected: DiscoverUriHint = { key: 'dreamwidth:posts', label: 'Posts', format: 'rss' }
+
+      expect(dreamwidthHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an RSS feed as itself', async () => {
+      const value = 'https://alice.dreamwidth.org/data/rss'
+      const hint: DiscoverUriHint = { key: 'dreamwidth:posts', label: 'Posts', format: 'rss' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [dreamwidthHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

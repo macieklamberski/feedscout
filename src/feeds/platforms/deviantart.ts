@@ -1,138 +1,44 @@
-import { composeQuery, decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { deviantart } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: deviations, favorites, gallery.
 
-export type DeviantartUrl =
-  | { kind: 'tag'; tag: string }
-  | { kind: 'favourites'; username: string }
-  | { kind: 'folder'; username: string; folderId: string }
-  | { kind: 'journal'; username: string }
-  | { kind: 'profile'; username: string }
-  | { kind: 'dailyDeviations' }
-
-const hosts = ['deviantart.com', 'www.deviantart.com']
-const feedBaseUrl = 'https://backend.deviantart.com/rss.xml'
-
-const tagRegex = /^\/tag\/([^/]+)/i
-const userRegex = /^\/([a-zA-Z0-9_-]+)(?:\/|$)/i
-const favouritesRegex = /^\/[^/]+\/favourites\/?$/i
-const folderRegex = /^\/[^/]+\/gallery\/(\d+)(?:\/|$)/i
-const journalRegex = /^\/[^/]+\/journal(?:\/|$)/i
-const dailyDeviationsRegex = /^\/daily-deviations\/?$/i
-
-export const parseDeviantartUrl = (url: string): DeviantartUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-
-  if (dailyDeviationsRegex.test(pathname)) {
-    return { kind: 'dailyDeviations' }
-  }
-
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag: decodeSegment(tag) ?? tag }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  if (favouritesRegex.test(pathname)) {
-    return { kind: 'favourites', username }
-  }
-
-  const folderId = pathname.match(folderRegex)?.[1]
-
-  if (folderId) {
-    return { kind: 'folder', username, folderId }
-  }
-
-  if (journalRegex.test(pathname)) {
-    return { kind: 'journal', username }
-  }
-
-  return { kind: 'profile', username }
-}
+const feeds = withHintLabels(deviantart.feeds)
 
 export const deviantartHandler: PlatformHandler = {
   match: (url) => {
-    return parseDeviantartUrl(url) !== undefined
+    return deviantart.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDeviantartUrl(url)
+    const page = deviantart.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    // Site-wide curated feeds.
-    if (parsed.kind === 'dailyDeviations') {
-      return [
-        {
-          uri: `${feedBaseUrl}${composeQuery({ q: 'special:dd' })}`,
-          hint: composeHint('deviantart:daily-deviations'),
-        },
-      ]
+    const { values, rawValues } = page
+
+    if (page.key === 'favourites') {
+      return [feeds.getFeedEntry('favorites', { values, rawValues })]
     }
 
-    if (parsed.kind === 'tag') {
-      return [
-        {
-          uri: `${feedBaseUrl}${composeQuery({ type: 'deviation', q: `tag:${parsed.tag}` })}`,
-          hint: composeHint('deviantart:tag'),
-        },
-      ]
+    if (page.key === 'folder') {
+      return [feeds.getFeedEntry('gallery', { values, rawValues })]
     }
 
-    if (parsed.kind === 'favourites') {
-      return [
-        {
-          uri: `${feedBaseUrl}${composeQuery({ type: 'deviation', q: `favby:${parsed.username}` })}`,
-          hint: composeHint('deviantart:favorites'),
-        },
-      ]
+    if (page.key === 'journal') {
+      return [feeds.getFeedEntry('journal', { values, rawValues })]
     }
 
-    if (parsed.kind === 'folder') {
-      // A stored gallery feed spells `/` as `%2F`, which feedcanon does not read as the same url.
-      const query = `gallery:${parsed.username}/${parsed.folderId}`
-
-      return [
-        {
-          uri: `${feedBaseUrl}?type=deviation&q=${encodeURIComponent(query)}`,
-          hint: composeHint('deviantart:gallery'),
-        },
-      ]
+    if (page.key === 'profile') {
+      return [feeds.getFeedEntry('deviations', { values, rawValues })]
     }
 
-    if (parsed.kind === 'journal') {
-      return [
-        {
-          uri: `${feedBaseUrl}${composeQuery({ q: `journal:${parsed.username}` })}`,
-          hint: composeHint('deviantart:journal'),
-        },
-      ]
-    }
-
-    const query = composeQuery({ type: 'deviation', q: `by:${parsed.username} sort:time meta:all` })
-
-    return [
-      {
-        uri: `${feedBaseUrl}${query}`,
-        hint: composeHint('deviantart:deviations'),
-      },
-    ]
+    return []
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

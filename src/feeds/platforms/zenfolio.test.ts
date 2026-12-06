@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   isZenfolioHeaders,
   isZenfolioHtml,
@@ -27,7 +29,7 @@ describe('isZenfolioHtml', () => {
   it('should return true for a protocol-relative stylesheet', () => {
     const value = '<link rel="stylesheet" href="//cdn.zenfolio.com/zf/css/layout.css">'
 
-    expect(isZenfolioHtml(value)).toBe(true)
+    expect(isZenfolioHtml(value, 'https://example.com/')).toBe(true)
   })
 
   it('should return false for the asset path in text', () => {
@@ -70,13 +72,13 @@ describe('parseZenfolioUrl', () => {
   it('should return the site for a zenfolio.com subdomain', () => {
     const expected: ZenfolioUrl = { kind: 'site' }
 
-    expect(parseZenfolioUrl('https://ctcphotography.zenfolio.com/')).toEqual(expected)
+    expect(parseZenfolioUrl('https://bobphotography.zenfolio.com/')).toEqual(expected)
   })
 
   it('should return the site for a custom domain page', () => {
     const expected: ZenfolioUrl = { kind: 'site' }
 
-    expect(parseZenfolioUrl('https://www.jennypodesta.com/p411800779')).toEqual(expected)
+    expect(parseZenfolioUrl('https://www.alicephoto.example/p411800779')).toEqual(expected)
   })
 
   it('should return undefined for the zenfolio.com apex', () => {
@@ -99,50 +101,82 @@ describe('parseZenfolioUrl', () => {
 describe('zenfolioHandler', () => {
   describe('match', () => {
     it('should match a zenfolio.com subdomain without content', () => {
-      expect(zenfolioHandler.match('https://ctcphotography.zenfolio.com/')).toBe(true)
+      expect(zenfolioHandler.match('https://bobphotography.zenfolio.com/')).toBe(true)
     })
 
     it('should match a custom domain by its stylesheet', () => {
-      expect(zenfolioHandler.match('https://www.jennypodesta.com/', zenfolioHtml)).toBe(true)
+      expect(zenfolioHandler.match('https://www.alicephoto.example/', zenfolioHtml)).toBe(true)
     })
 
     it('should match a custom domain by its visitor cookie', () => {
-      const value = 'https://www.jennypodesta.com/'
+      const value = 'https://www.alicephoto.example/'
 
       expect(zenfolioHandler.match(value, '<html></html>', zenfolioHeaders)).toBe(true)
     })
 
     it('should not match a custom domain without a marker', () => {
-      expect(zenfolioHandler.match('https://www.jennypodesta.com/', '<html></html>')).toBe(false)
+      expect(zenfolioHandler.match('https://www.alicephoto.example/', '<html></html>')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return the site feeds from the origin', () => {
-      const value = 'https://www.jennypodesta.com/p411800779'
+      const value = 'https://www.alicephoto.example/p411800779'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://www.jennypodesta.com/recent.rss',
+          uri: 'https://www.alicephoto.example/recent.rss',
           hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'rss' },
         },
         {
-          uri: 'https://www.jennypodesta.com/recent.atom',
+          uri: 'https://www.alicephoto.example/recent.atom',
           hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'atom' },
         },
         {
-          uri: 'https://www.jennypodesta.com/featured.rss',
+          uri: 'https://www.alicephoto.example/featured.rss',
           hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'rss' },
         },
         {
-          uri: 'https://www.jennypodesta.com/featured.atom',
+          uri: 'https://www.alicephoto.example/featured.atom',
           hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'atom' },
         },
         {
-          uri: 'https://www.jennypodesta.com/blog.rss',
+          uri: 'https://www.alicephoto.example/blog.rss',
           hint: { key: 'zenfolio:blog', label: 'Blog', format: 'rss' },
         },
         {
-          uri: 'https://www.jennypodesta.com/blog.atom',
+          uri: 'https://www.alicephoto.example/blog.atom',
+          hint: { key: 'zenfolio:blog', label: 'Blog', format: 'atom' },
+        },
+      ]
+
+      expect(zenfolioHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the scheme of an http page', () => {
+      const value = 'http://bobphotography.zenfolio.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://bobphotography.zenfolio.com/recent.rss',
+          hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'rss' },
+        },
+        {
+          uri: 'http://bobphotography.zenfolio.com/recent.atom',
+          hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'atom' },
+        },
+        {
+          uri: 'http://bobphotography.zenfolio.com/featured.rss',
+          hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'rss' },
+        },
+        {
+          uri: 'http://bobphotography.zenfolio.com/featured.atom',
+          hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'atom' },
+        },
+        {
+          uri: 'http://bobphotography.zenfolio.com/blog.rss',
+          hint: { key: 'zenfolio:blog', label: 'Blog', format: 'rss' },
+        },
+        {
+          uri: 'http://bobphotography.zenfolio.com/blog.atom',
           hint: { key: 'zenfolio:blog', label: 'Blog', format: 'atom' },
         },
       ]
@@ -152,6 +186,35 @@ describe('zenfolioHandler', () => {
 
     it('should return empty array for a URL that does not parse', () => {
       expect(zenfolioHandler.resolve('not-a-url')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the recent hint for a recent feed over http', () => {
+      const value = 'http://bobphotography.zenfolio.com/recent.rss'
+      const expected: DiscoverUriHint = {
+        key: 'zenfolio:recent',
+        label: 'Recent galleries',
+        format: 'rss',
+      }
+
+      expect(zenfolioHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return the Atom blog feed as itself', async () => {
+      const value = 'https://bobphotography.zenfolio.com/blog.atom'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [zenfolioHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'zenfolio:blog', label: 'Blog', format: 'atom' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

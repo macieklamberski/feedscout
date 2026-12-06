@@ -1,17 +1,13 @@
-import { parseUrl } from 'trousse'
+import { shaarli } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  findElement,
-  getCookieNames,
-  getScriptDirectory,
-  hasElementWithId,
-  hasMarker,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type ShaarliPage = { baseUrl: string }
+export type ShaarliPage = { scheme: string; host: string; base?: Array<string> }
+
+const feeds = withHintLabels(shaarli.feeds)
 
 export const isShaarliHtml = (content: string): boolean => {
   return hasElementWithId(content, 'shaarli-menu')
@@ -23,27 +19,29 @@ export const isShaarliHeaders = (headers: Headers): boolean => {
 
 // Shaarli 0.12 and later print the mount path in `js_base_path`. Older installs
 // route every page through one `index.php`, so its directory is the mount path.
-const getBasePath = (pathname: string, content: string | undefined): string => {
-  const input = findElement(content, (element) => {
-    return element.name === 'input' && element.attribs.name === 'js_base_path'
-  })
-
-  return input?.attribs.value ?? getScriptDirectory(pathname)
-}
-
 const getShaarliPage = (url: string, content: string | undefined): ShaarliPage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = shaarli.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  return { baseUrl: `${parsedUrl.origin}${getBasePath(parsedUrl.pathname, content)}` }
+  const { scheme, host } = page.values
+  const input = findElement(content, (element) => {
+    return element.name === 'input' && element.attribs.name === 'js_base_path'
+  })
+  const basePath = input?.attribs.value
+
+  if (basePath === undefined) {
+    return { scheme, host, base: page.values.base }
+  }
+
+  return { scheme, host, base: basePath.split('/').filter(Boolean) }
 }
 
 export const shaarliHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isShaarliHtml, headers: isShaarliHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isShaarliHtml, headers: isShaarliHeaders }, url)
   },
 
   resolve: (url, content) => {
@@ -53,16 +51,9 @@ export const shaarliHandler: PlatformHandler = {
       return []
     }
 
-    const { baseUrl } = page
-
     return [
-      // Installs older than 0.12 answer 404 on `/feed/*` and serve `/?do=rss` instead.
-      // Later installs redirect `/?do=rss` to the same feed.
-      {
-        uri: [`${baseUrl}/feed/rss`, `${baseUrl}/?do=rss`],
-        hint: composeHint('shaarli:posts', 'rss'),
-      },
-      { uri: `${baseUrl}/feed/atom`, hint: composeHint('shaarli:posts', 'atom') },
+      feeds.getFeedSpellings('posts', { values: page, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values: page, format: 'atom' }),
     ]
   },
 }

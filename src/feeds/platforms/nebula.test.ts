@@ -1,24 +1,27 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { NebulaUrl } from './nebula.js'
 import { nebulaHandler, parseNebulaUrl } from './nebula.js'
 
 describe('parseNebulaUrl', () => {
   it('should return the slug for a channel page', () => {
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
-    expect(parseNebulaUrl('https://nebula.tv/realengineering')).toEqual(expected)
+    expect(parseNebulaUrl('https://nebula.tv/alicescience')).toEqual(expected)
   })
 
   it('should return the slug for a channel subpage', () => {
-    const value = 'https://nebula.tv/realengineering/videos/some-video'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const value = 'https://nebula.tv/alicescience/videos/some-video'
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
     expect(parseNebulaUrl(value)).toEqual(expected)
   })
 
   it('should return the slug for the www host', () => {
-    const value = 'https://www.nebula.tv/realengineering'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const value = 'https://www.nebula.tv/alicescience'
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
     expect(parseNebulaUrl(value)).toEqual(expected)
   })
@@ -33,7 +36,7 @@ describe('parseNebulaUrl', () => {
     const expected: NebulaUrl = { kind: 'explore' }
 
     expect(parseNebulaUrl('https://nebula.tv/videos')).toEqual(expected)
-    expect(parseNebulaUrl('https://nebula.tv/videos/realengineering-why-ships-float')).toEqual(
+    expect(parseNebulaUrl('https://nebula.tv/videos/alicescience-why-ships-float')).toEqual(
       expected,
     )
   })
@@ -51,7 +54,7 @@ describe('parseNebulaUrl', () => {
   })
 
   it('should return undefined for another host', () => {
-    expect(parseNebulaUrl('https://example.com/realengineering')).toBeUndefined()
+    expect(parseNebulaUrl('https://example.com/alicescience')).toBeUndefined()
   })
 
   it('should return undefined for an invalid URL', () => {
@@ -72,19 +75,30 @@ describe('nebulaHandler', () => {
 
   describe('resolve', () => {
     it('should return free and Plus feeds for channel', () => {
-      const value = 'https://nebula.tv/realengineering'
+      const value = 'https://nebula.tv/alicescience'
       const expected = [
         {
-          uri: 'https://rss.nebula.app/video/channels/realengineering.rss',
+          uri: 'https://rss.nebula.app/video/channels/alicescience.rss',
           hint: { key: 'nebula:videos', label: 'Videos' },
         },
         {
-          uri: 'https://rss.nebula.app/video/channels/realengineering.rss?plus=true',
+          uri: 'https://rss.nebula.app/video/channels/alicescience.rss?plus=true',
           hint: { key: 'nebula:videos-plus', label: 'Videos (Plus)' },
         },
       ]
 
       expect(nebulaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel slug as the page writes it', async () => {
+      const value = 'https://nebula.tv/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rss.nebula.app/video/channels/alice+bob.rss',
+        hint: { key: 'nebula:videos', label: 'Videos' },
+      }
+      const [videosFeed] = await nebulaHandler.resolve(value)
+
+      expect(videosFeed).toEqual(expected)
     })
 
     it('should return global feeds for root path', () => {
@@ -301,6 +315,30 @@ describe('nebulaHandler', () => {
       ]
 
       expect(nebulaHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the videos hint for a channel feed', () => {
+      const value = 'https://rss.nebula.app/video/channels/alice-film-club.rss'
+      const expected: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
+
+      expect(nebulaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a channel feed as itself', async () => {
+      const value = 'https://rss.nebula.app/video/channels/alice-film-club.rss'
+      const hint: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [nebulaHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

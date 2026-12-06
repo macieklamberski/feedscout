@@ -1,49 +1,26 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { neocities } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, formatSuffixRegex, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: updates.
 
-export type NeocitiesUrl = { kind: 'site'; username: string }
-
-const domains = ['neocities.org']
-const hosts = ['neocities.org', 'www.neocities.org']
-
-export const parseNeocitiesUrl = (url: string): NeocitiesUrl | undefined => {
-  const subdomain = getTenantSubdomain(url, domains)
-
-  if (subdomain) {
-    return { kind: 'site', username: subdomain }
-  }
-
-  const [first, segment] = getPathSegments(url)
-  const username = segment?.replace(formatSuffixRegex, '')
-
-  if (!isHostOf(url, hosts) || !isAnyOf(first, 'site') || !username) {
-    return
-  }
-
-  return { kind: 'site', username }
-}
+const feeds = withHintLabels(neocities.feeds)
 
 export const neocitiesHandler: PlatformHandler = {
   match: (url) => {
-    return parseNeocitiesUrl(url) !== undefined
+    return neocities.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNeocitiesUrl(url)
+    const page = neocities.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://neocities.org/site/${parsed.username}.rss`,
-        hint: composeHint('neocities:updates'),
-      },
-    ]
+    return [feeds.getFeedEntry('updates', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

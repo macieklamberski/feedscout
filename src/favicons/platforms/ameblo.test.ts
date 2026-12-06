@@ -32,6 +32,15 @@ describe('amebloHandler', () => {
       expect(result).toEqual(expected)
     })
 
+    it('should return empty array for the default profile image', async () => {
+      const value = createPage(
+        '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"https://stat.profile.ameba.jp/profile_images/common/noimage_default.gif"}}}}}',
+      )
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+
+      expect(result).toEqual([])
+    })
+
     it('should return empty array when blogger is missing from bloggerMap', async () => {
       const result = await amebloHandler.resolve('https://ameblo.jp/bob/', alicePage)
 

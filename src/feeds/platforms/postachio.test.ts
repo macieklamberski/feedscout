@@ -1,44 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type PostachioUrl, parsePostachioUrl, postachioHandler } from './postachio.js'
-
-describe('parsePostachioUrl', () => {
-  it('should return the site for a site subdomain', () => {
-    const expected: PostachioUrl = { kind: 'site', subdomain: 'alice' }
-
-    expect(parsePostachioUrl('https://alice.postach.io/')).toEqual(expected)
-  })
-
-  it('should return the site for a post page', () => {
-    const expected: PostachioUrl = { kind: 'site', subdomain: 'alice' }
-
-    expect(parsePostachioUrl('https://alice.postach.io/post/some-post')).toEqual(expected)
-  })
-
-  it('should return the site for a tag page', () => {
-    const expected: PostachioUrl = { kind: 'site', subdomain: 'alice' }
-
-    expect(parsePostachioUrl('https://alice.postach.io/tag/travel')).toEqual(expected)
-  })
-
-  it('should lowercase the subdomain', () => {
-    const expected: PostachioUrl = { kind: 'site', subdomain: 'alice' }
-
-    expect(parsePostachioUrl('https://Alice.postach.io/')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parsePostachioUrl('https://postach.io/blog/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parsePostachioUrl('https://www.example.postach.io/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePostachioUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { postachioHandler } from './postachio.js'
 
 describe('postachioHandler', () => {
   describe('match', () => {
@@ -47,6 +11,8 @@ describe('postachioHandler', () => {
       [false, 'https://www.postach.io'],
       [false, 'https://postach.io'],
       [false, 'https://example.com'],
+      [false, 'https://postach.io/blog/'],
+      [false, 'https://www.example.postach.io/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -64,7 +30,7 @@ describe('postachioHandler', () => {
     })
 
     it('should return posts feed for site', () => {
-      const value = 'http://alice.postach.io/post/some-post'
+      const value = 'https://alice.postach.io/post/some-post'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://alice.postach.io/feed.xml',
@@ -73,6 +39,46 @@ describe('postachioHandler', () => {
       ]
 
       expect(postachioHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the posts feed under the page scheme for an http site', () => {
+      const value = 'http://alice.postach.io/post/some-post'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.postach.io/feed.xml',
+          hint: { key: 'postachio:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(postachioHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for the extensionless posts feed', () => {
+      const value = 'https://alice.postach.io/feed'
+      const expected: DiscoverUriHint = { key: 'postachio:posts', label: 'Posts' }
+
+      expect(postachioHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a posts feed over http as itself', async () => {
+      const value = 'http://alice.postach.io/feed.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [postachioHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.postach.io/feed.xml',
+          hint: { key: 'postachio:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,35 +1,37 @@
+import { bloggerDe } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: posts.
+// Handler needed for: posts-comments, topic.
 
-export type BloggerDeUrl = { kind: 'blog'; blog: string }
-
-const domains = ['blogger.de']
-
-export const parseBloggerDeUrl = (url: string): BloggerDeUrl | undefined => {
-  // A nested subdomain like a.b.blogger.de fails TLS, since the certificate covers one label.
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  return { kind: 'blog', blog }
-}
+const feeds = withHintLabels(bloggerDe.feeds)
 
 export const bloggerDeHandler: PlatformHandler = {
   match: (url) => {
-    return parseBloggerDeUrl(url) !== undefined
+    // A nested subdomain like a.b.blogger.de fails TLS, since the certificate covers one label.
+    return bloggerDe.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    if (!parseBloggerDeUrl(url)) {
+    const page = bloggerDe.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
+
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    if (page?.key === 'topic') {
+      return [
+        pageFeeds.getFeedEntry('topic', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
+        pageFeeds.getFeedEntry('posts-comments'),
+      ]
+    }
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('blogger-de:posts') }]
+    return [pageFeeds.getFeedEntry('posts'), pageFeeds.getFeedEntry('posts-comments')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

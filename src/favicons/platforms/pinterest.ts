@@ -1,4 +1,6 @@
-import { isNonEmptyString } from 'trousse'
+import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
+import { pinterest } from 'urlatlas'
+import { pinterest as pinterestFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptText } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
@@ -7,8 +9,9 @@ import { getResponseText } from '../utils.js'
 
 const platform = 'pinterest'
 
-// A user without an avatar gets the generic s.pinimg.com/images/user/default_280.png.
-const defaultAvatarRegex = /\/images\/user\/default_/
+type PinterestProps = {
+  initialReduxState?: { users?: Record<string, { username?: string; image_xlarge_url?: string }> }
+}
 
 const findProfileImage = (content: string, username: string): string | undefined => {
   const json = getScriptText(content, '__PWS_INITIAL_PROPS__')
@@ -17,23 +20,17 @@ const findProfileImage = (content: string, username: string): string | undefined
     return
   }
 
-  let users = {}
+  const users = parseJson<PinterestProps>(json)?.initialReduxState?.users ?? {}
 
-  try {
-    users = JSON.parse(json)?.initialReduxState?.users ?? {}
-  } catch {
-    return
-  }
-
-  for (const user of Object.values<{ username?: string; image_xlarge_url?: string }>(users)) {
-    if (user?.username?.toLowerCase() !== username.toLowerCase()) {
+  for (const user of Object.values(users)) {
+    if (!isLooseMatch(user?.username, username)) {
       continue
     }
 
     const image = user.image_xlarge_url
 
-    if (isNonEmptyString(image) && !defaultAvatarRegex.test(image)) {
-      return image
+    if (isNonEmptyString(image) && pinterestFavicons.readUrl(image)?.key !== 'placeholder') {
+      return pinterestFavicons.getMainFaviconUrl(image) ?? image
     }
   }
 }
@@ -70,7 +67,16 @@ export const pinterestEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://www.pinterest.com/${ref.id}/`)
+  const rawValues = pinterest.pages.readUrl(ref.url)?.rawValues
+  const profileUrl = pinterest.pages
+    .forSite(ref.url)
+    ?.buildUrl('user', { username: ref.id }, { rawValues })
+
+  if (!profileUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(profileUrl)
   const body = getResponseText(response)
   const image = findProfileImage(body, ref.id)
 

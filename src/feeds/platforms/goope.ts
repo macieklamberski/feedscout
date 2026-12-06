@@ -1,38 +1,26 @@
-import {
-  getPathSegments,
-  isAnyOf,
-  isHostOf,
-  isHostOrSubdomainOf,
-  parseUrl,
-  resolveUrl,
-} from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { goope } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type GoopeUrl = { kind: 'freeSite' | 'site'; sitePath: string; isMemberPage: boolean }
+export type GoopeUrl = {
+  kind: 'freeSite' | 'site'
+  site?: string
+  isMemberPage: boolean
+  isAssociationPage: boolean
+}
 
-const hosts = ['r.goope.jp']
-const domains = ['goope.jp']
-const assetHosts = ['cdn.goope.jp']
-
-const templateRegex = /^t_(\d+)$/i
-const qrCodePathRegex = /^\/qr\//i
+const feeds = withHintLabels(goope.feeds)
 
 const isQrCode = (src: string | undefined): boolean => {
-  const qrCodeUrl = parseUrl(resolveUrl(src ?? '') ?? '')
-
-  if (!qrCodeUrl) {
-    return false
-  }
-
-  return isHostOf(qrCodeUrl, hosts) && qrCodePathRegex.test(qrCodeUrl.pathname)
+  return goope.pages.readUrl(resolveUrl(src ?? '') ?? '')?.key === 'qr'
 }
 
 const isGoopeAsset = (href: string | undefined): boolean => {
-  return isHostOf(resolveUrl(href ?? '') ?? '', assetHosts)
+  return goope.pages.readUrl(resolveUrl(href ?? '') ?? '')?.key === 'asset'
 }
 
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon
@@ -54,41 +42,34 @@ export const isGoopeHtml = (content: string): boolean => {
 }
 
 export const parseGoopeUrl = (url: string): GoopeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  // The any-host rows read r.goope.jp as a custom domain, so its own rows are read first.
+  const ownPage = goope.pages.readUrl(url)
 
-  if (!parsedUrl) {
-    return
-  }
-
-  const segments = getPathSegments(parsedUrl)
-  let kind: GoopeUrl['kind'] = 'site'
-  let sitePath = ''
-
-  if (isHostOf(parsedUrl, hosts)) {
-    const site = segments.shift()
-
-    // The root of r.goope.jp redirects to goope.jp.
-    if (!site) {
-      return
+  if (ownPage?.key === 'site' || ownPage?.key === 'association' || ownPage?.key === 'members') {
+    return {
+      kind: 'freeSite',
+      site: ownPage.values.site,
+      isMemberPage: ownPage.key === 'members',
+      isAssociationPage: ownPage.key !== 'site',
     }
+  }
 
-    kind = 'freeSite'
-    sitePath = `/${site}`
-  } else if (isHostOrSubdomainOf(parsedUrl, domains)) {
+  // The root of r.goope.jp redirects to goope.jp.
+  if (ownPage) {
     return
   }
 
-  // A `t_{id}` segment serves the site in another template, and its pages link the feed under it.
-  const templateId = segments[0]?.match(templateRegex)?.[1]
+  const page = goope.pages.readUrl(url, { isAnyHost: true })
 
-  if (templateId) {
-    segments.shift()
-    sitePath = `${sitePath}/t_${templateId}`
+  if (!page) {
+    return
   }
 
-  const isMemberPage = isAnyOf(segments[0], 'shokokai') && isAnyOf(segments[1], 'member')
-
-  return { kind, sitePath, isMemberPage }
+  return {
+    kind: 'site',
+    isMemberPage: page.key === 'members',
+    isAssociationPage: page.key === 'members' || page.key === 'association',
+  }
 }
 
 export const goopeHandler: PlatformHandler = {
@@ -96,7 +77,7 @@ export const goopeHandler: PlatformHandler = {
     const parsed = parseGoopeUrl(url)
 
     if (parsed?.kind === 'site') {
-      return hasMarker(content, headers, { html: isGoopeHtml })
+      return hasMarker(content, headers, { html: isGoopeHtml }, url)
     }
 
     return parsed !== undefined
@@ -109,19 +90,32 @@ export const goopeHandler: PlatformHandler = {
       return []
     }
 
-    const siteUrl = `${new URL(url).origin}${parsed.sitePath}`
-    const uris: Array<DiscoverUriEntry> = []
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    const params = { site: parsed.site }
+    const rawValues = goope.pages.readUrl(url)?.rawValues
 
     // A chamber of commerce site collects its members' news under /shokokai/member.
     if (parsed.isMemberPage) {
-      uris.push({
-        uri: `${siteUrl}/shokokai/member/feed.rss`,
-        hint: composeHint('goope:member-news', 'rdf'),
-      })
+      return [
+        pageFeeds.getFeedEntry('member-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
+      ]
     }
 
-    uris.push({ uri: `${siteUrl}/feed.rss`, hint: composeHint('goope:news', 'rdf') })
+    if (parsed.isAssociationPage) {
+      return [
+        pageFeeds.getFeedEntry('association-news', { values: params, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' }),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('news', { values: params, rawValues, format: 'rdf' })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

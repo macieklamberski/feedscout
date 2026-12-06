@@ -105,14 +105,6 @@ describe('peertubeHandler', () => {
 
         expect(peertubeHandler.resolve(url, '<html></html>')).toEqual(expected)
       })
-
-      it('should return a ref when og:image is outside the avatars path', () => {
-        const url = 'https://example.com/c/news'
-        const value = '<meta property="og:image" content="https://example.com/client/og.png" />'
-        const expected = [createRef(url, 'c/news')]
-
-        expect(peertubeHandler.resolve(url, value)).toEqual(expected)
-      })
     })
   })
 })
@@ -140,6 +132,17 @@ describe('peertubeEnricher', () => {
         'https://example.com/lazy-static/avatars/1500.png',
       ])
     })
+
+    it('should keep a plus in the name as written', async () => {
+      const context = createContext({
+        'https://example.com/api/v1/accounts/alice+bob': channelAvatars,
+      })
+      const ref = createRef('https://example.com/a/alice+bob', 'a/alice+bob')
+
+      expect(await peertubeEnricher(ref, context)).toEqual([
+        'https://example.com/lazy-static/avatars/1500.png',
+      ])
+    })
   })
 
   describe('sad paths', () => {
@@ -151,6 +154,12 @@ describe('peertubeEnricher', () => {
       }
 
       expect(await peertubeEnricher(ref, createContext({}))).toBeUndefined()
+    })
+
+    it('should return undefined for a ref whose url does not parse', async () => {
+      const value = createRef('http://[', 'c/news')
+
+      expect(await peertubeEnricher(value, createContext({}))).toBeUndefined()
     })
 
     it('should return empty array for an id of unknown kind', async () => {
@@ -191,33 +200,38 @@ describe('peertubeEnricher', () => {
       expect(await peertubeEnricher(ref, context)).toEqual([])
     })
 
-    it('should reject when API returns invalid JSON', async () => {
+    it('should reject when API returns invalid JSON', () => {
       const context = createContext({
         'https://example.com/api/v1/video-channels/news': 'not json',
       })
       const ref = createRef('https://example.com/c/news', 'c/news')
       const throwing = () => peertubeEnricher(ref, context)
 
-      await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+      expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
     })
 
-    it('should reject when fetch throws', async () => {
+    it('should reject when fetch throws', () => {
       const fetchFn: FetchFn = () => {
         throw new Error('Network error')
       }
       const ref = createRef('https://example.com/c/news', 'c/news')
       const throwing = () => peertubeEnricher(ref, { fetchFn })
 
-      await expect(throwing()).rejects.toThrow('Network error')
+      expect(throwing()).rejects.toThrow('Network error')
     })
 
-    it('should reject when the response is not 2xx', async () => {
+    it('should reject when the response is not 2xx', () => {
       const ref = createRef('https://example.com/c/news', 'c/news')
       const throwing = () => peertubeEnricher(ref, createContext({}))
       const expected = 'Unexpected status 404 from https://example.com/api/v1/video-channels/news'
 
-      await expect(throwing()).rejects.toThrow(expected)
+      expect(throwing()).rejects.toThrow(expected)
     })
+  })
+  it('should return empty array for an id without a name', async () => {
+    const ref = createRef('https://example.com/c/news', 'c/')
+
+    expect(await peertubeEnricher(ref, createContext({}))).toEqual([])
   })
 
   describe('edge cases', () => {

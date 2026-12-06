@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { isPleromaHtml, type PleromaUrl, parsePleromaUrl, pleromaHandler } from './pleroma.js'
 
+const pageUrl = 'https://example.com/'
 const pleromaHtml =
   '<html><head><link rel="preload" href="/api/pleroma/frontend_configurations" as="fetch"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
@@ -11,6 +12,13 @@ describe('parsePleromaUrl', () => {
     const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
 
     expect(parsePleromaUrl('https://pleroma.example/users/alice')).toEqual(expected)
+  })
+
+  it('should decode a percent-encoded username', () => {
+    const value = 'https://pleroma.example/users/j%C3%B6rg'
+    const expected: PleromaUrl = { kind: 'profile', username: 'jörg' }
+
+    expect(parsePleromaUrl(value)).toEqual(expected)
   })
 
   it('should return the profile for a capitalized users segment', () => {
@@ -43,24 +51,24 @@ describe('parsePleromaUrl', () => {
 describe('pleromaHandler', () => {
   describe('isPleromaHtml', () => {
     it('should return true for the preloaded frontend config', () => {
-      expect(isPleromaHtml(pleromaHtml)).toBe(true)
+      expect(isPleromaHtml(pleromaHtml, pageUrl)).toBe(true)
     })
 
     it('should return true for the inlined frontend config', () => {
       const value =
         '<script id="initial-results" type="application/json">{"/api/pleroma/frontend_configurations":"e30="}</script>'
 
-      expect(isPleromaHtml(value)).toBe(true)
+      expect(isPleromaHtml(value, pageUrl)).toBe(true)
     })
 
     it('should return false for the API path in prose', () => {
       const value = '<p>The admin endpoints sit under /api/pleroma/admin.</p>'
 
-      expect(isPleromaHtml(value)).toBe(false)
+      expect(isPleromaHtml(value, pageUrl)).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(isPleromaHtml(otherHtml)).toBe(false)
+      expect(isPleromaHtml(otherHtml, pageUrl)).toBe(false)
     })
   })
 

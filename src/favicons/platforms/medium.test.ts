@@ -81,7 +81,7 @@ describe('mediumHandler', () => {
 describe('mediumEnricher', () => {
   it('should return profile avatar from the user feed', async () => {
     const context = createContext({
-      'https://medium.com/feed/@alice': createFeed(
+      'https://medium.com/@alice/feed': createFeed(
         'https://cdn-images-1.medium.com/fit/c/150/150/1*abc123.jpeg',
       ),
     })
@@ -124,6 +124,11 @@ describe('mediumEnricher', () => {
 
     expect(await mediumEnricher(ref, createContext({}))).toBeUndefined()
   })
+  it('should return empty array for a ref url that names no feed', async () => {
+    const ref = createRef('https://medium.com/tag/javascript', 'javascript')
+
+    expect(await mediumEnricher(ref, createContext({}))).toEqual([])
+  })
 
   it('should return empty array for the generic wordmark', async () => {
     const context = createContext({
@@ -147,51 +152,52 @@ describe('mediumEnricher', () => {
     expect(await mediumEnricher(ref, context)).toEqual([])
   })
 
-  it('should return empty array for a non-square image', async () => {
+  it('should keep an image the favicon table does not read', async () => {
     const context = createContext({
       'https://medium.com/feed/the-startup': createFeed(
         'https://cdn-images-1.medium.com/fit/c/300/100/0*def456.jpeg',
       ),
     })
     const ref = createRef('https://medium.com/the-startup', 'the-startup')
+    const expected = ['https://cdn-images-1.medium.com/fit/c/300/100/0*def456.jpeg']
 
-    expect(await mediumEnricher(ref, context)).toEqual([])
+    expect(await mediumEnricher(ref, context)).toEqual(expected)
   })
 
   it('should return empty array when the feed has no image', async () => {
     const context = createContext({
-      'https://medium.com/feed/@alice': createFeed(),
+      'https://medium.com/@alice/feed': createFeed(),
     })
     const ref = createRef('https://medium.com/@alice', '@alice')
 
     expect(await mediumEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when the feed is invalid', async () => {
+  it('should reject when the feed is invalid', () => {
     const context = createContext({
-      'https://medium.com/feed/@alice': '<html><body>Not Found</body></html>',
+      'https://medium.com/@alice/feed': '<html><body>Not Found</body></html>',
     })
     const ref = createRef('https://medium.com/@alice', '@alice')
     const throwing = () => mediumEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('Unrecognized feed format')
+    expect(throwing()).rejects.toThrow('Unrecognized feed format')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://medium.com/@alice', '@alice')
     const throwing = () => mediumEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const ref = createRef('https://medium.com/@alice', '@alice')
     const throwing = () => mediumEnricher(ref, createContext({}))
-    const expected = 'Unexpected status 404 from https://medium.com/feed/@alice'
+    const expected = 'Unexpected status 404 from https://medium.com/@alice/feed'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

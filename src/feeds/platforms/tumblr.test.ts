@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { TumblrUrl } from './tumblr.js'
 import { parseTumblrUrl, tumblrHandler } from './tumblr.js'
 
@@ -114,20 +117,40 @@ describe('tumblrHandler', () => {
 
     it('should return the tag feed for a capitalized tagged segment', () => {
       const value = 'https://example.tumblr.com/Tagged/updates'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.tumblr.com/tagged/updates/rss',
           hint: { key: 'tumblr:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://example.tumblr.com/rss',
+          hint: { key: 'tumblr:posts', label: 'Posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
         },
       ]
 
       expect(tumblrHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URL for blog', () => {
+    it('should return the posts, theme posts and podcast feeds for blog', () => {
       const value = 'https://example.tumblr.com'
       const expected = [
         { uri: 'https://example.tumblr.com/rss', hint: { key: 'tumblr:posts', label: 'Posts' } },
+        {
+          uri: 'https://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
+        },
       ]
 
       expect(tumblrHandler.resolve(value)).toEqual(expected)
@@ -135,23 +158,123 @@ describe('tumblrHandler', () => {
 
     it('should return tagged feed URL for tag page', () => {
       const value = 'https://example.tumblr.com/tagged/photography'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.tumblr.com/tagged/photography/rss',
           hint: { key: 'tumblr:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://example.tumblr.com/rss',
+          hint: { key: 'tumblr:posts', label: 'Posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
         },
       ]
 
       expect(tumblrHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return blog subdomain feed URL for www.tumblr.com blog path', () => {
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.tumblr.com/tagged/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.tumblr.com/tagged/c+plus/rss',
+        hint: { key: 'tumblr:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await tumblrHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
+    it('should return the blog subdomain feeds for www.tumblr.com blog path', () => {
       const value = 'https://www.tumblr.com/example/123/example-post'
       const expected = [
         { uri: 'https://example.tumblr.com/rss', hint: { key: 'tumblr:posts', label: 'Posts' } },
+        {
+          uri: 'https://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'https://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
+        },
       ]
 
       expect(tumblrHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of an http blog page', () => {
+      const value = 'http://example.tumblr.com/post/123'
+      const expected = [
+        { uri: 'http://example.tumblr.com/rss', hint: { key: 'tumblr:posts', label: 'Posts' } },
+        {
+          uri: 'http://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'http://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(tumblrHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of an http tag page', () => {
+      const value = 'http://example.tumblr.com/tagged/updates'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.tumblr.com/tagged/updates/rss',
+          hint: { key: 'tumblr:tag', label: 'Tag' },
+        },
+        {
+          uri: 'http://example.tumblr.com/rss',
+          hint: { key: 'tumblr:posts', label: 'Posts' },
+        },
+        {
+          uri: 'http://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+        {
+          uri: 'http://example.tumblr.com/podcast',
+          hint: { key: 'tumblr:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(tumblrHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed under rss', () => {
+      const value = 'https://example.tumblr.com/podcast/rss'
+      const expected: DiscoverUriHint = { key: 'tumblr:podcast', label: 'Podcast' }
+
+      expect(tumblrHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a theme posts feed as itself', async () => {
+      const value = 'https://example.tumblr.com/?format=rss'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [tumblrHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.tumblr.com/?format=rss',
+          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,57 +1,34 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { pinterest } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: pins.
 
 export type PinterestUrl =
   | { kind: 'user'; username: string }
   | { kind: 'tab'; username: string }
   | { kind: 'board'; username: string; board: string }
 
-export const hosts = ['pinterest.com', 'www.pinterest.com']
-const domains = ['pinterest.com']
+export const hosts = pinterest.hosts.exact
 
-// A country site such as pinterest.co.uk redirects to its label on pinterest.com, uk.pinterest.com,
-// which serves the same profiles and boards.
-// length: keeps service hosts such as help out
-const countryLabelRegex = /^[a-z]{2}$/
-
-// Profile tabs of a user, which name the user, not a board.
-const userSubpaths = ['pins', 'boards', '_saved', '_created', 'followers', 'following']
-
-const isPinterestHost = (parsedUrl: URL): boolean => {
-  if (isHostOf(parsedUrl, hosts)) {
-    return true
-  }
-
-  return countryLabelRegex.test(getTenantSubdomain(parsedUrl, domains) ?? '')
-}
+const feeds = withHintLabels(pinterest.feeds)
 
 export const parsePinterestUrl = (url: string): PinterestUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pinterest.pages.readUrl(url)
 
-  if (!parsedUrl || !isPinterestHost(parsedUrl)) {
+  if (!page) {
     return
   }
 
-  const [username, board] = getPathSegments(parsedUrl)
+  const { username } = page.values
 
-  // Pinterest names carry no dots, so a dotted segment such as robots.txt is a file of the site.
-  if (!username || username.includes('.')) {
-    return
+  // A profile tab, such as /{user}/pins, reads as the user through an alias.
+  if (page.key === 'user') {
+    return { kind: page.isAliasMatch ? 'tab' : 'user', username }
   }
 
-  if (!board) {
-    return { kind: 'user', username }
-  }
-
-  if (isAnyOf(board, userSubpaths)) {
-    return { kind: 'tab', username }
-  }
-
-  return { kind: 'board', username, board }
+  return { kind: 'board', username, board: page.values.board }
 }
 
 export const pinterestHandler: PlatformHandler = {
@@ -66,20 +43,16 @@ export const pinterestHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinterest.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'board') {
-      return [
-        {
-          uri: `https://www.pinterest.com/${parsed.username}/${parsed.board}.rss`,
-          hint: composeHint('pinterest:board'),
-        },
-      ]
+      const params = { username: parsed.username, board: parsed.board }
+
+      return [feeds.getFeedEntry('board', { values: params, rawValues })]
     }
 
-    return [
-      {
-        uri: `https://www.pinterest.com/${parsed.username}/feed.rss`,
-        hint: composeHint('pinterest:pins'),
-      },
-    ]
+    return [feeds.getFeedEntry('pins', { values: { username: parsed.username }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

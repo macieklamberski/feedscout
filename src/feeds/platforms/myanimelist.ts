@@ -1,111 +1,49 @@
-import { composeQuery, decodeSegment, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { myanimelist } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers featured, news (html), partly covers profile.
-// Handler needed for: animelist, history, mangalist.
+// Handler needed for: anime, blog, featured, manga, news, recently-read, recently-watched.
 
-export type MyanimelistUrl =
-  | { kind: 'profile'; username: string }
-  | { kind: 'user'; username: string }
-  | { kind: 'news' }
-  | { kind: 'featured' }
+export const hosts = myanimelist.hosts.exact
 
-export const hosts = ['myanimelist.net', 'www.myanimelist.net']
-const profileRegex = /^\/profile\/([^/]+)\/?$/i
-const userRegex = /^\/(?:profile|animelist|mangalist|history)\/([^/]+)/i
-const newsRegex = /^\/news(?:\/|$)/i
-const featuredRegex = /^\/featured(?:\/|$)/i
-
-export const parseMyanimelistUrl = (url: string): MyanimelistUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-
-  if (newsRegex.test(pathname)) {
-    return { kind: 'news' }
-  }
-
-  if (featuredRegex.test(pathname)) {
-    return { kind: 'featured' }
-  }
-
-  // The profile page itself, while its tabs, lists and history are the user's other pages.
-  const profileUsername = pathname.match(profileRegex)?.[1]
-
-  if (profileUsername) {
-    return { kind: 'profile', username: profileUsername }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username) {
-    return { kind: 'news' }
-  }
-
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(myanimelist.feeds)
 
 export const myanimelistHandler: PlatformHandler = {
   match: (url) => {
-    return parseMyanimelistUrl(url) !== undefined
+    return myanimelist.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMyanimelistUrl(url)
+    const page = myanimelist.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'news') {
-      return [
-        {
-          uri: 'https://myanimelist.net/rss/news.xml',
-          hint: composeHint('myanimelist:news'),
-        },
-      ]
+    // The news and featured articles feeds need no value from the page, so every page builds them
+    // after its own feeds.
+    if (page.key === 'news') {
+      return [feeds.getFeedEntry('news'), feeds.getFeedEntry('featured')]
     }
 
-    if (parsed.kind === 'featured') {
-      return [
-        {
-          uri: 'https://myanimelist.net/rss/featured.xml',
-          hint: composeHint('myanimelist:featured'),
-        },
-      ]
+    if (page.key === 'featured') {
+      return [feeds.getFeedEntry('featured'), feeds.getFeedEntry('news')]
     }
 
-    const username = decodeSegment(parsed.username) ?? parsed.username
-    const uris: Array<DiscoverUriEntry> = []
+    const { username } = page.values
+    const { rawValues } = page
 
-    uris.push({
-      uri: `https://myanimelist.net/rss.php${composeQuery({ type: 'rw', u: username })}`,
-      hint: composeHint('myanimelist:anime'),
-    })
-    uris.push({
-      uri: `https://myanimelist.net/rss.php${composeQuery({ type: 'rm', u: username })}`,
-      hint: composeHint('myanimelist:manga'),
-    })
-    uris.push({
-      uri: `https://myanimelist.net/rss.php${composeQuery({ type: 'rwe', u: username })}`,
-      hint: composeHint('myanimelist:recently-watched'),
-    })
-    uris.push({
-      uri: `https://myanimelist.net/rss.php${composeQuery({ type: 'rrm', u: username })}`,
-      hint: composeHint('myanimelist:recently-read'),
-    })
-    uris.push({
-      uri: `https://myanimelist.net/rss.php${composeQuery({ type: 'blog', u: username })}`,
-      hint: composeHint('myanimelist:blog'),
-    })
-
-    return uris
+    return [
+      feeds.getFeedEntry('anime', { values: { username }, rawValues }),
+      feeds.getFeedEntry('manga', { values: { username }, rawValues }),
+      feeds.getFeedEntry('recently-watched', { values: { username }, rawValues }),
+      feeds.getFeedEntry('recently-read', { values: { username }, rawValues }),
+      feeds.getFeedEntry('blog', { values: { username }, rawValues }),
+      feeds.getFeedEntry('news'),
+      feeds.getFeedEntry('featured'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

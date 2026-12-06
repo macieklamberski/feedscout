@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { isUcozHeaders, parseUcozUrl, type UcozUrl, ucozHandler } from './ucoz.js'
 
 describe('isUcozHeaders', () => {
@@ -97,8 +99,8 @@ describe('parseUcozUrl', () => {
     expect(parseUcozUrl('https://example.at.ua/gb/')).toEqual(expected)
   })
 
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseUcozUrl('https://forum.example.ucoz.ru/')).toBeUndefined()
+  it('should return undefined for a page of uCoz itself', () => {
+    expect(parseUcozUrl('https://www.ucoz.ru/')).toBeUndefined()
   })
 
   it('should return undefined for invalid URL', () => {
@@ -109,11 +111,14 @@ describe('parseUcozUrl', () => {
 describe('ucozHandler', () => {
   describe('match', () => {
     const hostCases: Array<[boolean, string]> = [
-      [true, 'https://example.at.ua/'],
       [true, 'https://example.ucoz.ru/news/'],
-      [true, 'https://example.narod.ru/'],
+      [true, 'https://example.ucoz.ua/'],
+      [true, 'https://example.ucoz.club/'],
+      [true, 'https://example.ucoz.site/'],
       [true, 'http://example.ucoz.pl/'],
       [true, 'http://example.ucoz.co.uk/'],
+      [false, 'https://example.at.ua/'],
+      [false, 'https://example.narod.ru/'],
       [false, 'https://www.ucoz.ru/'],
       [false, 'https://ucoz.ru/'],
       [false, 'https://example.com/'],
@@ -127,6 +132,12 @@ describe('ucozHandler', () => {
       const headers = new Headers({ 'set-cookie': '8exampleuCoz=; path=/' })
 
       expect(ucozHandler.match('https://www.example.com/', '', headers)).toBe(true)
+    })
+
+    it('should return true for a site on a free domain with the uCoz cookie', () => {
+      const headers = new Headers({ 'set-cookie': '7exampleuCoz=; path=/' })
+
+      expect(ucozHandler.match('https://example.at.ua/', '', headers)).toBe(true)
     })
 
     it('should return false for a custom domain without the uCoz cookie', () => {
@@ -164,6 +175,10 @@ describe('ucozHandler', () => {
           uri: 'https://example.ucoz.ru/publ/rss',
           hint: { key: 'ucoz:publ', label: 'Articles' },
         },
+        {
+          uri: 'https://example.ucoz.ru/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
+        },
       ]
 
       expect(ucozHandler.resolve(value)).toEqual(expected)
@@ -175,6 +190,10 @@ describe('ucozHandler', () => {
         {
           uri: 'https://example.ucoz.ru/forum/rss',
           hint: { key: 'ucoz:forum', label: 'Forum' },
+        },
+        {
+          uri: 'https://example.ucoz.ru/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
         },
       ]
 
@@ -192,6 +211,10 @@ describe('ucozHandler', () => {
           uri: 'https://example.at.ua/forum/rss',
           hint: { key: 'ucoz:forum', label: 'Forum' },
         },
+        {
+          uri: 'https://example.at.ua/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
+        },
       ]
 
       expect(ucozHandler.resolve(value)).toEqual(expected)
@@ -207,6 +230,61 @@ describe('ucozHandler', () => {
       ]
 
       expect(ucozHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http origin of a custom domain', () => {
+      const value = 'http://example.com/news/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.com/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
+        },
+      ]
+
+      expect(ucozHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the section and forum feeds for a topic page on a custom domain', () => {
+      const value = 'https://example.com/forum/108-107-1'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/forum/108-0-0-37',
+          hint: { key: 'ucoz:forum-section', label: 'Forum section' },
+        },
+        {
+          uri: 'https://example.com/forum/rss',
+          hint: { key: 'ucoz:forum', label: 'Forum' },
+        },
+        {
+          uri: 'https://example.com/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
+        },
+      ]
+
+      expect(ucozHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the forum hint for the forum feed as section 0', () => {
+      const value = 'https://example.ucoz.kz/forum/0-0-0-37'
+      const expected: DiscoverUriHint = { key: 'ucoz:forum', label: 'Forum' }
+
+      expect(ucozHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return no feed on the www host of a site', async () => {
+      const value = 'http://www.example.ucoz.ru/news/rss'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [ucozHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

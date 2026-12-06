@@ -1,42 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import {
-  type BlogspotPage,
-  type BlogspotUrl,
-  blogspotHandler,
-  getBlogspotPage,
-  parseBlogspotUrl,
-} from './blogspot.js'
-
-describe('parseBlogspotUrl', () => {
-  it('should return the label for a label page', () => {
-    const expected: BlogspotUrl = { kind: 'label', label: 'News' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.com/search/label/News')).toEqual(expected)
-  })
-
-  it('should return the post for a post page', () => {
-    const expected: BlogspotUrl = { kind: 'post' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.com/2024/01/hello.html')).toEqual(expected)
-  })
-
-  it('should return the blog for any other page', () => {
-    const expected: BlogspotUrl = { kind: 'blog' }
-
-    expect(parseBlogspotUrl('https://example.blogspot.co.uk/')).toEqual(expected)
-  })
-
-  it('should return the label for a label page on a custom domain', () => {
-    const expected: BlogspotUrl = { kind: 'label', label: 'News' }
-
-    expect(parseBlogspotUrl('https://example.com/search/label/News')).toEqual(expected)
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseBlogspotUrl('not-a-url')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { type BlogspotPage, blogspotHandler, getBlogspotPage } from './blogspot.js'
 
 describe('getBlogspotPage', () => {
   const value = 'https://example.blogspot.com/2024/01/some-post.html'
@@ -81,6 +47,7 @@ describe('blogspotHandler', () => {
       [true, 'https://example.blogspot.in'],
       [true, 'https://example.blogspot.jp'],
       [true, 'https://example.blogspot.com.br'],
+      [true, 'https://example.blogspot.zz'],
       [false, 'https://blogspot.com'],
       [false, 'https://example.com'],
     ]
@@ -115,12 +82,11 @@ describe('blogspotHandler', () => {
     })
 
     it('should return false for an archived copy of a Blogger page', () => {
+      const url = 'https://web.archive.org/web/2023/https://example.com/'
       const value =
         '<script src="https://web.archive.org/web/2023js_/https://www.blogger.com/static/v1/widgets/851759228-widgets.js"></script>'
 
-      expect(
-        blogspotHandler.match('https://web.archive.org/web/2023/https://example.com/', value),
-      ).toBe(false)
+      expect(blogspotHandler.match(url, value)).toBe(false)
     })
   })
 
@@ -129,16 +95,35 @@ describe('blogspotHandler', () => {
       expect(blogspotHandler.resolve('not-a-url')).toEqual([])
     })
 
+    it('should keep the plus of a label as the page writes it', async () => {
+      const value = 'https://example.blogspot.com/search/label/Call+of+Cthulhu'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.blogspot.com/feeds/posts/default/-/Call+of+Cthulhu',
+        hint: { key: 'blogspot:label', label: 'Label', format: 'atom' },
+      }
+      const [labelFeed] = await blogspotHandler.resolve(value)
+
+      expect(labelFeed).toEqual(expected)
+    })
+
     it('should return the label feed for a label page on a custom domain', () => {
-      const value = 'https://example.com/search/label/Chris%20Rossini'
+      const value = 'https://example.com/search/label/Alice%20Smith'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/feeds/posts/default/-/Chris%20Rossini',
+          uri: 'https://example.com/feeds/posts/default/-/Alice%20Smith',
           hint: { key: 'blogspot:label', label: 'Label', format: 'atom' },
         },
         {
-          uri: 'https://example.com/feeds/posts/default/-/Chris%20Rossini?alt=rss',
+          uri: 'https://example.com/feeds/posts/default/-/Alice%20Smith?alt=rss',
           hint: { key: 'blogspot:label', label: 'Label', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/feeds/posts/summary/-/Alice%20Smith',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/feeds/posts/summary/-/Alice%20Smith?alt=rss',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'rss' },
         },
         {
           uri: 'https://example.com/feeds/posts/default',
@@ -164,6 +149,14 @@ describe('blogspotHandler', () => {
           uri: 'https://example.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value)).toEqual(expected)
@@ -179,6 +172,14 @@ describe('blogspotHandler', () => {
         {
           uri: 'https://example.blogspot.com/feeds/posts/default/-/technology?alt=rss',
           hint: { key: 'blogspot:label', label: 'Label', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary/-/technology',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary/-/technology?alt=rss',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'rss' },
         },
         {
           uri: 'https://example.blogspot.com/feeds/posts/default',
@@ -203,6 +204,14 @@ describe('blogspotHandler', () => {
         {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
         },
       ]
 
@@ -236,6 +245,54 @@ describe('blogspotHandler', () => {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
+      ]
+
+      expect(blogspotHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return feed URLs for a blog on an unlisted country domain', () => {
+      const value = 'https://example.blogspot.zz'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/default',
+          hint: { key: 'blogspot:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/default?alt=rss',
+          hint: { key: 'blogspot:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary',
+          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary?alt=rss',
+          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/default',
+          hint: { key: 'blogspot:comments', label: 'Comments', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
+          hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value)).toEqual(expected)
@@ -267,6 +324,14 @@ describe('blogspotHandler', () => {
         {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
         },
       ]
 
@@ -314,6 +379,14 @@ describe('blogspotHandler', () => {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value, content)).toEqual(expected)
@@ -359,6 +432,14 @@ describe('blogspotHandler', () => {
         {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
         },
       ]
 
@@ -410,6 +491,14 @@ describe('blogspotHandler', () => {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value, content)).toEqual(expected)
@@ -443,6 +532,14 @@ describe('blogspotHandler', () => {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value, content)).toEqual(expected)
@@ -458,6 +555,14 @@ describe('blogspotHandler', () => {
         {
           uri: 'https://example.blogspot.com/feeds/posts/default/-/technology?alt=rss',
           hint: { key: 'blogspot:label', label: 'Label', format: 'rss' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary/-/technology',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/posts/summary/-/technology?alt=rss',
+          hint: { key: 'blogspot:label-summary', label: 'Label summary', format: 'rss' },
         },
         {
           uri: 'https://example.blogspot.com/feeds/posts/default',
@@ -483,9 +588,62 @@ describe('blogspotHandler', () => {
           uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
           hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
         },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
+        },
+        {
+          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
+          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
+        },
       ]
 
       expect(blogspotHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a feed on a country domain', () => {
+      const value = 'https://example.blogspot.co.uk/feeds/posts/default'
+      const expected: DiscoverUriHint = { key: 'blogspot:posts', label: 'Posts', format: 'atom' }
+
+      expect(blogspotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the comments hint for an RSS comments feed on www.blogger.com', () => {
+      const value = 'https://www.blogger.com/feeds/1234567890/comments/default?alt=rss'
+      const expected: DiscoverUriHint = {
+        key: 'blogspot:comments',
+        label: 'Comments',
+        format: 'rss',
+      }
+
+      expect(blogspotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return undefined for a www.blogger.com feed that names no feed of a blog', () => {
+      const value = 'https://www.blogger.com/feeds/1234567890/blogs'
+
+      expect(blogspotHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a post comments feed on www.blogger.com as itself', async () => {
+      const value = 'https://www.blogger.com/feeds/1234567890/12345/comments/default?alt=rss'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.blogger.com/feeds/1234567890/12345/comments/default?alt=rss',
+          hint: { key: 'blogspot:post-comments', label: 'Post comments', format: 'rss' },
+        },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [blogspotHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

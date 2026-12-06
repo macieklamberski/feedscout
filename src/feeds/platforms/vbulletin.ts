@@ -1,29 +1,24 @@
-import { composeQuery, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { parseUrl } from 'trousse'
+import { vbulletin, vbulletinLegacy } from 'urlatlas'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  findElement,
-  getCookieNames,
-  getScriptDirectory,
-  hasMarker,
-} from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type VbulletinPage = { siteFeedUrl: string; forumFeedUrl?: string }
+// The install root as the scheme, host and base a feed build takes.
+export type VbulletinRoot = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 
-const coreScriptRegex = /\/clientscript\/vbulletin-core\.js/
-const clientscriptPathRegex = /\/clientscript\/.*$/i
-const rollupScriptRegex = /(?:^|\/)js\/header-rollup(?:-\d+)?\.js/
-const rollupPathRegex = /\/js\/[^/]*$/i
+export type VbulletinPage = { version: 4 | 5; root: VbulletinRoot; forumId?: string }
+
+const coreScriptRegex = /\/clientscript\/vbulletin-core\.js/i
+const rollupScriptRegex = /(?:^|\/)js\/header-rollup(?:-\d+)?\.js/i
 // vBulletin 5 and 6.0 print `"channelid": "{id}"` in `pageData`,
 // 6.1 and later `data-channelid='{id}'`.
 const channelIdRegex = /(?:"channelid":\s*"|data-channelid=['"])(\d+)/
-const forumDisplayRegex = /\/forumdisplay\.php$/i
-const forumIdRegex = /[?&]f=(?<forumId>[^&]+)/i
-const friendlyForumIdRegex = /^\?(\d+)(?:-|&|$)/
+
+const vbulletinFeeds = withHintLabels(vbulletin.feeds)
+const vbulletinLegacyFeeds = withHintLabels(vbulletinLegacy.feeds)
 
 // vBulletin 4 prints `clientscript/vbulletin-core.js` as an absolute URL under the forum root.
 // vBulletin 5 and 6 print `js/header-rollup-{version}.js` or `js/header-rollup.js?c={hash}`
@@ -58,18 +53,18 @@ export const isVbulletinHeaders = (headers: Headers): boolean => {
   })
 }
 
-// Friendly URLs name the forum as `?{id}-{title}` or `?{id}`, and plain ones as `?f={id}`.
-const getForumId = (pathname: string, search: string): string | undefined => {
-  if (!forumDisplayRegex.test(pathname)) {
+// The install root a page or script URL names, from the path in front of the route. A script URL
+// counts only as the row it is read for, so a PageSpeed-renamed core script names no root.
+const getRoot = (url: URL, key?: string): VbulletinRoot | undefined => {
+  const page = vbulletin.pages.readUrl(url.href, { isAnyHost: true })
+
+  if (!page || (key && page.key !== key)) {
     return
   }
 
-  const forumId =
-    search.match(forumIdRegex)?.groups?.forumId ?? search.match(friendlyForumIdRegex)?.[1]
+  const { scheme, host, base } = page.values
 
-  if (forumId && digitsRegex.test(forumId)) {
-    return forumId
-  }
+  return { values: { scheme, host, base }, rawValues: { base: page.rawValues?.base } }
 }
 
 // vBulletin 5 and 6 serve `external?type=rss2` and have no `external.php`.
@@ -83,34 +78,46 @@ const getVbulletin5Page = (url: string, content: string | undefined): VbulletinP
   const baseElement = findElement(content, (element) => {
     return element.name === 'base'
   })
-  const baseUrl = parseUrl(baseElement?.attribs.href ?? '', url) ?? url
-  const rollupScriptUrl = new URL(rollupScriptSrc, baseUrl)
-  const rootPath = rollupScriptUrl.pathname.replace(rollupPathRegex, '')
+  const baseUrl = parseUrl(baseElement?.attribs.href, url) ?? url
+  const rollupScriptUrl = parseUrl(rollupScriptSrc, baseUrl)
+
+  if (!rollupScriptUrl) {
+    return
+  }
+
+  const root = getRoot(rollupScriptUrl, 'rollup')
+
+  if (!root) {
+    return
+  }
+
   const channelId = content?.match(channelIdRegex)?.[1]
-  const feedUrl = `${rollupScriptUrl.origin}${rootPath}/external`
-  const siteFeedUrl = `${feedUrl}?type=rss2`
 
   // The root channel, id 1, serves the same items as the site feed.
   if (channelId && channelId !== '1') {
-    return {
-      siteFeedUrl,
-      forumFeedUrl: `${feedUrl}${composeQuery({ type: 'rss2', nodeid: channelId })}`,
-    }
+    return { version: 5, root, forumId: channelId }
   }
 
-  return { siteFeedUrl }
+  return { version: 5, root }
 }
 
 // A rewritten page URL such as `/other-gps-systems.html` names no install root.
-const getVbulletin4RootUrl = (parsedUrl: URL, content: string | undefined): string => {
+const getVbulletin4Root = (parsedUrl: URL, content: string | undefined): VbulletinRoot => {
   const coreScriptSrc = getScriptSrc(content, coreScriptRegex)
   const coreScriptUrl = coreScriptSrc ? parseUrl(coreScriptSrc, parsedUrl) : undefined
+  const coreScriptRoot = coreScriptUrl ? getRoot(coreScriptUrl, 'asset') : undefined
 
-  if (coreScriptUrl) {
-    return `${coreScriptUrl.origin}${coreScriptUrl.pathname.replace(clientscriptPathRegex, '')}`
+  if (coreScriptRoot) {
+    return coreScriptRoot
   }
 
-  return `${parsedUrl.origin}${getScriptDirectory(parsedUrl.pathname)}`
+  const pageRoot = getRoot(parsedUrl)
+
+  if (pageRoot) {
+    return pageRoot
+  }
+
+  return { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
 }
 
 const getVbulletinPage = (url: string, content: string | undefined): VbulletinPage | undefined => {
@@ -126,20 +133,19 @@ const getVbulletinPage = (url: string, content: string | undefined): VbulletinPa
     return vbulletin5Page
   }
 
-  const rootUrl = getVbulletin4RootUrl(parsedUrl, content)
-  const forumId = getForumId(parsedUrl.pathname, parsedUrl.search)
-  const page: VbulletinPage = { siteFeedUrl: `${rootUrl}/external.php?type=RSS2` }
+  // Friendly URLs name the forum as `?{id}-{title}` or `?{id}`, and plain ones as `?f={id}`.
+  const page = vbulletin.pages.readUrl(url, { isAnyHost: true })
 
-  if (forumId) {
-    page.forumFeedUrl = `${rootUrl}/external.php${composeQuery({ type: 'RSS2', forumids: forumId })}`
+  return {
+    version: 4,
+    root: getVbulletin4Root(parsedUrl, content),
+    forumId: page?.key === 'forum' ? page.values.forumId : undefined,
   }
-
-  return page
 }
 
 export const vbulletinHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isVbulletinHtml, headers: isVbulletinHeaders })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isVbulletinHtml, headers: isVbulletinHeaders }, url)
   },
 
   resolve: (url, content) => {
@@ -149,15 +155,18 @@ export const vbulletinHandler: PlatformHandler = {
       return []
     }
 
-    const { siteFeedUrl, forumFeedUrl } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const feeds = page.version === 5 ? vbulletinFeeds : vbulletinLegacyFeeds
 
-    if (forumFeedUrl) {
-      uris.push({ uri: forumFeedUrl, hint: composeHint('vbulletin:forum') })
+    if (page.forumId) {
+      return [
+        feeds.getFeedEntry('forum', {
+          values: { ...page.root.values, forumId: page.forumId },
+          rawValues: page.root.rawValues,
+        }),
+        feeds.getFeedEntry('site', page.root),
+      ]
     }
 
-    uris.push({ uri: siteFeedUrl, hint: composeHint('vbulletin:site') })
-
-    return uris
+    return [feeds.getFeedEntry('site', page.root)]
   },
 }

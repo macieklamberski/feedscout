@@ -175,7 +175,9 @@ describe('isDspaceHtml', () => {
 
 describe('isLegacyDspaceHtml', () => {
   it('should return true for the JSPUI stylesheet', () => {
-    expect(isLegacyDspaceHtml(jspuiItemHtml)).toBe(true)
+    const url = 'https://example.com/jspui/handle/123456789/2'
+
+    expect(isLegacyDspaceHtml(jspuiItemHtml, url)).toBe(true)
   })
 
   it('should return true for the DSpace generator', () => {
@@ -216,7 +218,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
     const expected: DspacePage = {
       kind: 'collection',
-      restUrl: 'https://example.com/server',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
     }
 
@@ -227,7 +228,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/communities/0785bafa-41ec-44b7-b228-246c5981f4e0'
     const expected: DspacePage = {
       kind: 'community',
-      restUrl: 'https://example.com/server',
       uuid: '0785bafa-41ec-44b7-b228-246c5981f4e0',
     }
 
@@ -238,7 +238,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/repository/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
     const expected: DspacePage = {
       kind: 'collection',
-      restUrl: 'https://example.com/server',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
     }
 
@@ -247,14 +246,14 @@ describe('getDspacePage', () => {
 
   it('should return the home page for an item page', () => {
     const value = 'https://example.com/items/6d99b708-56f6-4009-a700-b0f6aa2d671b'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
   it('should return the home page for a collection route without an id', () => {
     const value = 'https://example.com/collections/create'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
@@ -262,7 +261,7 @@ describe('getDspacePage', () => {
   it('should return the home page for a not-found page', () => {
     const value = 'https://example.com/collections/00000000-1111-2222-3333-444444444444'
     const content = '<ds-app><ds-pagenotfound></ds-pagenotfound></ds-app>'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
   })
@@ -271,7 +270,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70abc'
     const expected: DspacePage = {
       kind: 'collection',
-      restUrl: 'https://example.com/server',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70abc',
     }
 
@@ -282,7 +280,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/Collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
     const expected: DspacePage = {
       kind: 'collection',
-      restUrl: 'https://example.com/server',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
     }
 
@@ -291,7 +288,7 @@ describe('getDspacePage', () => {
 
   it('should return the home page for the root', () => {
     const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
@@ -337,7 +334,7 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/'
     const content =
       '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"javascript:alert(1)"}}}</script>'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
   })
@@ -345,14 +342,14 @@ describe('getDspacePage', () => {
   it('should fall back to the default REST path for a malformed transfer state', () => {
     const value = 'https://example.com/'
     const content = '<script id="dspace-angular-state">{"APP_CONFIG_STATE":</script>'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
   })
 
   it('should fall back to the default REST path without content', () => {
     const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, undefined)).toEqual(expected)
   })
@@ -361,7 +358,6 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
     const expected: DspacePage = {
       kind: 'collection',
-      restUrl: 'https://example.com/server',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
     }
 
@@ -457,7 +453,7 @@ describe('getDspacePage', () => {
   it('should ignore a DSpace 6 feed link on a DSpace 7 page', () => {
     const value = 'https://example.com/'
     const content = '<ds-app></ds-app><link rel="alternate" href="/feed/rss_2.0/site">'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
   })

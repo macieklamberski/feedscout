@@ -1,42 +1,33 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { sakuraBlog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type SakuraBlogUrl = { kind: 'blog'; hostname: string }
-
-const domains = ['sblo.jp']
-
-export const parseSakuraBlogUrl = (url: string): SakuraBlogUrl | undefined => {
-  if (!getTenantSubdomain(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog', hostname: new URL(url).hostname }
-}
+const feeds = withHintLabels(sakuraBlog.feeds)
 
 export const sakuraBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseSakuraBlogUrl(url) !== undefined
+    return sakuraBlog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
-    const parsed = parseSakuraBlogUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (sakuraBlog.pages.readUrl(url)?.key !== 'blog' || !page) {
       return []
     }
 
-    // Blogs on the classic engine answer over http only, as their alternate links spell it: https
-    // fails the TLS handshake with a certificate that names blog.sakura.ne.jp. Newer blogs serve
-    // https and /rss.xml instead, which generic discovery finds through the page's anchor.
-    const origin = `http://${parsed.hostname}`
-    const uris: Array<DiscoverUriEntry> = []
+    // A blog on the classic engine serves index20.rdf and a redesigned one rss.xml, and the page
+    // does not say which.
+    const classicUrl = page.getFeedUrl('posts', { format: 'rss' }) ?? []
+    const redesignUrl = page.getFeedUrl('posts', { format: 'rss', variant: 'redesign' }) ?? []
 
-    uris.push({ uri: `${origin}/index20.rdf`, hint: composeHint('sakura-blog:posts', 'rss') })
-    uris.push({ uri: `${origin}/index.rdf`, hint: composeHint('sakura-blog:posts', 'rdf') })
-
-    return uris
+    return [
+      { ...page.getFeedEntry('posts', { format: 'rss' }), uri: [classicUrl, redesignUrl].flat() },
+      page.getFeedEntry('posts', { format: 'rdf' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

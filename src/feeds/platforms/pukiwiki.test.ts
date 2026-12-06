@@ -19,7 +19,7 @@ const pukiwiki14Html = `
     <link
       rel="stylesheet"
       type="text/css"
-      href="/monst3ds/skin/pukiwiki.css.php?charset=Shift_JIS"
+      href="/examplewiki/skin/pukiwiki.css.php?charset=Shift_JIS"
     />
   </head>
 `
@@ -132,6 +132,18 @@ describe('getPukiwikiPage', () => {
 
     expect(getPukiwikiPage(value, undefined)).toEqual(expected)
   })
+
+  it('should keep the page path for a stylesheet href that does not parse', () => {
+    const value = 'http://example.com/wiki/FrontPage/'
+    const content = '<link rel="stylesheet" href="http://exa mple.com/wiki/skin/pukiwiki.css">'
+    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/FrontPage/' }
+
+    expect(getPukiwikiPage(value, content)).toEqual(expected)
+  })
+
+  it('should return undefined for a url that does not parse', () => {
+    expect(getPukiwikiPage('http://[', undefined)).toBeUndefined()
+  })
 })
 
 describe('pukiwikiHandler', () => {
@@ -157,10 +169,10 @@ describe('pukiwikiHandler', () => {
 
   describe('resolve', () => {
     it('should return the recent changes feed on the script of a page', () => {
-      const value = 'http://example.com/monst3ds/index.php?FrontPage'
+      const value = 'http://example.com/examplewiki/index.php?FrontPage'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://example.com/monst3ds/index.php?cmd=rss',
+          uri: 'http://example.com/examplewiki/index.php?cmd=rss',
           hint: { key: 'pukiwiki:recent-changes', label: 'Recent changes' },
         },
       ]
@@ -178,6 +190,12 @@ describe('pukiwikiHandler', () => {
       ]
 
       expect(pukiwikiHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for a page url without an origin', () => {
+      const value = 'foo://example.com/index.php'
+
+      expect(pukiwikiHandler.resolve(value)).toEqual([])
     })
   })
 })

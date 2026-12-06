@@ -1,95 +1,41 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { alloforum } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: category, latest-topics, subcategory.
 
-export type AlloforumUrl =
-  | { kind: 'forum' }
-  | { kind: 'category'; slug: string; categoryId: string }
-  | {
-      kind: 'subcategory'
-      slug: string
-      categoryId: string
-      subcategorySlug: string
-      subcategoryId: string
-    }
-
-const domains = ['alloforum.com']
-
-// The route letters are read in any case and the feed url is minted with them lowercase, because
-// the site answers 404 to an uppercase `C` or `S`.
-const categoryRegex = /^\/([^/]+)-c(\d+)-\d+\.html$/i
-const subcategoryRegex = /^\/([^/]+)-c(\d+)-([^/]+)-s(\d+)-\d+\.html$/i
-
-export const parseAlloforumUrl = (url: string): AlloforumUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-  // The certificate covers one label, so a dotted subdomain such as www.{forum} names no forum.
-  const forum = getTenantSubdomain(url, domains)
-
-  if (!pathname || !forum) {
-    return
-  }
-
-  const subcategoryMatch = pathname.match(subcategoryRegex)
-
-  if (subcategoryMatch?.[1] && subcategoryMatch[2] && subcategoryMatch[3] && subcategoryMatch[4]) {
-    return {
-      kind: 'subcategory',
-      slug: subcategoryMatch[1],
-      categoryId: subcategoryMatch[2],
-      subcategorySlug: subcategoryMatch[3],
-      subcategoryId: subcategoryMatch[4],
-    }
-  }
-
-  const categoryMatch = pathname.match(categoryRegex)
-
-  if (categoryMatch?.[1] && categoryMatch[2]) {
-    return { kind: 'category', slug: categoryMatch[1], categoryId: categoryMatch[2] }
-  }
-
-  return { kind: 'forum' }
-}
+const feeds = withHintLabels(alloforum.feeds)
 
 export const alloforumHandler: PlatformHandler = {
   match: (url) => {
-    return parseAlloforumUrl(url) !== undefined
+    return alloforum.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseAlloforumUrl(url)
+    const page = alloforum.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    if (parsed.kind === 'subcategory') {
-      const { slug, categoryId, subcategorySlug, subcategoryId } = parsed
-
-      uris.push({
-        uri: `${origin}/derniers-sujets-${slug}-c${categoryId}-${subcategorySlug}-s${subcategoryId}.xml`,
-        hint: composeHint('alloforum:subcategory'),
-      })
+    if (page.key === 'subcategory') {
+      return [
+        pageFeeds.getFeedEntry('subcategory', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('latest-topics'),
+      ]
     }
 
-    if (parsed.kind === 'category') {
-      uris.push({
-        uri: `${origin}/derniers-sujets-${parsed.slug}-c${parsed.categoryId}.xml`,
-        hint: composeHint('alloforum:category'),
-      })
+    if (page.key === 'category') {
+      return [
+        pageFeeds.getFeedEntry('category', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('latest-topics'),
+      ]
     }
 
-    uris.push({
-      uri: `${origin}/derniers-sujets.xml`,
-      hint: composeHint('alloforum:latest-topics'),
-    })
-
-    return uris
+    return [pageFeeds.getFeedEntry('latest-topics')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

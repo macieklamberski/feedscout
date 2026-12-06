@@ -1,4 +1,4 @@
-import { decodeSegment, isAnyOf, parseUrl, resolveUrl } from 'trousse'
+import { decodeSegment, getOrigin, isAnyOf, parseUrl, resolveUrl, startsWithAnyOf } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
@@ -14,7 +14,7 @@ export type OpusPage = { kind: 'collection' | 'search'; feedUrl: string }
 
 // Every OPUS 4 layout ships the core `frontdoorutil.js` under the install root, as in
 // `/opus4/layouts/opus4-zwi2/js/frontdoorutil.js`, whatever the layout is named.
-const assetRootRegex = /["']([^"'\s]*?)\/layouts\/[^/"'\s]+\/js\/frontdoorutil\.js/
+const assetRootRegex = /["']([^"'\s]*?)\/layouts\/[^/"'\s]+\/js\/frontdoorutil\.js/i
 const searchPathRegex = /^\/solrsearch\/index\/search\/(.+)$/i
 const trailingSlashRegex = /\/$/
 const urlencodeExtrasRegex = /[!'()*~]/g
@@ -35,27 +35,27 @@ const encodeParam = (value: string): string => {
 // The platform method collapses `//` in the page url, which drops an empty facet and shifts the
 // parameters after it, so the page's own feed link wins over the url built from the page url.
 const getLinkedFeedUrl = (
-  url: string,
+  parsedUrl: URL,
   content: string | undefined,
-  rootUrl: string,
+  rootPath: string,
 ): string | undefined => {
-  const { host, pathname } = new URL(rootUrl)
-  const feedPath = `${pathname.replace(trailingSlashRegex, '')}/rss/index/index/`
+  const { host, href } = parsedUrl
+  const feedPath = `${rootPath}/rss/index/index/`
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
-    const feedUrl = resolveUrl(link.attribs.href ?? '', url)
+    const feedUrl = parseUrl(resolveUrl(link.attribs.href ?? '', href))
 
     if (!feedUrl) {
       continue
     }
 
-    const { host: feedHost, pathname: feedPathname } = new URL(feedUrl)
+    const { host: feedHost, pathname: feedPathname } = feedUrl
 
-    if (feedHost === host && feedPathname.startsWith(feedPath)) {
-      return feedUrl
+    if (feedHost === host && startsWithAnyOf(feedPathname, feedPath)) {
+      return feedUrl.href
     }
   }
 }
@@ -65,6 +65,13 @@ export const isOpusHtml = (content: string): boolean => {
 }
 
 export const getOpusPage = (url: string, content: string | undefined): OpusPage | undefined => {
+  const parsedUrl = parseUrl(url)
+  const origin = getOrigin(parsedUrl)
+
+  if (!parsedUrl || !origin) {
+    return
+  }
+
   const assetRoot = content?.match(assetRootRegex)?.[1]
   const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
 
@@ -72,7 +79,7 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
     return
   }
 
-  const { origin, pathname } = new URL(url)
+  const { pathname } = parsedUrl
   const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
   const searchPath = pathname.slice(rootPath.length).match(searchPathRegex)?.[1]
 
@@ -86,9 +93,10 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
   const params: Array<string> = []
 
   for (let index = 0; index < segments.length; index += 2) {
-    const key = decodeSegment(segments[index])
+    const [keySegment, valueSegment] = segments.slice(index, index + 2)
+    const key = decodeSegment(keySegment)
     // Zend reads a `+` in a path parameter as a space.
-    const value = decodeSegment(segments[index + 1]?.replaceAll('+', ' ') ?? '')
+    const value = decodeSegment(valueSegment?.replaceAll('+', ' ') ?? '')
 
     if (key === undefined || value === undefined) {
       return
@@ -102,9 +110,9 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
     params.push(`${encodeParam(key)}/${encodeParam(value)}`)
   }
 
-  const rootUrl = `${origin}${rootPath}`
   const feedUrl =
-    getLinkedFeedUrl(url, content, rootUrl) ?? `${rootUrl}/rss/index/index/${params.join('/')}`
+    getLinkedFeedUrl(parsedUrl, content, rootPath) ??
+    `${origin}${rootPath}/rss/index/index/${params.join('/')}`
 
   if (isAnyOf(values.searchtype, 'collection') && digitsRegex.test(values.id ?? '')) {
     return { kind: 'collection', feedUrl }
@@ -117,7 +125,7 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
 
 export const opusHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOpusHtml })) {
+    if (!hasMarker(content, headers, { html: isOpusHtml }, url)) {
       return false
     }
 

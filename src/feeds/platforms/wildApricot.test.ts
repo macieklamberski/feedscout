@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import {
   getWildApricotPage,
   isWildApricotHeaders,
@@ -84,26 +86,20 @@ describe('getWildApricotPage', () => {
     expect(getWildApricotPage('https://example.com/news/12345678', postHtml)).toEqual(expected)
   })
 
-  it('should drop the trailing slash of the back link', () => {
-    const value = `
-      <a
-        id="FunctionalBlock1_ctl00_blogPostView_title_backLink"
-        href="/news/"
-      >Back to list</a>
-    `
-    const expected: WildApricotPage = { kind: 'post', blogUrl: 'https://example.com/news' }
-
-    expect(getWildApricotPage('https://example.com/news/12345678', value)).toEqual(expected)
-  })
-
   it('should return the events page in the list view', () => {
-    const expected: WildApricotPage = { kind: 'events', eventsUrl: 'https://example.com/Events' }
+    const expected: WildApricotPage = {
+      kind: 'events',
+      eventsUrl: 'https://example.com/Events?EventViewMode=1&EventListViewMode=2',
+    }
 
     expect(getWildApricotPage('https://example.com/events', eventsListHtml)).toEqual(expected)
   })
 
   it('should return the events page in the calendar view', () => {
-    const expected: WildApricotPage = { kind: 'events', eventsUrl: 'https://example.com/Events' }
+    const expected: WildApricotPage = {
+      kind: 'events',
+      eventsUrl: 'https://example.com/Events?EventViewMode=1&EventListViewMode=1',
+    }
 
     expect(getWildApricotPage('https://example.com/Events/', eventsCalendarHtml)).toEqual(expected)
   })
@@ -116,6 +112,32 @@ describe('getWildApricotPage', () => {
 
   it('should return undefined without content', () => {
     expect(getWildApricotPage('https://example.com/', undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a back link that does not parse', () => {
+    const value = `
+      <a
+        id="FunctionalBlock1_ctl00_blogPostView_title_backLink"
+        href="https://exa mple.com/news"
+      >Back to list</a>
+    `
+
+    expect(getWildApricotPage('https://example.com/news/12345678', value)).toBeUndefined()
+  })
+
+  it('should return undefined for a feed link that does not parse', () => {
+    const value = blogHtml.replace('https://example.com/news/RSS', 'https://exa mple.com/news/RSS')
+
+    expect(getWildApricotPage('https://example.com/news/', value)).toBeUndefined()
+  })
+
+  it('should return undefined for an events link that does not parse', () => {
+    const value = eventsCalendarHtml.replace(
+      'https://example.com/Events',
+      'https://exa mple.com/Events',
+    )
+
+    expect(getWildApricotPage('https://example.com/Events/', value)).toBeUndefined()
   })
 })
 
@@ -151,6 +173,33 @@ describe('wildApricotHandler', () => {
       expect(wildApricotHandler.resolve(value, postHtml)).toEqual(blogFeeds)
     })
 
+    it('should return the blog feed on a post page whose back link ends in a slash', () => {
+      const value = 'https://example.com/news/12345678'
+      const content = `
+        <a
+          id="FunctionalBlock1_ctl00_blogPostView_title_backLink"
+          href="/news/"
+        >Back to list</a>
+      `
+
+      expect(wildApricotHandler.resolve(value, content)).toEqual(blogFeeds)
+    })
+
+    it('should return the site root feed on a post page linking back to the site root', () => {
+      const value = 'https://example.com/news/12345678'
+      const content = `
+        <a
+          id="FunctionalBlock1_ctl00_blogPostView_title_backLink"
+          href="https://example.com/"
+        >Back to list</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://example.com/RSS', hint: { key: 'wild-apricot:blog', label: 'Blog' } },
+      ]
+
+      expect(wildApricotHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should return the events feed on an events page', () => {
       const value = 'https://example.com/events'
 
@@ -159,6 +208,30 @@ describe('wildApricotHandler', () => {
 
     it('should return empty array without content', () => {
       expect(wildApricotHandler.resolve('https://example.com/news/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the page hint for a page feed under its friendly path', () => {
+      const value = 'https://alice.wildapricot.org/news/RSS'
+      const expected: DiscoverUriHint = { key: 'wild-apricot:page', label: 'Page feed' }
+
+      expect(wildApricotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a page feed under its friendly path as itself', async () => {
+      const value = 'http://alice.wildapricot.org/news/RSS'
+      const hint: DiscoverUriHint = { key: 'wild-apricot:page', label: 'Page feed' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [wildApricotHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

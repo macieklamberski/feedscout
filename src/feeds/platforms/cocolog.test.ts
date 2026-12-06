@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { cocologHandler } from './cocolog.js'
 
 const homeContent = `
@@ -62,9 +64,35 @@ describe('cocologHandler', () => {
 
       expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
     })
+
+    it('should return false for the home page linking a feed without an href', () => {
+      const value = `
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+        />
+      `
+
+      expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
+    })
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a blog as the page writes it', async () => {
+      const value = 'https://alice.cocolog-nifty.com/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.cocolog-nifty.com/c+plus/atom.xml',
+        hint: { key: 'cocolog:posts', label: 'Posts', format: 'atom' },
+      }
+      const [feed] = await cocologHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return empty array for a url that does not parse', () => {
+      expect(cocologHandler.resolve('not a url')).toEqual([])
+    })
+
     it('should return the posts feeds of the blog in the URL', () => {
       const value = 'https://example.cocolog-nifty.com/consulting/2024/01/post-1a2b.html'
       const expected: Array<DiscoverUriEntry> = [
@@ -79,6 +107,42 @@ describe('cocologHandler', () => {
         {
           uri: 'https://example.cocolog-nifty.com/consulting/rss.xml',
           hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.cocolog-nifty.com/consulting/comment-index.rdf',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.cocolog-nifty.com/consulting/comments.xml',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rss' },
+        },
+      ]
+
+      expect(cocologHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of the page', () => {
+      const value = 'http://example.cocolog-nifty.com/consulting/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.cocolog-nifty.com/consulting/atom.xml',
+          hint: { key: 'cocolog:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'http://example.cocolog-nifty.com/consulting/index.rdf',
+          hint: { key: 'cocolog:posts', label: 'Posts', format: 'rdf' },
+        },
+        {
+          uri: 'http://example.cocolog-nifty.com/consulting/rss.xml',
+          hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://example.cocolog-nifty.com/consulting/comment-index.rdf',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rdf' },
+        },
+        {
+          uri: 'http://example.cocolog-nifty.com/consulting/comments.xml',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rss' },
         },
       ]
 
@@ -100,6 +164,14 @@ describe('cocologHandler', () => {
           uri: 'https://example.cocolog-nifty.com/index/rss.xml',
           hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' },
         },
+        {
+          uri: 'https://example.cocolog-nifty.com/index/comment-index.rdf',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.cocolog-nifty.com/index/comments.xml',
+          hint: { key: 'cocolog:comments', label: 'Comments', format: 'rss' },
+        },
       ]
 
       expect(cocologHandler.resolve(value, homeContent)).toEqual(expected)
@@ -107,6 +179,31 @@ describe('cocologHandler', () => {
 
     it('should return empty array for the home page without feed links', () => {
       expect(cocologHandler.resolve('https://example.cocolog-nifty.com/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for an http feed on another domain', () => {
+      const value = 'http://alice.moe-nifty.com/diary/index.rdf'
+      const expected: DiscoverUriHint = { key: 'cocolog:posts', label: 'Posts', format: 'rdf' }
+
+      expect(cocologHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an RSS feed on another domain as itself', async () => {
+      const value = 'https://alice.moe-nifty.com/diary/rss.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [cocologHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

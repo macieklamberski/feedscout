@@ -1,70 +1,82 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { blogHu } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (html).
-// Handler needed for: user.
+// Generic finds: comments, post-comments, posts.
+// Handler needed for: tag, user.
 
-export type BlogHuUrl = { kind: 'blog' } | { kind: 'user'; userId: string }
-
-const domains = ['blog.hu']
-const hosts = ['blog.hu', 'www.blog.hu']
-
-const userRegex = /^\/user\/(\d+)(?:\/|$)/i
-
-export const parseBlogHuUrl = (url: string): BlogHuUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  if (isHostOf(parsedUrl, hosts)) {
-    const userId = parsedUrl.pathname.match(userRegex)?.[1]
-
-    if (userId) {
-      return { kind: 'user', userId }
-    }
-
-    return
-  }
-
-  if (!getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(blogHu.feeds)
 
 export const blogHuHandler: PlatformHandler = {
   match: (url) => {
-    return parseBlogHuUrl(url) !== undefined
+    return blogHu.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseBlogHuUrl(url)
+    const page = blogHu.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'user') {
+    if (page.key === 'user') {
+      return [feeds.getFeedEntry('user', { values: page.values })]
+    }
+
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    // A post page, /{year}/{month}/{day}/{slug}, links its comments feed. A tag page, /tags/{tag},
+    // has a feed of the posts with that tag.
+    if (page.values.slug) {
       return [
-        {
-          uri: `https://blog.hu/user/${parsed.userId}/rss`,
-          hint: composeHint('blog-hu:user'),
-        },
+        pageFeeds.getFeedEntry('post-comments', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('post-comments', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { format: 'atom' }),
       ]
     }
 
-    const { origin } = new URL(url)
+    if (page.values.tag) {
+      return [
+        pageFeeds.getFeedEntry('tag', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('tag', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+        pageFeeds.getFeedEntry('comments', { format: 'atom' }),
+      ]
+    }
 
     return [
-      { uri: `${origin}/rss2`, hint: composeHint('blog-hu:posts', 'rss') },
-      { uri: `${origin}/atom`, hint: composeHint('blog-hu:posts', 'atom') },
-      { uri: `${origin}/comments/rss2`, hint: composeHint('blog-hu:comments', 'rss') },
-      { uri: `${origin}/comments/atom`, hint: composeHint('blog-hu:comments', 'atom') },
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { format: 'rss' }),
+      pageFeeds.getFeedEntry('comments', { format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

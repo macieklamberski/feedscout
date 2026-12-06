@@ -136,6 +136,17 @@ describe('myanimelistEnricher', () => {
     expect(await myanimelistEnricher(ref, context)).toEqual([avatarUrl])
   })
 
+  it('should keep a plus in the username as written', async () => {
+    const context = createContext({ 'https://myanimelist.net/profile/alice+bob': profilePage })
+    const ref: DiscoverRef = {
+      platform: 'myanimelist',
+      id: 'alice+bob',
+      url: 'https://myanimelist.net/animelist/alice+bob',
+    }
+
+    expect(await myanimelistEnricher(ref, context)).toEqual([avatarUrl])
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = {
       platform: 'mastodon',
@@ -144,6 +155,15 @@ describe('myanimelistEnricher', () => {
     }
 
     expect(await myanimelistEnricher(ref, createContext({}))).toBeUndefined()
+  })
+  it('should return empty array for a ref without a username', async () => {
+    const ref: DiscoverRef = {
+      platform: 'myanimelist',
+      id: '',
+      url: 'https://myanimelist.net/profile/example',
+    }
+
+    expect(await myanimelistEnricher(ref, createContext({}))).toEqual([])
   })
 
   it('should return empty array when the profile page has no avatar', async () => {
@@ -155,7 +175,7 @@ describe('myanimelistEnricher', () => {
     expect(await myanimelistEnricher(ref, context)).toEqual([])
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -165,24 +185,24 @@ describe('myanimelistEnricher', () => {
     const ref = createRef('https://myanimelist.net/animelist/example')
     const throwing = () => myanimelistEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://myanimelist.net/animelist/example')
     const throwing = () => myanimelistEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const ref = createRef('https://myanimelist.net/animelist/example')
     const throwing = () => myanimelistEnricher(ref, createContext({}))
     const expected = 'Unexpected status 404 from https://myanimelist.net/profile/example'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

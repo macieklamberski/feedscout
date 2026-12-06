@@ -1,11 +1,16 @@
+import { getOrigin } from 'trousse'
+import { publii } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
+import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 // Publii links its media by absolute URL under the site root, as in
 // `https://example.com/blog/media/posts/12/cover.jpg`.
-const mediaUrlRegex = /["'](?<siteUrl>https?:\/\/[^"'\s]+?)\/media\/(?:website\/|posts\/\d+\/)/
+const mediaUrlRegex = /["'](?<siteUrl>https?:\/\/[^"'\s]+?)\/media\/(?:website\/|posts\/\d+\/)/i
+
+const feeds = withHintLabels(publii.feeds)
 
 const hasGenerator = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Publii')
@@ -41,12 +46,18 @@ export const getPubliiPage = (url: string, content: string | undefined): PubliiP
     return
   }
 
-  return { kind: 'site', siteUrl: new URL(url).origin }
+  const origin = getOrigin(url)
+
+  if (!origin) {
+    return
+  }
+
+  return { kind: 'site', siteUrl: origin }
 }
 
 export const publiiHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!content || !hasMarker(content, headers, { html: isPubliiHtml })) {
+    if (!content || !hasMarker(content, headers, { html: isPubliiHtml }, url)) {
       return false
     }
 
@@ -55,14 +66,15 @@ export const publiiHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getPubliiPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
     return [
-      { uri: `${page.siteUrl}/feed.xml`, hint: composeHint('publii:posts', 'atom') },
-      { uri: `${page.siteUrl}/feed.json`, hint: composeHint('publii:posts', 'json') },
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'json' }),
     ]
   },
 }

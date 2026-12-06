@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscuzPage, DiscuzUrl } from './discuz.js'
-import { discuzHandler, getDiscuzPage, isDiscuzHtml, parseDiscuzUrl } from './discuz.js'
+import { discuzHandler, isDiscuzHtml } from './discuz.js'
 
 const discuzHtml = '<meta name="generator" content="Discuz! X3.4" />'
 const otherHtml = '<meta name="generator" content="phpBB">'
@@ -8,94 +7,6 @@ const discuz7Html = '<meta name="generator" content="Discuz! 7.2" />'
 const discuz7ArchiverHtml = '<meta name="generator" content="Discuz! Archiver 7.2" />'
 const discuz6Html = '<meta name="generator" content="Discuz! 6.1.0" />'
 const discuz5Html = '<meta name="generator" content="Discuz! 5.5.0 with Templates 5.5.0" />'
-
-describe('parseDiscuzUrl', () => {
-  it('should return the board from the fid query', () => {
-    const expected: DiscuzUrl = { kind: 'board', boardId: '22' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/forum.php?mod=forumdisplay&fid=22')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the board from a rewritten path', () => {
-    const expected: DiscuzUrl = { kind: 'board', boardId: '22' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/forum-22-1.html')).toEqual(expected)
-  })
-
-  it('should return the board from an archiver query key', () => {
-    const expected: DiscuzUrl = { kind: 'board', boardId: '22' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/archiver/?fid-22.html')).toEqual(expected)
-  })
-
-  it('should return the board from a rewritten archiver path', () => {
-    const expected: DiscuzUrl = { kind: 'board', boardId: '22' }
-
-    expect(parseDiscuzUrl('https://example.com/forum/archiver/fid-22.html?page=2')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the site for an archiver thread', () => {
-    const expected: DiscuzUrl = { kind: 'site' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/archiver/?tid-123.html')).toEqual(expected)
-  })
-
-  it('should return the site for a fid- page outside the archiver', () => {
-    const expected: DiscuzUrl = { kind: 'site' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/fid-22.html')).toEqual(expected)
-  })
-
-  it('should return the site for a page without a board', () => {
-    const expected: DiscuzUrl = { kind: 'site' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/')).toEqual(expected)
-  })
-
-  it('should return the site for a non-numeric fid', () => {
-    const expected: DiscuzUrl = { kind: 'site' }
-
-    expect(parseDiscuzUrl('https://bbs.example.com/forum.php?fid=abc')).toEqual(expected)
-  })
-})
-
-describe('getDiscuzPage', () => {
-  it('should return the current page for the X generator', () => {
-    const value = 'https://bbs.example.com/forum-2-1.html'
-    const expected: DiscuzPage = { kind: 'board', boardId: '2', isLegacy: false }
-
-    expect(getDiscuzPage(value, discuzHtml)).toEqual(expected)
-  })
-
-  it('should return the legacy page for a generator without the X', () => {
-    const value = 'https://bbs.example.com/forum-2-1.html'
-    const expected: DiscuzPage = { kind: 'board', boardId: '2', isLegacy: true }
-
-    expect(getDiscuzPage(value, discuz7Html)).toEqual(expected)
-  })
-
-  it('should return the legacy page for the archiver generator', () => {
-    const value = 'https://bbs.example.com/archiver/fid-2.html'
-    const expected: DiscuzPage = { kind: 'board', boardId: '2', isLegacy: true }
-
-    expect(getDiscuzPage(value, discuz7ArchiverHtml)).toEqual(expected)
-  })
-
-  it('should return the current page without content', () => {
-    const value = 'https://bbs.example.com/'
-    const expected: DiscuzPage = { kind: 'site', isLegacy: false }
-
-    expect(getDiscuzPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for a URL that does not parse', () => {
-    expect(getDiscuzPage('not-a-url', discuzHtml)).toBeUndefined()
-  })
-})
 
 describe('isDiscuzHtml', () => {
   it('should return true for the Discuz generator meta tag', () => {
@@ -212,18 +123,6 @@ describe('discuzHandler', () => {
           uri: 'https://example.com/forum/forum.php?mod=rss&fid=32&auth=0',
           hint: { key: 'discuz:board', label: 'Board' },
         },
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, discuzHtml)).toEqual(expected)
-    })
-
-    it('should return the forum.php site feed for a script path with path info', () => {
-      const value = 'https://example.com/forum/forum.php/archive/2'
-      const expected = [
         {
           uri: 'https://example.com/forum/forum.php?mod=rss',
           hint: { key: 'discuz:site', label: 'Site' },

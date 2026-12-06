@@ -1,29 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { type CaptivateUrl, captivateHandler, parseCaptivateUrl } from './captivate.js'
-
-describe('parseCaptivateUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const expected: CaptivateUrl = { kind: 'show', slug: 'myshow' }
-
-    expect(parseCaptivateUrl('https://myshow.captivate.fm/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseCaptivateUrl('https://www.captivate.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseCaptivateUrl('https://a.b.captivate.fm/')).toBeUndefined()
-  })
-
-  it('should return undefined for the feed host', () => {
-    expect(parseCaptivateUrl('https://feeds.captivate.fm/myshow/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseCaptivateUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { captivateHandler } from './captivate.js'
 
 describe('captivateHandler', () => {
   describe('match', () => {
@@ -32,6 +11,7 @@ describe('captivateHandler', () => {
       [true, 'https://alice-podcast.captivate.fm/listen'],
       [false, 'https://captivate.fm'],
       [false, 'https://www.captivate.fm'],
+      [false, 'https://a.b.captivate.fm/'],
       [false, 'https://example.com'],
     ]
 
@@ -51,10 +31,14 @@ describe('captivateHandler', () => {
 
     it('should return feed URL for podcast', () => {
       const value = 'https://alice-podcast.captivate.fm'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://feeds.captivate.fm/alice-podcast/',
           hint: { key: 'captivate:podcast', label: 'Podcast' },
+        },
+        {
+          uri: 'https://feeds.captivate.fm/alice-podcast/latest/',
+          hint: { key: 'captivate:latest', label: 'Latest episode' },
         },
       ]
 
@@ -63,10 +47,14 @@ describe('captivateHandler', () => {
 
     it('should return feed URL regardless of path', () => {
       const value = 'https://alice-podcast.captivate.fm/episodes'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://feeds.captivate.fm/alice-podcast/',
           hint: { key: 'captivate:podcast', label: 'Podcast' },
+        },
+        {
+          uri: 'https://feeds.captivate.fm/alice-podcast/latest/',
+          hint: { key: 'captivate:latest', label: 'Latest episode' },
         },
       ]
 
@@ -75,6 +63,34 @@ describe('captivateHandler', () => {
 
     it('should return empty array for the bare host', () => {
       expect(captivateHandler.resolve('https://captivate.fm/')).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a feed on the show host', () => {
+      const value = 'https://bobcast.captivate.fm/feed'
+      const expected: DiscoverUriHint = { key: 'captivate:podcast', label: 'Podcast' }
+
+      expect(captivateHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a private feed as itself', async () => {
+      const value = 'https://private.captivate.fm/abc123/def456'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [captivateHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://private.captivate.fm/abc123/def456',
+          hint: { key: 'captivate:private', label: 'Private feed' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

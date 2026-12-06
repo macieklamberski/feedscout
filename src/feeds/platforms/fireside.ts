@@ -1,46 +1,42 @@
-import { isHostOf } from 'trousse'
+import { fireside } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type FiresideUrl = { kind: 'podcast'; slug: string }
-
-const domains = ['fireside.fm']
-// The feed host serves every show by path, so it names no show.
-const feedHosts = ['feeds.fireside.fm']
-
-export const parseFiresideUrl = (url: string): FiresideUrl | undefined => {
-  const slug = getTenantSubdomain(url, domains)
-
-  if (!slug || isHostOf(url, feedHosts)) {
-    return
-  }
-
-  return { kind: 'podcast', slug }
-}
+const feeds = withHintLabels(fireside.feeds)
 
 export const firesideHandler: PlatformHandler = {
   match: (url) => {
-    return parseFiresideUrl(url) !== undefined
+    return fireside.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseFiresideUrl(url)
+    const page = fireside.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
+    const { values, rawValues } = page
+
+    // A tag page, /tags/{tag}, has a feed of the episodes with that tag.
+    if (values.tag) {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
+
     return [
-      {
-        uri: `https://feeds.fireside.fm/${parsed.slug}/rss`,
-        hint: composeHint('fireside:podcast', 'rss'),
-      },
-      {
-        uri: `https://${parsed.slug}.fireside.fm/json`,
-        hint: composeHint('fireside:podcast', 'json'),
-      },
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+      pageFeeds.getFeedEntry('blog'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import {
-  type BigCartelUrl,
-  bigCartelHandler,
-  isBigCartelHeaders,
-  isBigCartelHtml,
-  parseBigCartelUrl,
-} from './bigCartel.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { bigCartelHandler, isBigCartelHeaders, isBigCartelHtml } from './bigCartel.js'
 
 const storeHtml = `
   <link
@@ -71,32 +67,18 @@ describe('isBigCartelHeaders', () => {
   })
 })
 
-describe('parseBigCartelUrl', () => {
-  it('should return the store for a store subdomain', () => {
-    const expected: BigCartelUrl = { kind: 'store' }
-
-    expect(parseBigCartelUrl('https://alice.bigcartel.com/product/a-print')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex', () => {
-    expect(parseBigCartelUrl('https://bigcartel.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseBigCartelUrl('https://www.bigcartel.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseBigCartelUrl('https://foo.alice.bigcartel.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseBigCartelUrl('https://example.com/')).toBeUndefined()
-  })
-})
-
 describe('bigCartelHandler', () => {
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [false, 'https://bigcartel.com/'],
+      [false, 'https://www.bigcartel.com/'],
+      [false, 'https://foo.alice.bigcartel.com/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bigCartelHandler.match(url)).toBe(expected)
+    })
+
     it('should match a store subdomain without content', () => {
       expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
     })
@@ -143,6 +125,34 @@ describe('bigCartelHandler', () => {
       ]
 
       expect(bigCartelHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the products hint for a products feed', () => {
+      const value = 'https://alice.bigcartel.com/products.rss'
+      const expected: DiscoverUriHint = { key: 'big-cartel:products', label: 'Products' }
+
+      expect(bigCartelHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a products feed as itself', async () => {
+      const value = 'https://alice.bigcartel.com/products.rss'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [bigCartelHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bigcartel.com/products.rss',
+          hint: { key: 'big-cartel:products', label: 'Products' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

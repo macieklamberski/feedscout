@@ -1,27 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  type AushaPage,
-  type AushaUrl,
-  aushaHandler,
-  getAushaPage,
-  parseAushaUrl,
-} from './ausha.js'
-
-describe('parseAushaUrl', () => {
-  it('should return the show for a show page', () => {
-    const expected: AushaUrl = { kind: 'show' }
-
-    expect(parseAushaUrl('https://podcast.ausha.co/my-show')).toEqual(expected)
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseAushaUrl('https://podcast.ausha.co/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseAushaUrl('https://example.com/my-show')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { type AushaPage, aushaHandler, getAushaPage } from './ausha.js'
 
 describe('getAushaPage', () => {
   const content = '<a href="https://feed.ausha.co/oKpV7hDw3XqM">RSS</a>'
@@ -105,6 +86,30 @@ describe('aushaHandler', () => {
       const content = '<html><body>No feed here</body></html>'
 
       expect(aushaHandler.resolve(value, content)).toEqual([])
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed', () => {
+      const value = 'https://feed.ausha.co/abc123'
+      const expected: DiscoverUriHint = { key: 'ausha:podcast', label: 'Podcast' }
+
+      expect(aushaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('discoverUrisFromPlatform', () => {
+    it('should return a podcast feed as itself', async () => {
+      const value = 'https://feed.ausha.co/abc123'
+      const hint: DiscoverUriHint = { key: 'ausha:podcast', label: 'Podcast' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [aushaHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

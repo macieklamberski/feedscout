@@ -1,10 +1,10 @@
-import { composeQuery, decodeSegment, getQueryParam, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { sapoBlogs } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog, post, tag, tagQuery.
+// Generic finds: posts.
+// Handler needed for: comments, post-comments, tag.
 
 export type SapoBlogsUrl =
   | { kind: 'blog'; blog: string }
@@ -12,42 +12,23 @@ export type SapoBlogsUrl =
   | { kind: 'tag'; blog: string; tag: string }
 export type SapoBlogsPage = SapoBlogsUrl
 
-const domains = ['blogs.sapo.pt']
-const commentsUrl = 'https://blogs.sapo.pt/commentsrss.bml'
-
-const postRegex = /^\/(?:[^/]+-(\d+)|(\d+)\.html)\/?$/i
-const tagRegex = /^\/tag\/(.+?)\/?$/i
-const reservedCharRegex = /[!'()*]/g
+const feeds = withHintLabels(sapoBlogs.feeds)
 
 export const parseSapoBlogsUrl = (url: string): SapoBlogsUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-  const blog = getTenantSubdomain(url, domains)
+  const page = sapoBlogs.pages.readUrl(url)
 
-  if (!parsedUrl || !blog) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
+  const { blog } = page.values
 
-  const postMatch = pathname.match(postRegex)
-  const postId = postMatch?.[1] ?? postMatch?.[2]
-
-  if (postId) {
-    return { kind: 'post', blog, postId }
+  if (page.key === 'post') {
+    return { kind: 'post', blog, postId: page.values.postId }
   }
 
-  // Tag paths spell a space as a plus.
-  const tag = decodeSegment(pathname.match(tagRegex)?.[1]?.replaceAll('+', ' '))
-
-  if (tag) {
-    return { kind: 'tag', blog, tag }
-  }
-
-  // The next pages of a tag listing name the tag in the query: /?skip=20&tag={tag}.
-  const queryTag = pathname === '/' ? getQueryParam(parsedUrl.searchParams, 'tag') : undefined
-
-  if (queryTag) {
-    return { kind: 'tag', blog, tag: queryTag }
+  if (page.key === 'tag' && page.values.tag) {
+    return { kind: 'tag', blog, tag: page.values.tag }
   }
 
   return { kind: 'blog', blog }
@@ -80,40 +61,42 @@ export const sapoBlogsHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getSapoBlogsPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const { blog } = page
+    const rawValues = sapoBlogs.pages.readUrl(url)?.rawValues
 
     if (page.kind === 'post') {
-      uris.push({
-        uri: `${commentsUrl}${composeQuery({ blog: page.blog, ditemid: page.postId })}`,
-        hint: composeHint('sapo-blogs:post-comments'),
-      })
+      return [
+        pageFeeds.getFeedEntry('post-comments', {
+          values: { blog, postId: page.postId },
+          rawValues,
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
+      ]
     }
 
     if (page.kind === 'tag') {
-      // The page escapes !'()* in the tag, which encodeURIComponent leaves as they are.
-      const tag = encodeURIComponent(page.tag).replace(reservedCharRegex, (char) => {
-        return `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-      })
-
-      uris.push({
-        uri: `${origin}/data/rss?tag=${tag}`,
-        hint: composeHint('sapo-blogs:tag'),
-      })
+      return [
+        pageFeeds.getFeedEntry('tag', { values: { tag: page.tag }, rawValues }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('comments', { values: { blog } }),
+      ]
     }
 
-    uris.push({ uri: `${origin}/data/rss`, hint: composeHint('sapo-blogs:posts', 'rss') })
-    uris.push({ uri: `${origin}/data/atom`, hint: composeHint('sapo-blogs:posts', 'atom') })
-    uris.push({
-      uri: `${commentsUrl}${composeQuery({ blog: page.blog })}`,
-      hint: composeHint('sapo-blogs:comments'),
-    })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('comments', { values: { blog } }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

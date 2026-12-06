@@ -1,74 +1,26 @@
-import { getPathSegments, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { duckWebcomics } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, wordRegex } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type DuckWebcomicsUrl = { kind: 'comic'; comic: string }
-
-const hosts = ['theduckwebcomics.com', 'www.theduckwebcomics.com']
-
-const feedPathRegex = /^\/(\w+)\/rss\/$/i
-const feedRegex = /^https?:\/\/(?:www\.)?theduckwebcomics\.com\/\w+\/rss\/?$/i
-
-export const parseDuckWebcomicsUrl = (url: string): DuckWebcomicsUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [comic] = getPathSegments(url)
-
-  if (!comic || !wordRegex.test(comic)) {
-    return
-  }
-
-  return { kind: 'comic', comic }
-}
-
-// The site answers a comic in any case, and its pages link the feed in the comic's own spelling.
-const getFeedComic = (content: string | undefined, comic: string): string | undefined => {
-  const anchor = findElement(content, (element) => {
-    return element.attribs.href?.match(feedPathRegex)?.[1]?.toLowerCase() === comic.toLowerCase()
-  })
-
-  return anchor?.attribs.href?.match(feedPathRegex)?.[1]
-}
-
-const getDuckWebcomicsPage = (
-  url: string,
-  content: string | undefined,
-): DuckWebcomicsUrl | undefined => {
-  const parsed = parseDuckWebcomicsUrl(url)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, comic: getFeedComic(content, parsed.comic) ?? parsed.comic }
-}
+const feeds = withHintLabels(duckWebcomics.feeds)
 
 export const duckWebcomicsHandler: PlatformHandler = {
   match: (url) => {
-    return parseDuckWebcomicsUrl(url) !== undefined
+    return duckWebcomics.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getDuckWebcomicsPage(url, content)
+  resolve: (url) => {
+    const page = duckWebcomics.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { comic } = page
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-
-    uris.push({ uri: `${origin}/${comic}/rss/`, hint: composeHint('duck-webcomics:comic') })
-
-    return uris
+    return [pageFeeds.getFeedEntry('comic', { values: page.values, rawValues: page.rawValues })]
   },
 
-  // A guess keeps the URL's spelling of the comic, a second copy of the feed the page spells.
-  guessExclusionRegex: feedRegex,
+  getFeedHint: feeds.getFeedHint,
 }

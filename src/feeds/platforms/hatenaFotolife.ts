@@ -1,132 +1,67 @@
-import { decodeSegment, getPathSegments, getQueryParam, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { hatenaFotolife } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, letterThenWordOrHyphenRegex } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: folder, model, photos, star-friends, stars, tag.
+// Handler needed for: recent.
 
-export type HatenaFotolifeUrl =
-  | { kind: 'user'; username: string }
-  | { kind: 'model'; username: string; model: string }
-  | { kind: 'folder'; username: string; folder: string }
-  | { kind: 'tag'; username: string; tag: string }
-  | { kind: 'favorite'; username: string }
-  | { kind: 'starfriends'; username: string }
-
-const hosts = ['f.hatena.ne.jp']
-
-// A photo id is the 14-digit time it was uploaded.
-// length: keeps a photo id out of the folder slot
-const photoIdRegex = /^\d{14}$/
-
-// The page links its feeds with every byte outside [A-Za-z0-9_] percent-encoded, `-` and `.`
-// included, so the same spelling dedupes against the page's own link.
-const escapeSegment = (value: string): string => {
-  return encodeURIComponent(value).replace(/[-.!~*'()]/g, (char) => {
-    return `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-  })
-}
-
-export const parseHatenaFotolifeUrl = (url: string): HatenaFotolifeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const [username, section, value] = getPathSegments(parsedUrl)
-
-  // A Hatena ID starts with a letter. Old IDs such as `kumapu-` end in a hyphen.
-  if (!username || !letterThenWordOrHyphenRegex.test(username)) {
-    return
-  }
-
-  const tag = decodeSegment(value)
-
-  if (isAnyOf(section, 't') && tag) {
-    return { kind: 'tag', username, tag }
-  }
-
-  if (isAnyOf(section, 't')) {
-    return { kind: 'user', username }
-  }
-
-  if (isAnyOf(section, 'favorite')) {
-    return { kind: 'favorite', username }
-  }
-
-  if (isAnyOf(section, 'starfriends')) {
-    return { kind: 'starfriends', username }
-  }
-
-  // A folder page ends in a slash, and `/{user}/{folder}` without it answers 404.
-  const folder = decodeSegment(section)
-  const isFolderPath = parsedUrl.pathname.endsWith('/') || isAnyOf(value, 'rss')
-
-  if (folder && isFolderPath && !isAnyOf(folder, 'rss') && !photoIdRegex.test(folder)) {
-    return { kind: 'folder', username, folder }
-  }
-
-  const model = getQueryParam(parsedUrl.searchParams, 'model')
-
-  if (model) {
-    return { kind: 'model', username, model }
-  }
-
-  // Photo pages and the user feed fall back to the user.
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(hatenaFotolife.feeds)
 
 export const hatenaFotolifeHandler: PlatformHandler = {
   match: (url) => {
-    return parseHatenaFotolifeUrl(url) !== undefined
+    return hatenaFotolife.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHatenaFotolifeUrl(url)
+    const page = hatenaFotolife.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const userUrl = `${origin}/${escapeSegment(parsed.username)}`
-
-    if (parsed.kind === 'model') {
-      const model = escapeSegment(parsed.model)
-
-      return [{ uri: `${userUrl}/rss?model=${model}`, hint: composeHint('hatena-fotolife:model') }]
+    if (page.key === 'userlist') {
+      return [feeds.getFeedEntry('recent')]
     }
 
-    if (parsed.kind === 'folder') {
-      const folder = escapeSegment(parsed.folder)
+    const params = { values: page.values, rawValues: page.rawValues }
 
-      return [{ uri: `${userUrl}/${folder}/rss`, hint: composeHint('hatena-fotolife:folder') }]
+    // A listing page links its feed with the value as the page URL spells it.
+    if (page.key === 'site-model') {
+      return [feeds.getFeedEntry('site-model', params), feeds.getFeedEntry('recent')]
     }
 
-    if (parsed.kind === 'tag') {
-      const tag = escapeSegment(parsed.tag)
-
-      return [{ uri: `${userUrl}/t/${tag}?mode=rss`, hint: composeHint('hatena-fotolife:tag') }]
+    if (page.key === 'focal-length') {
+      return [feeds.getFeedEntry('focal-length', params), feeds.getFeedEntry('recent')]
     }
 
-    if (parsed.kind === 'favorite') {
-      return [
-        {
-          uri: `${origin}/${parsed.username}/favorite?mode=rss`,
-          hint: composeHint('hatena-fotolife:stars'),
-        },
-      ]
+    if (page.key === 'color') {
+      return [feeds.getFeedEntry('color', params), feeds.getFeedEntry('recent')]
     }
 
-    if (parsed.kind === 'starfriends') {
-      return [
-        {
-          uri: `${origin}/${parsed.username}/starfriends?mode=rss`,
-          hint: composeHint('hatena-fotolife:star-friends'),
-        },
-      ]
+    if (page.key === 'model') {
+      return [feeds.getFeedEntry('model', params), feeds.getFeedEntry('recent')]
     }
 
-    return [{ uri: `${userUrl}/rss`, hint: composeHint('hatena-fotolife:photos') }]
+    if (page.key === 'folder') {
+      return [feeds.getFeedEntry('folder', params), feeds.getFeedEntry('recent')]
+    }
+
+    if (page.key === 'tag') {
+      return [feeds.getFeedEntry('tag', params), feeds.getFeedEntry('recent')]
+    }
+
+    if (page.key === 'favorite') {
+      return [feeds.getFeedEntry('stars', params), feeds.getFeedEntry('recent')]
+    }
+
+    if (page.key === 'star-friends') {
+      return [feeds.getFeedEntry('star-friends', params), feeds.getFeedEntry('recent')]
+    }
+
+    // Photo pages and the user feed fall back to the user.
+    return [feeds.getFeedEntry('photos', params), feeds.getFeedEntry('recent')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,50 +1,59 @@
-import { getAnyOf, getPathSegments, parseUrl, resolveUrl, stripWww } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isString, parseJson, parseUrl, resolveUrl, stripWww } from 'trousse'
+import { hubspot } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog, post (html), partly covers author, tag.
+// Generic finds: blog.
+// Handler needed for: author, tag.
 
 export type HubspotUrl =
-  | { kind: 'author'; blog: string; name: string }
-  | { kind: 'tag'; blog: string; route: string; name: string }
-  | { kind: 'blog'; blog: string }
+  | { kind: 'author'; base: Array<string>; name: string }
+  | { kind: 'tag'; base: Array<string>; name: string }
+  | { kind: 'topic'; base: Array<string>; topic: string }
+  | { kind: 'blog'; base: Array<string> }
 
-const listingPathRegex = /^\/(?<route>[^/]+)\/(?<name>[^/]+)/
-const feedPathRegex = /\/rss\.xml$/i
-
-const listingRoutes = ['author', 'tag', 'topic']
+type HubspotMeta = { contentType?: unknown }
 
 const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR', 'TAG']
 
+const feeds = withHintLabels(hubspot.feeds)
+
+const readFeedLink = (url: string, href: string | undefined) => {
+  return hubspot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+}
+
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
 // sit at the host root or several segments deep.
-const getBlogPath = (url: string, content: string | undefined): string | undefined => {
+const getBlogBase = (url: string, content: string | undefined): Array<string> | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      feedPathRegex.test(element.attribs.href ?? '')
+      readFeedLink(url, element.attribs.href)?.key === 'blog'
     )
   })
-  const feedUrl = parseUrl(resolveUrl(link?.attribs.href ?? '', url) ?? '')
+  const feed = readFeedLink(url, link?.attribs.href)
+  const feedUrl = parseUrl(resolveUrl(link?.attribs.href ?? '', url))
   const pageUrl = parseUrl(url)
 
-  if (!feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
+  if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return
   }
 
-  return feedUrl.pathname.replace(feedPathRegex, '')
+  return feed.values.base ?? []
 }
 
 // HubSpot names the page type in `x-hs-cfworker-meta`, and only blog pages have a feed.
 const getContentType = (headers: Headers | undefined): string | undefined => {
-  try {
-    const { contentType } = JSON.parse(headers?.get('x-hs-cfworker-meta') ?? '{}')
+  const contentType = parseJson<HubspotMeta>(headers?.get('x-hs-cfworker-meta'))?.contentType
 
-    return typeof contentType === 'string' ? contentType : undefined
-  } catch {}
+  if (!isString(contentType)) {
+    return
+  }
+
+  return contentType
 }
 
 export const getHubspotPage = (
@@ -52,36 +61,38 @@ export const getHubspotPage = (
   content: string | undefined,
   headers?: Headers,
 ): HubspotUrl | undefined => {
-  const [firstSegment] = getPathSegments(url)
-  let blogPath = getBlogPath(url, content)
+  const blogBase = getBlogBase(url, content)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
 
-  // Without the page, the first path segment is the best reading of the blog's root. A page with
-  // no feed link is a site page, unless its page type names a blog.
-  if (blogPath === undefined && firstSegment && (!content || isBlogPage)) {
-    blogPath = `/${firstSegment}`
-  }
-
-  if (blogPath === undefined) {
+  // A page with no feed link is a site page, unless its page type names a blog.
+  if (!blogBase && content && !isBlogPage) {
     return
   }
 
-  const { pathname } = new URL(url)
-  const blog = blogPath.slice(1)
-  const listingPath = pathname.startsWith(`${blogPath}/`) ? pathname.slice(blogPath.length) : ''
-  const listingMatch = listingPath.match(listingPathRegex)
-  const route = getAnyOf(listingMatch?.groups?.route, listingRoutes)
-  const name = listingMatch?.groups?.name
+  const page = hubspot.pages.readUrl(url, { isAnyHost: true, base: blogBase })
 
-  if (route === 'author' && name) {
-    return { kind: 'author', blog, name }
+  if (page?.key === 'author') {
+    return { kind: 'author', base: page.values.base ?? [], name: page.values.name }
   }
 
-  if (route && name) {
-    return { kind: 'tag', blog, route, name }
+  if (page?.key === 'tag' && page.values.topic) {
+    return { kind: 'topic', base: page.values.base ?? [], topic: page.values.topic }
   }
 
-  return { kind: 'blog', blog }
+  if (page?.key === 'tag' && page.values.name) {
+    return { kind: 'tag', base: page.values.base ?? [], name: page.values.name }
+  }
+
+  if (blogBase) {
+    return { kind: 'blog', base: blogBase }
+  }
+
+  // Without a feed link, the first path segment is the best reading of the blog's root.
+  if (page?.key !== 'blog' || !page.values.blog) {
+    return
+  }
+
+  return { kind: 'blog', base: [page.values.blog] }
 }
 
 export const parseHubspotUrl = (url: string): HubspotUrl | undefined => {
@@ -108,7 +119,7 @@ const isNonBlogPage = (headers: Headers): boolean => {
 
 export const hubspotHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders })) {
+    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
       return false
     }
 
@@ -120,33 +131,40 @@ export const hubspotHandler: PlatformHandler = {
   },
 
   resolve: (url, content, headers) => {
-    const { origin } = new URL(url)
     const parsed = getHubspotPage(url, content, headers)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!parsed || !page) {
       return []
     }
 
-    const blogUrl = parsed.blog ? `${origin}/${parsed.blog}` : origin
-
-    const uris: Array<DiscoverUriEntry> = []
+    const { base } = parsed
+    const pageRawValues = hubspot.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
+    const rawValues = { name: pageRawValues?.name, topic: pageRawValues?.topic }
 
     if (parsed.kind === 'author') {
-      uris.push({
-        uri: `${blogUrl}/author/${parsed.name}/rss.xml`,
-        hint: composeHint('hubspot:author'),
-      })
+      return [
+        page.getFeedEntry('author', { values: { base, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
+      ]
+    }
+
+    if (parsed.kind === 'topic') {
+      return [
+        page.getFeedEntry('tag', { values: { base, topic: parsed.topic }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
+      ]
     }
 
     if (parsed.kind === 'tag') {
-      uris.push({
-        uri: `${blogUrl}/${parsed.route}/${parsed.name}/rss.xml`,
-        hint: composeHint('hubspot:tag'),
-      })
+      return [
+        page.getFeedEntry('tag', { values: { base, name: parsed.name }, rawValues }),
+        page.getFeedEntry('blog', { values: { base } }),
+      ]
     }
 
-    uris.push({ uri: `${blogUrl}/rss.xml`, hint: composeHint('hubspot:blog') })
-
-    return uris
+    return [page.getFeedEntry('blog', { values: { base } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

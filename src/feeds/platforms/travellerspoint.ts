@@ -1,40 +1,25 @@
+import { travellerspoint } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type TravellerspointUrl = { kind: 'blog'; blog: string }
-
-const domains = ['travellerspoint.com']
-
-export const parseTravellerspointUrl = (url: string): TravellerspointUrl | undefined => {
-  const blog = getTenantSubdomain(url, domains)
-
-  if (!blog) {
-    return
-  }
-
-  return { kind: 'blog', blog }
-}
+const feeds = withHintLabels(travellerspoint.feeds)
 
 export const travellerspointHandler: PlatformHandler = {
   match: (url) => {
-    return parseTravellerspointUrl(url) !== undefined
+    return travellerspoint.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseTravellerspointUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!travellerspoint.pages.readUrl(url) || !page) {
       return []
     }
 
-    // An http page redirects to https, and the page's alternate link spells the feed with https.
-    return [
-      {
-        uri: `https://${parsed.blog}.travellerspoint.com/atom.xml`,
-        hint: composeHint('travellerspoint:posts'),
-      },
-    ]
+    return [page.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

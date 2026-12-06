@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { isWebnodeHtml, parseWebnodeUrl, type WebnodeUrl, webnodeHandler } from './webnode.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { isWebnodeHtml, webnodeHandler } from './webnode.js'
 
 const classicHtml = `
   <meta name="generator" content="Webnode">
@@ -38,66 +41,6 @@ describe('isWebnodeHtml', () => {
   })
 })
 
-describe('parseWebnodeUrl', () => {
-  it('should return the section for a top-level page', () => {
-    const expected: WebnodeUrl = { kind: 'section', section: 'quienes-somos-' }
-
-    expect(parseWebnodeUrl('https://crcesteslu.webnode.es/quienes-somos-/')).toEqual(expected)
-  })
-
-  it('should return the last segment for a nested page', () => {
-    const expected: WebnodeUrl = { kind: 'section', section: 'associate' }
-
-    expect(parseWebnodeUrl('https://vietnam-concierge.webnode.vn/our-team/associate/')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the site for a percent-encoded slug', () => {
-    const value =
-      'https://paravakkottai.webnode.page/%e0%ae%95%e0%ae%9f%e0%af%8d%e0%ae%9f%e0%af%81%e0%ae%b0%e0%af%88/'
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the site for the built-in sitemap page', () => {
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl('https://diacom.webnode.cz/sitemap/')).toEqual(expected)
-  })
-
-  it('should return the section for a nested page named sitemap', () => {
-    const expected: WebnodeUrl = { kind: 'section', section: 'sitemap' }
-
-    expect(parseWebnodeUrl('https://diacom.webnode.cz/about/sitemap/')).toEqual(expected)
-  })
-
-  it('should return the site for the home page', () => {
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl('https://prisovice.knihovna.cz/')).toEqual(expected)
-  })
-
-  it('should return the site for an article', () => {
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl('https://hurbanovohasici.webnode.sk/news/hasic/')).toEqual(expected)
-  })
-
-  it('should return the site for a product', () => {
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl('https://www.edumax.cz/products/petra/')).toEqual(expected)
-  })
-
-  it('should return the site for an article archive', () => {
-    const expected: WebnodeUrl = { kind: 'site' }
-
-    expect(parseWebnodeUrl('https://kurt-knispel.webnode.cz/archive/news/')).toEqual(expected)
-  })
-})
-
 describe('webnodeHandler', () => {
   describe('match', () => {
     it('should match a classic Webnode page', () => {
@@ -105,7 +48,7 @@ describe('webnodeHandler', () => {
     })
 
     it('should not match a Webnode 2 page', () => {
-      const value = 'https://davaronline.webnode.page/'
+      const value = 'https://carol.webnode.page/'
       const headers = new Headers({ server: 'webnode' })
 
       expect(webnodeHandler.match(value, webnode2Html, headers)).toBe(false)
@@ -114,19 +57,56 @@ describe('webnodeHandler', () => {
 
   describe('resolve', () => {
     it('should return the section feed and the site feed on a section page', () => {
-      const value = 'https://paravakkottai.webnode.page/blog/'
+      const value = 'https://bob.webnode.page/blog/'
       const expected = [
         {
-          uri: 'https://paravakkottai.webnode.page/rss/blog.xml',
+          uri: 'https://bob.webnode.page/rss/blog.xml',
           hint: { key: 'webnode:section', label: 'Section articles' },
         },
         {
-          uri: 'https://paravakkottai.webnode.page/rss/all.xml',
+          uri: 'https://bob.webnode.page/rss/all.xml',
           hint: { key: 'webnode:articles', label: 'All articles' },
         },
       ]
 
       expect(webnodeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a section as the page writes it', async () => {
+      const value = 'https://bob.webnode.page/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bob.webnode.page/rss/c+plus.xml',
+        hint: { key: 'webnode:section', label: 'Section articles' },
+      }
+      const [sectionFeed] = await webnodeHandler.resolve(value)
+
+      expect(sectionFeed).toEqual(expected)
+    })
+
+    // A section feed is named after the last segment, and a reserved or encoded slug gives none.
+    const firstFeeds: Array<[string, string]> = [
+      [
+        'https://grace-concierge.webnode.vn/our-team/associate/',
+        'https://grace-concierge.webnode.vn/rss/associate.xml',
+      ],
+      [
+        'https://bob.webnode.page/%e0%ae%95%e0%ae%9f%e0%af%8d%e0%ae%9f%e0%af%81%e0%ae%b0%e0%af%88/',
+        'https://bob.webnode.page/rss/all.xml',
+      ],
+      ['https://erin.webnode.cz/sitemap/', 'https://erin.webnode.cz/rss/all.xml'],
+      ['https://erin.webnode.cz/about/sitemap/', 'https://erin.webnode.cz/rss/sitemap.xml'],
+      ['https://frank.webnode.sk/news/hasic/', 'https://frank.webnode.sk/rss/all.xml'],
+      ['https://www.edumax.cz/products/petra/', 'https://www.edumax.cz/rss/all.xml'],
+      [
+        'https://alice-smith.webnode.cz/archive/news/',
+        'https://alice-smith.webnode.cz/rss/all.xml',
+      ],
+    ]
+
+    it.each(firstFeeds)('should return the first feed of %s', async (value, expected) => {
+      const [firstFeed] = await webnodeHandler.resolve(value)
+
+      expect(firstFeed).toMatchObject({ uri: expected })
     })
 
     it('should return the site feed on the home page', () => {
@@ -139,6 +119,37 @@ describe('webnodeHandler', () => {
       ]
 
       expect(webnodeHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the hint for a feed on a co. country domain', () => {
+      const value = 'https://example.webnode.co.uk/rss/all.xml'
+      const expected: DiscoverUriHint = { key: 'webnode:articles', label: 'All articles' }
+
+      expect(webnodeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a section feed as itself', async () => {
+      const value = 'https://example.webnode.sk/rss/aktualne.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [webnodeHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: {
+            key: 'webnode:section',
+            label: 'Section articles',
+          },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

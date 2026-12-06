@@ -1,72 +1,50 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { niconico } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, wordOrHyphenRegex } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers article, blomaga, channel, live, video.
+// Handler needed for: blog, live, videos.
 
-export type NiconicoUrl =
-  | { kind: 'channel'; channel: string }
-  | { kind: 'live'; channel: string }
-  | { kind: 'blomaga'; channel: string }
+export const hosts = niconico.hosts.exact
 
-export const hosts = ['ch.nicovideo.jp']
-
-export const parseNiconicoUrl = (url: string): NiconicoUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [channel, section] = getPathSegments(url)
-
-  if (!channel || !wordOrHyphenRegex.test(channel)) {
-    return
-  }
-
-  if (isAnyOf(section, 'live')) {
-    return { kind: 'live', channel }
-  }
-
-  if (isAnyOf(section, 'blomaga')) {
-    return { kind: 'blomaga', channel }
-  }
-
-  return { kind: 'channel', channel }
-}
+const feeds = withHintLabels(niconico.feeds)
 
 export const niconicoHandler: PlatformHandler = {
   match: (url) => {
-    return parseNiconicoUrl(url) !== undefined
+    return niconico.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNiconicoUrl(url)
+    const page = niconico.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const video = {
-      uri: `https://ch.nicovideo.jp/${parsed.channel}/video?rss=2.0`,
-      hint: composeHint('niconico:videos'),
-    }
-    const live = {
-      uri: `https://ch.nicovideo.jp/${parsed.channel}/live?rss=2.0`,
-      hint: composeHint('niconico:live'),
-    }
-    const blog = {
-      uri: `https://ch.nicovideo.jp/${parsed.channel}/blomaga/nico/feed`,
-      hint: composeHint('niconico:blog'),
+    const { values, rawValues } = page
+
+    if (page.key === 'live') {
+      return [
+        feeds.getFeedEntry('live', { values, rawValues }),
+        feeds.getFeedEntry('videos', { values, rawValues }),
+        feeds.getFeedEntry('blog', { values, rawValues }),
+      ]
     }
 
-    if (parsed.kind === 'live') {
-      return [live, video, blog]
+    if (page.key === 'blomaga') {
+      return [
+        feeds.getFeedEntry('blog', { values, rawValues }),
+        feeds.getFeedEntry('videos', { values, rawValues }),
+        feeds.getFeedEntry('live', { values, rawValues }),
+      ]
     }
 
-    if (parsed.kind === 'blomaga') {
-      return [blog, video, live]
-    }
-
-    return [video, live, blog]
+    return [
+      feeds.getFeedEntry('videos', { values, rawValues }),
+      feeds.getFeedEntry('live', { values, rawValues }),
+      feeds.getFeedEntry('blog', { values, rawValues }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

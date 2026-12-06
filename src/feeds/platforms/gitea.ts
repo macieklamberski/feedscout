@@ -1,10 +1,11 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { getOrigin, isHostOf } from 'trousse'
+import { gitea } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers user (guess, html), partly covers branch, commits, file, fileCommits, issues, repo.
+// Generic finds: activity.
+// Handler needed for: branch-commits, file-history, releases, tags.
 
 export type GiteaUrl =
   | { kind: 'user'; owner: string }
@@ -12,68 +13,53 @@ export type GiteaUrl =
 
 export type GiteaPage = GiteaUrl & { root: string }
 
-const hosts = ['codeberg.org', 'www.codeberg.org', 'gitea.com', 'www.gitea.com']
+const hosts = gitea.hosts.exact
 
 const giteaCookieRegex = /(?:^|[;,\s])[\w-]*gitea=/
-// Gitea reserves these suffixes for routes of a user, such as /{user}.rss, so no username ends
-// with one.
-const userRouteSuffixRegex = /\.(?:atom|gpg|keys|png|rss)$/i
-// A one-segment path is a user, so /feed answers a feed request with the activity of a user
-// named feed.
-const userFeedRegex = /^https?:\/\/(?:www\.)?(?:codeberg\.org|gitea\.com)\/[^/?#]+\/?$/i
 // Gitea prints the window config as JSON, `"appSubUrl":"/gitea"`, and Forgejo as a script
 // object with escaped slashes, `appSubUrl: '\/gitea'`.
 const subUrlRegex = /appSubUrl["']?\s*:\s*["']([^"']*)["']/
 const escapedSlashRegex = /\\\//g
 
-const branchViews = ['src', 'commits']
+const feeds = withHintLabels(gitea.feeds)
 
 export const isGiteaHeaders = (headers: Headers): boolean => {
   return giteaCookieRegex.test(headers.get('set-cookie') ?? '')
 }
 
-export const parseGiteaUrl = (url: string): GiteaUrl | undefined => {
-  const [first, repo, section, refType, ...refPath] = getPathSegments(url)
-  const owner = repo ? first : first?.replace(userRouteSuffixRegex, '')
+export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined => {
+  const page = gitea.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (!owner) {
+  if (!page) {
     return
+  }
+
+  if (page.key === 'user') {
+    return { kind: 'user', owner: page.values.owner }
   }
 
   // A branch name can contain a slash, as in v11.0/forgejo, and only Gitea knows where it ends,
   // so splitting the branch from the file path here breaks the feed URL.
-  if (repo && isAnyOf(section, branchViews) && isAnyOf(refType, 'branch') && refPath.length > 0) {
-    return { kind: 'repo', owner, repo, branchPath: refPath.join('/') }
+  const { owner, repo, branchPath } = page.values
+
+  if (branchPath && branchPath.length > 0) {
+    return { kind: 'repo', owner, repo, branchPath: branchPath.join('/') }
   }
 
-  if (repo) {
-    return { kind: 'repo', owner, repo }
-  }
-
-  return { kind: 'user', owner }
+  return { kind: 'repo', owner, repo }
 }
 
 // An install under a sub-path names it in the window config, and the owner is the segment after it.
 export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
+  const origin = getOrigin(url)
   const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
+  const parsed = parseGiteaUrl(url, subPath)
 
-  if (!parsedUrl.pathname.startsWith(`${subPath}/`)) {
+  if (!origin || !parsed) {
     return
   }
 
-  const parsed = parseGiteaUrl(`${parsedUrl.origin}${parsedUrl.pathname.slice(subPath.length)}`)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, root: `${parsedUrl.origin}${subPath}` }
+  return { ...parsed, root: `${origin}${subPath}` }
 }
 
 export const giteaHandler: PlatformHandler = {
@@ -100,53 +86,92 @@ export const giteaHandler: PlatformHandler = {
       return []
     }
 
-    const { root } = page
+    const { root, owner } = page
+    const rawValues = gitea.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
     // User or organization page: codeberg.org/{owner}.
     if (page.kind === 'user') {
-      const { owner } = page
-
       return [
-        {
-          uri: [`${root}/${owner}.atom`, `${root}/${owner}.rss`],
-          hint: composeHint('gitea:activity'),
-        },
+        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'rss' }),
       ]
     }
 
     // Repo page: codeberg.org/{owner}/{repo}.
-    const { owner, repo, branchPath } = page
-    const feeds: Array<DiscoverUriEntry> = [
-      {
-        uri: [`${root}/${owner}/${repo}/releases.atom`, `${root}/${owner}/${repo}/releases.rss`],
-        hint: composeHint('gitea:releases'),
-      },
-      {
-        uri: [`${root}/${owner}/${repo}/tags.atom`, `${root}/${owner}/${repo}/tags.rss`],
-        hint: composeHint('gitea:tags'),
-      },
-      {
-        uri: [`${root}/${owner}/${repo}.atom`, `${root}/${owner}/${repo}.rss`],
-        hint: composeHint('gitea:activity'),
-      },
-    ]
+    const { repo, branchPath } = page
 
-    // Branch or file page and its history: {owner}/{repo}/{src|commits}/branch/{branch}/{path}.
-    if (branchPath) {
-      feeds.unshift({
-        // gitea.com sends an anonymous /rss/branch request to its sign-in page, and Codeberg
-        // answers /atom/branch with a cookie challenge.
-        uri: [
-          `${root}/${owner}/${repo}/atom/branch/${branchPath}`,
-          `${root}/${owner}/${repo}/rss/branch/${branchPath}`,
-        ],
-        // A slashed branch, such as v11.0/forgejo, gets the file history label.
-        hint: composeHint(branchPath.includes('/') ? 'gitea:file-history' : 'gitea:branch-commits'),
-      })
+    if (!branchPath) {
+      return [
+        feeds.getFeedEntry('releases', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      ]
     }
 
-    return feeds
+    // Branch or file page and its history: {owner}/{repo}/{src|commits}/branch/{branch}/{path}.
+    // gitea.com sends an anonymous /rss/branch request to its sign-in page, and Codeberg answers
+    // /atom/branch with a cookie challenge, so both are emitted.
+    const branchRawValues = { ...rawValues, branch: branchPath, path: rawValues?.branchPath }
+
+    if (branchPath.includes('/')) {
+      return [
+        feeds.getFeedEntry('file-history', {
+          values: { root, owner, repo, path: branchPath.split('/') },
+          rawValues: branchRawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('file-history', {
+          values: { root, owner, repo, path: branchPath.split('/') },
+          rawValues: branchRawValues,
+          format: 'rss',
+        }),
+        feeds.getFeedEntry('releases', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('activity', {
+          values: { root, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      ]
+    }
+
+    return [
+      feeds.getFeedEntry('branch-commits', {
+        values: { root, owner, repo, branch: branchPath },
+        rawValues: branchRawValues,
+        format: 'atom',
+      }),
+      feeds.getFeedEntry('branch-commits', {
+        values: { root, owner, repo, branch: branchPath },
+        rawValues: branchRawValues,
+        format: 'rss',
+      }),
+      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+    ]
   },
 
-  guessExclusionRegex: userFeedRegex,
+  getFeedHint: feeds.getFeedHint,
 }

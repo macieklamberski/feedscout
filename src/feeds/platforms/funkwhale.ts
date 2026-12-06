@@ -1,38 +1,37 @@
-import { decodeSegment, encodePathSegment } from 'trousse'
+import { funkwhale } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  getHostOrigin,
-  hasElementWithId,
-  hasMarker,
-  hasMetaContent,
-} from '../../common/utils.js'
+import { getHostOrigin, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type FunkwhaleUrl = { kind: 'channel'; channel: string }
+export type FunkwhaleUrl =
+  | { kind: 'channel'; channel: string }
+  | { kind: 'remote-channel'; name: string; domain: string }
 
-const channelPathRegex = /^\/channels\/([^/]+)/i
-// A remote channel can be written in the fediverse form, `@{name}@{domain}`.
-const leadingAtRegex = /^@/
+const feeds = withHintLabels(funkwhale.feeds)
 
 export const isFunkwhaleHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Funkwhale') || hasElementWithId(content, 'fake-app')
 }
 
 export const parseFunkwhaleUrl = (url: string): FunkwhaleUrl | undefined => {
-  const channel = new URL(url).pathname.match(channelPathRegex)?.[1]
+  const page = funkwhale.pages.readUrl(url, { isAnyHost: true })
 
-  if (!channel) {
+  if (!page) {
     return
   }
 
-  return { kind: 'channel', channel }
+  if (page.key === 'remote-channel') {
+    return { kind: 'remote-channel', name: page.values.name, domain: page.values.domain }
+  }
+
+  return { kind: 'channel', channel: page.values.channel }
 }
 
 export const funkwhaleHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isFunkwhaleHtml })) {
+    if (!hasMarker(content, headers, { html: isFunkwhaleHtml }, url)) {
       return false
     }
 
@@ -40,34 +39,41 @@ export const funkwhaleHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
     const parsed = parseFunkwhaleUrl(url)
 
     if (!parsed) {
       return []
     }
 
-    const { channel } = parsed
+    const rawValues = funkwhale.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    // A remote channel, `{name}@{domain}`, has its feed on its own instance only.
-    const [name, domain] = (decodeSegment(channel) ?? channel)
-      .replace(leadingAtRegex, '')
-      .split('@')
-    const channelOrigin = domain ? getHostOrigin(domain) : origin
+    // A remote channel has its feed on its own instance only.
+    if (parsed.kind === 'remote-channel') {
+      const remoteFeeds = feeds.forSite(getHostOrigin(parsed.domain) ?? '')
 
-    if (!channelOrigin) {
+      if (!remoteFeeds) {
+        return []
+      }
+
+      return [
+        remoteFeeds.getFeedEntry('channel', {
+          values: { channel: parsed.name },
+          rawValues: { channel: rawValues?.name },
+        }),
+      ]
+    }
+
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
       return []
     }
 
-    // The name comes out of the path decoded, and it goes back into one.
-    const channelUrl = `${channelOrigin}/api/v1/channels/${domain ? encodePathSegment(name) : channel}`
-
     return [
-      {
-        // v2 answers 404 on some instances that still serve v1.
-        uri: `${channelUrl}/rss`,
-        hint: composeHint('funkwhale:channel'),
-      },
+      pageFeeds.getFeedEntry('channel', {
+        values: { channel: parsed.channel },
+        rawValues: { channel: rawValues?.channel },
+      }),
     ]
   },
 }
