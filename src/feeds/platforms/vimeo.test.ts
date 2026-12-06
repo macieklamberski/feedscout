@@ -230,7 +230,7 @@ describe('vimeoHandler', () => {
     it('should return empty array for non-numeric album id', () => {
       const value = 'https://vimeo.com/album/not-a-number'
 
-      expect(vimeoHandler.resolve(value)).toEqual([])
+      expect(vimeoHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for root page', () => {
