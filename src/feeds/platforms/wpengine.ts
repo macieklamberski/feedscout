@@ -14,14 +14,14 @@ export const wpengineHandler: PlatformHandler = {
     return wpengine.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url) => {
+  resolve: (url, content) => {
     const page = wpengine.pages.readUrl(url)
 
     if (!page) {
       return []
     }
 
-    return composeWordpressFeeds(feeds, page)
+    return composeWordpressFeeds(feeds, page, content)
   },
 
   getFeedHint: (url) => {

@@ -7,7 +7,7 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { digitsRegex, findElement, hasClass } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: author, category, comments, post-comments, posts, tag.
@@ -33,22 +33,46 @@ const isArchiveRoute = (post: PlatformFeedParams[string]): boolean => {
   return Array.isArray(post) && post.length === 1 && isAnyOf(post[0], archiveRoutes)
 }
 
+// urlatlas reads any path outside the route words as a post, so a renamed category base or a
+// custom taxonomy, as `/topics/tech/`, reads as one too. A path opening with digits, a year or a
+// post id, is a post on any site, since a category base or a taxonomy names itself in words.
+const isPostPath = (post: PlatformFeedParams[string]): boolean => {
+  return Array.isArray(post) && digitsRegex.test(post[0] ?? '')
+}
+
+// Any other path is a post only on a page WordPress marks with the `single` body class, which a
+// feed URL alone cannot show, so it gets no post comments hint.
+const isSinglePostPage = (content: string | undefined): boolean => {
+  const body = findElement(content, (element) => element.name === 'body')
+
+  return hasClass(body, 'single')
+}
+
 export const getWordpressFeedHint = (
   rawFeeds: typeof wordpress.feeds,
   url: string,
 ): DiscoverUriHint | undefined => {
   const feed = rawFeeds.readUrl(url)
 
-  if (feed?.key === 'post-comments' && isArchiveRoute(feed.values.post)) {
+  if (feed?.key === 'post-comments' && !isPostPath(feed.values.post)) {
     return
   }
 
   return withHintLabels(rawFeeds).getFeedHint(url)
 }
 
+const dropHint = (entry: DiscoverUriEntry | undefined): DiscoverUriEntry | undefined => {
+  if (!entry) {
+    return
+  }
+
+  return { uri: entry.uri }
+}
+
 export const composeWordpressFeeds = (
   pageFeeds: PlatformFeedTable<WordpressFeedKey>,
   page: WordpressPage,
+  content: string | undefined,
 ): Array<DiscoverUriEntry | undefined> => {
   const { key, values, rawValues } = page
   const archiveKey = getAnyOf(key, archiveKeys)
@@ -72,11 +96,14 @@ export const composeWordpressFeeds = (
   }
 
   if (key === 'post' && !isArchiveRoute(values.post)) {
-    return [
+    const postFeeds = [
       pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'rss' }),
       pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'atom' }),
-      ...siteFeeds,
     ]
+
+    const isPost = isPostPath(values.post) || isSinglePostPage(content)
+
+    return [...(isPost ? postFeeds : postFeeds.map(dropHint)), ...siteFeeds]
   }
 
   return siteFeeds
@@ -110,14 +137,14 @@ export const wordpressHandler: PlatformHandler = {
     return platformFeedLink === undefined
   },
 
-  resolve: (url) => {
+  resolve: (url, content) => {
     const page = readWordpressPage(url)
 
     if (!page) {
       return []
     }
 
-    return composeWordpressFeeds(feeds, page)
+    return composeWordpressFeeds(feeds, page, content)
   },
 
   getFeedHint: (url) => {

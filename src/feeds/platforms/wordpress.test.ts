@@ -217,6 +217,57 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should label the comments feed of a slug-only post on a single post page', async () => {
+      const value = 'https://example.wordpress.com/some-post/'
+      const content = '<html><body class="post-template-default single single-post"></body></html>'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://example.wordpress.com/some-post/feed/',
+          'https://example.wordpress.com/some-post/?feed=rss',
+          'https://example.wordpress.com/some-post/feed/rss2/',
+          'https://example.wordpress.com/some-post/?feed=rss2',
+          'https://example.wordpress.com/some-post/feed/rss/',
+        ],
+        hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
+      }
+      const [commentsFeed] = await wordpressHandler.resolve(value, content)
+
+      expect(commentsFeed).toEqual(expected)
+    })
+
+    it('should not label the feed of a slug-only path on an archive page', async () => {
+      const value = 'https://example.wordpress.com/topics/tech/'
+      const content = '<html><body class="archive tax-topics"></body></html>'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://example.wordpress.com/topics/tech/feed/',
+          'https://example.wordpress.com/topics/tech/?feed=rss',
+          'https://example.wordpress.com/topics/tech/feed/rss2/',
+          'https://example.wordpress.com/topics/tech/?feed=rss2',
+          'https://example.wordpress.com/topics/tech/feed/rss/',
+        ],
+      }
+      const [pathFeed] = await wordpressHandler.resolve(value, content)
+
+      expect(pathFeed).toEqual(expected)
+    })
+
+    it('should not label the feed of a slug-only path without page content', async () => {
+      const value = 'https://example.wordpress.com/some-post/'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://example.wordpress.com/some-post/feed/',
+          'https://example.wordpress.com/some-post/?feed=rss',
+          'https://example.wordpress.com/some-post/feed/rss2/',
+          'https://example.wordpress.com/some-post/?feed=rss2',
+          'https://example.wordpress.com/some-post/feed/rss/',
+        ],
+      }
+      const [pathFeed] = await wordpressHandler.resolve(value)
+
+      expect(pathFeed).toEqual(expected)
+    })
+
     it('should keep the http scheme of an Unblog post page in its feed URLs', () => {
       const value = 'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/'
       const expected: Array<DiscoverUriEntry> = [
@@ -1250,6 +1301,18 @@ describe('wordpressHandler', () => {
       }
 
       expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return undefined for the feed of a slug-only post path', () => {
+      const value = 'https://example.wordpress.com/some-post/feed/'
+
+      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for the feed of a custom taxonomy path', () => {
+      const value = 'https://example.wordpress.com/topics/tech/feed/'
+
+      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
     })
 
     const dateFeedPaths: Array<[string, DiscoverUriHint['format']]> = [
