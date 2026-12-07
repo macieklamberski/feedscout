@@ -48,7 +48,7 @@ export const peertubeHandler: PlatformHandler = {
       return [{ platform, id, url }]
     }
 
-    return [{ uri: peertubeFavicons.getMainFaviconUrl(ogImage) ?? ogImage }]
+    return [{ uri: peertubeFavicons.getMainFaviconUrl(ogImage, { isAnyHost: true }) ?? ogImage }]
   },
 }
 
