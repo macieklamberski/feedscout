@@ -97,6 +97,12 @@ describe('simplecastHandler', () => {
 
       expect(simplecastHandler.resolve(value)).toEqual([aliceRef])
     })
+
+    it('should return empty array for a page on another host', () => {
+      const value = 'https://example.com/'
+
+      expect(simplecastHandler.resolve(value)).toHaveLength(0)
+    })
   })
 
   describe('getFeedHint', () => {
@@ -160,6 +166,13 @@ describe('simplecastEnricher', () => {
       }
 
       expect(await simplecastEnricher(ref, createContext({}))).toBeUndefined()
+    })
+
+    it('should return empty array for a ref without a show name', async () => {
+      const ref: DiscoverRef = { platform: 'simplecast', id: '', url: 'https://simplecast.com/' }
+      const value = await simplecastEnricher(ref, createContext({}))
+
+      expect(value).toHaveLength(0)
     })
 
     it('should reject when the site search does not know the page', () => {
