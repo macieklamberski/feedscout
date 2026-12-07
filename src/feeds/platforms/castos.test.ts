@@ -13,6 +13,17 @@ describe('getCastosPage', () => {
     expect(getCastosPage(value, content)).toEqual(expected)
   })
 
+  it('should skip the site feed link for the feed id', () => {
+    const value = 'https://my-show.castos.com/'
+    const content = `
+      <link rel="alternate" href="https://my-show.castos.com/feed" />
+      <a href="https://feeds.castos.com/x8k2p">RSS</a>
+    `
+    const expected: CastosPage = { kind: 'show', slug: 'my-show', feedId: 'x8k2p' }
+
+    expect(getCastosPage(value, content)).toEqual(expected)
+  })
+
   it('should return the slug alone without content', () => {
     const expected: CastosPage = { kind: 'show', slug: 'my-show' }
 
