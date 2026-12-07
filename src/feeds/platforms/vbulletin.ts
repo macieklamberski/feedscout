@@ -111,13 +111,10 @@ const getVbulletin4Root = (parsedUrl: URL, content: string | undefined): Vbullet
     return coreScriptRoot
   }
 
-  const pageRoot = getRoot(parsedUrl)
+  // Every page URL reads as the script row, so the origin only satisfies the type.
+  const origin = { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
 
-  if (pageRoot) {
-    return pageRoot
-  }
-
-  return { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
+  return getRoot(parsedUrl) ?? origin
 }
 
 const getVbulletinPage = (url: string, content: string | undefined): VbulletinPage | undefined => {

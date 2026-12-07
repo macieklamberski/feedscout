@@ -115,6 +115,12 @@ describe('getTenderPage', () => {
     expect(getTenderPage('https://alice.tenderapp.com/kb', undefined)).toEqual(expected)
   })
 
+  it('should return the site under /help/ for a help page without content', () => {
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
+
+    expect(getTenderPage('https://alice.tenderapp.com/help/kb', undefined)).toEqual(expected)
+  })
+
   it('should return the site for a page outside the root', () => {
     const expected: TenderPage = { kind: 'site', base: ['help'] }
 

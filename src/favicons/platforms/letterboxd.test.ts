@@ -304,4 +304,12 @@ describe('letterboxdEnricher', () => {
 
     expect(throwing()).rejects.toThrow(expected)
   })
+
+  it('should return empty array for a ref without a username', async () => {
+    const ref: DiscoverRef = { platform: 'letterboxd', id: '', url: 'https://letterboxd.com/' }
+
+    const value = await letterboxdEnricher(ref, createContext({}))
+
+    expect(value).toHaveLength(0)
+  })
 })

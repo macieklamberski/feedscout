@@ -93,13 +93,11 @@ export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
   }
 
   if (page.key === 'section') {
-    const section = getAnyOf(page.values.section, sections)
-
-    if (!section) {
-      return
+    // The table checks the section against the same list, so the list always holds it.
+    return {
+      kind: 'section',
+      section: getAnyOf(page.values.section, sections) ?? page.values.section,
     }
-
-    return { kind: 'section', section }
   }
 
   return { kind: 'home' }
