@@ -119,7 +119,7 @@ describe('getOpencartJournalPage', () => {
     const value = 'https://example.com/shop/index.php?route=product/product&product_id=1'
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/shop/',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
       version: 'journal2',
     }
 
@@ -129,7 +129,7 @@ describe('getOpencartJournalPage', () => {
   it('should return the store of a Journal 3 page', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/',
+      site: { scheme: 'https', host: 'example.com', base: [] },
       version: 'journal3',
     }
 
@@ -139,7 +139,7 @@ describe('getOpencartJournalPage', () => {
   it('should return the store of a Journal 2 page', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/',
+      site: { scheme: 'https', host: 'example.com', base: [] },
       version: 'journal2',
     }
 
@@ -149,7 +149,7 @@ describe('getOpencartJournalPage', () => {
   it('should return the base of a store under a sub-path', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/shop/',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
       version: 'journal3',
     }
 
@@ -159,7 +159,7 @@ describe('getOpencartJournalPage', () => {
   it('should return the origin for a page without a base', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/',
+      site: { scheme: 'https', host: 'example.com', base: [] },
       version: 'journal3',
     }
 
@@ -169,7 +169,7 @@ describe('getOpencartJournalPage', () => {
   it('should return the origin for an unparsable base', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
-      storeUrl: 'https://example.com/',
+      site: { scheme: 'https', host: 'example.com', base: [] },
       version: 'journal3',
     }
 

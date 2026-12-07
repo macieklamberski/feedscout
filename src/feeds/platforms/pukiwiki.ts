@@ -2,36 +2,58 @@ import { endsWithAnyOf, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { type Element, findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type PukiwikiPage = { kind: 'wiki'; scriptUrl: string }
+export type PukiwikiPage = { kind: 'wiki'; base: Array<string>; script?: string }
 
 // PukiWiki 1.4 serves the default stylesheet as `pukiwiki.css.php`, 1.5 as `pukiwiki.css`.
 const stylesheetRegex = /(?:^|\/)pukiwiki\.css(?:\.php)?(?:[?#]|$)/i
 // Quick Homepage Maker, a PukiWiki fork, numbers its session cookie per install.
 const sessionCookieRegex = /^QHMSSID\d*$/
-const skinRootRegex = /^(.*?\/)skin\//i
+
+// The default stylesheet in a `skin/` directory, or in a theme folder under it.
+const skinKeys = ['skin-stylesheet', 'skin']
 
 const feeds = withHintLabels(pukiwiki.feeds)
 
-export const isPukiwikiHtml = (content: string): boolean => {
-  const stylesheet = findElement(content, (element) => {
+const findStylesheet = (content: string | undefined): Element | undefined => {
+  return findElement(content, (element) => {
     return element.name === 'link' && stylesheetRegex.test(element.attribs.href ?? '')
   })
+}
 
-  return stylesheet !== undefined
+export const isPukiwikiHtml = (content: string): boolean => {
+  return findStylesheet(content) !== undefined
 }
 
 export const isPukiwikiHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => sessionCookieRegex.test(name))
 }
 
+// The default stylesheet names the root only when it sits in a `skin/` directory on the page's
+// origin: wiki farms share a `skin/` elsewhere, and some sites move it.
+const getSkinBase = (url: URL, content: string | undefined): Array<string> | undefined => {
+  const href = findStylesheet(content)?.attribs.href
+  const stylesheetUrl = href ? parseUrl(href, url) : undefined
+
+  if (stylesheetUrl?.origin !== url.origin) {
+    return
+  }
+
+  const skin = pukiwiki.pages.readUrl(stylesheetUrl.href, { isAnyHost: true })
+
+  if (!skin || !skinKeys.includes(skin.key)) {
+    return
+  }
+
+  return skin.values.base ?? []
+}
+
 // Most pages are a query on the wiki's script, `index.php` or its directory, so the page's path is
 // the script. A rewrite install serves pages as paths, where `?cmd=rss` answers with the page
-// itself, so the root comes from the default stylesheet. It names the root only when it sits in a
-// `skin/` directory above the page: wiki farms share a `skin/` elsewhere, and some sites move it.
+// itself, so the root comes from the default stylesheet when the page sits under it.
 export const getPukiwikiPage = (
   url: string,
   content: string | undefined,
@@ -42,22 +64,21 @@ export const getPukiwikiPage = (
     return
   }
 
-  const { origin, pathname } = parsedUrl
-  const stylesheet = findElement(content, (element) => {
-    return element.name === 'link' && stylesheetRegex.test(element.attribs.href ?? '')
-  })
-  const stylesheetUrl = stylesheet?.attribs.href
-    ? parseUrl(stylesheet.attribs.href, url)
-    : undefined
+  const { pathname } = parsedUrl
+  const skinBase = endsWithAnyOf(pathname, '.php') ? undefined : getSkinBase(parsedUrl, content)
 
-  const root =
-    stylesheetUrl?.origin === origin ? stylesheetUrl.pathname.match(skinRootRegex)?.[1] : undefined
-
-  if (endsWithAnyOf(pathname, '.php') || !root || !pathname.startsWith(root)) {
-    return { kind: 'wiki', scriptUrl: `${origin}${pathname}` }
+  if (skinBase && pukiwiki.pages.readUrl(url, { isAnyHost: true, base: skinBase })) {
+    return { kind: 'wiki', base: skinBase }
   }
 
-  return { kind: 'wiki', scriptUrl: `${origin}${root}` }
+  const directoryPath = pathname.slice(0, pathname.lastIndexOf('/') + 1)
+  const page = pukiwiki.pages.readUrl(url, { isAnyHost: true, base: directoryPath })
+
+  return {
+    kind: 'wiki',
+    base: page?.values.base ?? [],
+    script: pathname.slice(directoryPath.length) || undefined,
+  }
 }
 
 export const pukiwikiHandler: PlatformHandler = {
@@ -73,14 +94,8 @@ export const pukiwikiHandler: PlatformHandler = {
       return []
     }
 
-    const directoryUrl = parseUrl('./', page.scriptUrl)?.href
+    const { base, script } = page
 
-    if (!directoryUrl) {
-      return []
-    }
-
-    const script = page.scriptUrl.slice(directoryUrl.length) || undefined
-
-    return [pageFeeds.getFeedEntry('recent-changes', { values: { root: directoryUrl, script } })]
+    return [pageFeeds.getFeedEntry('recent-changes', { values: { base, script } })]
   },
 }

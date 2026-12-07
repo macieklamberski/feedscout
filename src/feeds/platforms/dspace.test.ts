@@ -295,14 +295,20 @@ describe('getDspacePage', () => {
 
   it('should read the REST URL from an escaped transfer state', () => {
     const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://api.example.org/server' }
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'api.example.org', base: ['server'] },
+    }
 
     expect(getDspacePage(value, escapedStateHtml)).toEqual(expected)
   })
 
   it('should read the REST URL from a JSON transfer state', () => {
     const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://api.example.org/server' }
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'api.example.org', base: ['server'] },
+    }
 
     expect(getDspacePage(value, plainStateHtml)).toEqual(expected)
   })
@@ -311,7 +317,10 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/'
     const content =
       '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"https://example.com/server/"}}}</script>'
-    const expected: DspacePage = { kind: 'home', restUrl: 'https://example.com/server' }
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'example.com', base: ['server'] },
+    }
 
     expect(getDspacePage(value, content)).toEqual(expected)
   })
@@ -320,7 +329,10 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/'
     const baseUrl = `https://example.com/${'/'.repeat(100_000)}server`
     const content = `<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"${baseUrl}"}}}</script>`
-    const expected: DspacePage = { kind: 'home', restUrl: baseUrl }
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'example.com', base: ['server'] },
+    }
 
     const start = performance.now()
     const page = getDspacePage(value, content)
@@ -425,12 +437,12 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, xmluiCollectionHtml)).toEqual(expected)
   })
 
-  it('should keep the case of a feed link with an uppercase route word', () => {
+  it('should write a feed link with an uppercase route word in lowercase', () => {
     const value = 'https://example.com/'
     const content = '<link rel="alternate" href="/Feed/RSS_2.0/Site">'
     const expected: DspacePage = {
       kind: 'legacyHome',
-      feeds: [{ uri: 'https://example.com/Feed/RSS_2.0/Site', format: 'rss' }],
+      feeds: [{ uri: 'https://example.com/feed/rss_2.0/site', format: 'rss' }],
     }
 
     expect(getDspacePage(value, content)).toEqual(expected)

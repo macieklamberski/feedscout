@@ -7,15 +7,13 @@ import { composeHint, type Element, findElement, hasMarker } from '../../common/
 // Discoverability: Discoverable without handler.
 
 export type OmekaPage =
-  | { kind: 'browse'; rootUrl: string; query: string }
-  | { kind: 'item'; rootUrl: string; id: string }
-  | { kind: 'tag'; rootUrl: string; tag: string }
-  | { kind: 'page'; rootUrl: string }
+  | { kind: 'browse'; base: Array<string>; query: string }
+  | { kind: 'item'; base: Array<string>; id: string }
+  | { kind: 'tag'; base: Array<string>; tag: string }
+  | { kind: 'page'; base: Array<string> }
 
 // Omeka drops these from the browse query when it prints the page's feed links.
 const excludedQueryParams = ['page', 'submit_search', 'output']
-// A sorted feed stays the items feed, so these do not make a browse query a filter either.
-const sortQueryParams = ['sort_dir', 'sort_field']
 
 const feeds = withHintLabels(omeka.feeds)
 
@@ -29,12 +27,6 @@ const getBrowseQuery = (searchParams: URLSearchParams): string => {
   }
 
   return queryParams.toString()
-}
-
-const hasFilter = (searchParams: URLSearchParams): boolean => {
-  return [...searchParams.keys()].some((name) => {
-    return !isAnyOf(name, excludedQueryParams) && !isAnyOf(name, sortQueryParams)
-  })
 }
 
 type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
@@ -90,23 +82,23 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
     return
   }
 
-  const rootUrl = `${parsedUrl.origin}${rootPath}`
+  const base = page.values.base ?? []
 
   if (page.key === 'item') {
-    return { kind: 'item', rootUrl, id: page.values.id }
+    return { kind: 'item', base, id: page.values.id }
   }
 
   if (page.key === 'tag') {
-    return { kind: 'tag', rootUrl, tag: page.values.tag }
+    return { kind: 'tag', base, tag: page.values.tag }
   }
 
   const query = getBrowseQuery(parsedUrl.searchParams)
 
   if (page.key !== 'browse' || !query) {
-    return { kind: 'page', rootUrl }
+    return { kind: 'page', base }
   }
 
-  return { kind: 'browse', rootUrl, query }
+  return { kind: 'browse', base, query }
 }
 
 export const omekaHandler: PlatformHandler = {
@@ -120,46 +112,51 @@ export const omekaHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getOmekaPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (page.kind === 'browse') {
-      const browseUrl = `${page.rootUrl}/items/browse`
-      const key = hasFilter(new URLSearchParams(page.query))
-        ? 'omeka:filtered-items'
-        : 'omeka:items'
+    const { base } = page
+
+    const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
+
+    if (page.kind === 'browse' && browseUrl) {
+      const rssUrl = `${browseUrl}?${page.query}&output=rss2`
+      // The table reads every browse URL, as the items feed or, with a filter, the filtered one.
+      const feedKey = omeka.feeds.readUrl(rssUrl, { isAnyHost: true, base })?.key ?? 'items'
+      const key = `omeka:${feedKey}`
 
       return [
-        { uri: `${browseUrl}?${page.query}&output=rss2`, hint: composeHint(key, 'rss') },
+        { uri: rssUrl, hint: composeHint(key, 'rss') },
         { uri: `${browseUrl}?${page.query}&output=atom`, hint: composeHint(key, 'atom') },
       ]
     }
 
     if (page.kind === 'tag') {
-      const values = { root: page.rootUrl, tag: page.tag }
-      const rawValues = omeka.pages.readUrl(url, { isAnyHost: true })?.rawValues
+      const values = { base, tag: page.tag }
+      const rawValues = omeka.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
 
       return [
-        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('filtered-items', { values, rawValues, format: 'atom' }),
-        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
-        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
+        pageFeeds.getFeedEntry('filtered-items', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('filtered-items', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('items', { values: { base }, format: 'rss' }),
+        pageFeeds.getFeedEntry('items', { values: { base }, format: 'atom' }),
       ]
     }
 
     if (page.kind === 'item') {
       return [
-        feeds.getFeedEntry('item', { values: { root: page.rootUrl, id: page.id }, format: 'atom' }),
-        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
-        feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
+        pageFeeds.getFeedEntry('item', { values: { base, id: page.id }, format: 'atom' }),
+        pageFeeds.getFeedEntry('items', { values: { base }, format: 'rss' }),
+        pageFeeds.getFeedEntry('items', { values: { base }, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'rss' }),
-      feeds.getFeedEntry('items', { values: { root: page.rootUrl }, format: 'atom' }),
+      pageFeeds.getFeedEntry('items', { values: { base }, format: 'rss' }),
+      pageFeeds.getFeedEntry('items', { values: { base }, format: 'atom' }),
     ]
   },
 

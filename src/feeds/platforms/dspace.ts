@@ -1,6 +1,10 @@
 import { isAnyOf, isHttpUrl, isString, parseUrl, resolveUrl } from 'trousse'
 import { dspace } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
@@ -29,14 +33,12 @@ type LegacyFeed = { uri: string; format: LegacyFormat }
 type LegacyLink = LegacyFeed & { scope: string; title?: string }
 
 export type DspacePage =
-  | { kind: 'collection'; restUrl?: string; uuid: string }
-  | { kind: 'community'; restUrl?: string; uuid: string }
-  | { kind: 'home'; restUrl?: string }
+  | { kind: 'collection'; rest?: PlatformSite; uuid: string }
+  | { kind: 'community'; rest?: PlatformSite; uuid: string }
+  | { kind: 'home'; rest?: PlatformSite }
   | { kind: LegacyKind; feeds: Array<LegacyFeed> }
 
 const transferStateEntityRegex = /&([aglqs]);/g
-const legacyFeedPathRegex =
-  /\/feed\/(?<format>rss_1\.0|rss_2\.0|atom_1\.0)\/(?<scope>site|[^/]+\/[^/]+)$/i
 const generatorRegex = /^DSpace\b/
 
 // Angular before 16 escapes the transfer state with these entities, and later versions print JSON.
@@ -46,12 +48,6 @@ const transferStateEntities: Record<string, string> = {
   l: '<',
   q: '"',
   s: "'",
-}
-
-const legacyFormats: Record<string, LegacyFormat> = {
-  'atom_1.0': 'atom',
-  'rss_1.0': 'rdf',
-  'rss_2.0': 'rss',
 }
 
 // The JSPUI titles a scoped link with the kind in fixed English, and the XMLUI names the page's
@@ -117,19 +113,18 @@ const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
   const legacyLinks: Array<LegacyLink> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)
-    const { format, scope } = feedUrl?.pathname.match(legacyFeedPathRegex)?.groups ?? {}
+    // The table reads a printed link in any case, and its main URL is lowercase, the spelling
+    // legacy installs serve.
+    const href = parseUrl(link.attribs.href, url)?.href ?? ''
+    const feed = dspace.feeds.readUrl(href, { isAnyHost: true })
+    const format = feed?.row.variant === 'legacy' ? feed.row.format : undefined
+    const uri = format && dspace.feeds.getMainFeedUrl(href, { isAnyHost: true })
 
-    if (!feedUrl || !format || !scope) {
+    if (!feed || !format || !uri) {
       continue
     }
 
-    legacyLinks.push({
-      uri: feedUrl.href,
-      format: legacyFormats[format.toLowerCase()],
-      scope,
-      title: link.attribs.title,
-    })
+    legacyLinks.push({ uri, format, scope: feed.key, title: link.attribs.title })
   }
 
   return legacyLinks
@@ -159,7 +154,7 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 
 // The REST API, which serves the feeds, can sit on another host than the UI, so the page's
 // config names it. A page rendered without its config takes the table's default `/server`.
-const getRestUrl = (content: string | undefined): string | undefined => {
+const getRestSite = (content: string | undefined): PlatformSite | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
   if (text) {
@@ -178,7 +173,7 @@ const getRestUrl = (content: string | undefined): string | undefined => {
           end--
         }
 
-        return baseUrl.slice(0, end)
+        return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
       }
     } catch {}
   }
@@ -195,14 +190,14 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
     return getLegacyPage(content, legacyLinks)
   }
 
-  const restUrl = getRestUrl(content)
+  const rest = getRestSite(content)
   const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
   if (!urlPage || urlPage.key === 'home' || urlPage.key === 'asset' || isNotFoundHtml(content)) {
-    return { kind: 'home', restUrl }
+    return { kind: 'home', rest }
   }
 
-  return { kind: urlPage.key, restUrl, uuid: urlPage.values.uuid }
+  return { kind: urlPage.key, rest, uuid: urlPage.values.uuid }
 }
 
 export const dspaceHandler: PlatformHandler = {
@@ -236,9 +231,9 @@ export const dspaceHandler: PlatformHandler = {
       })
     }
 
-    const { restUrl } = page
-    const variant = restUrl ? undefined : 'server'
-    const params = { root: restUrl }
+    const { rest } = page
+    const variant = rest ? undefined : 'server'
+    const params = { ...rest }
 
     if (page.kind === 'collection') {
       const values = { ...params, uuid: page.uuid }
