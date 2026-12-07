@@ -316,6 +316,20 @@ describe('normalizeInput', () => {
     expect(new Headers(receivedOptions?.headers).get('accept')).toStartWith('text/html')
   })
 
+  it('should fetch a retired platform host at its main URL', async () => {
+    const receivedUrls: Array<string> = []
+    const recordingFetchFn: FetchFn = (url) => {
+      receivedUrls.push(url)
+
+      return fetchFn(url)
+    }
+    const expected = ['https://alice.simplecast.com/']
+
+    await normalizeInput('https://alice.simplecast.fm/', recordingFetchFn)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
   it('should fetch a feed:// URL over https', async () => {
     const receivedUrls: Array<string> = []
     const recordingFetchFn: FetchFn = (url) => {
