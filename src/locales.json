@@ -940,6 +940,9 @@
     "bing:news": "News search",
     "greasy-fork:user": "User scripts",
     "greasy-fork:new": "New scripts",
-    "greasy-fork:updated": "Updated scripts"
+    "greasy-fork:updated": "Updated scripts",
+    "dblp:venue": "Venue",
+    "dblp:person": "Person",
+    "dblp:updates": "New issues and volumes"
   }
 }

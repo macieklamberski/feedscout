@@ -53,6 +53,7 @@ import { cratesIoHandler } from './platforms/cratesIo.js'
 import { csdnHandler } from './platforms/csdn.js'
 import { dailymotionHandler } from './platforms/dailymotion.js'
 import { dasaugeHandler } from './platforms/dasauge.js'
+import { dblpHandler } from './platforms/dblp.js'
 import { deviantartHandler } from './platforms/deviantart.js'
 import { devtoHandler } from './platforms/devto.js'
 import { diasporaHandler } from './platforms/diaspora.js'
@@ -435,6 +436,7 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     csdnHandler,
     dailymotionHandler,
     dasaugeHandler,
+    dblpHandler,
     deviantartHandler,
     devtoHandler,
     diasporaHandler,

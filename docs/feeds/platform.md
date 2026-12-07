@@ -3497,6 +3497,17 @@ Discovers the scripts feed of a Greasy Fork user, read from the user page URL or
 > [!NOTE]
 > The feeds live on `api.greasyfork.org` under the page's locale. Sleazy Fork, `sleazyfork.org`, runs the same software and is read the same way, with its feeds on `api.sleazyfork.org`. A script's feedback, code and version pages name no author, so they get no feed.
 
+### dblp
+
+Discovers the update feed of a dblp conference or journal, read from the venue in a record, venue or stream page URL, and the bibliography feed of a person. A record page links neither.
+
+| URL Pattern | Feeds Generated |
+|-------------|-----------------|
+| `dblp.org/rec/conf/{venue}/{key}`, `/rec/journals/{venue}/{key}` | Venue (RSS) |
+| `dblp.org/db/conf/{venue}`, `/db/journals/{venue}`, `/streams/{type}/{venue}` | Venue (RSS) |
+| `dblp.org/pid/{group}/{personId}` | Person (RSS) |
+| Any other page | New issues and volumes (RSS) |
+
 ## Basic Usage
 
 ```typescript
@@ -3592,6 +3603,7 @@ import {
   csdnHandler,
   dailymotionHandler,
   dasaugeHandler,
+  dblpHandler,
   deviantartHandler,
   devtoHandler,
   diasporaHandler,
