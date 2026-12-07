@@ -16,7 +16,6 @@ export type SmfPage = {
 }
 
 const scriptUrlRegex = /var smf_scripturl = "([^"]+)"/
-const boardIdRegex = /[?;&]board=(\d+)/i
 
 const feeds = withHintLabels(smf.feeds)
 
@@ -31,10 +30,6 @@ const readBoardId = (url: string | undefined): string | undefined => {
   if (page?.key === 'board') {
     return page.values.board
   }
-
-  // The board read from any query spelling, such as `?action=forum;board=5.0`, which the page
-  // table lacks.
-  return boardIdRegex.exec(url ?? '')?.[1]
 }
 
 // A board page and a topic page both link their board as `rel="index"`.

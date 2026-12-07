@@ -52,7 +52,13 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const [username, channel] = ref.id.split('/')
+  const page = arena.pages.readUrl(ref.url)
+
+  if (page?.key !== 'channel') {
+    return []
+  }
+
+  const { username, channel } = page.values
   const api = arenaFavicons.getFaviconEntry('api', { values: { channel } })
 
   if (!api) {
