@@ -38,6 +38,53 @@ describe('wpengineHandler', () => {
       expect(wpengineHandler.resolve(value)).toHaveLength(0)
     })
 
+    it('should return the site feeds under the sub-path of a front page', () => {
+      const value = 'https://example.wpengine.com/resources/'
+      const content = '<html><body class="home page-template page"></body></html>'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: [
+            'https://example.wpengine.com/resources/feed/',
+            'https://example.wpengine.com/resources/?feed=rss',
+            'https://example.wpengine.com/resources/feed/rss2/',
+            'https://example.wpengine.com/resources/?feed=rss2',
+          ],
+          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: [
+            'https://example.wpengine.com/resources/feed/atom/',
+            'https://example.wpengine.com/resources/?feed=atom',
+          ],
+          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: [
+            'https://example.wpengine.com/resources/feed/rdf/',
+            'https://example.wpengine.com/resources/?feed=rdf',
+          ],
+          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
+        },
+        {
+          uri: [
+            'https://example.wpengine.com/resources/comments/feed/',
+            'https://example.wpengine.com/resources/comments/feed/rss2/',
+            'https://example.wpengine.com/resources/?feed=comments-rss2',
+          ],
+          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: [
+            'https://example.wpengine.com/resources/comments/feed/atom/',
+            'https://example.wpengine.com/resources/?feed=comments-atom',
+          ],
+          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
+        },
+      ]
+
+      expect(wpengineHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should return feed URLs for blog', () => {
       const value = 'https://example.wpenginepowered.com'
       const expected: Array<DiscoverUriEntry> = [
