@@ -65,6 +65,12 @@ describe('dblpHandler', () => {
 
       expect(dblpHandler.resolve(value)).toEqual(expected)
     })
+
+    it('should return empty array for a page on another host', () => {
+      const value = 'https://example.com/'
+
+      expect(dblpHandler.resolve(value)).toHaveLength(0)
+    })
   })
 
   describe('getFeedHint', () => {
