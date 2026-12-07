@@ -61,7 +61,7 @@ describe('wixHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(wixHandler.resolve('not-a-url')).toEqual([])
+      expect(wixHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the blog feed at the site root', () => {

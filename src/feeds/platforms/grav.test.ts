@@ -73,7 +73,7 @@ describe('gravHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(gravHandler.resolve('not-a-url')).toEqual([])
+      expect(gravHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the page feeds', () => {

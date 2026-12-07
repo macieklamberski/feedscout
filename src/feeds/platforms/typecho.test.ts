@@ -179,7 +179,7 @@ describe('typechoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array without a theme or plugin asset', () => {
-      expect(typechoHandler.resolve('https://example.com/', textHtml)).toEqual([])
+      expect(typechoHandler.resolve('https://example.com/', textHtml)).toHaveLength(0)
     })
 
     it('should return the posts feeds for the home page', () => {

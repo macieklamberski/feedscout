@@ -25,11 +25,11 @@ describe('weeblyHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Weebly', () => {
-      expect(weeblyHandler.resolve('https://example.com/')).toEqual([])
+      expect(weeblyHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(weeblyHandler.resolve('not a url')).toEqual([])
+      expect(weeblyHandler.resolve('not a url')).toHaveLength(0)
     })
 
     it('should return default feed for blog root', () => {

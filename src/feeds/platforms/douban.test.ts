@@ -71,7 +71,7 @@ describe('doubanHandler', () => {
     ]
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(doubanHandler.resolve('https://example.com/')).toEqual([])
+      expect(doubanHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return interests, reviews, and notes feeds for user page', () => {
@@ -177,7 +177,7 @@ describe('doubanHandler', () => {
     it('should return empty array for unrecognized paths', () => {
       const value = 'https://www.douban.com/group/explore'
 
-      expect(doubanHandler.resolve(value)).toEqual([])
+      expect(doubanHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should handle user page from subdomain', () => {

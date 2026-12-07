@@ -50,7 +50,7 @@ describe('squarespaceHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the root', () => {
-      expect(squarespaceHandler.resolve('https://site.example/')).toEqual([])
+      expect(squarespaceHandler.resolve('https://site.example/')).toHaveLength(0)
     })
 
     it('should return the collection feed', () => {
@@ -89,7 +89,7 @@ describe('squarespaceHandler', () => {
     })
 
     it('should return an empty array for the site root', () => {
-      expect(squarespaceHandler.resolve('https://example.com/')).toEqual([])
+      expect(squarespaceHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the collection feed of a site on squarespace.com', () => {

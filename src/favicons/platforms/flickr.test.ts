@@ -91,7 +91,7 @@ describe('flickrHandler', () => {
         ></div>
       `
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toEqual([])
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toHaveLength(0)
     })
 
     it('should return empty array when the owner avatar is no buddyicon', () => {
@@ -104,11 +104,11 @@ describe('flickrHandler', () => {
         </div>
       `
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toEqual([])
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toHaveLength(0)
     })
 
     it('should return empty array without content', () => {
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice')).toEqual([])
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice')).toHaveLength(0)
     })
   })
 })

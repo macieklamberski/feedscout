@@ -24,7 +24,7 @@ describe('listedHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Listed', () => {
-      expect(listedHandler.resolve('https://example.com/')).toEqual([])
+      expect(listedHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -65,13 +65,13 @@ describe('listedHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://listed.to/'
 
-      expect(listedHandler.resolve(value)).toEqual([])
+      expect(listedHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for paths without @ prefix', () => {
       const value = 'https://listed.to/about'
 
-      expect(listedHandler.resolve(value)).toEqual([])
+      expect(listedHandler.resolve(value)).toHaveLength(0)
     })
   })
 

@@ -36,7 +36,7 @@ describe('ghostHandler', () => {
     })
 
     it('should return empty array for a URL outside Ghost', () => {
-      expect(ghostHandler.resolve('https://example.com/')).toEqual([])
+      expect(ghostHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {

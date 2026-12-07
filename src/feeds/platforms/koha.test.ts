@@ -211,7 +211,7 @@ describe('kohaHandler', () => {
     it('should return an empty array for a staff interface page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/mainpage.pl'
 
-      expect(kohaHandler.resolve(value)).toEqual([])
+      expect(kohaHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the search feed for a search page', () => {

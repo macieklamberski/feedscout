@@ -115,7 +115,9 @@ describe('postypeHandler', () => {
       })
 
       it('should return empty array for a page outside a channel', () => {
-        expect(postypeHandler.resolve('https://www.postype.com/explore', channelPage)).toEqual([])
+        expect(postypeHandler.resolve('https://www.postype.com/explore', channelPage)).toHaveLength(
+          0,
+        )
       })
     })
   })
@@ -147,7 +149,7 @@ describe('postypeEnricher', () => {
       url: 'https://www.postype.com/@example',
     }
 
-    expect(await postypeEnricher(ref, createContext({}))).toEqual([])
+    expect(await postypeEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -164,7 +166,7 @@ describe('postypeEnricher', () => {
     const context = createContext({ 'https://www.postype.com/@example': channelPageWithoutAvatar })
     const ref = createRef('https://www.postype.com/@example')
 
-    expect(await postypeEnricher(ref, context)).toEqual([])
+    expect(await postypeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {

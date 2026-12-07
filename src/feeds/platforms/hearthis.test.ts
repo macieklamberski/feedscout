@@ -35,7 +35,7 @@ describe('hearthisHandler', () => {
     })
 
     it('should return empty array for a URL outside hearthis.at', () => {
-      expect(hearthisHandler.resolve('https://example.com/')).toEqual([])
+      expect(hearthisHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for user', () => {
@@ -81,7 +81,7 @@ describe('hearthisHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://hearthis.at/'
 
-      expect(hearthisHandler.resolve(value)).toEqual([])
+      expect(hearthisHandler.resolve(value)).toHaveLength(0)
     })
   })
 

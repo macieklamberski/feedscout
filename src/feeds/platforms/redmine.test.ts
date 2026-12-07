@@ -952,7 +952,7 @@ describe('redmineHandler', () => {
     })
 
     it('should return empty array for the sign-in page', () => {
-      expect(redmineHandler.resolve('https://example.com/login', signInHtml)).toEqual([])
+      expect(redmineHandler.resolve('https://example.com/login', signInHtml)).toHaveLength(0)
     })
 
     it('should escape a question mark in the project identifier', () => {

@@ -131,11 +131,11 @@ describe('steamHandler', () => {
     it('should return empty array for a community group page without a preview image', () => {
       const value = 'https://steamcommunity.com/groups/Valve'
 
-      expect(steamHandler.resolve(value, '<html></html>')).toEqual([])
+      expect(steamHandler.resolve(value, '<html></html>')).toHaveLength(0)
     })
 
     it('should return empty array for a URL the parser rejects', () => {
-      expect(steamHandler.resolve('https://store.steampowered.com/')).toEqual([])
+      expect(steamHandler.resolve('https://store.steampowered.com/')).toHaveLength(0)
     })
   })
 })
@@ -159,7 +159,7 @@ describe('steamEnricher', () => {
   })
 
   it('should return empty array for a ref with no app id', async () => {
-    expect(await steamEnricher(createRef(''), createContext({}))).toEqual([])
+    expect(await steamEnricher(createRef(''), createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -177,7 +177,7 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [{ appid: 620 }] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the icon is empty', async () => {
@@ -185,7 +185,7 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [{ appid: 620, icon: '' }] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the API returns no apps', async () => {
@@ -193,7 +193,7 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
   it('should reject when the API returns invalid JSON', () => {

@@ -30,7 +30,7 @@ describe('lobstersHandler', () => {
     }
 
     it('should return empty array for a URL outside Lobsters', () => {
-      expect(lobstersHandler.resolve('https://example.com/')).toEqual([])
+      expect(lobstersHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return main RSS feed for homepage', () => {

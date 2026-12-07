@@ -54,7 +54,7 @@ describe('redditHandler', () => {
     })
 
     it('should return empty array for domain pages', async () => {
-      expect(await redditHandler.resolve('https://reddit.com/domain/example.com')).toEqual([])
+      expect(await redditHandler.resolve('https://reddit.com/domain/example.com')).toHaveLength(0)
     })
   })
 })
@@ -129,7 +129,7 @@ describe('redditEnricher', () => {
       url: 'https://reddit.com/domain/example.com',
     }
 
-    expect(await redditEnricher(value, createContext({}))).toEqual([])
+    expect(await redditEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -145,7 +145,7 @@ describe('redditEnricher', () => {
       }),
     })
 
-    expect(await redditEnricher(subredditRef, context)).toEqual([])
+    expect(await redditEnricher(subredditRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when subreddit data fields are missing', async () => {
@@ -153,7 +153,7 @@ describe('redditEnricher', () => {
       'https://www.reddit.com/r/javascript/about.json': JSON.stringify({ data: {} }),
     })
 
-    expect(await redditEnricher(subredditRef, context)).toEqual([])
+    expect(await redditEnricher(subredditRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when user icon fields are empty', async () => {
@@ -163,7 +163,7 @@ describe('redditEnricher', () => {
       }),
     })
 
-    expect(await redditEnricher(userRef, context)).toEqual([])
+    expect(await redditEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when user data fields are missing', async () => {
@@ -171,7 +171,7 @@ describe('redditEnricher', () => {
       'https://www.reddit.com/user/alice/about.json': JSON.stringify({ data: {} }),
     })
 
-    expect(await redditEnricher(userRef, context)).toEqual([])
+    expect(await redditEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

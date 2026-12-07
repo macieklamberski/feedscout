@@ -88,7 +88,7 @@ describe('lemmyHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array for a page without a community or user', () => {
-        expect(lemmyHandler.resolve('https://example.com/', lemmyHtml)).toEqual([])
+        expect(lemmyHandler.resolve('https://example.com/', lemmyHtml)).toHaveLength(0)
       })
     })
   })
@@ -141,13 +141,13 @@ describe('lemmyEnricher', () => {
     it('should return empty array for a ref url that does not parse', async () => {
       const value = createRef('http://[', 'c/technology')
 
-      expect(await lemmyEnricher(value, createContext({}))).toEqual([])
+      expect(await lemmyEnricher(value, createContext({}))).toHaveLength(0)
     })
 
     it('should return empty array for a ref url with no community or user', async () => {
       const ref = createRef('https://example.com/post/123', 'x/technology')
 
-      expect(await lemmyEnricher(ref, createContext({}))).toEqual([])
+      expect(await lemmyEnricher(ref, createContext({}))).toHaveLength(0)
     })
 
     it('should return empty array when community has no icon', async () => {
@@ -158,7 +158,7 @@ describe('lemmyEnricher', () => {
       })
       const ref = createRef('https://example.com/c/technology', 'c/technology')
 
-      expect(await lemmyEnricher(ref, context)).toEqual([])
+      expect(await lemmyEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should return empty array when user has no avatar', async () => {
@@ -167,7 +167,7 @@ describe('lemmyEnricher', () => {
       })
       const ref = createRef('https://example.com/u/alice', 'u/alice')
 
-      expect(await lemmyEnricher(ref, context)).toEqual([])
+      expect(await lemmyEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should reject when API returns invalid JSON', () => {

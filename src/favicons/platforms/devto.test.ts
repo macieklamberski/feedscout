@@ -33,7 +33,7 @@ describe('devtoHandler', () => {
     })
 
     it('should return empty array for a tag page', async () => {
-      expect(await devtoHandler.resolve('https://dev.to/t/javascript')).toEqual([])
+      expect(await devtoHandler.resolve('https://dev.to/t/javascript')).toHaveLength(0)
     })
   })
 })
@@ -60,7 +60,7 @@ describe('devtoEnricher', () => {
   it('should return empty array for a ref with no owner', async () => {
     const ref: DiscoverRef = { platform: 'devto', id: '', url: 'https://dev.to/' }
 
-    expect(await devtoEnricher(ref, createContext({}))).toEqual([])
+    expect(await devtoEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when profile_image is absent', async () => {
@@ -68,7 +68,7 @@ describe('devtoEnricher', () => {
       'https://dev.to/api/users/by_username?url=alice': JSON.stringify({}),
     })
 
-    expect(await devtoEnricher(aliceRef, context)).toEqual([])
+    expect(await devtoEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when profile_image is empty string', async () => {
@@ -76,7 +76,7 @@ describe('devtoEnricher', () => {
       'https://dev.to/api/users/by_username?url=alice': JSON.stringify({ profile_image: '' }),
     })
 
-    expect(await devtoEnricher(aliceRef, context)).toEqual([])
+    expect(await devtoEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

@@ -65,7 +65,7 @@ describe('podhomeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page without content', () => {
-      expect(podhomeHandler.resolve('https://serve.podhome.fm/show')).toEqual([])
+      expect(podhomeHandler.resolve('https://serve.podhome.fm/show')).toHaveLength(0)
     })
 
     it('should return the show feed the page links', () => {

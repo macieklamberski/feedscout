@@ -214,13 +214,13 @@ describe('hubspotHandler', () => {
     })
 
     it('should return an empty array for the host root', () => {
-      expect(hubspotHandler.resolve('https://example.com/')).toEqual([])
+      expect(hubspotHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(hubspotHandler.resolve(value)).toEqual([])
+      expect(hubspotHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should build the feeds from the blog root the feed link names', () => {

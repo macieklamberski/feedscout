@@ -38,7 +38,7 @@ describe('blogiaHandler', () => {
     })
 
     it('should return empty array for the www host', () => {
-      expect(blogiaHandler.resolve('https://www.blogia.com/')).toEqual([])
+      expect(blogiaHandler.resolve('https://www.blogia.com/')).toHaveLength(0)
     })
   })
 

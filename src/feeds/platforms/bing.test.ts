@@ -21,7 +21,7 @@ describe('bingHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bing', () => {
-      expect(bingHandler.resolve('https://example.com/search?q=feedscout')).toEqual([])
+      expect(bingHandler.resolve('https://example.com/search?q=feedscout')).toHaveLength(0)
     })
 
     it('should return the search feed for a search page', () => {

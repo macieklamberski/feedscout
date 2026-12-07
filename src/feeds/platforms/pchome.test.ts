@@ -29,7 +29,7 @@ describe('pchomeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside PChome', () => {
-      expect(pchomeHandler.resolve('https://example.com/alice')).toEqual([])
+      expect(pchomeHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
     it('should return the posts feed for a paper page', () => {

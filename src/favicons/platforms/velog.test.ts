@@ -129,7 +129,7 @@ describe('velogHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array for the home page', async () => {
-        expect(await velogHandler.resolve('https://velog.io/', profileHtml)).toEqual([])
+        expect(await velogHandler.resolve('https://velog.io/', profileHtml)).toHaveLength(0)
       })
     })
 
@@ -174,7 +174,7 @@ describe('velogEnricher', () => {
   it('should return empty array for a ref with no username', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await velogEnricher(value, createContext({}))).toEqual([])
+    expect(await velogEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -192,7 +192,7 @@ describe('velogEnricher', () => {
       [apiUrl]: createResponse('https://velog.velcdn.com/images/user-thumbnail.png'),
     })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should keep a thumbnail on another host as it is', async () => {
@@ -216,13 +216,13 @@ describe('velogEnricher', () => {
   it('should return empty array when thumbnail is null', async () => {
     const context = createContext({ [apiUrl]: createResponse(null) })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when user is unknown', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify({ data: { user: null } }) })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

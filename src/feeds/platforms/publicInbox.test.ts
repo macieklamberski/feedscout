@@ -359,7 +359,7 @@ describe('publicInboxHandler', () => {
     })
 
     it('should return empty array for a page that does not parse', () => {
-      expect(publicInboxHandler.resolve('https://example.com/', anubisHtml)).toEqual([])
+      expect(publicInboxHandler.resolve('https://example.com/', anubisHtml)).toHaveLength(0)
     })
   })
 

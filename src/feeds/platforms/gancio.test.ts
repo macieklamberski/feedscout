@@ -159,7 +159,7 @@ describe('gancioHandler', () => {
     })
 
     it('should return nothing without the stylesheet', () => {
-      expect(gancioHandler.resolve('https://example.org/', '')).toEqual([])
+      expect(gancioHandler.resolve('https://example.org/', '')).toHaveLength(0)
     })
   })
 })

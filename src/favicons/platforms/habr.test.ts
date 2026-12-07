@@ -151,21 +151,21 @@ describe('habrHandler', () => {
       it('should return empty array when content is missing', async () => {
         const result = await habrHandler.resolve('https://habr.com/ru/users/alice/')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the user has the placeholder avatar', async () => {
         const content = createUserPage(placeholder)
         const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page has no card', async () => {
         const content = '<html><head><title>Habr</title></head></html>'
         const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
 
@@ -175,14 +175,14 @@ describe('habrHandler', () => {
         const content = `${hubCard}${authorCard.trim()}`
         const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should not read the user card on hub pages', async () => {
         const content = createUserPage(userAvatar)
         const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
   })

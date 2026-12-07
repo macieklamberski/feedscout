@@ -256,10 +256,6 @@ export const redmineHandler: PlatformHandler = {
 
     const siteFeeds = feeds.forSite(url)
 
-    if (!siteFeeds) {
-      return []
-    }
-
     // An install under a sub-path such as /redmine keeps it in the base of every feed.
     const params: PlatformFeedParams = { base: page.base, project: page.project }
 
@@ -268,7 +264,7 @@ export const redmineHandler: PlatformHandler = {
       values?: PlatformFeedParams,
     ): DiscoverUriEntry | undefined => {
       return withAlternateSpelling(
-        siteFeeds.getFeedEntry(key, { values: { ...params, ...values } }),
+        siteFeeds?.getFeedEntry(key, { values: { ...params, ...values } }),
         page.alternateHrefs,
       )
     }

@@ -111,25 +111,25 @@ describe('naverBlogHandler', () => {
       it('should return empty array when content is missing', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when og:image is missing', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', '<html></html>')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for placeholder image', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', placeholderPage)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for paths with dots', () => {
         const value = 'https://m.blog.naver.com/BlogList.naver'
 
-        expect(naverBlogHandler.resolve(value, mobilePage)).toEqual([])
+        expect(naverBlogHandler.resolve(value, mobilePage)).toHaveLength(0)
       })
     })
   })
@@ -154,19 +154,19 @@ describe('naverBlogEnricher', () => {
   it('should return empty array for a ref without a blog id', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await naverBlogEnricher(value, createContext({}))).toEqual([])
+    expect(await naverBlogEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array for placeholder image', async () => {
     const context = createContext({ 'https://m.blog.naver.com/alice': placeholderPage })
 
-    expect(await naverBlogEnricher(ref, context)).toEqual([])
+    expect(await naverBlogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when og:image is missing', async () => {
     const context = createContext({ 'https://m.blog.naver.com/alice': desktopPage })
 
-    expect(await naverBlogEnricher(ref, context)).toEqual([])
+    expect(await naverBlogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {

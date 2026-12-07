@@ -691,7 +691,7 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should include errors when includeInvalid is true', async () => {
@@ -817,7 +817,7 @@ describe('discoverFeeds', () => {
         fetchFn: mockFetch,
       })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should report the fetch error once', async () => {
@@ -1257,7 +1257,7 @@ describe('discoverFeeds', () => {
         { methods: ['html'], fetchFn: mockFetch },
       )
 
-      expect(fetchedUrls).toEqual([])
+      expect(fetchedUrls).toHaveLength(0)
     })
   })
 
@@ -1461,7 +1461,7 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should deduplicate URIs across multiple methods with includeInvalid', async () => {
@@ -2125,7 +2125,7 @@ describe('discoverFeeds', () => {
     it('should return empty array for empty methods config', async () => {
       const value = await discoverFeeds({ url: 'https://example.com' }, { methods: [] })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
   })
 
@@ -2221,7 +2221,7 @@ describe('discoverFeeds', () => {
         fetchFn: mockFetch,
       })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should reject an input object that carries a non-2xx status', async () => {
@@ -2230,7 +2230,7 @@ describe('discoverFeeds', () => {
         { methods: ['html'], fetchFn: createMockFetch({}) },
       )
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
   })
 
@@ -2293,6 +2293,6 @@ describe('discoverFeeds with non-http URLs', () => {
 
     await discoverFeeds({ url: 'https://example.com/', content }, { methods: ['html'], fetchFn })
 
-    expect(fetchedUrls).toEqual([])
+    expect(fetchedUrls).toHaveLength(0)
   })
 })

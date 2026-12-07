@@ -125,7 +125,7 @@ describe('podloveHandler', () => {
       `
       const value = `${stylesheet}${brokenLink}`
 
-      expect(podloveHandler.resolve('https://example.com/', value)).toEqual([])
+      expect(podloveHandler.resolve('https://example.com/', value)).toHaveLength(0)
     })
   })
 })

@@ -26,7 +26,7 @@ describe('hackernewsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hacker News', () => {
-      expect(hackernewsHandler.resolve('https://example.com/')).toEqual([])
+      expect(hackernewsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return front page feed for root', () => {

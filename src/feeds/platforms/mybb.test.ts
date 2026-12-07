@@ -80,7 +80,7 @@ describe('mybbHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mybbHandler.resolve('not-a-url')).toEqual([])
+      expect(mybbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should build the board feeds from the root path', () => {

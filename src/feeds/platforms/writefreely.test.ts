@@ -359,11 +359,11 @@ describe('writefreelyHandler', () => {
     it('should return an empty array for the root when the blog title links a blog path', () => {
       const content = '<h1 id="blog-title"><a href="/alice/">Blog</a></h1>'
 
-      expect(writefreelyHandler.resolve('https://example.org/', content)).toEqual([])
+      expect(writefreelyHandler.resolve('https://example.org/', content)).toHaveLength(0)
     })
 
     it('should return an empty array for the instance root', () => {
-      expect(writefreelyHandler.resolve('https://example.org/')).toEqual([])
+      expect(writefreelyHandler.resolve('https://example.org/')).toHaveLength(0)
     })
   })
 })

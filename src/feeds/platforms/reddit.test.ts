@@ -584,7 +584,7 @@ describe('redditHandler', () => {
     it('should return empty array for /search without q', () => {
       const value = 'https://www.reddit.com/search'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return sitewide search feed for /search?q=', () => {
@@ -726,7 +726,7 @@ describe('redditHandler', () => {
     it('should not return subreddit-list feed for a path extending /subreddits', () => {
       const value = 'https://www.reddit.com/subredditsfoo'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for post comments', () => {
@@ -824,7 +824,7 @@ describe('redditHandler', () => {
     it('should return empty array for invalid paths', () => {
       const value = 'https://reddit.com/about'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for homepage', () => {

@@ -77,17 +77,19 @@ describe('sourcehutHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array for a user page passed without its content', () => {
-        expect(sourcehutHandler.resolve('https://todo.sr.ht/~example')).toEqual([])
+        expect(sourcehutHandler.resolve('https://todo.sr.ht/~example')).toHaveLength(0)
       })
 
       it('should return empty array for a user without an avatar', () => {
         const value = 'https://sr.ht/~example/'
 
-        expect(sourcehutHandler.resolve(value, userPageWithoutAvatar)).toEqual([])
+        expect(sourcehutHandler.resolve(value, userPageWithoutAvatar)).toHaveLength(0)
       })
 
       it('should return empty array for a project page', () => {
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/project/', userPage)).toEqual([])
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/project/', userPage)).toHaveLength(
+          0,
+        )
       })
     })
 
@@ -102,7 +104,7 @@ describe('sourcehutHandler', () => {
           </blockquote>
         `
 
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/', content)).toEqual([])
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/', content)).toHaveLength(0)
       })
 
       it('should decode entities in the avatar URL', () => {
@@ -154,7 +156,7 @@ describe('sourcehutEnricher', () => {
     const context = createContext({ 'https://sr.ht/~example': userPageWithoutAvatar })
     const ref = createRef('https://git.sr.ht/~example/project', 'example')
 
-    expect(await sourcehutEnricher(ref, context)).toEqual([])
+    expect(await sourcehutEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the owner page is missing', () => {
@@ -186,5 +188,13 @@ describe('sourcehutEnricher', () => {
     const throwing = () => sourcehutEnricher(ref, { fetchFn })
 
     expect(throwing()).rejects.toThrow('Network error')
+  })
+
+  it('should return empty array for a ref without an owner', async () => {
+    const ref: DiscoverRef = { platform: 'sourcehut', id: '', url: 'https://sr.ht/' }
+
+    const value = await sourcehutEnricher(ref, createContext({}))
+
+    expect(value).toHaveLength(0)
   })
 })

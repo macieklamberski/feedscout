@@ -74,7 +74,7 @@ describe('mastodonHandler', () => {
     })
 
     it('should return empty array for non-profile path', async () => {
-      expect(await mastodonHandler.resolve('https://example.com/about')).toEqual([])
+      expect(await mastodonHandler.resolve('https://example.com/about')).toHaveLength(0)
     })
   })
 })
@@ -148,7 +148,7 @@ describe('mastodonEnricher', () => {
   it('should return empty array for a ref without a username', async () => {
     const ref = createRef('https://example.com/@user', '')
 
-    expect(await mastodonEnricher(ref, createContext({}))).toEqual([])
+    expect(await mastodonEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when avatar is empty string', async () => {
@@ -157,7 +157,7 @@ describe('mastodonEnricher', () => {
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar is not a string', async () => {
@@ -166,7 +166,7 @@ describe('mastodonEnricher', () => {
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns no avatar', async () => {
@@ -175,7 +175,7 @@ describe('mastodonEnricher', () => {
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

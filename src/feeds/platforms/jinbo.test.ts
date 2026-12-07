@@ -25,7 +25,7 @@ describe('jinboHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(jinboHandler.resolve('https://example.com/alice')).toEqual([])
+      expect(jinboHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
     it('should return https posts and responses feeds for a blog', () => {

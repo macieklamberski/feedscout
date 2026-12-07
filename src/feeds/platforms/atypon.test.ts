@@ -36,7 +36,7 @@ describe('atyponHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(atyponHandler.resolve('https://example.com/')).toEqual([])
+      expect(atyponHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return journal feed for journal page', () => {
@@ -114,7 +114,7 @@ describe('atyponHandler', () => {
     it('should return empty array for URL without journal code', () => {
       const value = 'https://dl.acm.org/doi/10.1145/3290605.3300233'
 
-      expect(atyponHandler.resolve(value)).toEqual([])
+      expect(atyponHandler.resolve(value)).toHaveLength(0)
     })
   })
 

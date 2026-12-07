@@ -461,7 +461,7 @@ describe('discoverFeeds', () => {
       },
     )
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should fall back to guess method when initial URL fetch throws', async () => {
@@ -777,7 +777,7 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array for invalid URLs', async () => {
@@ -790,7 +790,7 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when platform discovery throws error', async () => {
@@ -806,7 +806,7 @@ describe('discoverFeeds', () => {
         fetchFn: mockFetch,
       })
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should pass content to platform handlers', async () => {

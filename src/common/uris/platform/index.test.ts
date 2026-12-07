@@ -152,7 +152,7 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [handler],
     }
 
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual([])
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
   })
 
   it('should return empty array for a page without an http origin', async () => {
@@ -165,7 +165,7 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [handler],
     }
 
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual([])
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
   })
 
   it('should return empty array when handlers array is empty', async () => {
@@ -174,7 +174,7 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [],
     }
 
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual([])
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
   })
 
   it('should continue to next handler if first handler throws', async () => {
@@ -1150,7 +1150,7 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [handler],
     }
 
-    expect(await discoverUrisFromPlatform(html, undefined, options)).toEqual([])
+    expect(await discoverUrisFromPlatform(html, undefined, options)).toHaveLength(0)
   })
 
   it('should skip a handler for the requested URL when it declined the page from its headers', async () => {
@@ -1171,7 +1171,7 @@ describe('discoverUrisFromPlatform', () => {
       handlers: [handler],
     }
 
-    expect(await discoverUrisFromPlatform(undefined, headers, options)).toEqual([])
+    expect(await discoverUrisFromPlatform(undefined, headers, options)).toHaveLength(0)
   })
 
   it('should keep the other handlers for the requested URL when one declined the page', async () => {

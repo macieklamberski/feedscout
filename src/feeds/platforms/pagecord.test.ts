@@ -25,7 +25,7 @@ describe('pagecordHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Pagecord', () => {
-      expect(pagecordHandler.resolve('https://example.com/')).toEqual([])
+      expect(pagecordHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {

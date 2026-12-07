@@ -23,7 +23,7 @@ describe('podcloudHandler', () => {
     it('should return empty array for a URL outside the platform', () => {
       const value = 'https://example.com/'
 
-      expect(podcloudHandler.resolve(value)).toEqual([])
+      expect(podcloudHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the show feed for an episode page', () => {

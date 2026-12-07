@@ -130,7 +130,7 @@ describe('nebulaHandler', () => {
       it('should return empty array for the home page', () => {
         const value = createPage(channelQueryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/', value)).toEqual([])
+        expect(nebulaHandler.resolve('https://nebula.tv/', value)).toHaveLength(0)
       })
     })
   })
@@ -157,20 +157,20 @@ describe('nebulaEnricher', () => {
   it('should return empty array when the content API has no avatar', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify({ app_path: 'alicescience' }) })
 
-    expect(await nebulaEnricher(ref, context)).toEqual([])
+    expect(await nebulaEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when the avatar src is empty', async () => {
     const body = JSON.stringify({ images: { avatar: { src: '' } } })
     const context = createContext({ [apiUrl]: body })
 
-    expect(await nebulaEnricher(ref, context)).toEqual([])
+    expect(await nebulaEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array for a ref with no slug', async () => {
     const value: DiscoverRef = { platform: 'nebula', id: '', url: 'https://nebula.tv/' }
 
-    expect(await nebulaEnricher(value, createContext({}))).toEqual([])
+    expect(await nebulaEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should reject when the content API returns invalid JSON', () => {

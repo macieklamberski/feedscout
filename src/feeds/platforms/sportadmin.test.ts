@@ -203,7 +203,7 @@ describe('sportadminHandler', () => {
     })
 
     it('should return no feeds for another host', () => {
-      expect(sportadminHandler.resolve('https://example.com/', teamContent)).toEqual([])
+      expect(sportadminHandler.resolve('https://example.com/', teamContent)).toHaveLength(0)
     })
   })
 

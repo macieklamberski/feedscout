@@ -87,7 +87,7 @@ describe('comicfuryHandler', () => {
     })
 
     it('should return an empty array for a URL outside ComicFury', () => {
-      expect(comicfuryHandler.resolve('https://example.com/')).toEqual([])
+      expect(comicfuryHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

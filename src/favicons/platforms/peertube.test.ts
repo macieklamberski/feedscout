@@ -94,7 +94,7 @@ describe('peertubeHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array for a video page', () => {
-        expect(peertubeHandler.resolve('https://example.com/w/abc123')).toEqual([])
+        expect(peertubeHandler.resolve('https://example.com/w/abc123')).toHaveLength(0)
       })
     })
 
@@ -168,7 +168,7 @@ describe('peertubeEnricher', () => {
       })
       const ref = createRef('https://example.com/c/news', 'x/news')
 
-      expect(await peertubeEnricher(ref, context)).toEqual([])
+      expect(await peertubeEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should return empty array when API has no avatars', async () => {
@@ -177,7 +177,7 @@ describe('peertubeEnricher', () => {
       })
       const ref = createRef('https://example.com/c/news', 'c/news')
 
-      expect(await peertubeEnricher(ref, context)).toEqual([])
+      expect(await peertubeEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should return empty array when API response lacks avatars field', async () => {
@@ -186,7 +186,7 @@ describe('peertubeEnricher', () => {
       })
       const ref = createRef('https://example.com/c/news', 'c/news')
 
-      expect(await peertubeEnricher(ref, context)).toEqual([])
+      expect(await peertubeEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should return empty array when avatars have empty paths', async () => {
@@ -197,7 +197,7 @@ describe('peertubeEnricher', () => {
       })
       const ref = createRef('https://example.com/c/news', 'c/news')
 
-      expect(await peertubeEnricher(ref, context)).toEqual([])
+      expect(await peertubeEnricher(ref, context)).toHaveLength(0)
     })
 
     it('should reject when API returns invalid JSON', () => {
@@ -231,7 +231,7 @@ describe('peertubeEnricher', () => {
   it('should return empty array for an id without a name', async () => {
     const ref = createRef('https://example.com/c/news', 'c/')
 
-    expect(await peertubeEnricher(ref, createContext({}))).toEqual([])
+    expect(await peertubeEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   describe('edge cases', () => {

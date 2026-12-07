@@ -73,7 +73,7 @@ describe('mediumHandler', () => {
     })
 
     it('should return empty array for tag pages', async () => {
-      expect(await mediumHandler.resolve('https://medium.com/tag/javascript')).toEqual([])
+      expect(await mediumHandler.resolve('https://medium.com/tag/javascript')).toHaveLength(0)
     })
   })
 })
@@ -127,7 +127,7 @@ describe('mediumEnricher', () => {
   it('should return empty array for a ref url that names no feed', async () => {
     const ref = createRef('https://medium.com/tag/javascript', 'javascript')
 
-    expect(await mediumEnricher(ref, createContext({}))).toEqual([])
+    expect(await mediumEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array for the generic wordmark', async () => {
@@ -138,7 +138,7 @@ describe('mediumEnricher', () => {
     })
     const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')
 
-    expect(await mediumEnricher(ref, context)).toEqual([])
+    expect(await mediumEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array for the generic wordmark in a square crop', async () => {
@@ -149,7 +149,7 @@ describe('mediumEnricher', () => {
     })
     const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')
 
-    expect(await mediumEnricher(ref, context)).toEqual([])
+    expect(await mediumEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should keep an image the favicon table does not read', async () => {
@@ -170,7 +170,7 @@ describe('mediumEnricher', () => {
     })
     const ref = createRef('https://medium.com/@alice', '@alice')
 
-    expect(await mediumEnricher(ref, context)).toEqual([])
+    expect(await mediumEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the feed is invalid', () => {

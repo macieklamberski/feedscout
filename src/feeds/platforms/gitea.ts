@@ -1,4 +1,4 @@
-import { getOrigin, isHostOf } from 'trousse'
+import { isHostOf } from 'trousse'
 import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,7 +11,7 @@ export type GiteaUrl =
   | { kind: 'user'; owner: string }
   | { kind: 'repo'; owner: string; repo: string; branchPath?: string }
 
-export type GiteaPage = GiteaUrl & { root: string }
+export type GiteaPage = GiteaUrl & { base: Array<string> }
 
 const hosts = gitea.hosts.exact
 
@@ -27,13 +27,9 @@ export const isGiteaHeaders = (headers: Headers): boolean => {
   return giteaCookieRegex.test(headers.get('set-cookie') ?? '')
 }
 
-export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined => {
-  const page = gitea.pages.readUrl(url, { isAnyHost: true, base })
+type GiteaUrlMatch = NonNullable<ReturnType<typeof gitea.pages.readUrl>>
 
-  if (!page) {
-    return
-  }
-
+const toGiteaUrl = (page: GiteaUrlMatch): GiteaUrl => {
   if (page.key === 'user') {
     return { kind: 'user', owner: page.values.owner }
   }
@@ -49,17 +45,26 @@ export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined 
   return { kind: 'repo', owner, repo }
 }
 
-// An install under a sub-path names it in the window config, and the owner is the segment after it.
-export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
-  const origin = getOrigin(url)
-  const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
-  const parsed = parseGiteaUrl(url, subPath)
+export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined => {
+  const page = gitea.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (!origin || !parsed) {
+  if (!page) {
     return
   }
 
-  return { ...parsed, root: `${origin}${subPath}` }
+  return toGiteaUrl(page)
+}
+
+// An install under a sub-path names it in the window config, and the owner is the segment after it.
+export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
+  const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
+  const page = gitea.pages.readUrl(url, { isAnyHost: true, base: subPath })
+
+  if (!page) {
+    return
+  }
+
+  return { ...toGiteaUrl(page), base: page.values.base ?? [] }
 }
 
 export const giteaHandler: PlatformHandler = {
@@ -81,19 +86,20 @@ export const giteaHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getGiteaPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { root, owner } = page
-    const rawValues = gitea.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { base, owner } = page
+    const rawValues = gitea.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
 
     // User or organization page: codeberg.org/{owner}.
     if (page.kind === 'user') {
       return [
-        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'atom' }),
-        feeds.getFeedEntry('activity', { values: { root, owner }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('activity', { values: { base, owner }, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('activity', { values: { base, owner }, rawValues, format: 'rss' }),
       ]
     }
 
@@ -102,20 +108,32 @@ export const giteaHandler: PlatformHandler = {
 
     if (!branchPath) {
       return [
-        feeds.getFeedEntry('releases', {
-          values: { root, owner, repo },
+        pageFeeds.getFeedEntry('releases', {
+          values: { base, owner, repo },
           rawValues,
           format: 'atom',
         }),
-        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
-        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('activity', {
-          values: { root, owner, repo },
+        pageFeeds.getFeedEntry('releases', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('tags', {
+          values: { base, owner, repo },
           rawValues,
           format: 'atom',
         }),
-        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('tags', { values: { base, owner, repo }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'rss',
+        }),
       ]
     }
 
@@ -126,50 +144,78 @@ export const giteaHandler: PlatformHandler = {
 
     if (branchPath.includes('/')) {
       return [
-        feeds.getFeedEntry('file-history', {
-          values: { root, owner, repo, path: branchPath.split('/') },
+        pageFeeds.getFeedEntry('file-history', {
+          values: { base, owner, repo, path: branchPath.split('/') },
           rawValues: branchRawValues,
           format: 'atom',
         }),
-        feeds.getFeedEntry('file-history', {
-          values: { root, owner, repo, path: branchPath.split('/') },
+        pageFeeds.getFeedEntry('file-history', {
+          values: { base, owner, repo, path: branchPath.split('/') },
           rawValues: branchRawValues,
           format: 'rss',
         }),
-        feeds.getFeedEntry('releases', {
-          values: { root, owner, repo },
+        pageFeeds.getFeedEntry('releases', {
+          values: { base, owner, repo },
           rawValues,
           format: 'atom',
         }),
-        feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
-        feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-        feeds.getFeedEntry('activity', {
-          values: { root, owner, repo },
+        pageFeeds.getFeedEntry('releases', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('tags', {
+          values: { base, owner, repo },
           rawValues,
           format: 'atom',
         }),
-        feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('tags', { values: { base, owner, repo }, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('activity', {
+          values: { base, owner, repo },
+          rawValues,
+          format: 'rss',
+        }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('branch-commits', {
-        values: { root, owner, repo, branch: branchPath },
+      pageFeeds.getFeedEntry('branch-commits', {
+        values: { base, owner, repo, branch: branchPath },
         rawValues: branchRawValues,
         format: 'atom',
       }),
-      feeds.getFeedEntry('branch-commits', {
-        values: { root, owner, repo, branch: branchPath },
+      pageFeeds.getFeedEntry('branch-commits', {
+        values: { base, owner, repo, branch: branchPath },
         rawValues: branchRawValues,
         format: 'rss',
       }),
-      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'atom' }),
-      feeds.getFeedEntry('releases', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'atom' }),
-      feeds.getFeedEntry('tags', { values: { root, owner, repo }, rawValues, format: 'rss' }),
-      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'atom' }),
-      feeds.getFeedEntry('activity', { values: { root, owner, repo }, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('releases', {
+        values: { base, owner, repo },
+        rawValues,
+        format: 'atom',
+      }),
+      pageFeeds.getFeedEntry('releases', {
+        values: { base, owner, repo },
+        rawValues,
+        format: 'rss',
+      }),
+      pageFeeds.getFeedEntry('tags', { values: { base, owner, repo }, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('tags', { values: { base, owner, repo }, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('activity', {
+        values: { base, owner, repo },
+        rawValues,
+        format: 'atom',
+      }),
+      pageFeeds.getFeedEntry('activity', {
+        values: { base, owner, repo },
+        rawValues,
+        format: 'rss',
+      }),
     ]
   },
 

@@ -92,7 +92,7 @@ describe('peertubeHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(peertubeHandler.resolve('not-a-url')).toEqual([])
+      expect(peertubeHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the channel and instance feeds', () => {

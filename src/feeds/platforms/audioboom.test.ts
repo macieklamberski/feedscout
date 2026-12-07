@@ -28,7 +28,7 @@ describe('audioboomHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(audioboomHandler.resolve('https://example.com/')).toEqual([])
+      expect(audioboomHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the playlist feed for a playlist page', () => {
@@ -82,13 +82,13 @@ describe('audioboomHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://audioboom.com/'
 
-      expect(audioboomHandler.resolve(value)).toEqual([])
+      expect(audioboomHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for non-channel paths', () => {
       const value = 'https://audioboom.com/posts/12345'
 
-      expect(audioboomHandler.resolve(value)).toEqual([])
+      expect(audioboomHandler.resolve(value)).toHaveLength(0)
     })
   })
 

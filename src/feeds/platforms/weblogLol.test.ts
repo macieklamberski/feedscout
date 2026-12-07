@@ -25,7 +25,7 @@ describe('weblogLolHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside weblog.lol', () => {
-      expect(weblogLolHandler.resolve('https://example.com/')).toEqual([])
+      expect(weblogLolHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and JSON feeds for blog', () => {

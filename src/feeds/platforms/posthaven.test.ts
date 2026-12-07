@@ -26,7 +26,7 @@ describe('posthavenHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Posthaven', () => {
-      expect(posthavenHandler.resolve('https://example.com/')).toEqual([])
+      expect(posthavenHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {

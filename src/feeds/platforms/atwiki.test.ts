@@ -22,7 +22,7 @@ describe('atwikiHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(atwikiHandler.resolve('https://example.com/')).toEqual([])
+      expect(atwikiHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the plus of a wiki as the page writes it', async () => {
@@ -57,7 +57,7 @@ describe('atwikiHandler', () => {
     })
 
     it('should return empty array for non-wiki path', () => {
-      expect(atwikiHandler.resolve('https://w.atwiki.jp/')).toEqual([])
+      expect(atwikiHandler.resolve('https://w.atwiki.jp/')).toHaveLength(0)
     })
   })
   describe('getFeedHint', () => {

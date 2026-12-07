@@ -28,7 +28,7 @@ describe('twodayHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(twodayHandler.resolve('https://example.com/')).toEqual([])
+      expect(twodayHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog page', () => {

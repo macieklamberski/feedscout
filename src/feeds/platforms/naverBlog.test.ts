@@ -78,7 +78,7 @@ describe('naverBlogHandler', () => {
     })
 
     it('should return empty array for the root', () => {
-      expect(naverBlogHandler.resolve('https://blog.naver.com/')).toEqual([])
+      expect(naverBlogHandler.resolve('https://blog.naver.com/')).toHaveLength(0)
     })
   })
 

@@ -28,7 +28,7 @@ describe('acastHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(acastHandler.resolve('https://example.com/')).toEqual([])
+      expect(acastHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return podcast feed for show', () => {
@@ -58,7 +58,7 @@ describe('acastHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://shows.acast.com/'
 
-      expect(acastHandler.resolve(value)).toEqual([])
+      expect(acastHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return podcast feed for play.acast.com/s/{slug}', () => {
@@ -100,7 +100,7 @@ describe('acastHandler', () => {
     it('should return empty array for play.acast.com/s without slug', () => {
       const value = 'https://play.acast.com/s'
 
-      expect(acastHandler.resolve(value)).toEqual([])
+      expect(acastHandler.resolve(value)).toHaveLength(0)
     })
   })
 

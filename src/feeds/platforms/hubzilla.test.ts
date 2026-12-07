@@ -75,7 +75,7 @@ describe('hubzillaHandler', () => {
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(hubzillaHandler.resolve('https://example.org/')).toEqual([])
+      expect(hubzillaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
   })
 })

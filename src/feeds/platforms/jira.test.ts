@@ -252,13 +252,13 @@ describe('jiraHandler', () => {
     })
 
     it('should return an empty array for a Confluence path', () => {
-      expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toEqual([])
+      expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toHaveLength(0)
     })
 
     it('should return an empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(jiraHandler.resolve(value)).toEqual([])
+      expect(jiraHandler.resolve(value)).toHaveLength(0)
     })
   })
 

@@ -333,7 +333,7 @@ describe('yeswikiHandler', () => {
     it('should return empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toEqual([])
+      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toHaveLength(0)
     })
   })
 })

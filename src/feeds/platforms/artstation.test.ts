@@ -24,7 +24,7 @@ describe('artstationHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(artstationHandler.resolve('https://example.com/')).toEqual([])
+      expect(artstationHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for portfolio', () => {

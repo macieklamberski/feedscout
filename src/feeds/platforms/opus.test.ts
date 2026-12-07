@@ -137,78 +137,71 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusSubPathHtml)).toEqual(expected)
   })
 
-  it('should return a collection page with its parameter names in uppercase', () => {
+  it('should return undefined for parameter names in uppercase, which OPUS reads as none', () => {
     const value = 'https://example.com/solrsearch/index/search/SearchType/collection/ID/112'
-    const expected: OpusPage = {
-      kind: 'collection',
-      feedUrl: 'https://example.com/rss/index/index/SearchType/collection/ID/112',
-    }
 
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
+    expect(getOpusPage(value, opusHtml)).toBeUndefined()
   })
 
-  it('should return a collection page with its search type in uppercase', () => {
+  it('should return undefined for a search type in uppercase', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/Collection/id/112'
-    const expected: OpusPage = {
-      kind: 'collection',
-      feedUrl: 'https://example.com/rss/index/index/searchtype/Collection/id/112',
-    }
 
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
+    expect(getOpusPage(value, opusHtml)).toBeUndefined()
   })
 
-  it('should return a facet search page with the query spelled as OPUS spells it', () => {
+  it('should return a facet search page', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/2011'
     const expected: OpusPage = {
       kind: 'search',
-      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq/2011',
+      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/*:*/yearfq/2011',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should keep an already encoded query', () => {
+  it('should decode an encoded query', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/doctypefq/masterthesis'
     const expected: OpusPage = {
       kind: 'search',
       feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/doctypefq/masterthesis',
+        'https://example.com/rss/index/index/searchtype/simple/query/*:*/doctypefq/masterthesis',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should drop the paging and sorting parameters', () => {
+  it('should drop the paging and sorting parameters and sort the facets', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/yearfq/2011/start/0/rows/10/author_facetfq/Doe%2C+J./sortfield/year/sortorder/desc'
     const expected: OpusPage = {
       kind: 'search',
       feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq/2011/author_facetfq/Doe%2C+J.',
+        'https://example.com/rss/index/index/searchtype/simple/query/*:*/author_facetfq/Doe,+J./yearfq/2011',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should drop the paging and sorting parameters in uppercase', () => {
+  it('should keep paging and sorting parameters in uppercase, which OPUS reads as none', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/Start/0/ROWS/10/SortField/year'
     const expected: OpusPage = {
       kind: 'search',
-      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A',
+      feedUrl:
+        'https://example.com/rss/index/index/searchtype/simple/query/*:*/ROWS/10/SortField/year/Start/0',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should spell a space in the query as a plus', () => {
+  it('should spell a space in the query as %20', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/data%20mining'
     const expected: OpusPage = {
       kind: 'search',
-      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/data+mining',
+      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/data%20mining',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
@@ -226,26 +219,17 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should keep a facet without a value', () => {
+  it('should return undefined for a facet without a value when the page links no feed', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/'
-    const expected: OpusPage = {
-      kind: 'search',
-      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq/',
-    }
 
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
+    expect(getOpusPage(value, opusHtml)).toBeUndefined()
   })
 
-  it('should keep an empty facet between two others', () => {
+  it('should return undefined for an empty facet when the page links no feed', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq//doctypefq/article/start/0/rows/10'
-    const expected: OpusPage = {
-      kind: 'search',
-      feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq//doctypefq/article',
-    }
 
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
+    expect(getOpusPage(value, opusHtml)).toBeUndefined()
   })
 
   it('should return the feed the page links', () => {
@@ -308,10 +292,14 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusHtml)).toBeUndefined()
   })
 
-  it('should return undefined for a malformed parameter', () => {
+  it('should encode the stray percent of a malformed parameter', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/simple/query/%E0%A4%A'
+    const expected: OpusPage = {
+      kind: 'search',
+      feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/%E0%A4%25A',
+    }
 
-    expect(getOpusPage(value, opusHtml)).toBeUndefined()
+    expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
   it('should return undefined for a page outside the search', () => {
@@ -387,7 +375,7 @@ describe('opusHandler', () => {
         'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/doctypefq/article'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/doctypefq/article',
+          uri: 'https://example.com/rss/index/index/searchtype/simple/query/*:*/doctypefq/article',
           hint: { key: 'opus:search', label: 'Search results', format: 'rss' },
         },
       ]
@@ -409,7 +397,7 @@ describe('opusHandler', () => {
     })
 
     it('should return nothing for a page outside the search', () => {
-      expect(opusHandler.resolve('https://example.com/home', opusHtml)).toEqual([])
+      expect(opusHandler.resolve('https://example.com/home', opusHtml)).toHaveLength(0)
     })
   })
 })

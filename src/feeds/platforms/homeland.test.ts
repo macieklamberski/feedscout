@@ -38,7 +38,7 @@ describe('homelandHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(homelandHandler.resolve('not-a-url')).toEqual([])
+      expect(homelandHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the node and topics feeds for a node page', () => {

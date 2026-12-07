@@ -174,7 +174,7 @@ describe('getGiteaPage', () => {
       kind: 'repo',
       owner: 'forgejo',
       repo: 'forgejo',
-      root: 'https://codeberg.org',
+      base: [],
     }
 
     expect(getGiteaPage(value, undefined)).toEqual(expected)
@@ -186,7 +186,7 @@ describe('getGiteaPage', () => {
       kind: 'repo',
       owner: 'owner',
       repo: 'project',
-      root: 'https://example.org/gitea',
+      base: ['gitea'],
     }
 
     expect(getGiteaPage(value, giteaSubPathHtml)).toEqual(expected)
@@ -194,7 +194,7 @@ describe('getGiteaPage', () => {
 
   it('should read the escaped sub-path from the Forgejo window config', () => {
     const value = 'https://example.org/gitea/owner'
-    const expected: GiteaPage = { kind: 'user', owner: 'owner', root: 'https://example.org/gitea' }
+    const expected: GiteaPage = { kind: 'user', owner: 'owner', base: ['gitea'] }
 
     expect(getGiteaPage(value, forgejoSubPathHtml)).toEqual(expected)
   })

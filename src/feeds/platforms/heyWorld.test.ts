@@ -35,7 +35,7 @@ describe('heyWorldHandler', () => {
     })
 
     it('should return empty array for a URL outside HEY World', () => {
-      expect(heyWorldHandler.resolve('https://example.com/')).toEqual([])
+      expect(heyWorldHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -65,7 +65,7 @@ describe('heyWorldHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://world.hey.com/'
 
-      expect(heyWorldHandler.resolve(value)).toEqual([])
+      expect(heyWorldHandler.resolve(value)).toHaveLength(0)
     })
   })
 

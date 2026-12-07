@@ -254,7 +254,7 @@ describe('purotHandler', () => {
     })
 
     it('should return empty array for a URL outside purot.net', () => {
-      expect(purotHandler.resolve('https://example.com/', pageHtml)).toEqual([])
+      expect(purotHandler.resolve('https://example.com/', pageHtml)).toHaveLength(0)
     })
   })
 

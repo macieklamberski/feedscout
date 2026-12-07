@@ -101,7 +101,7 @@ describe('mailchimpHandler', () => {
     })
 
     it('should return empty array for a URL outside Mailchimp', () => {
-      expect(mailchimpHandler.resolve('https://example.com/')).toEqual([])
+      expect(mailchimpHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the archive feed on the same datacentre host', () => {
@@ -156,17 +156,19 @@ describe('mailchimpHandler', () => {
       const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
       const content = '<p>Monthly update</p>'
 
-      expect(mailchimpHandler.resolve(value, content)).toEqual([])
+      expect(mailchimpHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should return an empty array for a campaign page without content', () => {
       const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
 
-      expect(mailchimpHandler.resolve(value)).toEqual([])
+      expect(mailchimpHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return an empty array without both ids', () => {
-      expect(mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123')).toEqual([])
+      expect(mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123')).toHaveLength(
+        0,
+      )
     })
   })
 

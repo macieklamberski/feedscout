@@ -35,7 +35,7 @@ describe('dasaugeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside dasauge', () => {
-      expect(dasaugeHandler.resolve('https://example.com/-alice/')).toEqual([])
+      expect(dasaugeHandler.resolve('https://example.com/-alice/')).toHaveLength(0)
     })
 
     it('should return the site-wide feeds on the page host', () => {

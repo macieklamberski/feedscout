@@ -82,7 +82,11 @@ describe('withHintLabels', () => {
     })
 
     it('should return the feed of the format with the format in its labelled hint', () => {
-      const value = { root: 'https://example.com' }
+      const value = {
+        scheme: 'https',
+        host: 'example.com',
+        base: [],
+      }
       const expected: DiscoverUriEntry = {
         uri: 'https://example.com/feed/atom/',
         hint: {
@@ -107,7 +111,11 @@ describe('withHintLabels', () => {
     const spellingFeeds = withHintLabels(typecho.feeds)
 
     it('should return every spelling of the feed with its labelled hint', () => {
-      const value = { root: 'https://example.com' }
+      const value = {
+        scheme: 'https',
+        host: 'example.com',
+        base: [],
+      }
       const expected: DiscoverUriEntry = {
         uri: ['https://example.com/feed/', 'https://example.com/index.php/feed/'],
         hint: {
@@ -120,7 +128,11 @@ describe('withHintLabels', () => {
     })
 
     it('should return the spellings of the format with the format in its labelled hint', () => {
-      const value = { root: 'https://example.com' }
+      const value = {
+        scheme: 'https',
+        host: 'example.com',
+        base: [],
+      }
       const expected: DiscoverUriEntry = {
         uri: ['https://example.com/feed/atom/', 'https://example.com/index.php/feed/atom/'],
         hint: {
@@ -133,35 +145,6 @@ describe('withHintLabels', () => {
       const spellings = spellingFeeds.getFeedSpellings('posts', { values: value, format: 'atom' })
 
       expect(spellings).toEqual(expected)
-    })
-
-    it('should split a root with a path into the scheme, host and base', () => {
-      const value = { root: 'https://example.com/my%20blog/' }
-      const expected: DiscoverUriEntry = {
-        uri: [
-          'https://example.com/my%20blog/feed/',
-          'https://example.com/my%20blog/index.php/feed/',
-        ],
-        hint: {
-          key: 'typecho:posts',
-          label: 'Posts',
-        },
-      }
-
-      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toEqual(expected)
-    })
-
-    it('should keep the plus of a root path as the root writes it', () => {
-      const value = { root: 'https://example.com/r+d/' }
-      const expected: DiscoverUriEntry = {
-        uri: ['https://example.com/r+d/feed/', 'https://example.com/r+d/index.php/feed/'],
-        hint: {
-          key: 'typecho:posts',
-          label: 'Posts',
-        },
-      }
-
-      expect(spellingFeeds.getFeedSpellings('posts', { values: value })).toEqual(expected)
     })
 
     it('should return undefined when the values fill no row of the key', () => {

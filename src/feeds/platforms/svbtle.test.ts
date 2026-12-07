@@ -54,7 +54,7 @@ describe('svbtleHandler', () => {
     })
 
     it('should return an empty array for the platform host', () => {
-      expect(svbtleHandler.resolve('https://www.svbtle.com/alice')).toEqual([])
+      expect(svbtleHandler.resolve('https://www.svbtle.com/alice')).toHaveLength(0)
     })
 
     it('should keep the http scheme of the blog', () => {

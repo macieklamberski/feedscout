@@ -23,7 +23,7 @@ describe('tumblrHandler', () => {
     })
 
     it('should return empty array for the tumblr.com root', () => {
-      expect(tumblrHandler.resolve('https://tumblr.com')).toEqual([])
+      expect(tumblrHandler.resolve('https://tumblr.com')).toHaveLength(0)
     })
   })
 })
