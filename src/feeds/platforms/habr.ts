@@ -20,80 +20,72 @@ export const habrHandler: PlatformHandler = {
       return []
     }
 
-    // A page without a language prefix is the Russian site.
-    const language = page.values.language ?? 'ru'
     const { rawValues } = page
 
     if (page.key === 'hub') {
-      const params = { language, hub: page.values.hub }
+      const params = { hub: page.values.hub }
 
       return [
         feeds.getFeedEntry('hub', { values: params, rawValues }),
         feeds.getFeedEntry('hub-posts', { values: params, rawValues }),
-        feeds.getFeedEntry('articles', { values: { language } }),
-        feeds.getFeedEntry('news', { values: { language } }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
     if (page.key === 'user') {
-      const params = { language, username: page.values.username }
+      const params = { username: page.values.username }
 
       return [
         feeds.getFeedEntry('user', { values: params, rawValues }),
-        feeds.getFeedEntry('articles', { values: { language } }),
-        feeds.getFeedEntry('news', { values: { language } }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
     if (page.key === 'company') {
-      const params = { language, company: page.values.company }
+      const params = { company: page.values.company }
 
       return [
         feeds.getFeedEntry('company', { values: params, rawValues }),
-        feeds.getFeedEntry('articles', { values: { language } }),
-        feeds.getFeedEntry('news', { values: { language } }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
     if (page.key === 'article') {
-      const params = { language, post: page.values.post }
+      const params = { post: page.values.post }
 
       if (page.values.company) {
         return [
           feeds.getFeedEntry('comments', { values: params }),
           feeds.getFeedEntry('company', {
-            values: {
-              language,
-              company: page.values.company,
-            },
+            values: { company: page.values.company },
             rawValues,
           }),
-          feeds.getFeedEntry('articles', { values: { language } }),
-          feeds.getFeedEntry('news', { values: { language } }),
+          feeds.getFeedEntry('articles'),
+          feeds.getFeedEntry('news'),
         ]
       }
 
       return [
         feeds.getFeedEntry('comments', { values: params }),
-        feeds.getFeedEntry('articles', { values: { language } }),
-        feeds.getFeedEntry('news', { values: { language } }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
     if (page.key === 'flow') {
-      const params = { language, flow: page.values.flow }
+      const params = { flow: page.values.flow }
 
       return [
         feeds.getFeedEntry('flow', { values: params, rawValues }),
-        feeds.getFeedEntry('articles', { values: { language } }),
-        feeds.getFeedEntry('news', { values: { language } }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
-    return [
-      feeds.getFeedEntry('articles', { values: { language } }),
-      feeds.getFeedEntry('news', { values: { language } }),
-    ]
+    return [feeds.getFeedEntry('articles'), feeds.getFeedEntry('news')]
   },
 
   getFeedHint: feeds.getFeedHint,

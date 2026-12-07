@@ -1,36 +1,20 @@
-import { parseUrl } from 'trousse'
 import { sakuraBlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type SakuraBlogUrl = { kind: 'blog'; hostname: string }
-
-const domains = sakuraBlog.hosts.tenant
-
 const feeds = withHintLabels(sakuraBlog.feeds)
-
-export const parseSakuraBlogUrl = (url: string): SakuraBlogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !getTenantSubdomain(parsedUrl, domains)) {
-    return
-  }
-
-  return { kind: 'blog', hostname: parsedUrl.hostname }
-}
 
 export const sakuraBlogHandler: PlatformHandler = {
   match: (url) => {
-    return parseSakuraBlogUrl(url) !== undefined
+    return sakuraBlog.pages.readUrl(url)?.key === 'blog'
   },
 
   resolve: (url) => {
     const page = feeds.forSite(url)
 
-    if (!parseSakuraBlogUrl(url) || !page) {
+    if (sakuraBlog.pages.readUrl(url)?.key !== 'blog' || !page) {
       return []
     }
 

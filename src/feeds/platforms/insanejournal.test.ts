@@ -211,6 +211,26 @@ describe('insanejournalHandler', () => {
       expect(insanejournalHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the http scheme of a www users page', () => {
+      const value = 'http://www.insanejournal.com/users/bob'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://bob.insanejournal.com/data/rss',
+          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://bob.insanejournal.com/data/atom',
+          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'http://bob.insanejournal.com/data/userpics',
+          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should canonicalise www.insanejournal.com/users/{user} to subdomain with a capitalized users segment', () => {
       const value = 'https://www.insanejournal.com/Users/bob'
       const expected: Array<DiscoverUriEntry> = [

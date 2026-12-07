@@ -1,4 +1,4 @@
-import { getOrigin, includesAnyOf } from 'trousse'
+import { includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -17,16 +17,8 @@ export const isNodebbHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'nodebb')
 }
 
-export const getNodebbSiteUrl = (url: string, content: string | undefined): string | undefined => {
-  const origin = getOrigin(url)
-
-  if (!origin) {
-    return
-  }
-
-  const relativePath = content?.match(relativePathRegex)?.groups?.relativePath ?? ''
-
-  return `${origin}${relativePath}`
+export const getNodebbBase = (content: string | undefined): string => {
+  return content?.match(relativePathRegex)?.groups?.relativePath ?? ''
 }
 
 export const nodebbHandler: PlatformHandler = {
@@ -39,41 +31,43 @@ export const nodebbHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
-    const page = nodebb.pages.readUrl(url, { isAnyHost: true })
-    const root = getNodebbSiteUrl(url, content)
+    const page = nodebb.pages.readUrl(url, { isAnyHost: true, base: getNodebbBase(content) })
 
-    if (!page || !root) {
+    if (!page) {
       return []
     }
 
+    const { scheme, host, base } = page.values
+    const site = { scheme, host, base }
+
     if (page.key === 'topic' && page.values.categoryId) {
       return [
-        feeds.getFeedEntry('topic', { values: { root, topicId: page.values.topicId } }),
-        feeds.getFeedEntry('category', { values: { root, categoryId: page.values.categoryId } }),
-        feeds.getFeedEntry('recent', { values: { root } }),
-        feeds.getFeedEntry('popular', { values: { root } }),
+        feeds.getFeedEntry('topic', { values: { ...site, topicId: page.values.topicId } }),
+        feeds.getFeedEntry('category', { values: { ...site, categoryId: page.values.categoryId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
       ]
     }
 
     if (page.key === 'topic') {
       return [
-        feeds.getFeedEntry('topic', { values: { root, topicId: page.values.topicId } }),
-        feeds.getFeedEntry('recent', { values: { root } }),
-        feeds.getFeedEntry('popular', { values: { root } }),
+        feeds.getFeedEntry('topic', { values: { ...site, topicId: page.values.topicId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
       ]
     }
 
     if (page.key === 'category') {
       return [
-        feeds.getFeedEntry('category', { values: { root, categoryId: page.values.categoryId } }),
-        feeds.getFeedEntry('recent', { values: { root } }),
-        feeds.getFeedEntry('popular', { values: { root } }),
+        feeds.getFeedEntry('category', { values: { ...site, categoryId: page.values.categoryId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('recent', { values: { root } }),
-      feeds.getFeedEntry('popular', { values: { root } }),
+      feeds.getFeedEntry('recent', { values: site }),
+      feeds.getFeedEntry('popular', { values: site }),
     ]
   },
 }

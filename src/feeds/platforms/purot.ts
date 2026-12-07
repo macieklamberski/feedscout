@@ -1,4 +1,4 @@
-import { encodePathSegment } from 'trousse'
+import { isHostOf, resolveUrl } from 'trousse'
 import { purot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,10 +16,6 @@ export type PurotPage =
 
 const domains = purot.hosts.tenant
 
-// A profile id holds a slash, so a profile page never matches. A profile page links its user's
-// feeds even when it answers "User not found", and a real profile redirects to the home page.
-const pageChangesRegex = /^\/changes\/([^/?]+)\?mode=rss&messages=0$/i
-
 const feeds = withHintLabels(purot.feeds)
 
 export const parsePurotUrl = (url: string): PurotUrl | undefined => {
@@ -32,6 +28,18 @@ export const parsePurotUrl = (url: string): PurotUrl | undefined => {
   return { kind: 'wiki', wiki }
 }
 
+// A profile page links its user's feeds even when it answers "User not found", and a real profile
+// redirects to the home page, so only a page changes link on the page's host names a page.
+const readPageLink = (href: string | undefined, url: string): string | undefined => {
+  const feed = purot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '')
+
+  if (feed?.key !== 'page-changes' || !isHostOf(url, feed.values.host)) {
+    return
+  }
+
+  return feed.values.page
+}
+
 // A made-up page id answers the whole wiki's changes, so the page comes from its own feed link,
 // which also spells the id the way the wiki does for a url in another case.
 export const getPurotPage = (url: string, content: string | undefined): PurotPage | undefined => {
@@ -42,15 +50,15 @@ export const getPurotPage = (url: string, content: string | undefined): PurotPag
   }
 
   const link = findElement(content, (element) => {
-    return element.name === 'link' && pageChangesRegex.test(element.attribs.href ?? '')
+    return element.name === 'link' && readPageLink(element.attribs.href, url) !== undefined
   })
-  const page = link?.attribs.href?.match(pageChangesRegex)?.[1]
+  const page = readPageLink(link?.attribs.href, url)
 
   if (!page) {
     return parsed
   }
 
-  return { kind: 'page', wiki: parsed.wiki, page: encodePathSegment(page) }
+  return { kind: 'page', wiki: parsed.wiki, page }
 }
 
 export const purotHandler: PlatformHandler = {

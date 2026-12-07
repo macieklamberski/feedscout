@@ -1,8 +1,6 @@
-import { parseUrl } from 'trousse'
 import { isProgrammer } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, messages, posts, site.
@@ -12,36 +10,24 @@ export type IsProgrammerUrl =
   | { kind: 'blog'; blog: string }
   | { kind: 'post'; blog: string; postId: string }
 
-const domains = isProgrammer.hosts.tenant
-
-const postRegex = /^\/posts\/(\d+)(?:\.html)?(?:\/|$)/i
-
 // An unregistered name answers the sign-up page, served from the platform's own index account.
 const signUpPageRegex = /\/user_files\/index\/config\/favicon\.ico"/i
 
 const feeds = withHintLabels(isProgrammer.feeds)
 
+// A deeper host such as www.{blog}.is-programmer.com answers the sign-up page.
 export const parseIsProgrammerUrl = (url: string): IsProgrammerUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = isProgrammer.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  // A deeper host such as www.{blog}.is-programmer.com answers the sign-up page.
-  const blog = getTenantSubdomain(parsedUrl, domains)
-
-  if (!blog) {
-    return
+  if (page.key === 'post') {
+    return { kind: 'post', blog: page.values.blog, postId: page.values.postId }
   }
 
-  const postId = parsedUrl.pathname.match(postRegex)?.[1]
-
-  if (postId) {
-    return { kind: 'post', blog, postId }
-  }
-
-  return { kind: 'blog', blog }
+  return { kind: 'blog', blog: page.values.blog }
 }
 
 export const isProgrammerHandler: PlatformHandler = {
@@ -61,24 +47,21 @@ export const isProgrammerHandler: PlatformHandler = {
       return []
     }
 
-    // The host refuses connections on port 443, and every page links its feeds over http.
-    const params = { scheme: 'http' }
-
     if (parsed.kind === 'post') {
       return [
-        page.getFeedEntry('post-comments', { values: { ...params, postId: parsed.postId } }),
-        page.getFeedEntry('posts', { values: params }),
-        page.getFeedEntry('comments', { values: params }),
-        page.getFeedEntry('messages', { values: params }),
-        page.getFeedEntry('site', { values: params }),
+        page.getFeedEntry('post-comments', { values: { postId: parsed.postId } }),
+        page.getFeedEntry('posts'),
+        page.getFeedEntry('comments'),
+        page.getFeedEntry('messages'),
+        page.getFeedEntry('site'),
       ]
     }
 
     return [
-      page.getFeedEntry('posts', { values: params }),
-      page.getFeedEntry('comments', { values: params }),
-      page.getFeedEntry('messages', { values: params }),
-      page.getFeedEntry('site', { values: params }),
+      page.getFeedEntry('posts'),
+      page.getFeedEntry('comments'),
+      page.getFeedEntry('messages'),
+      page.getFeedEntry('site'),
     ]
   },
 

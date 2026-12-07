@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,7 +10,6 @@ const playerFunction = 'powerpress_pinw'
 
 // Each episode's play-in-new-window link calls the player function with the player URL.
 const pinwCallRegex = /powerpress_pinw\('(?<playerUrl>[^']*)'/
-const trailingSlashRegex = /\/$/
 
 const feeds = withHintLabels(powerpress.feeds)
 
@@ -18,44 +17,37 @@ export const isPowerpressHtml = (content: string): boolean => {
   return content.includes(playerFunction)
 }
 
-export type PowerpressPage = { kind: 'site'; homeUrl: string }
+export type PowerpressPage = { kind: 'site'; base: Array<string> }
 
 // A play-in-new-window link names the site root only on the page's own host, under a root that
 // holds the page.
-const getPinwHomeUrl = (url: string, content: string | undefined): string | undefined => {
+const getPinwBase = (url: string, content: string | undefined): Array<string> | undefined => {
   const playerUrl = content?.match(pinwCallRegex)?.groups?.playerUrl ?? ''
-  const parsedPlayerUrl = parseUrl(playerUrl)
-  const parsedUrl = parseUrl(url)
+  const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
 
-  if (powerpress.pages.readUrl(playerUrl, { isAnyHost: true })?.key !== 'player') {
+  if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(url)) {
     return
   }
 
-  if (!parsedPlayerUrl || !parsedUrl || parsedPlayerUrl.origin !== parsedUrl.origin) {
+  const rawBase = player.rawValues?.base
+  const basePath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `${segment}/`).join('')
+
+  if (!`${getPathSegments(url).join('/')}/`.startsWith(basePath)) {
     return
   }
 
-  const homePath = parsedPlayerUrl.pathname.replace(trailingSlashRegex, '')
-
-  if (!`${parsedUrl.pathname}/`.startsWith(`${homePath}/`)) {
-    return
-  }
-
-  // The player shares the page origin, checked above.
-  return `${parsedUrl.origin}${homePath}`
+  return player.values.base ?? []
 }
 
 export const getPowerpressPage = (
   url: string,
   content: string | undefined,
 ): PowerpressPage | undefined => {
-  const homeUrl = getPinwHomeUrl(url, content) ?? getOrigin(url)
-
-  if (!homeUrl) {
+  if (!getOrigin(url)) {
     return
   }
 
-  return { kind: 'site', homeUrl }
+  return { kind: 'site', base: getPinwBase(url, content) ?? [] }
 }
 
 export const powerpressHandler: PlatformHandler = {
@@ -71,6 +63,6 @@ export const powerpressHandler: PlatformHandler = {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('podcast', { values: { root: page.homeUrl } })]
+    return [pageFeeds.getFeedEntry('podcast', { values: { base: page.base } })]
   },
 }

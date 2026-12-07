@@ -1,14 +1,8 @@
-import { isAnyOf, parseUrl } from 'trousse'
+import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
 import { omeka } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  type Element,
-  findElement,
-  hasMarker,
-  isRootOfPage,
-} from '../../common/utils.js'
+import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -17,18 +11,6 @@ export type OmekaPage =
   | { kind: 'item'; rootUrl: string; id: string }
   | { kind: 'tag'; rootUrl: string; tag: string }
   | { kind: 'page'; rootUrl: string }
-
-// Omeka Classic serves plugin views and core scripts from under the install root, as in
-// `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`. WordPress plugins can ship
-// the same `views/public/` path under `/wp-content/plugins/`, so that prefix never counts. The
-// core `application/views/scripts/` path is any Zend Framework 1 layout, so only Omeka's own files
-// under it count.
-const assetRootRegex =
-  /^((?:(?!\/wp-content\/)[^\s])*?)\/(?:plugins\/[^/\s]+\/views\/(?:public|shared)\/|application\/views\/scripts\/(?:css\/(?:public|iconfonts)\.css|javascripts\/globals\.js))/i
-const itemsBrowseRegex = /^\/items(?:\/browse)?\/?$/i
-// An item is shown on its own page or inside an exhibit, under the same id.
-const itemShowRegex = /^\/(?:items\/show|exhibits\/show\/[^/]+\/item)\/(?<id>\d+)\/?$/i
-const trailingSlashRegex = /\/$/
 
 // Omeka drops these from the browse query when it prints the page's feed links.
 const excludedQueryParams = ['page', 'submit_search', 'output']
@@ -55,69 +37,72 @@ const hasFilter = (searchParams: URLSearchParams): boolean => {
   })
 }
 
-const getAssetPath = (element: Element): string => {
-  if (element.name === 'link') {
-    return element.attribs.href ?? ''
-  }
+type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
 
-  if (element.name === 'script') {
-    return element.attribs.src ?? ''
-  }
+// Omeka Classic serves plugin views and core scripts from under the install root, as in
+// `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
+const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | undefined => {
+  const href = element.name === 'script' ? element.attribs.src : element.attribs.href
 
-  return ''
-}
-
-const getAssetRoot = (content: string | undefined): string | undefined => {
-  const asset = findElement(content, (element) => assetRootRegex.test(getAssetPath(element)))
-
-  if (!asset) {
+  if (!isAnyOf(element.name, ['link', 'script']) || !href) {
     return
   }
 
-  return assetRootRegex.exec(getAssetPath(asset))?.[1]
+  const asset = omeka.pages.readUrl(resolveUrl(href, url) ?? '', { isAnyHost: true })
+
+  if (asset?.key !== 'asset') {
+    return
+  }
+
+  return asset
 }
 
-export const isOmekaHtml = (content: string): boolean => {
-  return getAssetRoot(content) !== undefined
+const findAsset = (
+  content: string | undefined,
+  url: string | undefined,
+): OmekaUrlPage | undefined => {
+  const element = findElement(content, (element) => readAsset(element, url) !== undefined)
+
+  if (!element) {
+    return
+  }
+
+  return readAsset(element, url)
+}
+
+export const isOmekaHtml = (content: string, url?: string): boolean => {
+  return findAsset(content, url) !== undefined
 }
 
 export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
   const parsedUrl = parseUrl(url)
+  const asset = findAsset(content, url)
 
-  if (!parsedUrl) {
+  if (!parsedUrl || !asset || !isHostOf(parsedUrl, asset.values.host)) {
     return
   }
 
-  const assetRoot = getAssetRoot(content)
-  const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
+  const rawBase = asset.rawValues?.base
+  const rootPath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `/${segment}`).join('')
+  const page = omeka.pages.readUrl(url, { isAnyHost: true, base: rootPath })
 
-  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
+  if (!page) {
     return
   }
 
-  const { origin, pathname, searchParams } = parsedUrl
-  const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
-  const rootUrl = `${origin}${rootPath}`
-  const routePath = pathname.slice(rootPath.length)
-  const itemId = itemShowRegex.exec(routePath)?.groups?.id
+  const rootUrl = `${parsedUrl.origin}${rootPath}`
 
-  if (itemId) {
-    return { kind: 'item', rootUrl, id: itemId }
+  if (page.key === 'item') {
+    return { kind: 'item', rootUrl, id: page.values.id }
   }
 
-  const routePage = omeka.pages.readUrl(url, { isAnyHost: true })
-
-  if (routePage?.key === 'tag') {
-    return { kind: 'tag', rootUrl, tag: routePage.values.tag }
+  if (page.key === 'tag') {
+    return { kind: 'tag', rootUrl, tag: page.values.tag }
   }
 
-  if (!itemsBrowseRegex.test(routePath)) {
-    return { kind: 'page', rootUrl }
-  }
+  const query = getBrowseQuery(parsedUrl.searchParams)
 
-  const query = getBrowseQuery(searchParams)
-
-  if (!query) {
+  if (page.key !== 'browse' || !query) {
     return { kind: 'page', rootUrl }
   }
 
@@ -178,15 +163,5 @@ export const omekaHandler: PlatformHandler = {
     ]
   },
 
-  getFeedHint: (url) => {
-    const hint = feeds.getFeedHint(url)
-
-    const searchParams = parseUrl(url)?.searchParams
-
-    if (hint?.key !== 'omeka:items' || !searchParams || !hasFilter(searchParams)) {
-      return hint
-    }
-
-    return composeHint('omeka:filtered-items', hint.format)
-  },
+  getFeedHint: feeds.getFeedHint,
 }

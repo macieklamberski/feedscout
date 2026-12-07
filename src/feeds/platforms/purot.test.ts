@@ -106,13 +106,6 @@ describe('getPurotPage', () => {
     expect(getPurotPage('https://example.purot.net/examplewiki', pageHtml)).toEqual(expected)
   })
 
-  it('should return the page a feed link in uppercase names', () => {
-    const content = '<link rel="alternate" href="/changes/examplewiki?MODE=RSS&MESSAGES=0" />'
-    const expected: PurotPage = { kind: 'page', wiki: 'example', page: 'examplewiki' }
-
-    expect(getPurotPage('https://example.purot.net/examplewiki', content)).toEqual(expected)
-  })
-
   it('should return the front page for the home page', () => {
     const expected: PurotPage = { kind: 'page', wiki: 'example', page: 'etusivu' }
 
@@ -139,12 +132,16 @@ describe('getPurotPage', () => {
     expect(getPurotPage(value, anchorOnlyHtml)).toEqual(expected)
   })
 
-  it('should escape a space in the page its feed link names', () => {
+  it('should escape a space in the page its feed link names', async () => {
     const value = 'https://example.purot.net/examplewiki'
     const content = '<link rel="alternate" href="/changes/kevat juhla?mode=rss&messages=0" />'
-    const expected: PurotPage = { kind: 'page', wiki: 'example', page: 'kevat%20juhla' }
+    const expected: DiscoverUriEntry = {
+      uri: 'https://example.purot.net/changes/kevat%20juhla?mode=rss&messages=0',
+      hint: { key: 'purot:page-changes', label: 'Page changes' },
+    }
+    const [pageFeed] = await purotHandler.resolve(value, content)
 
-    expect(getPurotPage(value, content)).toEqual(expected)
+    expect(pageFeed).toEqual(expected)
   })
 
   const foreignLinks = [

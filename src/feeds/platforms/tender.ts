@@ -1,4 +1,4 @@
-import { getPathSegments, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { getPathSegments, parseUrl } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,15 +7,12 @@ import { getCookieNames, hasMarker } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type TenderPage =
-  | { kind: 'site'; siteUrl: string }
-  | { kind: 'discussion'; siteUrl: string; category: string; discussion: string }
-
-const domains = tender.hosts.tenant
+  | { kind: 'site'; base: Array<string> }
+  | { kind: 'discussion'; base: Array<string>; category: string; discussion: string }
 
 const settingsLineRegex = /\bTender = \{[^\n]*/
 const settingsRootRegex = /"root":"(?<root>\/[^"]*)"/
 const sessionCookieRegex = /^_tender\d*_session$/
-const trailingSlashRegex = /\/$/
 // A missing page answers 404 with the stock Rails error page inside the site layout, and a
 // made-up category would otherwise get the site's feed.
 const errorPageRegex = /<!-- This file lives in public\/404\.html -->/
@@ -38,24 +35,22 @@ export const isTenderHeaders = (headers: Headers): boolean => {
 }
 
 // A site can live under `/help/`, which the settings script names as its root.
-const getRoot = (url: string, content: string | undefined): string => {
+const getBase = (url: string, content: string | undefined): Array<string> => {
   const root = getSettingsRoot(content)
 
   if (root) {
-    return root.replace(trailingSlashRegex, '')
+    return getPathSegments(parseUrl(root, url) ?? '')
   }
 
   if (tender.pages.readUrl(url, { isAnyHost: true })?.key === 'help') {
-    return '/help'
+    return ['help']
   }
 
-  return ''
+  return []
 }
 
 export const getTenderPage = (url: string, content: string | undefined): TenderPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
+  if (!parseUrl(url)) {
     return
   }
 
@@ -69,26 +64,23 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
     return
   }
 
-  const root = getRoot(url, content)
-  const siteUrl = `${parsedUrl.origin}${root}`
-  const base = getPathSegments(siteUrl)
+  const base = getBase(url, content)
   const match = tender.pages.readUrl(url, { isAnyHost: true, base })
 
   if (match?.key === 'discussion') {
     const { category, discussion } = match.values
 
-    return { kind: 'discussion', siteUrl, category, discussion }
+    return { kind: 'discussion', base, category, discussion }
   }
 
-  return { kind: 'site', siteUrl }
+  return { kind: 'site', base }
 }
 
 export const tenderHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const isHosted = isHostOrSubdomainOf(url, domains)
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
-    if (!isHosted && !hasMarker(content, headers, markers, url)) {
+    if (!tender.isOwnHost(url) && !hasMarker(content, headers, markers, url)) {
       return false
     }
 
@@ -97,23 +89,25 @@ export const tenderHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getTenderPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    if (page.kind === 'discussion') {
-      const { siteUrl, category, discussion } = page
-      const base = getPathSegments(siteUrl)
-      const rawValues = tender.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
-      const values = { root: siteUrl, category, discussion }
+    const { base } = page
 
-      return [feeds.getFeedEntry('discussion', { values, rawValues })]
+    if (page.kind === 'discussion') {
+      const { category, discussion } = page
+      const rawValues = tender.pages.readUrl(url, { isAnyHost: true, base })?.rawValues
+      const values = { base, category, discussion }
+
+      return [pageFeeds.getFeedEntry('discussion', { values, rawValues })]
     }
 
     return [
-      feeds.getFeedEntry('discussions', { values: { root: page.siteUrl } }),
-      feeds.getFeedEntry('comments', { values: { root: page.siteUrl } }),
+      pageFeeds.getFeedEntry('discussions', { values: { base } }),
+      pageFeeds.getFeedEntry('comments', { values: { base } }),
     ]
   },
 

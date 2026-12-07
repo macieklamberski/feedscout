@@ -23,7 +23,7 @@ describe('isJugemHtml', () => {
   })
 
   it('should return true for the cookie script', () => {
-    expect(isJugemHtml(cookieScriptHtml)).toBe(true)
+    expect(isJugemHtml(cookieScriptHtml, 'http://blog.example.com/?eid=1')).toBe(true)
   })
 
   it('should return false for another page', () => {

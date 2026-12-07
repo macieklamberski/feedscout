@@ -48,7 +48,7 @@ describe('isTenderHeaders', () => {
 
 describe('getTenderPage', () => {
   it('should return the site for the home page', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage('https://alice.tenderapp.com/', settingsHtml)).toEqual(expected)
   })
@@ -57,7 +57,7 @@ describe('getTenderPage', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions/1234-sync-is-stuck'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com',
+      base: [],
       category: 'questions',
       discussion: '1234-sync-is-stuck',
     }
@@ -67,20 +67,20 @@ describe('getTenderPage', () => {
 
   it('should return the site for a category page', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions'
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
   it('should return the site for a path that names no discussion', () => {
     const value = 'https://alice.tenderapp.com/discussions/questions/new'
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
   it('should return the site under the root the settings script names', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com/help' }
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
 
     expect(getTenderPage('https://alice.tenderapp.com/', helpSettingsHtml)).toEqual(expected)
   })
@@ -89,7 +89,7 @@ describe('getTenderPage', () => {
     const value = 'https://alice.tenderapp.com/help/discussions/questions/138-refund'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com/help',
+      base: ['help'],
       category: 'questions',
       discussion: '138-refund',
     }
@@ -97,11 +97,11 @@ describe('getTenderPage', () => {
     expect(getTenderPage(value, helpSettingsHtml)).toEqual(expected)
   })
 
-  it('should return the discussion under /help/ without content', () => {
+  it('should return the discussion under /help/ at the origin without content', () => {
     const value = 'https://alice.tenderapp.com/help/discussions/questions/138-refund'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://alice.tenderapp.com/help',
+      base: [],
       category: 'questions',
       discussion: '138-refund',
     }
@@ -110,13 +110,19 @@ describe('getTenderPage', () => {
   })
 
   it('should return the site at the origin without content', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com' }
+    const expected: TenderPage = { kind: 'site', base: [] }
 
     expect(getTenderPage('https://alice.tenderapp.com/kb', undefined)).toEqual(expected)
   })
 
+  it('should return the site under /help/ for a help page without content', () => {
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
+
+    expect(getTenderPage('https://alice.tenderapp.com/help/kb', undefined)).toEqual(expected)
+  })
+
   it('should return the site for a page outside the root', () => {
-    const expected: TenderPage = { kind: 'site', siteUrl: 'https://alice.tenderapp.com/help' }
+    const expected: TenderPage = { kind: 'site', base: ['help'] }
 
     expect(getTenderPage('https://alice.tenderapp.com/about', helpSettingsHtml)).toEqual(expected)
   })
@@ -125,7 +131,7 @@ describe('getTenderPage', () => {
     const value = 'https://support.example.com/discussions/problems/960-build-stopped-working'
     const expected: TenderPage = {
       kind: 'discussion',
-      siteUrl: 'https://support.example.com',
+      base: [],
       category: 'problems',
       discussion: '960-build-stopped-working',
     }

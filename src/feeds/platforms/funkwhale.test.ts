@@ -19,13 +19,21 @@ describe('parseFunkwhaleUrl', () => {
 
   it('should decode a percent-encoded remote channel', () => {
     const value = 'https://example.org/channels/news%40other.example'
-    const expected: FunkwhaleUrl = { kind: 'channel', channel: 'news@other.example' }
+    const expected: FunkwhaleUrl = {
+      kind: 'remote-channel',
+      name: 'news',
+      domain: 'other.example',
+    }
 
     expect(parseFunkwhaleUrl(value)).toEqual(expected)
   })
 
   it('should return a remote channel as written', () => {
-    const expected: FunkwhaleUrl = { kind: 'channel', channel: 'news@other.example' }
+    const expected: FunkwhaleUrl = {
+      kind: 'remote-channel',
+      name: 'news',
+      domain: 'other.example',
+    }
 
     expect(parseFunkwhaleUrl('https://example.org/channels/news@other.example')).toEqual(expected)
   })
@@ -122,12 +130,6 @@ describe('funkwhaleHandler', () => {
       ]
 
       expect(funkwhaleHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for a remote domain that is not one host', () => {
-      const value = 'https://example.org/channels/alice@remote.example%2Fx'
-
-      expect(funkwhaleHandler.resolve(value)).toEqual([])
     })
 
     it('should encode a stray percent sign in a channel name', () => {

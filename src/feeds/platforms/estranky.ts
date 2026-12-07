@@ -1,4 +1,4 @@
-import { getOrigin, resolveUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
 import { estranky } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,8 +7,6 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
 // Handler needed for: comments, photos.
-
-export type EstrankyPage = { origin: string; sliceOrigin: string }
 
 const assetTags = ['link', 'script']
 
@@ -33,13 +31,7 @@ export const isEstrankyHtml = (content: string, url?: string): boolean => {
 // A slice template on a custom domain links the home page slice on the Estranky subdomain.
 // An eOldal slice template links its `eoldal.hu` subdomain, which no longer resolves, so its
 // slices stay on the page's origin.
-const getEstrankyPage = (url: string, content: string | undefined): EstrankyPage | undefined => {
-  const origin = getOrigin(url)
-
-  if (!origin) {
-    return
-  }
-
+const getSliceUrl = (url: string, content: string | undefined): string => {
   const anchor = findElement(content, (element) => {
     if (element.name !== 'a' || element.attribs.rel !== 'feedurl') {
       return false
@@ -48,7 +40,7 @@ const getEstrankyPage = (url: string, content: string | undefined): EstrankyPage
     return estranky.pages.readUrl(element.attribs.href ?? '')?.key === 'site'
   })
 
-  return { origin, sliceOrigin: getOrigin(anchor?.attribs.href) ?? origin }
+  return anchor?.attribs.href ?? url
 }
 
 export const estrankyHandler: PlatformHandler = {
@@ -68,14 +60,8 @@ export const estrankyHandler: PlatformHandler = {
   // A site serves the article feeds, the Web Slice feeds or both, by its template, and answers
   // 404 on a set it lacks. Its `photos.xml` and `comments.xml` links serve the posts feed.
   resolve: (url, content) => {
-    const page = getEstrankyPage(url, content)
-
-    if (!page) {
-      return []
-    }
-
-    const siteFeeds = feeds.forSite(page.origin)
-    const sliceFeeds = feeds.forSite(page.sliceOrigin)
+    const siteFeeds = feeds.forSite(url)
+    const sliceFeeds = feeds.forSite(getSliceUrl(url, content))
 
     if (!siteFeeds || !sliceFeeds) {
       return []

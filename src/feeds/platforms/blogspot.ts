@@ -13,15 +13,19 @@ export type BlogspotPage =
   | { kind: 'post'; postId?: string }
   | { kind: 'blog' }
 
-const widgetsScriptRegex = /^(?:https?:)?\/\/www\.blogger\.com\/static\/v1\/widgets\//i
-
 const feeds = withHintLabels(blogspot.feeds)
 
 // Blogger loads its widget script from this path on blogspot.com and custom domains alike,
 // whatever the theme. A tag, not the text: READMEs and archived copies quote the url too.
-export const isBlogspotHtml = (content: string): boolean => {
+export const isBlogspotHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && widgetsScriptRegex.test(element.attribs.src ?? '')
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+
+    return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
   })
 
   return script !== undefined

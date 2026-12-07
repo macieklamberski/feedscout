@@ -79,21 +79,21 @@ describe('isGnuboardHeaders', () => {
 describe('getGnuboardPage', () => {
   it('should return the board of a Gnuboard 5 board page', () => {
     const value = 'https://dete035.kr/bbs/board.php?bo_table=business'
-    const expected: GnuboardPage = { kind: 'board', root: '', board: 'business' }
+    const expected: GnuboardPage = { kind: 'board', base: [], board: 'business' }
 
     expect(getGnuboardPage(value, businessHtml)).toEqual(expected)
   })
 
   it('should return the board of a Gnuboard 4 post page under a sub-path', () => {
     const value = 'http://ksum.org/g4/bbs/board.php?bo_table=column_man&wr_id=465'
-    const expected: GnuboardPage = { kind: 'board', root: '/g4', board: 'column_man' }
+    const expected: GnuboardPage = { kind: 'board', base: ['g4'], board: 'column_man' }
 
     expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
   })
 
   it('should match the script path in any case', () => {
     const value = 'http://ksum.org/G4/BBS/Board.php?bo_table=column_man'
-    const expected: GnuboardPage = { kind: 'board', root: '/G4', board: 'column_man' }
+    const expected: GnuboardPage = { kind: 'board', base: ['G4'], board: 'column_man' }
 
     expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
   })
@@ -102,22 +102,28 @@ describe('getGnuboardPage', () => {
     const value = 'http://helpdog.org/bbs/search.php?bo_table=zzqqnotreal'
     const content =
       '<script>var g5_url = "http://helpdog.org"; var g5_bo_table = "zzqqnotreal";</script>'
-    const expected: GnuboardPage = { kind: 'board', root: '', board: 'zzqqnotreal' }
+    const expected: GnuboardPage = { kind: 'board', base: [], board: 'zzqqnotreal' }
 
     expect(getGnuboardPage(value, content)).toEqual(expected)
   })
 
   it('should return the board of a short URL from the script variables', () => {
-    const expected: GnuboardPage = { kind: 'board', root: '', board: 'blog' }
+    const expected: GnuboardPage = { kind: 'board', base: [], board: 'blog' }
 
     expect(getGnuboardPage('https://www.wsgvet.com/blog/535', boardHtml)).toEqual(expected)
   })
 
   it('should return the root of a short URL install under a sub-path', () => {
     const value = 'https://gospelschool.kr/g5/reviews01/111'
-    const expected: GnuboardPage = { kind: 'board', root: '/g5', board: 'reviews01' }
+    const expected: GnuboardPage = { kind: 'board', base: ['g5'], board: 'reviews01' }
 
     expect(getGnuboardPage(value, subPathHtml)).toEqual(expected)
+  })
+
+  it('should return undefined for a short URL outside the install root', () => {
+    const value = 'https://gospelschool.kr/reviews01/111'
+
+    expect(getGnuboardPage(value, subPathHtml)).toBeUndefined()
   })
 
   it('should return undefined for a made-up board on Gnuboard 4', () => {

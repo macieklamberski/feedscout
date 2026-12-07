@@ -11,8 +11,8 @@ import { findElement, hasMarker } from '../../common/utils.js'
 type SpipObject = (typeof objectKinds)[keyof typeof objectKinds]
 
 export type SpipPage =
-  | { kind: SpipObject; scriptUrl: string; id: string }
-  | { kind: 'home'; scriptUrl: string }
+  | { kind: SpipObject; root: string; id: string }
+  | { kind: 'home'; root: string }
 
 const notFoundClassRegex = /\bpage_404\b/
 
@@ -23,8 +23,6 @@ const objectKinds = {
   keyword: 'mot',
   author: 'auteur',
 } as const
-
-const scriptName = 'spip.php'
 
 const feeds = withHintLabels(spip.feeds)
 
@@ -52,9 +50,10 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
     return element.name === 'base' && Boolean(element.attribs.href)
   })
   const baseUrl = parseUrl(base?.attribs.href, parsedUrl) ?? parsedUrl
-  const scriptUrl = parseUrl(scriptName, baseUrl)?.href
+  // The install root is the folder of the base URL, where its relative `spip.php` links lead.
+  const root = parseUrl('.', baseUrl)?.href
 
-  if (!scriptUrl) {
+  if (!root) {
     return
   }
 
@@ -67,10 +66,10 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
   })
 
   if (!object || object.key === 'home' || notFound) {
-    return { kind: 'home', scriptUrl }
+    return { kind: 'home', root }
   }
 
-  return { kind: objectKinds[object.key], scriptUrl, id: object.values.id }
+  return { kind: objectKinds[object.key], root, id: object.values.id }
 }
 
 export const spipHandler: PlatformHandler = {
@@ -89,7 +88,7 @@ export const spipHandler: PlatformHandler = {
       return []
     }
 
-    const root = page.scriptUrl.slice(0, -scriptName.length)
+    const { root } = page
 
     // The comments plugin serves this. An install without it answers 404 or 500. The plugin's
     // Atom template is Atom 0.3 with each entry wrapped in an `<item>`, which parses with no

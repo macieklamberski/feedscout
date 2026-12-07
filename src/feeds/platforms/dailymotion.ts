@@ -20,7 +20,8 @@ export const dailymotionHandler: PlatformHandler = {
     }
 
     // The trending feed needs no value from the page, so every page builds it after its own feeds.
-    if (page.key === 'trending') {
+    // A video page has no feed of its own.
+    if (page.key === 'trending' || page.key === 'video') {
       return [feeds.getFeedEntry('trending')]
     }
 

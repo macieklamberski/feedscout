@@ -2,42 +2,28 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseSakuraBlogUrl, type SakuraBlogUrl, sakuraBlogHandler } from './sakuraBlog.js'
-
-describe('parseSakuraBlogUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: SakuraBlogUrl = { kind: 'blog', hostname: 'alice.sblo.jp' }
-
-    expect(parseSakuraBlogUrl('http://alice.sblo.jp/')).toEqual(expected)
-  })
-
-  it('should return the blog for an article page', () => {
-    const expected: SakuraBlogUrl = { kind: 'blog', hostname: 'alice.sblo.jp' }
-
-    expect(parseSakuraBlogUrl('http://alice.sblo.jp/article/123456.html')).toEqual(expected)
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSakuraBlogUrl('http://sblo.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a Seesaa blog', () => {
-    expect(parseSakuraBlogUrl('https://alice.seesaa.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSakuraBlogUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(parseSakuraBlogUrl('not a url')).toBeUndefined()
-  })
-})
+import { sakuraBlogHandler } from './sakuraBlog.js'
 
 describe('sakuraBlogHandler', () => {
   describe('match', () => {
     it('should return true for a blog subdomain', () => {
       expect(sakuraBlogHandler.match('http://alice.sblo.jp/')).toBe(true)
+    })
+
+    it('should return true for an article page', () => {
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/article/123456.html')).toBe(true)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(sakuraBlogHandler.match('http://sblo.jp/')).toBe(false)
+    })
+
+    it('should return false for a Seesaa blog', () => {
+      expect(sakuraBlogHandler.match('https://alice.seesaa.net/')).toBe(false)
+    })
+
+    it('should return false for a url that does not parse', () => {
+      expect(sakuraBlogHandler.match('not a url')).toBe(false)
     })
 
     it('should return false for the www host', () => {

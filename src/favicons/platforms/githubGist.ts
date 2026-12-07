@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { githubGist } from 'urlatlas'
+import { githubGist as githubGistFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Pages with an owner: the discover page has none.
@@ -12,7 +13,7 @@ export const githubGistHandler: PlatformHandler = {
 
   resolve: (url) => {
     const page = githubGist.pages.readUrl(url)
-    const uri = githubGist.favicons.getFaviconUrl('icon', {
+    const uri = githubGistFavicons.getFaviconUrl('icon', {
       values: page?.values,
       rawValues: page?.rawValues,
     })

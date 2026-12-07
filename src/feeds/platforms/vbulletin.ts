@@ -1,12 +1,15 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type VbulletinPage = { version: 4 | 5; root: string; forumId?: string }
+// The install root as the scheme, host and base a feed build takes.
+export type VbulletinRoot = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
+
+export type VbulletinPage = { version: 4 | 5; root: VbulletinRoot; forumId?: string }
 
 const coreScriptRegex = /\/clientscript\/vbulletin-core\.js/i
 const rollupScriptRegex = /(?:^|\/)js\/header-rollup(?:-\d+)?\.js/i
@@ -52,16 +55,16 @@ export const isVbulletinHeaders = (headers: Headers): boolean => {
 
 // The install root a page or script URL names, from the path in front of the route. A script URL
 // counts only as the row it is read for, so a PageSpeed-renamed core script names no root.
-const getRootUrl = (url: URL, key?: string): string | undefined => {
-  const origin = getOrigin(url)
+const getRoot = (url: URL, key?: string): VbulletinRoot | undefined => {
   const page = vbulletin.pages.readUrl(url.href, { isAnyHost: true })
-  const base = page?.rawValues?.base
 
-  if (!origin || (key && page?.key !== key)) {
+  if (!page || (key && page.key !== key)) {
     return
   }
 
-  return `${origin}${Array.isArray(base) ? `/${base.join('/')}` : ''}`
+  const { scheme, host, base } = page.values
+
+  return { values: { scheme, host, base }, rawValues: { base: page.rawValues?.base } }
 }
 
 // vBulletin 5 and 6 serve `external?type=rss2` and have no `external.php`.
@@ -82,7 +85,7 @@ const getVbulletin5Page = (url: string, content: string | undefined): VbulletinP
     return
   }
 
-  const root = getRootUrl(rollupScriptUrl, 'rollup')
+  const root = getRoot(rollupScriptUrl, 'rollup')
 
   if (!root) {
     return
@@ -99,16 +102,19 @@ const getVbulletin5Page = (url: string, content: string | undefined): VbulletinP
 }
 
 // A rewritten page URL such as `/other-gps-systems.html` names no install root.
-const getVbulletin4RootUrl = (parsedUrl: URL, content: string | undefined): string => {
+const getVbulletin4Root = (parsedUrl: URL, content: string | undefined): VbulletinRoot => {
   const coreScriptSrc = getScriptSrc(content, coreScriptRegex)
   const coreScriptUrl = coreScriptSrc ? parseUrl(coreScriptSrc, parsedUrl) : undefined
-  const coreScriptRoot = coreScriptUrl ? getRootUrl(coreScriptUrl, 'asset') : undefined
+  const coreScriptRoot = coreScriptUrl ? getRoot(coreScriptUrl, 'asset') : undefined
 
   if (coreScriptRoot) {
     return coreScriptRoot
   }
 
-  return getRootUrl(parsedUrl) ?? parsedUrl.origin
+  // Every page URL reads as the script row, so the origin only satisfies the type.
+  const origin = { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
+
+  return getRoot(parsedUrl) ?? origin
 }
 
 const getVbulletinPage = (url: string, content: string | undefined): VbulletinPage | undefined => {
@@ -129,7 +135,7 @@ const getVbulletinPage = (url: string, content: string | undefined): VbulletinPa
 
   return {
     version: 4,
-    root: getVbulletin4RootUrl(parsedUrl, content),
+    root: getVbulletin4Root(parsedUrl, content),
     forumId: page?.key === 'forum' ? page.values.forumId : undefined,
   }
 }
@@ -150,11 +156,14 @@ export const vbulletinHandler: PlatformHandler = {
 
     if (page.forumId) {
       return [
-        feeds.getFeedEntry('forum', { values: { root: page.root, forumId: page.forumId } }),
-        feeds.getFeedEntry('site', { values: { root: page.root } }),
+        feeds.getFeedEntry('forum', {
+          values: { ...page.root.values, forumId: page.forumId },
+          rawValues: page.root.rawValues,
+        }),
+        feeds.getFeedEntry('site', page.root),
       ]
     }
 
-    return [feeds.getFeedEntry('site', { values: { root: page.root } })]
+    return [feeds.getFeedEntry('site', page.root)]
   },
 }

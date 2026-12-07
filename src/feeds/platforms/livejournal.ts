@@ -5,29 +5,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Partially discoverable without handler.
 // Generic partly covers blog, community, tag, tildePath, userPath, usersHost.
 
-const journalTagRegex = /^\/tag\/([^/]+)/i
-
 const feeds = withHintLabels(livejournal.feeds)
-
-// Journal names on the LiveJournal engine carry no dots, so a dotted segment such as robots.txt is
-// a file of the site.
-export const getJournalName = (pathname: string, regex: RegExp): string | undefined => {
-  const name = pathname.match(regex)?.[1]
-
-  if (!name || name.includes('.')) {
-    return
-  }
-
-  return name
-}
-
-// A tag page names its tag after the journal: `/tag/film` on a journal's own host, and
-// `/users/alice/tag/film` where the path names the journal.
-export const getJournalTag = (pathname: string, journalRegex?: RegExp): string | undefined => {
-  const journalPath = journalRegex?.exec(pathname)?.[0] ?? ''
-
-  return pathname.slice(journalPath.length).match(journalTagRegex)?.[1]
-}
 
 export const livejournalHandler: PlatformHandler = {
   match: (url) => {
@@ -41,10 +19,7 @@ export const livejournalHandler: PlatformHandler = {
       return []
     }
 
-    // A user named in the path is canonicalised to its subdomain, with `_` written as `-`. A name
-    // starting or ending with `_` stays on users.livejournal.com, where LiveJournal redirects it.
-    const values = page.values.journal ? { ...page.values, scheme: 'https' } : page.values
-    const { rawValues } = page
+    const { values, rawValues } = page
 
     if (page.key === 'tag') {
       return [

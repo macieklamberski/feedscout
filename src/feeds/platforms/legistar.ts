@@ -1,4 +1,4 @@
-import { getOrigin, isLooseMatch, resolveUrl } from 'trousse'
+import { getOrigin, resolveUrl } from 'trousse'
 import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -13,8 +13,6 @@ const cookieName = 'BIGipServerinsite.legistar.com_443'
 
 const feeds = withHintLabels(legistar.feeds)
 
-type LegistarUrlPage = NonNullable<ReturnType<typeof legistar.pages.readUrl>>
-
 // Every page loads the share widget under Legistar's own account, on a custom domain too.
 export const isLegistarHtml = (content: string): boolean => {
   return content.includes('addthis_widget.js#username=legistarinsite')
@@ -24,25 +22,22 @@ export const isLegistarHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes(cookieName)
 }
 
-// The page link writes the feed's parameters in its own order, beside others such as `Title`.
-const isSameFeed = (url: string, href: string, page: LegistarUrlPage): boolean => {
+// The page link writes the feed's parameters in its own order, beside others such as `Title`. The
+// feed table reads a GUID in any case, so both links are compared as it reads them.
+const isSameFeed = (href: string, feedUrl: string): boolean => {
   const linked = legistar.feeds.readUrl(href, { isAnyHost: true })
+  const built = legistar.feeds.readUrl(feedUrl, { isAnyHost: true })
 
-  if (linked?.key !== page.key || getOrigin(href) !== getOrigin(url)) {
+  if (!linked || linked.key !== built?.key || getOrigin(href) !== getOrigin(feedUrl)) {
     return false
   }
 
-  return linked.values.id === page.values.id && isLooseMatch(linked.values.guid, page.values.guid)
+  return linked.values.id === built.values.id && linked.values.guid === built.values.guid
 }
 
 // A meeting page's alternate link appends a `Title` the page URL does not carry, so the feed is
 // spelled as the page links it when the page names the same feed, and from the page URL otherwise.
-const getFeedUrl = (
-  url: string,
-  content: string | undefined,
-  page: LegistarUrlPage,
-  feedUrl: string,
-): string => {
+const getFeedUrl = (url: string, content: string | undefined, feedUrl: string): string => {
   if (!content) {
     return feedUrl
   }
@@ -54,7 +49,7 @@ const getFeedUrl = (
   for (const link of links) {
     const href = resolveUrl(link.attribs.href ?? '', url)
 
-    if (href && isSameFeed(url, href, page)) {
+    if (href && isSameFeed(href, feedUrl)) {
       return href
     }
   }
@@ -84,7 +79,7 @@ export const getLegistarPage = (
       return
     }
 
-    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, page, feedUrl) }
+    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl) }
   }
 
   const feedUrl = pageFeeds.getFeedUrl('meeting', {
@@ -96,7 +91,7 @@ export const getLegistarPage = (
     return
   }
 
-  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, page, feedUrl) }
+  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, feedUrl) }
 }
 
 export const legistarHandler: PlatformHandler = {

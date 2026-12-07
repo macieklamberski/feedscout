@@ -9,13 +9,13 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 export type ZenfolioUrl = { kind: 'site' }
 
-const zenfolioAssetRegex = /^(?:https?:)?\/\/cdn\.zenfolio\.com\/zf\//i
-
 const feeds = withHintLabels(zenfolio.feeds)
 
-export const isZenfolioHtml = (content: string): boolean => {
+export const isZenfolioHtml = (content: string, url?: string): boolean => {
   const stylesheet = findElement(content, (element) => {
-    return element.name === 'link' && zenfolioAssetRegex.test(element.attribs.href ?? '')
+    const href = parseUrl(element.attribs.href, url)?.href
+
+    return element.name === 'link' && zenfolio.pages.readUrl(href ?? '')?.key === 'asset'
   })
 
   return stylesheet !== undefined

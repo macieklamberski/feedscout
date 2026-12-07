@@ -1,5 +1,5 @@
 import { isNonEmptyString } from 'trousse'
-import { youtube } from 'urlatlas'
+import { youtube as youtubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
@@ -31,7 +31,7 @@ export const youtubeHandler: PlatformHandler = {
         return []
       }
 
-      return [{ uri: youtube.favicons.getMainFaviconUrl(thumbnail) ?? thumbnail }]
+      return [{ uri: youtubeFavicons.getMainFaviconUrl(thumbnail) ?? thumbnail }]
     }
 
     if (kind !== 'channel') {
@@ -44,6 +44,6 @@ export const youtubeHandler: PlatformHandler = {
       return []
     }
 
-    return [{ uri: youtube.favicons.getMainFaviconUrl(avatar) ?? avatar }]
+    return [{ uri: youtubeFavicons.getMainFaviconUrl(avatar) ?? avatar }]
   },
 }

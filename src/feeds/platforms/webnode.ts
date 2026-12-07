@@ -7,15 +7,16 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: articles.
 // Handler needed for: section.
 
-const clientScriptPrefix = 'https://d11bh4d8fhuq47.cloudfront.net/_system/client/'
-
 const feeds = withHintLabels(webnode.feeds)
 
 // The classic editor loads its client script from this host on every page. Webnode 2 pages load
 // none of it and serve no feeds.
 export const isWebnodeHtml = (content: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && (element.attribs.src ?? '').startsWith(clientScriptPrefix)
+    return (
+      element.name === 'script' &&
+      webnode.pages.readUrl(element.attribs.src ?? '')?.key === 'client'
+    )
   })
 
   return script !== undefined

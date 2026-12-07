@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { xenforo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -6,12 +6,10 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type XenforoUrl =
-  | { kind: 'forum'; basePath: string; route: string; forumPath: string }
-  | { kind: 'board' }
+export type XenforoUrl = { kind: 'forum'; route: string; forumPath: string } | { kind: 'board' }
 export type XenforoPage =
-  | { kind: 'forum'; basePath: string; route: string; forumPath: string }
-  | { kind: 'board'; basePath: string }
+  | { kind: 'forum'; route: string; forumPath: string }
+  | { kind: 'board'; base: Array<string> }
 
 // XF2 prints the path the board is mounted under in its script config.
 const basePathRegex = /\bbasePath:\s*'(?<basePath>(?:\/[^'/]+)*)\/?'/
@@ -29,17 +27,18 @@ export const isXenforoHtml = (content: string): boolean => {
   return root !== undefined
 }
 
-const getConfigBasePath = (url: string, content: string | undefined): string => {
+// The segments of the path the config prints.
+const getConfigBase = (url: string, content: string | undefined): Array<string> => {
   const basePath = content?.match(basePathRegex)?.groups?.basePath
 
   const pathname = parseUrl(url)?.pathname
 
   // The path counts only when it holds the page.
   if (!basePath || !pathname || !`${pathname}/`.startsWith(`${basePath}/`)) {
-    return ''
+    return []
   }
 
-  return basePath
+  return basePath.split('/').slice(1)
 }
 
 export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
@@ -52,10 +51,7 @@ export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
   // A board is routinely mounted under a sub-path such as `/community`, in front of the route.
   // The board feed sits under the same route prefix as the forums, which the row names.
   if (page?.key === 'forum' && page.row.variant) {
-    const base = page.rawValues?.base
-    const basePath = Array.isArray(base) ? `/${base.join('/')}` : ''
-
-    return { kind: 'forum', basePath, route: page.row.variant, forumPath: page.values.forumPath }
+    return { kind: 'forum', route: page.row.variant, forumPath: page.values.forumPath }
   }
 
   return { kind: 'board' }
@@ -75,7 +71,7 @@ export const getXenforoPage = (
     return parsed
   }
 
-  return { kind: 'board', basePath: getConfigBasePath(url, content) }
+  return { kind: 'board', base: getConfigBase(url, content) }
 }
 
 export const xenforoHandler: PlatformHandler = {
@@ -89,27 +85,28 @@ export const xenforoHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getXenforoPage(url, content)
+    const match = xenforo.pages.readUrl(url, { isAnyHost: true })
 
-    if (!page) {
-      return []
-    }
-
-    const origin = getOrigin(url)
-
-    if (!origin) {
+    if (!page || !match) {
       return []
     }
 
     if (page.kind === 'forum') {
-      const match = xenforo.pages.readUrl(url, { isAnyHost: true })
-      const values = { ...match?.values, route: page.route }
+      const values = { ...match.values, route: page.route }
 
       return [
-        feeds.getFeedEntry('forum', { values, rawValues: match?.rawValues }),
+        feeds.getFeedEntry('forum', { values, rawValues: match.rawValues }),
         feeds.getFeedEntry('site', { values }),
       ]
     }
 
-    return [feeds.getFeedSpellings('site', { values: { root: `${origin}${page.basePath}` } })]
+    const { scheme, host } = match.values
+
+    return [
+      feeds.getFeedSpellings('site', {
+        values: { scheme, host, base: page.base },
+        rawValues: { base: page.base },
+      }),
+    ]
   },
 }

@@ -12,8 +12,6 @@ export type WildApricotPage =
   | { kind: 'post'; blogUrl: string }
   | { kind: 'events'; eventsUrl: string }
 
-const trailingSlashRegex = /\/$/
-
 const eventsModeLinkClasses = ['calendarModeLink', 'listModeLink']
 
 const feeds = withHintLabels(wildApricot.feeds)
@@ -50,18 +48,6 @@ const getLinkHref = (content: string, isWantedId: (id: string) => boolean): stri
   return link?.attribs.href
 }
 
-const getModuleUrl = (href: string, url: string): string | undefined => {
-  const moduleUrl = parseUrl(href, url)
-
-  if (!moduleUrl) {
-    return
-  }
-
-  const { origin, pathname } = moduleUrl
-
-  return `${origin}${pathname.replace(trailingSlashRegex, '')}`
-}
-
 // A post page links its feed as `/page-{id}/RSS`, which answers 404, and names its blog in the
 // back link. The events view switcher names the events page in the list and calendar views.
 export const getWildApricotPage = (
@@ -75,7 +61,7 @@ export const getWildApricotPage = (
   const blogUrl = getLinkHref(content, (id) => id.endsWith('_blogPostView_title_backLink'))
 
   if (blogUrl) {
-    const postBlogUrl = getModuleUrl(blogUrl, url)
+    const postBlogUrl = parseUrl(blogUrl, url)?.href
 
     if (!postBlogUrl) {
       return
@@ -101,7 +87,7 @@ export const getWildApricotPage = (
   })
 
   if (eventsLink?.attribs.href) {
-    const eventsUrl = getModuleUrl(eventsLink.attribs.href, url)
+    const eventsUrl = parseUrl(eventsLink.attribs.href, url)?.href
 
     if (!eventsUrl) {
       return

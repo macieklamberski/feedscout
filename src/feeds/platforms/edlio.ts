@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
 import { edlio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,22 +8,26 @@ import { findElement, hasMarker } from '../../common/utils.js'
 // Generic finds: news-category.
 // Handler needed for: assignments, news.
 
-const listPackPath = '/apps/js/common/list-pack.js'
-
-const newsFeedHrefRegex = /^\/apps\/news\/rss\?categoryid=(\d+)$/i
-const classPathRegex = /^\/apps\/classes\/(\d+)(?:\/|$)/i
-const classFeedHrefRegex = /^\/apps\/classes\/assignment_rss\.jsp\?classREC_ID=(\d+)$/i
-
 const feeds = withHintLabels(edlio.feeds)
 
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
-export const isEdlioHtml = (content: string): boolean => {
+export const isEdlioHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && element.attribs.src === listPackPath
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+
+    return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
 
   return script !== undefined
+}
+
+const readFeedUrl = (href: string | undefined, url: string) => {
+  return edlio.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
 }
 
 // The news page links its category's feed, which serves only that category's news, so the
@@ -31,22 +35,32 @@ export const isEdlioHtml = (content: string): boolean => {
 // A class page links its assignment feed by an anchor only, and the id is taken from the page url
 // only when the page links that class's feed.
 const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
-  const pathname = parseUrl(url)?.pathname
   const classLink = findElement(content, (element) => {
-    return element.name === 'a' && classFeedHrefRegex.test(element.attribs.href ?? '')
+    return element.name === 'a' && readFeedUrl(element.attribs.href, url)?.key === 'assignments'
   })
-  const classId = classLink?.attribs.href?.match(classFeedHrefRegex)?.[1]
+  const classFeed = readFeedUrl(classLink?.attribs.href, url)
+  const classPage = edlio.pages.readUrl(url, { isAnyHost: true })
 
-  if (classId && pathname?.match(classPathRegex)?.[1] === classId) {
-    return { kind: 'class', classId }
+  if (
+    classFeed?.key === 'assignments' &&
+    classPage?.key === 'class' &&
+    classPage.values.classId === classFeed.values.classId
+  ) {
+    return { kind: 'class', classId: classFeed.values.classId }
   }
 
   const newsLink = findElement(content, (element) => {
-    return element.name === 'link' && newsFeedHrefRegex.test(element.attribs.href ?? '')
+    return (
+      element.name === 'link' && readFeedUrl(element.attribs.href, url)?.key === 'news-category'
+    )
   })
-  const categoryId = newsLink?.attribs.href?.match(newsFeedHrefRegex)?.[1]
+  const newsFeed = readFeedUrl(newsLink?.attribs.href, url)
 
-  return { kind: 'site', categoryId }
+  if (newsFeed?.key !== 'news-category') {
+    return { kind: 'site' }
+  }
+
+  return { kind: 'site', categoryId: newsFeed.values.categoryId }
 }
 
 export const edlioHandler: PlatformHandler = {

@@ -18,13 +18,10 @@ export const weblogLolHandler: PlatformHandler = {
       return []
     }
 
-    // The http spellings redirect to the blog's https home page, not to the feed.
-    const params = { scheme: 'https' }
-
     return [
-      page.getFeedEntry('posts', { values: params, format: 'rss' }),
-      page.getFeedEntry('posts', { values: params, format: 'atom' }),
-      page.getFeedEntry('posts', { values: params, format: 'json' }),
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'json' }),
     ]
   },
 

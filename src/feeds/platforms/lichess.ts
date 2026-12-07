@@ -31,7 +31,7 @@ export const lichessHandler: PlatformHandler = {
     }
 
     // Lichess redirects /blog and the old /blog/{id}/{slug} post URLs to the @/Lichess blog.
-    return [feeds.getFeedEntry('blog', { values: { username: 'Lichess' } })]
+    return [feeds.getFeedEntry('blog', { variant: 'official' })]
   },
 
   getFeedHint: feeds.getFeedHint,

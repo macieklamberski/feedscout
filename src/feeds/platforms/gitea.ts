@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { getOrigin, isHostOf } from 'trousse'
 import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -27,8 +27,8 @@ export const isGiteaHeaders = (headers: Headers): boolean => {
   return giteaCookieRegex.test(headers.get('set-cookie') ?? '')
 }
 
-export const parseGiteaUrl = (url: string): GiteaUrl | undefined => {
-  const page = gitea.pages.readUrl(url, { isAnyHost: true })
+export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined => {
+  const page = gitea.pages.readUrl(url, { isAnyHost: true, base })
 
   if (!page) {
     return
@@ -51,25 +51,15 @@ export const parseGiteaUrl = (url: string): GiteaUrl | undefined => {
 
 // An install under a sub-path names it in the window config, and the owner is the segment after it.
 export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
+  const origin = getOrigin(url)
   const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
+  const parsed = parseGiteaUrl(url, subPath)
 
-  if (!parsedUrl.pathname.startsWith(`${subPath}/`)) {
+  if (!origin || !parsed) {
     return
   }
 
-  const parsed = parseGiteaUrl(`${parsedUrl.origin}${parsedUrl.pathname.slice(subPath.length)}`)
-
-  if (!parsed) {
-    return
-  }
-
-  return { ...parsed, root: `${parsedUrl.origin}${subPath}` }
+  return { ...parsed, root: `${origin}${subPath}` }
 }
 
 export const giteaHandler: PlatformHandler = {

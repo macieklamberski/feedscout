@@ -47,7 +47,7 @@ describe('getSpipPage', () => {
   it('should return the article of a page URL', () => {
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '869',
     }
 
@@ -57,7 +57,7 @@ describe('getSpipPage', () => {
   it('should return the article of a page URL with a language', () => {
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '807',
     }
 
@@ -69,7 +69,7 @@ describe('getSpipPage', () => {
   it('should return the section of a page URL', () => {
     const expected: SpipPage = {
       kind: 'rubrique',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '1',
     }
 
@@ -77,7 +77,7 @@ describe('getSpipPage', () => {
   })
 
   it('should return the keyword of a page URL', () => {
-    const expected: SpipPage = { kind: 'mot', scriptUrl: 'https://example.com/spip.php', id: '70' }
+    const expected: SpipPage = { kind: 'mot', root: 'https://example.com/', id: '70' }
 
     expect(getSpipPage('https://example.com/spip.php?mot70', undefined)).toEqual(expected)
   })
@@ -85,7 +85,7 @@ describe('getSpipPage', () => {
   it('should return the author of a page URL', () => {
     const expected: SpipPage = {
       kind: 'auteur',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '413',
     }
 
@@ -95,7 +95,7 @@ describe('getSpipPage', () => {
   it('should return the article of an html URL', () => {
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '12',
     }
 
@@ -106,7 +106,7 @@ describe('getSpipPage', () => {
     const value = 'https://example.com/spip.php?page=article&id_article=25'
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '25',
     }
 
@@ -116,7 +116,7 @@ describe('getSpipPage', () => {
   it('should return the article of a page URL with a capitalised route word', () => {
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '869',
     }
 
@@ -126,7 +126,7 @@ describe('getSpipPage', () => {
   it('should return the script of a site under a sub-path', () => {
     const expected: SpipPage = {
       kind: 'rubrique',
-      scriptUrl: 'https://example.com/spip/spip.php',
+      root: 'https://example.com/spip/',
       id: '14',
     }
 
@@ -135,7 +135,7 @@ describe('getSpipPage', () => {
 
   it('should return the home page for a rewritten URL', () => {
     const value = 'https://example.com/legitime-defense-pour-les-forces-de-l-ordre'
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage(value, undefined)).toEqual(expected)
   })
@@ -143,7 +143,7 @@ describe('getSpipPage', () => {
   it('should return the home page for a not-found page', () => {
     const value = 'https://example.com/spip.php?rubrique99999'
     const content = '<html class="page_404 sans_composition ltr fr"><body></body></html>'
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage(value, content)).toEqual(expected)
   })
@@ -153,7 +153,7 @@ describe('getSpipPage', () => {
     const content = '<html class="page_4040 ltr fr"><body></body></html>'
     const expected: SpipPage = {
       kind: 'rubrique',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '17',
     }
 
@@ -161,13 +161,13 @@ describe('getSpipPage', () => {
   })
 
   it('should return the home page for a slug ending in a route word and digits', () => {
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage('https://example.com/Article2024', undefined)).toEqual(expected)
   })
 
   it('should return the home page for a template URL without an id', () => {
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage('https://example.com/spip.php?page=article', undefined)).toEqual(expected)
   })
@@ -176,7 +176,7 @@ describe('getSpipPage', () => {
     const value = 'https://example.com/spip.php?page=Article&id_article=25'
     const expected: SpipPage = {
       kind: 'article',
-      scriptUrl: 'https://example.com/spip.php',
+      root: 'https://example.com/',
       id: '25',
     }
 
@@ -185,20 +185,20 @@ describe('getSpipPage', () => {
 
   it('should return the home page for a template URL with a non-numeric id', () => {
     const value = 'https://example.com/spip.php?page=article&id_article=abc'
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage(value, undefined)).toEqual(expected)
   })
 
   it('should return the script at the base href of a rewritten URL with folders', () => {
     const value = 'https://example.com/la-bas-magazine/au-fil-de-la-bas/tous-nos-articles-sur-gaza'
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/' }
 
     expect(getSpipPage(value, baseHtml)).toEqual(expected)
   })
 
   it('should return the script beside a rewritten URL with no base href', () => {
-    const expected: SpipPage = { kind: 'home', scriptUrl: 'https://example.com/spip/spip.php' }
+    const expected: SpipPage = { kind: 'home', root: 'https://example.com/spip/' }
 
     expect(getSpipPage('https://example.com/spip/Some-Title', undefined)).toEqual(expected)
   })

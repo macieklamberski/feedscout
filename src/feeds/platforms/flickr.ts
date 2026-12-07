@@ -1,4 +1,4 @@
-import { flickr } from 'urlatlas'
+import { flickr, isFlickrNsid } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
@@ -7,12 +7,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Handler needed for: forum, group-photos, recent, recent-geo, tag.
 
 const feeds = withHintLabels(flickr.feeds)
-
-// The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias the
-// account picked, so the table builds no feed for an alias.
-const isNsid = (userId: string): boolean => {
-  return feeds.getFeedUrl('photos', { values: { id: userId } }) !== undefined
-}
 
 export const flickrHandler: PlatformHandler = {
   match: (url) => {
@@ -23,8 +17,10 @@ export const flickrHandler: PlatformHandler = {
       return false
     }
 
+    // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias the
+    // account picked.
     if ('userId' in page.values) {
-      return isNsid(page.values.userId)
+      return isFlickrNsid(page.values.userId)
     }
 
     return true
@@ -124,7 +120,7 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
-    if (!isNsid(page.values.userId)) {
+    if (!isFlickrNsid(page.values.userId)) {
       return []
     }
 

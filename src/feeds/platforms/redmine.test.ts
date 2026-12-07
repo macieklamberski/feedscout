@@ -156,7 +156,7 @@ describe('getRedminePage', () => {
   it('should return the project of a project page', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -170,7 +170,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/wiki/Install'
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -183,7 +183,7 @@ describe('getRedminePage', () => {
   it('should return the project identifier the body class names', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -197,7 +197,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/issues'
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -209,7 +209,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/news'
     const expected: RedminePage = {
       kind: 'news',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -221,7 +221,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/activity'
     const expected: RedminePage = {
       kind: 'activity',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -233,7 +233,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/boards/3'
     const expected: RedminePage = {
       kind: 'board',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       boardId: '3',
@@ -246,7 +246,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
     const expected: RedminePage = {
       kind: 'repository',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: ['https://example.com/projects/acme-tools/repository/core/revisions'],
       project: 'acme-tools',
       repository: 'core',
@@ -257,11 +257,11 @@ describe('getRedminePage', () => {
 
   it('should escape a backslash in the repository the page links', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
-    const content = repositoryHtml.replaceAll('/repository/core/', '/repository/..\\core/')
+    const content = repositoryHtml.replaceAll('/repository/core/', '/repository/..%5Ccore/')
     const expected: RedminePage = {
       kind: 'repository',
-      root: 'https://example.com',
-      alternateHrefs: ['https://example.com/projects/acme-tools/core/revisions'],
+      base: [],
+      alternateHrefs: ['https://example.com/projects/acme-tools/repository/..%5Ccore/revisions'],
       project: 'acme-tools',
       repository: '..%5Ccore',
     }
@@ -273,7 +273,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/projects/acme-tools/repository'
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -286,7 +286,7 @@ describe('getRedminePage', () => {
   it('should return the issue of an issue page', () => {
     const expected: RedminePage = {
       kind: 'issue',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       issueId: '4521',
     }
@@ -298,7 +298,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/users/42'
     const expected: RedminePage = {
       kind: 'user',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       userId: '42',
     }
@@ -309,7 +309,7 @@ describe('getRedminePage', () => {
   it('should return the site issues', () => {
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -317,7 +317,7 @@ describe('getRedminePage', () => {
   })
 
   it('should return the site news', () => {
-    const expected: RedminePage = { kind: 'news', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'news', base: [], alternateHrefs: [] }
 
     expect(getRedminePage('https://example.com/news', siteHtml)).toEqual(expected)
   })
@@ -325,7 +325,7 @@ describe('getRedminePage', () => {
   it('should return the site activity', () => {
     const expected: RedminePage = {
       kind: 'activity',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -335,7 +335,7 @@ describe('getRedminePage', () => {
   it('should return the project list', () => {
     const expected: RedminePage = {
       kind: 'projects',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
     }
 
@@ -343,7 +343,7 @@ describe('getRedminePage', () => {
   })
 
   it('should return the home page for the root', () => {
-    const expected: RedminePage = { kind: 'home', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'home', base: [], alternateHrefs: [] }
 
     expect(getRedminePage('https://example.com/', siteHtml)).toEqual(expected)
   })
@@ -351,7 +351,7 @@ describe('getRedminePage', () => {
   it('should return the project of a news item page', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -362,7 +362,7 @@ describe('getRedminePage', () => {
   })
 
   it('should return the home page for a page outside any project', () => {
-    const expected: RedminePage = { kind: 'home', root: 'https://example.com', alternateHrefs: [] }
+    const expected: RedminePage = { kind: 'home', base: [], alternateHrefs: [] }
 
     expect(getRedminePage('https://example.com/search', siteHtml)).toEqual(expected)
   })
@@ -371,7 +371,7 @@ describe('getRedminePage', () => {
     const value = 'https://example.com/redmine/projects/acme-tools/issues'
     const expected: RedminePage = {
       kind: 'issues',
-      root: 'https://example.com/redmine',
+      base: ['redmine'],
       alternateHrefs: [],
       project: 'acme-tools',
     }
@@ -382,7 +382,7 @@ describe('getRedminePage', () => {
   it('should return the modules the project menu lists', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -397,7 +397,7 @@ describe('getRedminePage', () => {
   it('should return the news module when the project menu lists only news', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: false,
@@ -412,7 +412,7 @@ describe('getRedminePage', () => {
   it('should return the modules the project menu lists on a page outside the project path', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -425,7 +425,7 @@ describe('getRedminePage', () => {
   it('should return the project of a page with a form error block', () => {
     const expected: RedminePage = {
       kind: 'project',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: [],
       project: 'acme-tools',
       hasIssues: true,
@@ -451,7 +451,7 @@ describe('getRedminePage', () => {
     `
     const expected: RedminePage = {
       kind: 'board',
-      root: 'https://example.com',
+      base: [],
       alternateHrefs: ['http://example.com/projects/acme-tools/boards/3.atom'],
       project: 'acme-tools',
       boardId: '3',

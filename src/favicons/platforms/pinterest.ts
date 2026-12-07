@@ -1,5 +1,6 @@
 import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
 import { pinterest } from 'urlatlas'
+import { pinterest as pinterestFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptText } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
@@ -28,8 +29,8 @@ const findProfileImage = (content: string, username: string): string | undefined
 
     const image = user.image_xlarge_url
 
-    if (isNonEmptyString(image) && pinterest.favicons.readUrl(image)?.key !== 'placeholder') {
-      return pinterest.favicons.getMainFaviconUrl(image) ?? image
+    if (isNonEmptyString(image) && pinterestFavicons.readUrl(image)?.key !== 'placeholder') {
+      return pinterestFavicons.getMainFaviconUrl(image) ?? image
     }
   }
 }

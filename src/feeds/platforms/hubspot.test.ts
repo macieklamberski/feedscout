@@ -11,25 +11,25 @@ const blogHtml = `${hubspotHtml}${blogFeedLink}`
 
 describe('parseHubspotUrl', () => {
   it('should return the author for an author listing', () => {
-    const expected: HubspotUrl = { kind: 'author', blog: 'blog', name: 'jane' }
+    const expected: HubspotUrl = { kind: 'author', base: ['blog'], name: 'jane' }
 
     expect(parseHubspotUrl('https://example.com/blog/author/jane')).toEqual(expected)
   })
 
   it('should return the tag for a tag listing', () => {
-    const expected: HubspotUrl = { kind: 'tag', blog: 'blog', route: 'tag', name: 'news' }
+    const expected: HubspotUrl = { kind: 'tag', base: ['blog'], name: 'news' }
 
     expect(parseHubspotUrl('https://example.com/blog/tag/news')).toEqual(expected)
   })
 
-  it('should return the tag for a topic listing with a capitalized route', () => {
-    const expected: HubspotUrl = { kind: 'tag', blog: 'blog', route: 'topic', name: 'news' }
+  it('should return the topic for a topic listing with a capitalized route', () => {
+    const expected: HubspotUrl = { kind: 'topic', base: ['blog'], topic: 'news' }
 
     expect(parseHubspotUrl('https://example.com/blog/Topic/news')).toEqual(expected)
   })
 
   it('should return the blog for a post', () => {
-    const expected: HubspotUrl = { kind: 'blog', blog: 'blog' }
+    const expected: HubspotUrl = { kind: 'blog', base: ['blog'] }
 
     expect(parseHubspotUrl('https://example.com/blog/some-post')).toEqual(expected)
   })

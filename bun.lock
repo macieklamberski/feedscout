@@ -8,7 +8,7 @@
         "entities": "^9.0.0",
         "htmlparser2": "^12.0.0",
         "http-link-header": "^1.1.4",
-        "urlatlas": "^1.1.0",
+        "urlatlas": "^1.3.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -1058,9 +1058,9 @@
 
     "url-join": ["url-join@5.2.0", "", {}, "sha512-/tMVQdp/2eE90fGb6npbd2nLHH8jamzLLeZhLEKTz4Rc38wO5AeEuIhoWroWWfQJS50ZzL4Xod9JER/pJWTTEQ=="],
 
-    "urlatlas": ["urlatlas@1.1.1", "", { "dependencies": { "urlmason": "^1.6.0" } }, "sha512-oG1T6ip59XBXP6M/HVWweQOMgM/c6CjqecusP+YngEzrGvMwRO223qQy8xH+d1NpjykrflvEVbBv3OUBTImj7A=="],
+    "urlatlas": ["urlatlas@1.3.0", "", { "dependencies": { "urlmason": "^2.0.0" } }, "sha512-c+zCGO5AGaInT0yBWBtLah+Vy/DQrZ5ZWdkM/TuWcHHKImXkkknwP9mGmSb2JQjAuSq8F6xyDrVv83F2AbxfdQ=="],
 
-    "urlmason": ["urlmason@1.8.0", "", {}, "sha512-5pnP1dEdvD+EBxWFNjSbhIU7op/f0LdN7mFJplna95aYeeFUrUusxXnjUJ62mP1tXBoNnKFQcV4dsMPXQyI4Yg=="],
+    "urlmason": ["urlmason@2.0.1", "", {}, "sha512-f1UsPXGiPPuwlL5KcDCwH+xGnetcROqccB3yYztCJ8jXhGcR0+eXcPAv9JgXiluQRfSokIrmNhdZZ6oClTn3GA=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
 

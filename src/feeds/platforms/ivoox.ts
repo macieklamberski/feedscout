@@ -7,8 +7,8 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type IvooxPage = { kind: 'podcast' | 'episode'; podcastId: string }
 
-// An episode page names its show in the JSON-LD `partOfSeries`, among links to other shows.
-const partOfSeriesRegex = /"partOfSeries":\{[^{}]*_sq_f(\d+)_/
+// An episode page names its show's url in the JSON-LD `partOfSeries`, among links to other shows.
+const partOfSeriesRegex = /"partOfSeries":\{[^{}]*?"(?:url|@id)":"([^"]+)"/
 
 const feeds = withHintLabels(ivoox.feeds)
 
@@ -23,13 +23,14 @@ export const getIvooxPage = (url: string, content: string | undefined): IvooxPag
     return { kind: 'podcast', podcastId: page.values.podcastId }
   }
 
-  const podcastId = content?.match(partOfSeriesRegex)?.[1]
+  const seriesUrl = content?.match(partOfSeriesRegex)?.[1]
+  const series = ivoox.pages.readUrl(seriesUrl ?? '')
 
-  if (!podcastId) {
+  if (series?.key !== 'podcast') {
     return
   }
 
-  return { kind: 'episode', podcastId }
+  return { kind: 'episode', podcastId: series.values.podcastId }
 }
 
 export const ivooxHandler: PlatformHandler = {

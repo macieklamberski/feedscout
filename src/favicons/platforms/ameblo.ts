@@ -1,5 +1,6 @@
 import { isHttpUrl, isNonEmptyString, parseJson } from 'trousse'
 import { ameblo } from 'urlatlas'
+import { ameblo as amebloFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 const initDataPrefix = 'window.INIT_DATA='
@@ -39,12 +40,12 @@ export const amebloHandler: PlatformHandler = {
       return []
     }
 
-    if (ameblo.favicons.readUrl(image)?.key === 'placeholder') {
+    if (amebloFavicons.readUrl(image)?.key === 'placeholder') {
       return []
     }
 
     // The uploaded profile image keeps its original aspect ratio, and the main favicon URL asks
     // the image server for a square crop.
-    return [{ uri: ameblo.favicons.getMainFaviconUrl(image) ?? image }]
+    return [{ uri: amebloFavicons.getMainFaviconUrl(image) ?? image }]
   },
 }

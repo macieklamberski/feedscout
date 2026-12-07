@@ -1,5 +1,5 @@
 import { decodeSegment, getPathSegments, parseUrl } from 'trousse'
-import { gitea } from 'urlatlas'
+import { gitea as giteaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getGiteaPage, giteaHandler as giteaFeedHandler } from '../../feeds/platforms/gitea.js'
 
@@ -23,7 +23,7 @@ export const giteaHandler: PlatformHandler = {
       base: base.map((segment) => decodeSegment(segment) ?? segment),
       owner: page.owner,
     }
-    const uri = gitea.favicons.getFaviconUrl('icon', { values, rawValues: { base } })
+    const uri = giteaFavicons.getFaviconUrl('icon', { values, rawValues: { base } })
 
     if (!uri) {
       return []

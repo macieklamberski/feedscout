@@ -33,7 +33,7 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
   // A site can run a blog on any of its pages, and the home page links every page, so each page
   // it links is a blog candidate beside the default /blog. Validation drops the pages that are
   // not blogs.
-  const pages = new Set(['blog'])
+  const pages = new Set<string>()
   const anchors = content ? findElements(content, (element) => element.name === 'a') : []
 
   // A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`.
@@ -67,7 +67,8 @@ export const weeblyHandler: PlatformHandler = {
       return []
     }
 
-    const slugs = page.kind === 'home' ? page.pages : [page.page ?? 'blog']
+    // A blog with no page slug is the default /blog.
+    const slugs = page.kind === 'home' ? [undefined, ...page.pages] : [page.page]
     const rawValues = weebly.pages.readUrl(url)?.rawValues
 
     return slugs.map((slug) =>

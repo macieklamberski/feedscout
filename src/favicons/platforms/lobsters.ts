@@ -1,4 +1,5 @@
 import { lobsters } from 'urlatlas'
+import { lobsters as lobstersFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export const lobstersHandler: PlatformHandler = {
@@ -9,7 +10,7 @@ export const lobstersHandler: PlatformHandler = {
   // Only a user page carries the username the avatar row needs.
   resolve: (url) => {
     const values = lobsters.pages.readUrl(url)?.values
-    const icon = lobsters.favicons.getFaviconUrl('icon', { values })
+    const icon = lobstersFavicons.getFaviconUrl('icon', { values })
 
     if (!icon) {
       return []

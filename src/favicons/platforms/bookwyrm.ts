@@ -1,11 +1,9 @@
 import { parseUrl } from 'trousse'
 import { bookwyrm } from 'urlatlas'
+import { bookwyrm as bookwyrmFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
-import {
-  bookwyrmHandler as bookwyrmFeedHandler,
-  parseBookwyrmUrl,
-} from '../../feeds/platforms/bookwyrm.js'
+import { bookwyrmHandler as bookwyrmFeedHandler } from '../../feeds/platforms/bookwyrm.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson } from '../utils.js'
 
@@ -21,24 +19,24 @@ const findAvatarSrc = (content: string | undefined): string | undefined => {
 
 // Users who never uploaded an avatar get the instance's default one.
 const isPlaceholder = (image: string): boolean => {
-  return bookwyrm.favicons.readUrl(image, { isAnyHost: true })?.key === 'placeholder'
+  return bookwyrmFavicons.readUrl(image, { isAnyHost: true })?.key === 'placeholder'
 }
 
 export const bookwyrmHandler: PlatformHandler = {
   match: bookwyrmFeedHandler.match,
 
   resolve: (url, content) => {
-    const parsed = parseBookwyrmUrl(url)
+    const page = bookwyrm.pages.readUrl(url, { isAnyHost: true })
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
     // Only the profile page carries the avatar, so other user pages go to the actor JSON.
-    const avatarSrc = parsed.kind === 'profile' ? findAvatarSrc(content) : undefined
+    const avatarSrc = page.key === 'profile' ? findAvatarSrc(content) : undefined
 
     if (!avatarSrc) {
-      return [{ platform, id: parsed.username, url }]
+      return [{ platform, id: page.values.username, url }]
     }
 
     const avatarUrl = parseUrl(avatarSrc, url)?.href
@@ -58,7 +56,7 @@ export const bookwyrmEnricher: FaviconEnricher = async (ref, context) => {
 
   const values = { username: ref.id }
   const rawValues = bookwyrm.pages.readUrl(ref.url, { isAnyHost: true })?.rawValues
-  const api = bookwyrm.favicons.forSite(ref.url)?.getFaviconEntry('api', { values, rawValues })
+  const api = bookwyrmFavicons.forSite(ref.url)?.getFaviconEntry('api', { values, rawValues })
 
   if (!api) {
     return

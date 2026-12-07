@@ -2,25 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { parseWpengineUrl, type WpengineUrl, wpengineHandler } from './wpengine.js'
-
-describe('parseWpengineUrl', () => {
-  it('should return the archive for a tag page', () => {
-    const expected: WpengineUrl = { kind: 'archive', path: '/tag/news', hintKey: 'wordpress:tag' }
-
-    expect(parseWpengineUrl('https://example.wpenginepowered.com/tag/news/')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: WpengineUrl = { kind: 'home' }
-
-    expect(parseWpengineUrl('https://example.wpengine.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWpengineUrl('https://example.wordpress.com/')).toBeUndefined()
-  })
-})
+import { wpengineHandler } from './wpengine.js'
 
 describe('wpengineHandler', () => {
   describe('match', () => {
@@ -158,6 +140,7 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/category/tech/?feed=rss',
             'https://example.wpenginepowered.com/category/tech/feed/rss2/',
             'https://example.wpenginepowered.com/category/tech/?feed=rss2',
+            'https://example.wpenginepowered.com/category/tech/feed/rss/',
           ],
           hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
         },
@@ -229,6 +212,7 @@ describe('wpengineHandler', () => {
             'https://example.wpengine.com/2024/06/hello-world/?feed=rss',
             'https://example.wpengine.com/2024/06/hello-world/feed/rss2/',
             'https://example.wpengine.com/2024/06/hello-world/?feed=rss2',
+            'https://example.wpengine.com/2024/06/hello-world/feed/rss/',
           ],
           hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
         },

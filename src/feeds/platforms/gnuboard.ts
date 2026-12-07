@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -11,11 +11,10 @@ const visitCookieName = '2a0d2363701f23f8a75028924a3af643'
 
 const boardVariableRegex = /var g[45]_bo_table\s*=\s*"(\w+)"/
 const installUrlRegex = /var g5_url\s*=\s*"([^"]+)"/
-const trailingSlashRegex = /\/$/
 
 const feeds = withHintLabels(gnuboard.feeds)
 
-export type GnuboardPage = { kind: 'board'; root: string; board: string }
+export type GnuboardPage = { kind: 'board'; base: Array<string>; board: string }
 
 // The visit counter sets the cookie on the first request of a visitor, whatever the skin.
 export const isGnuboardHeaders = (headers: Headers): boolean => {
@@ -45,24 +44,23 @@ export const getGnuboardPage = (
       return
     }
 
-    const root = (page.values.base ?? []).map((segment) => `/${segment}`).join('')
-
-    return { kind: 'board', root, board }
+    return { kind: 'board', base: page.values.base ?? [], board }
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
+  const installPath = parseUrl(installUrl, url)?.pathname
 
-  if (!installUrl) {
+  if (!installPath) {
     return
   }
 
-  const installRoot = parseUrl(installUrl, url)?.pathname.replace(trailingSlashRegex, '')
+  const installPage = gnuboard.pages.readUrl(url, { isAnyHost: true, base: installPath })
 
-  if (installRoot === undefined) {
+  if (!installPage) {
     return
   }
 
-  return { kind: 'board', root: installRoot, board }
+  return { kind: 'board', base: installPage.values.base ?? [], board }
 }
 
 export const gnuboardHandler: PlatformHandler = {
@@ -76,19 +74,12 @@ export const gnuboardHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getGnuboardPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const origin = getOrigin(url)
-
-    if (!origin) {
-      return []
-    }
-
-    const root = `${origin}${page.root}`
-
-    return [feeds.getFeedEntry('board', { values: { root, board: page.board } })]
+    return [pageFeeds.getFeedEntry('board', { values: { base: page.base, board: page.board } })]
   },
 }

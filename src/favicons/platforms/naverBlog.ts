@@ -1,5 +1,5 @@
-import { isHostOf } from 'trousse'
 import { naverBlog } from 'urlatlas'
+import { naverBlog as naverBlogFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -7,18 +7,15 @@ import { getResponseText } from '../utils.js'
 
 const platform = 'naverBlog'
 
-// The desktop blog.naver.com page is a frameset without og:image.
-const mobileHosts = ['m.blog.naver.com']
-
 const getProfileImage = (content: string): string | undefined => {
   const image = getMetaContent(content, 'og:image')
 
   // A blog that does not exist carries a generic image.
-  if (!image || naverBlog.favicons.readUrl(image)?.key === 'placeholder') {
+  if (!image || naverBlogFavicons.readUrl(image)?.key === 'placeholder') {
     return
   }
 
-  return naverBlog.favicons.getMainFaviconUrl(image) ?? image
+  return naverBlogFavicons.getMainFaviconUrl(image) ?? image
 }
 
 export const naverBlogHandler: PlatformHandler = {
@@ -34,8 +31,8 @@ export const naverBlogHandler: PlatformHandler = {
     }
 
     // A post page, /{blogId}/{logNo} or /PostView.naver, carries the post image, not the profile
-    // image.
-    if (page.key !== 'blog' || !isHostOf(url, mobileHosts)) {
+    // image, and the desktop blog page is a frameset without og:image.
+    if (page.key !== 'mobile-blog') {
       return [{ platform, id: page.values.blogId, url }]
     }
 
@@ -58,9 +55,7 @@ export const naverBlogEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const [mobileHost] = mobileHosts
-  const values = { scheme: 'https', host: mobileHost, blogId: ref.id }
-  const mobileUrl = naverBlog.pages.buildUrl('blog', values)
+  const mobileUrl = naverBlog.pages.buildUrl('mobile-blog', { blogId: ref.id })
 
   if (!mobileUrl) {
     return []

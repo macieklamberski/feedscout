@@ -19,23 +19,20 @@ export const hautetfortHandler: PlatformHandler = {
       return []
     }
 
-    // Blog subdomains serve no certificate for their own name, so the feeds stay on http.
-    const params = { scheme: 'http' }
-
     if (page.key === 'category') {
       return [
         pageFeeds.getFeedEntry('category', {
-          values: { ...page.values, ...params },
+          values: page.values,
           rawValues: page.rawValues,
         }),
-        pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
-        pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { values: params, format: 'atom' }),
-      pageFeeds.getFeedEntry('posts', { values: params, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
     ]
   },
 

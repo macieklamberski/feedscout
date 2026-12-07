@@ -1,4 +1,4 @@
-import { getPathSegments, isAnyOf, parseUrl } from 'trousse'
+import { isAnyOf, parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,11 +7,12 @@ import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type TextpatternPage =
-  | { kind: 'site'; siteUrl: string }
-  | { kind: 'section'; siteUrl: string; section: string }
-  | { kind: 'category'; siteUrl: string; category: string }
+  | { kind: 'site'; base: Array<string> }
+  | { kind: 'section'; base: Array<string>; section: string }
+  | { kind: 'category'; base: Array<string>; category: string }
 
-// The routes Textpattern puts in front of a value in place of a section.
+// The routes Textpattern puts in front of a value in place of a section. The table reads a route
+// with its value, and a bare one as a section.
 const reservedRoutes = ['author', 'category', 'file_download']
 
 const feeds = withHintLabels(textpattern.feeds)
@@ -22,7 +23,7 @@ export const isTextpatternHtml = (content: string): boolean => {
 
 // Textpattern serves its feeds at `{site}/rss` and `{site}/atom`, so the feed link a theme prints
 // names the site root. It counts only on the page's own host, under a root that holds the page.
-const getSiteUrl = (parsedUrl: URL, content: string | undefined): string | undefined => {
+const getBase = (parsedUrl: URL, content: string | undefined): Array<string> | undefined => {
   const feedLink = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
@@ -43,14 +44,14 @@ const getSiteUrl = (parsedUrl: URL, content: string | undefined): string | undef
     return
   }
 
-  const base = textpattern.feeds.readUrl(feedUrl.href, { isAnyHost: true })?.rawValues?.base
-  const sitePath = Array.isArray(base) ? `/${base.join('/')}` : ''
+  const feedBase = textpattern.feeds.readUrl(feedUrl.href, { isAnyHost: true })?.values.base
+  const base = Array.isArray(feedBase) ? feedBase : []
 
-  if (!`${parsedUrl.pathname}/`.startsWith(`${sitePath}/`)) {
+  if (!textpattern.pages.readUrl(parsedUrl.href, { isAnyHost: true, base })) {
     return
   }
 
-  return `${parsedUrl.origin}${sitePath}`
+  return base
 }
 
 // A clean URL names the section first and a category under `/category/`, and a messy one names
@@ -65,19 +66,18 @@ export const getTextpatternPage = (
     return
   }
 
-  const siteUrl = getSiteUrl(parsedUrl, content) ?? parsedUrl.origin
-  const base = getPathSegments(siteUrl)
+  const base = getBase(parsedUrl, content) ?? []
   const page = textpattern.pages.readUrl(url, { isAnyHost: true, base })
 
   if (page?.key === 'category') {
-    return { kind: 'category', siteUrl, category: page.values.category }
+    return { kind: 'category', base, category: page.values.category }
   }
 
   if (page?.key === 'section' && !isAnyOf(page.values.section, reservedRoutes)) {
-    return { kind: 'section', siteUrl, section: page.values.section }
+    return { kind: 'section', base, section: page.values.section }
   }
 
-  return { kind: 'site', siteUrl }
+  return { kind: 'site', base }
 }
 
 export const textpatternHandler: PlatformHandler = {
@@ -87,36 +87,39 @@ export const textpatternHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getTextpatternPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
+    const { base } = page
+
     if (page.kind === 'section') {
-      const params = { root: page.siteUrl, section: page.section }
+      const values = { base, section: page.section }
 
       return [
-        feeds.getFeedEntry('section', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('section', { values: params, format: 'atom' }),
-        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('section', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('section', { values, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values, format: 'atom' }),
       ]
     }
 
     if (page.kind === 'category') {
-      const params = { root: page.siteUrl, category: page.category }
+      const values = { base, category: page.category }
 
       return [
-        feeds.getFeedEntry('category', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('category', { values: params, format: 'atom' }),
-        feeds.getFeedEntry('posts', { values: params, format: 'rss' }),
-        feeds.getFeedEntry('posts', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('category', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('category', { values, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values, format: 'atom' }),
       ]
     }
 
     return [
-      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'rss' }),
-      feeds.getFeedEntry('posts', { values: { root: page.siteUrl }, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: { base }, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: { base }, format: 'atom' }),
     ]
   },
 }

@@ -1,4 +1,4 @@
-import { decodePercent, parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
 import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -12,17 +12,17 @@ export type PleromaUrl = { kind: 'profile'; username: string }
 
 const apiPath = '/api/pleroma/'
 
-const profileRegex = /^\/users\/([^/]+)/i
-// The frontend serves the same profile at /{name} and /@{name}.
-const profileAliasRegex = /^\/@?([^/]+)\/?$/
-
 const feeds = withHintLabels(pleroma.feeds)
 
 // The frontend preloads its config from the API, and older releases inline that response in the
 // `initial-results` script, keyed by its path.
-export const isPleromaHtml = (content: string): boolean => {
+export const isPleromaHtml = (content: string, url?: string): boolean => {
   const preload = findElement(content, (element) => {
-    return element.name === 'link' && (element.attribs.href ?? '').startsWith(apiPath)
+    const href = resolveUrl(element.attribs.href ?? '', url) ?? ''
+
+    return (
+      element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
+    )
   })
 
   if (preload) {
@@ -32,15 +32,15 @@ export const isPleromaHtml = (content: string): boolean => {
   return getScriptText(content, 'initial-results')?.includes(`"${apiPath}`) ?? false
 }
 
+// The frontend serves the same profile at /users/{name}, /{name} and /@{name}.
 export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
-  const pathname = parseUrl(url)?.pathname
-  const username = pathname?.match(profileRegex)?.[1] ?? pathname?.match(profileAliasRegex)?.[1]
+  const page = pleroma.pages.readUrl(url, { isAnyHost: true })
 
-  if (!username) {
+  if (page?.key !== 'profile') {
     return
   }
 
-  return { kind: 'profile', username: decodePercent(username) }
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const pleromaHandler: PlatformHandler = {

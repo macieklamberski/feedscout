@@ -64,7 +64,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -74,7 +74,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -84,7 +84,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.barebox.org/barebox/?q=ubootvarfs'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.barebox.org/barebox/',
+      base: ['barebox'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -94,7 +94,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://list.orgmode.org/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://list.orgmode.org/',
+      base: [],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -104,7 +104,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://mirror.b10c.me/lists/bitcoindev/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://mirror.b10c.me/lists/bitcoindev/',
+      base: ['lists', 'bitcoindev'],
     }
 
     expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
@@ -115,7 +115,7 @@ describe('getPublicInboxPage', () => {
       'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://public-inbox.gentoo.org/gentoo-dev/',
+      base: ['gentoo-dev'],
       messageId: '20261003070146.686610-1-alice@gentoo.org',
     }
 
@@ -127,7 +127,7 @@ describe('getPublicInboxPage', () => {
       'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/T/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://public-inbox.gentoo.org/gentoo-dev/',
+      base: ['gentoo-dev'],
       messageId: '20261003070146.686610-1-alice@gentoo.org',
     }
 
@@ -139,7 +139,7 @@ describe('getPublicInboxPage', () => {
       'https://lore.altlinux.org/sisyphus-incominger/girar.task.435315.1.1@gyle.mskdc.altlinux.org/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://lore.altlinux.org/sisyphus-incominger/',
+      base: ['sisyphus-incominger'],
       messageId: 'girar.task.435315.1.1@gyle.mskdc.altlinux.org',
     }
 
@@ -150,7 +150,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://list.orgmode.org/87bj9ct0ci.fsf@icloud.com/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://list.orgmode.org/',
+      base: [],
       messageId: '87bj9ct0ci.fsf@icloud.com',
     }
 
@@ -162,7 +162,7 @@ describe('getPublicInboxPage', () => {
       'https://inbox.example.com/example-mode/alice%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://inbox.example.com/example-mode/',
+      base: ['example-mode'],
       messageId: 'alice/snakemake-mode/issues/11/211507107@github.com',
     }
 
@@ -173,7 +173,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value, anubisHtml)).toEqual(expected)
@@ -183,7 +183,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/T/'
     const expected: PublicInboxPage = {
       kind: 'message',
-      inboxUrl: 'https://lore.kernel.org/all/',
+      base: ['all'],
       messageId: '20200511194017.313c2881@xps13',
     }
 
@@ -194,7 +194,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value)).toEqual(expected)
@@ -204,7 +204,7 @@ describe('getPublicInboxPage', () => {
     const value = 'https://lore.kernel.org/linux-pci/_/text/help/'
     const expected: PublicInboxPage = {
       kind: 'inbox',
-      inboxUrl: 'https://lore.kernel.org/linux-pci/',
+      base: ['linux-pci'],
     }
 
     expect(getPublicInboxPage(value)).toEqual(expected)

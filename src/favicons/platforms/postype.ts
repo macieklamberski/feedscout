@@ -1,4 +1,5 @@
 import { postype } from 'urlatlas'
+import { postype as postypeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -10,11 +11,11 @@ const platform = 'postype'
 const parseAvatar = (html: string): string | undefined => {
   const image = getMetaContent(html, 'og:image')
 
-  if (!image || postype.favicons.readUrl(image)?.key === 'placeholder') {
+  if (!image || postypeFavicons.readUrl(image)?.key === 'placeholder') {
     return
   }
 
-  return postype.favicons.getMainFaviconUrl(image) ?? image
+  return postypeFavicons.getMainFaviconUrl(image) ?? image
 }
 
 export const postypeHandler: PlatformHandler = {

@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { jira } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -6,8 +5,6 @@ import { getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: issue, project, site.
-
-const trailingSlashRegex = /\/$/
 
 // The page kinds a Jira install serves, so a page there is Jira's.
 const jiraPageKeys = ['issue', 'project', 'app']
@@ -23,25 +20,23 @@ export const isJiraHtml = (content: string): boolean => {
 }
 
 export type JiraPage = {
-  baseUrl: string
+  base: string
   isCloud: boolean
   projectKey?: string
   issueNumber?: string
 }
 
 const getJiraPage = (url: string, content: string | undefined): JiraPage | undefined => {
-  const parsedUrl = parseUrl(url)
   const page = jira.pages.readUrl(url, { isAnyHost: true })
 
-  if (!parsedUrl || !page || page.key === 'confluence') {
+  if (!page || page.key === 'confluence') {
     return
   }
 
-  const contextPath = getMetaContent(content ?? '', 'ajs-context-path') ?? ''
   const isPathKey = page.key === 'issue' || page.key === 'project'
 
   return {
-    baseUrl: `${parsedUrl.origin}${contextPath}`.replace(trailingSlashRegex, ''),
+    base: getMetaContent(content ?? '', 'ajs-context-path') ?? '',
     isCloud: jira.pages.readUrl(url)?.key === 'cloud',
     projectKey: isPathKey ? page.values.key : getMetaContent(content ?? '', 'ajs-project-key'),
     issueNumber: page.key === 'issue' ? page.values.number : undefined,
@@ -75,28 +70,29 @@ export const jiraHandler: PlatformHandler = {
       return []
     }
 
-    const { baseUrl, isCloud, projectKey, issueNumber } = jiraPage
+    const { isCloud, projectKey, issueNumber } = jiraPage
     // A cloud site serves from its origin.
-    const root = isCloud ? undefined : baseUrl
+    const base = isCloud ? undefined : jiraPage.base
+
     if (issueNumber) {
       return [
         page.getFeedEntry('issue', {
-          values: { root, key: projectKey, number: issueNumber },
+          values: { base, key: projectKey, number: issueNumber },
           format: 'rss',
         }),
-        page.getFeedEntry('project', { values: { root, key: projectKey } }),
-        page.getFeedEntry('site', { values: { root } }),
+        page.getFeedEntry('project', { values: { base, key: projectKey } }),
+        page.getFeedEntry('site', { values: { base } }),
       ]
     }
 
     if (projectKey) {
       return [
-        page.getFeedEntry('project', { values: { root, key: projectKey } }),
-        page.getFeedEntry('site', { values: { root } }),
+        page.getFeedEntry('project', { values: { base, key: projectKey } }),
+        page.getFeedEntry('site', { values: { base } }),
       ]
     }
 
-    return [page.getFeedEntry('site', { values: { root } })]
+    return [page.getFeedEntry('site', { values: { base } })]
   },
 
   getFeedHint: feeds.getFeedHint,

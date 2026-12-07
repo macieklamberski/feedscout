@@ -5,28 +5,29 @@ import { defaultPlatformOptions } from '../defaults.js'
 import { isShinobiHtml, shinobiHandler } from './shinobi.js'
 
 const bannerHtml = '<img alt="忍者ブログ" src="/admin/img/blogheader_logo.png" />'
+const pageUrl = 'https://example.3rin.net/'
 
 describe('isShinobiHtml', () => {
   it('should return true for the banner logo', () => {
-    expect(isShinobiHtml(bannerHtml)).toBe(true)
+    expect(isShinobiHtml(bannerHtml, pageUrl)).toBe(true)
   })
 
   it('should return false for the banner logo on another host', () => {
     const value = '<img src="https://example.com/admin/img/blogheader_logo.png">'
 
-    expect(isShinobiHtml(value)).toBe(false)
+    expect(isShinobiHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for the banner logo path in a link', () => {
     const value = '<a href="/admin/img/blogheader_logo.png">Logo</a>'
 
-    expect(isShinobiHtml(value)).toBe(false)
+    expect(isShinobiHtml(value, pageUrl)).toBe(false)
   })
 
   it('should return false for a link to the Ninja Blog home page', () => {
     const value = '<a href="//www.ninja.co.jp/blog/">忍者ブログ</a>'
 
-    expect(isShinobiHtml(value)).toBe(false)
+    expect(isShinobiHtml(value, pageUrl)).toBe(false)
   })
 })
 

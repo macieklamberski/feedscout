@@ -1,4 +1,4 @@
-import { getOrigin, isAnyOf } from 'trousse'
+import { isAnyOf } from 'trousse'
 import { sourcehut } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasClass } from '../../common/utils.js'
@@ -52,13 +52,14 @@ export const sourcehutEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const origin = getOrigin(ref.url)
+  // The user page on sr.ht carries the same avatar as on git.sr.ht.
+  const userUrl = sourcehut.pages.buildUrl('user', { owner: ref.id })
 
-  if (!origin) {
-    return
+  if (!userUrl) {
+    return []
   }
 
-  const response = await context.fetchFn(`${origin}/~${ref.id}/`)
+  const response = await context.fetchFn(userUrl)
 
   return parseAvatar(getResponseText(response))
 }

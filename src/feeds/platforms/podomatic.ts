@@ -1,44 +1,21 @@
-import { isHostOf, parseUrl } from 'trousse'
 import { podomatic } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin, getTenantSubdomain } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type PodomaticUrl = { kind: 'podcast'; show: string }
 
-const domains = podomatic.hosts.tenant
-const hosts = podomatic.hosts.exact
-
-const directoryPathRegex = /^\/podcasts\/([^/]+)/i
-
 const feeds = withHintLabels(podomatic.feeds)
 
 export const parsePodomaticUrl = (url: string): PodomaticUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = podomatic.pages.readUrl(url)
 
-  if (!parsedUrl) {
+  if (!page) {
     return
   }
 
-  if (isHostOf(parsedUrl, hosts)) {
-    const show = parsedUrl.pathname.match(directoryPathRegex)?.[1]
-
-    if (!show) {
-      return
-    }
-
-    return { kind: 'podcast', show }
-  }
-
-  const show = getTenantSubdomain(parsedUrl, domains)
-
-  if (!show) {
-    return
-  }
-
-  return { kind: 'podcast', show }
+  return { kind: 'podcast', show: page.values.show }
 }
 
 export const podomaticHandler: PlatformHandler = {
@@ -47,20 +24,14 @@ export const podomaticHandler: PlatformHandler = {
   },
 
   resolve: (url) => {
-    const parsed = parsePodomaticUrl(url)
-    const page = feeds.forSite(url)
+    const page = podomatic.pages.readUrl(url)
 
-    if (!parsed || !page) {
+    if (!page) {
       return []
     }
 
-    const host = `${parsed.show.toLowerCase()}.podomatic.com`
-
-    if (!getHostOrigin(host)) {
-      return []
-    }
-
-    return [page.getFeedEntry('show', { values: { host } })]
+    // A show has its own subdomain, where the directory page of the show redirects.
+    return [feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })]
   },
 
   getFeedHint: feeds.getFeedHint,

@@ -11,7 +11,9 @@ describe('isWritefreelyHtml', () => {
   })
 
   it('should return true for the stylesheet a theme keeps', () => {
-    expect(isWritefreelyHtml('<link rel="stylesheet" href="/css/write.css?v=1" />')).toBe(true)
+    const value = '<link rel="stylesheet" href="/css/write.css?v=1" />'
+
+    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
   })
 
   it('should return true for a single-quoted stylesheet link', () => {
@@ -22,7 +24,7 @@ describe('isWritefreelyHtml', () => {
       />
     `
 
-    expect(isWritefreelyHtml(value)).toBe(true)
+    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
   })
 
   it('should return true for a Write.as blog on its own domain', () => {
