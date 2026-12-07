@@ -6,7 +6,9 @@
     "headersMethodRequiresHeaders": "Headers method requires headers to be provided in input",
     "guessMethodRequiresUrl": "Guess method requires url to be provided in input",
     "unexpectedStreamBody": "Unexpected stream body from {{url}}",
-    "unexpectedStatus": "Unexpected status {{status}} from {{url}}"
+    "unexpectedStatus": "Unexpected status {{status}} from {{url}}",
+    "unknownMethod": "Unknown method: {{method}}. Allowed: {{allowed}}",
+    "invalidConcurrency": "--concurrency must be a positive integer"
   },
   "hints": {
     "youtube:all": "All uploads",
