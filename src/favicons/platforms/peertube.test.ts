@@ -162,13 +162,10 @@ describe('peertubeEnricher', () => {
       expect(await peertubeEnricher(value, createContext({}))).toBeUndefined()
     })
 
-    it('should return empty array for an id of unknown kind', async () => {
-      const context = createContext({
-        'https://example.com/api/v1/video-channels/news': channelAvatars,
-      })
-      const ref = createRef('https://example.com/c/news', 'x/news')
+    it('should return empty array for a ref URL that names no channel or account', async () => {
+      const ref = createRef('https://example.com/w/abc123', 'c/news')
 
-      expect(await peertubeEnricher(ref, context)).toHaveLength(0)
+      expect(await peertubeEnricher(ref, createContext({}))).toHaveLength(0)
     })
 
     it('should return empty array when API has no avatars', async () => {
@@ -228,12 +225,6 @@ describe('peertubeEnricher', () => {
       expect(throwing()).rejects.toThrow(expected)
     })
   })
-  it('should return empty array for an id without a name', async () => {
-    const ref = createRef('https://example.com/c/news', 'c/')
-
-    expect(await peertubeEnricher(ref, createContext({}))).toHaveLength(0)
-  })
-
   describe('edge cases', () => {
     it('should pick 600 width avatar when 1500 is missing', async () => {
       const context = createContext({
