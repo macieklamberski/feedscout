@@ -119,18 +119,17 @@ const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
       isAnyHost: true,
     })
 
-    if (feed?.row.variant !== 'legacy') {
+    const legacyFeed = feed?.row.variant === 'legacy' ? feed : undefined
+    const { format, variant } = legacyFeed?.row ?? {}
+    const uri =
+      legacyFeed &&
+      dspace.feeds.getFeedUrl(legacyFeed.key, { values: legacyFeed.values, format, variant })
+
+    if (!legacyFeed || !format || !uri) {
       continue
     }
 
-    const { format, variant } = feed.row
-    const uri = dspace.feeds.getFeedUrl(feed.key, { values: feed.values, format, variant })
-
-    if (!uri) {
-      continue
-    }
-
-    legacyLinks.push({ uri, format, scope: feed.key, title: link.attribs.title })
+    legacyLinks.push({ uri, format, scope: legacyFeed.key, title: link.attribs.title })
   }
 
   return legacyLinks
