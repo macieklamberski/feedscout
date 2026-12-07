@@ -133,9 +133,9 @@ describe('producthuntHandler', () => {
     })
 
     it('should return empty array for a topic page without content', () => {
-      expect(producthuntHandler.resolve('https://www.producthunt.com/topics/productivity')).toEqual(
-        [],
-      )
+      const value = 'https://www.producthunt.com/topics/productivity'
+
+      expect(producthuntHandler.resolve(value)).toHaveLength(0)
     })
   })
 })
