@@ -1,12 +1,47 @@
 import { detectAtomFeed, detectJsonFeed, detectRdfFeed, detectRssFeed, parseFeed } from 'feedsmith'
-import { parseUrl, resolveUrl } from 'trousse'
+import {
+  archiveExtensions,
+  audioExtensions,
+  codeExtensions,
+  documentExtensions,
+  flashExtensions,
+  fontExtensions,
+  imageExtensions,
+  installerExtensions,
+  parseUrl,
+  resolveUrl,
+  subtitleExtensions,
+  videoExtensions,
+} from 'trousse'
 import type { DiscoverResolveSiteUrlFn, DiscoverResolveUrlFn, FetchFn } from '../types.js'
-import { attempt, getFeedSiteUrl } from './utils.js'
+import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
+
+// A podcast host's tracking prefix can put a feed segment in an episode's path, as in
+// `pscrb.fm/rss/p/…/episode.mp3`, so a page link or a platform handler can offer a media file.
+export const defaultIgnoredExtensions = [
+  ...archiveExtensions,
+  ...audioExtensions,
+  ...codeExtensions,
+  ...documentExtensions,
+  ...flashExtensions,
+  ...fontExtensions,
+  ...imageExtensions,
+  ...installerExtensions,
+  ...subtitleExtensions,
+  ...videoExtensions,
+]
 
 export const defaultFetchFn: FetchFn = async (url, options) => {
+  const headers = new Headers(options?.headers)
+
+  // Some servers answer a page with its feed for `*/*` alone and answer an empty Accept with 403.
+  if (!headers.has('accept')) {
+    headers.set('accept', htmlAcceptHeader)
+  }
+
   const response = await fetch(url, {
     method: options?.method ?? 'GET',
-    headers: options?.headers,
+    headers,
     body: options?.body,
   })
 
@@ -22,6 +57,7 @@ export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
   // resolveUrl answers nothing for a URL of another scheme or one that does not parse. URL resolves
   // the first, so discovery can drop a `javascript:` link or a relative link on a `file:` page, and
   // throws on the second, so a malformed URL reaches onError.
+  // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
   return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
 }
 

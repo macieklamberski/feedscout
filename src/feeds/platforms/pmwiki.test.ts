@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isPmwikiHtml, type PmwikiUrl, parsePmwikiUrl, pmwikiHandler } from './pmwiki.js'
+import { isPmwikiHtml, pmwikiHandler } from './pmwiki.js'
 
 const pmwikiHtml = `
   <head>
@@ -33,66 +33,6 @@ describe('isPmwikiHtml', () => {
   })
 })
 
-describe('parsePmwikiUrl', () => {
-  it('should return the group of a clean URL page', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/', group: 'Main' }
-
-    expect(parsePmwikiUrl('https://example.com/Main/HomePage')).toEqual(expected)
-  })
-
-  it('should return the group of a group home page', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/', group: 'Projects' }
-
-    expect(parsePmwikiUrl('https://example.com/Projects')).toEqual(expected)
-  })
-
-  it('should return the script path of a wiki under a sub-path', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/wiki', group: 'Cookbook' }
-
-    expect(parsePmwikiUrl('https://example.com/wiki/Cookbook/WebFeeds')).toEqual(expected)
-  })
-
-  it('should return the script path of a path info URL', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/index.php', group: 'Main' }
-
-    expect(parsePmwikiUrl('https://example.com/index.php/Main/RecentChanges')).toEqual(expected)
-  })
-
-  it('should return the group of a page with a hyphenated name', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/', group: 'Projects' }
-
-    expect(parsePmwikiUrl('https://example.com/Projects/Router-Tools')).toEqual(expected)
-  })
-
-  it('should return the group of a page named in the query', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/pmwiki.php', group: 'Main' }
-
-    expect(parsePmwikiUrl('https://example.com/pmwiki.php?n=Main.HomePage')).toEqual(expected)
-  })
-
-  it('should return the group of a page named in the query with a slash', () => {
-    const expected: PmwikiUrl = { kind: 'page', scriptPath: '/pmwiki.php', group: 'Main' }
-
-    expect(parsePmwikiUrl('https://example.com/pmwiki.php?n=Main/HomePage')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: PmwikiUrl = { kind: 'home', scriptPath: '/' }
-
-    expect(parsePmwikiUrl('https://example.com/')).toEqual(expected)
-  })
-
-  it('should return the home page for a script path without a page', () => {
-    const expected: PmwikiUrl = { kind: 'home', scriptPath: '/wiki/pmwiki.php' }
-
-    expect(parsePmwikiUrl('https://example.com/wiki/pmwiki.php')).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parsePmwikiUrl('not-a-url')).toBeUndefined()
-  })
-})
-
 describe('pmwikiHandler', () => {
   describe('match', () => {
     it('should match a PmWiki page', () => {
@@ -109,8 +49,68 @@ describe('pmwikiHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return the group feed of a group home page', async () => {
+      const value = 'https://example.com/Projects'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/?n=Projects.RecentChanges&action=rss',
+        hint: { key: 'pmwiki:group-changes', label: 'Group changes', format: 'rss' },
+      }
+      const [feed] = await pmwikiHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return the feeds under the script path of a path info URL', async () => {
+      const value = 'https://example.com/index.php/Main/RecentChanges'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/index.php?n=Main.RecentChanges&action=rss',
+        hint: { key: 'pmwiki:group-changes', label: 'Group changes', format: 'rss' },
+      }
+      const [feed] = await pmwikiHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return the group feed of a page named in the query', async () => {
+      const value = 'https://example.com/pmwiki.php?n=Main.HomePage'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/pmwiki.php?n=Main.RecentChanges&action=rss',
+        hint: { key: 'pmwiki:group-changes', label: 'Group changes', format: 'rss' },
+      }
+      const [feed] = await pmwikiHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return the group feed of a page named in the query with a slash', async () => {
+      const value = 'https://example.com/pmwiki.php?n=Main/HomePage'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/pmwiki.php?n=Main.RecentChanges&action=rss',
+        hint: { key: 'pmwiki:group-changes', label: 'Group changes', format: 'rss' },
+      }
+      const [feed] = await pmwikiHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return the site feeds under a script path without a page', () => {
+      const value = 'https://example.com/wiki/pmwiki.php'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/wiki/pmwiki.php?n=Site.AllRecentChanges&action=rss',
+          hint: { key: 'pmwiki:site-changes', label: 'Site changes', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/wiki/pmwiki.php?n=Site.AllRecentChanges&action=atom',
+          hint: { key: 'pmwiki:site-changes', label: 'Site changes', format: 'atom' },
+        },
+      ]
+
+      expect(pmwikiHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
-      expect(pmwikiHandler.resolve('not-a-url')).toEqual([])
+      expect(pmwikiHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the group and site feeds for a page', () => {
@@ -135,6 +135,16 @@ describe('pmwikiHandler', () => {
       ]
 
       expect(pmwikiHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should percent-encode a non-ASCII group', () => {
+      const value = 'https://example.com/pmwiki.php?n=%C3%84rzte.Liste'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/pmwiki.php?n=%C3%84rzte.RecentChanges&action=rss',
+        hint: { key: 'pmwiki:group-changes', label: 'Group changes', format: 'rss' },
+      }
+
+      expect(pmwikiHandler.resolve(value)).toContainEqual(expected)
     })
 
     it('should return the site feeds for the home page', () => {

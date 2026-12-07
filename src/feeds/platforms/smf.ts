@@ -1,21 +1,40 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { smf } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers forum (html), partly covers board, topic.
+// Generic finds: board.
+// Handler needed for: posts.
+
+export type SmfPage = {
+  scheme: string
+  host: string
+  base?: Array<string>
+  boardId?: string
+}
 
 const scriptUrlRegex = /var smf_scripturl = "([^"]+)"/
-const boardIdRegex = /[?;&]board=(\d+)/
+
+const feeds = withHintLabels(smf.feeds)
 
 // Core prints both script variables in every page head whatever the theme, from SMF 1.1 to 2.1.
 export const isSmfHtml = (content: string): boolean => {
   return scriptUrlRegex.test(content) && content.includes('var smf_theme_url = "')
 }
 
+const readBoardId = (url: string | undefined): string | undefined => {
+  const page = smf.pages.readUrl(url ?? '', { isAnyHost: true })
+
+  if (page?.key === 'board') {
+    return page.values.board
+  }
+}
+
 // A board page and a topic page both link their board as `rel="index"`.
 const getBoardId = (url: string, content: string): string | undefined => {
-  const urlBoardId = url.match(boardIdRegex)?.[1]
+  const urlBoardId = readBoardId(url)
 
   if (urlBoardId) {
     return urlBoardId
@@ -25,10 +44,14 @@ const getBoardId = (url: string, content: string): string | undefined => {
     return element.name === 'link' && element.attribs.rel === 'index'
   })
 
-  return indexLink?.attribs.href?.match(boardIdRegex)?.[1]
-}
+  const href = indexLink?.attribs.href
 
-export type SmfPage = { feedUrl: string; boardId?: string }
+  if (!href) {
+    return
+  }
+
+  return readBoardId(resolveUrl(href, url))
+}
 
 const getSmfPage = (url: string, content: string | undefined): SmfPage | undefined => {
   const scriptUrl = content?.match(scriptUrlRegex)?.[1]
@@ -38,38 +61,46 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const { origin, pathname } = new URL(scriptUrl, url)
+  const script = smf.pages.readUrl(resolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
 
-  return { feedUrl: `${origin}${pathname}?action=.xml`, boardId: getBoardId(url, content) }
+  if (!script) {
+    return
+  }
+
+  const { scheme, host, base } = script.values
+
+  return { scheme, host, base, boardId: getBoardId(url, content) }
 }
 
 export const smfHandler: PlatformHandler = {
-  match: (_url, content, headers) => {
-    return hasMarker(content, headers, { html: isSmfHtml })
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isSmfHtml }, url)
   },
 
   resolve: (url, content) => {
     const page = getSmfPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!page) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { feedUrl, boardId } = page
-    const uris: Array<DiscoverUriEntry> = []
+    const { boardId, ...root } = page
 
     if (boardId) {
-      uris.push(
-        { uri: `${feedUrl};type=rss2;board=${boardId}`, hint: composeHint('smf:board', 'rss') },
-        { uri: `${feedUrl};type=atom;board=${boardId}`, hint: composeHint('smf:board', 'atom') },
-      )
+      const params = { ...root, board: boardId }
+
+      return [
+        pageFeeds.getFeedEntry('board', { values: params, format: 'rss' }),
+        pageFeeds.getFeedEntry('board', { values: params, format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { values: root, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { values: root, format: 'atom' }),
+      ]
     }
 
-    uris.push(
-      { uri: `${feedUrl};type=rss2`, hint: composeHint('smf:posts', 'rss') },
-      { uri: `${feedUrl};type=atom`, hint: composeHint('smf:posts', 'atom') },
-    )
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts', { values: root, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values: root, format: 'atom' }),
+    ]
   },
 }

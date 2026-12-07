@@ -1,21 +1,23 @@
 import { isNonEmptyString } from 'trousse'
+import { lemmy } from 'urlatlas'
+import { lemmy as lemmyFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import { lemmyHandler as lemmyFeedHandler, parseLemmyUrl } from '../../feeds/platforms/lemmy.js'
+import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'lemmy'
 
 const getProfileId = (url: string): string | undefined => {
-  const parsed = parseLemmyUrl(url)
+  const page = lemmy.pages.readUrl(url, { isAnyHost: true })
 
-  if (parsed?.kind === 'community') {
-    return `c/${parsed.community}`
+  if (page?.key === 'community') {
+    return `c/${page.values.community}`
   }
 
-  if (parsed?.kind === 'user') {
-    return `u/${parsed.username}`
+  if (page?.key === 'user') {
+    return `u/${page.values.username}`
   }
 }
 
@@ -47,28 +49,20 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const { origin } = new URL(ref.url)
-  const [kind, name] = ref.id.split('/')
+  // The ref URL names the community or user, and the API answers on the page's own host.
+  const values = lemmy.pages.readUrl(ref.url, { isAnyHost: true })?.values
+  const api = lemmyFavicons.getFaviconEntry('api', { values })
 
-  if (kind === 'c') {
-    const apiUrl = `${origin}/api/v3/community?name=${encodeURIComponent(name)}`
-    const response = await context.fetchFn(apiUrl)
-    const icon = parseResponseJson(response)?.community_view?.community?.icon
-
-    if (isNonEmptyString(icon)) {
-      return [icon]
-    }
+  if (!api) {
+    return []
   }
 
-  if (kind === 'u') {
-    const apiUrl = `${origin}/api/v3/user?username=${encodeURIComponent(name)}&limit=1`
-    const response = await context.fetchFn(apiUrl)
-    const avatar = parseResponseJson(response)?.person_view?.person?.avatar
+  const response = await context.fetchFn(api.uri)
+  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
 
-    if (isNonEmptyString(avatar)) {
-      return [avatar]
-    }
+  if (!icon) {
+    return []
   }
 
-  return []
+  return [icon]
 }

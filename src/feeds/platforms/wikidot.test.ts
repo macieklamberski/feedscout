@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { isWikidotHtml, wikidotHandler } from './wikidot.js'
 
 const wikidotHtml = `
@@ -64,9 +67,150 @@ describe('wikidotHandler', () => {
           uri: 'https://example.com/feed/forum/threads.xml',
           hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
         },
+        {
+          uri: 'https://example.com/feed/forum/posts.xml',
+          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
+        },
       ]
 
       expect(wikidotHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the site and forum feeds of a site on wikidot.com', () => {
+      const value = 'https://alice.wikidot.com/page'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.wikidot.com/feed/site-changes.xml',
+          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
+        },
+        {
+          uri: 'https://alice.wikidot.com/feed/forum/threads.xml',
+          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
+        },
+        {
+          uri: 'https://alice.wikidot.com/feed/forum/posts.xml',
+          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
+        },
+      ]
+
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of a site on wikidot.com', () => {
+      const value = 'http://alice.wikidot.com/page'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.wikidot.com/feed/site-changes.xml',
+          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
+        },
+        {
+          uri: 'http://alice.wikidot.com/feed/forum/threads.xml',
+          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
+        },
+        {
+          uri: 'http://alice.wikidot.com/feed/forum/posts.xml',
+          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
+        },
+      ]
+
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
+    })
+    it('should return the thread feed before the site feeds for a thread page', () => {
+      const value = 'https://alice.wikidot.com/forum/t-12345/a-title'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.wikidot.com/feed/forum/t-12345.xml',
+          hint: { key: 'wikidot:forum-thread', label: 'Forum thread' },
+        },
+        {
+          uri: 'https://alice.wikidot.com/feed/site-changes.xml',
+          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
+        },
+        {
+          uri: 'https://alice.wikidot.com/feed/forum/threads.xml',
+          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
+        },
+        {
+          uri: 'https://alice.wikidot.com/feed/forum/posts.xml',
+          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
+        },
+      ]
+
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the category feeds before the site feeds for a forum category page', () => {
+      const value = 'https://example.com/forum/c-678/general'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/feed/forum/ct-678.xml',
+          hint: { key: 'wikidot:forum-category-threads', label: 'Forum category threads' },
+        },
+        {
+          uri: 'https://example.com/feed/forum/cp-678.xml',
+          hint: { key: 'wikidot:forum-category-posts', label: 'Forum category posts' },
+        },
+        {
+          uri: 'https://example.com/feed/site-changes.xml',
+          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
+        },
+        {
+          uri: 'https://example.com/feed/forum/threads.xml',
+          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
+        },
+        {
+          uri: 'https://example.com/feed/forum/posts.xml',
+          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
+        },
+      ]
+
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the site changes hint for a site changes feed', () => {
+      const value = 'https://alice.wikidot.com/feed/site-changes.xml'
+      const expected: DiscoverUriHint = { key: 'wikidot:site-changes', label: 'Site changes' }
+
+      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the page comments hint for a page comments feed', () => {
+      const value = 'https://alice.wikidot.com/feed/page/comments-1234567.xml'
+      const expected: DiscoverUriHint = { key: 'wikidot:page-comments', label: 'Page comments' }
+
+      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the front forum hint for a front forum feed', () => {
+      const value = 'https://alice.wikidot.com/feed/front/en:start/news.xml'
+      const expected: DiscoverUriHint = { key: 'wikidot:front-forum', label: 'Front forum' }
+
+      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the pages hint for a pages feed', () => {
+      const value =
+        'https://alice.wikidot.com/feed/pages/pagename/blog:_start/category/blog/limit/10/t/My+Blog'
+      const expected: DiscoverUriHint = { key: 'wikidot:pages', label: 'Pages' }
+
+      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a site changes feed as itself', async () => {
+      const value = 'https://alice.wikidot.com/feed/site-changes.xml'
+      const hint: DiscoverUriHint = { key: 'wikidot:site-changes', label: 'Site changes' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [wikidotHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

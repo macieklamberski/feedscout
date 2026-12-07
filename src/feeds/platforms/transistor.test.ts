@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'bun:test'
-import { parseTransistorUrl, type TransistorUrl, transistorHandler } from './transistor.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getTransistorPage, type TransistorPage, transistorHandler } from './transistor.js'
 
-describe('parseTransistorUrl', () => {
-  it('should return the show for a show subdomain', () => {
-    const expected: TransistorUrl = { kind: 'show', slug: 'example' }
+describe('getTransistorPage', () => {
+  it('should return the feed slug the show page links', () => {
+    const value = 'https://my-show.transistor.fm/'
+    const content = '<a href="https://feeds.transistor.fm/my-show-podcast">RSS</a>'
+    const expected: TransistorPage = { kind: 'show', slug: 'my-show-podcast' }
 
-    expect(parseTransistorUrl('https://example.transistor.fm/')).toEqual(expected)
+    expect(getTransistorPage(value, content)).toEqual(expected)
   })
 
-  it('should return undefined for an excluded subdomain', () => {
-    expect(parseTransistorUrl('https://www.transistor.fm/')).toBeUndefined()
+  it('should return the subdomain without content', () => {
+    const expected: TransistorPage = { kind: 'show', slug: 'my-show' }
+
+    expect(getTransistorPage('https://my-show.transistor.fm/', undefined)).toEqual(expected)
   })
 
   it('should return undefined for another host', () => {
-    expect(parseTransistorUrl('https://example.com/')).toBeUndefined()
+    expect(getTransistorPage('https://example.com/', undefined)).toBeUndefined()
   })
 })
 
@@ -21,13 +28,10 @@ describe('transistorHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.transistor.fm'],
-      [true, 'https://blog.example.transistor.fm'],
+      [false, 'https://blog.example.transistor.fm'],
       [false, 'https://transistor.fm'],
       [false, 'https://example.com'],
       [false, 'https://www.transistor.fm'],
-      [false, 'https://feeds.transistor.fm'],
-      [false, 'https://share.transistor.fm'],
-      [false, 'https://support.transistor.fm'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -41,7 +45,7 @@ describe('transistorHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Transistor', () => {
-      expect(transistorHandler.resolve('https://example.com/')).toEqual([])
+      expect(transistorHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -62,6 +66,19 @@ describe('transistorHandler', () => {
       const expected = [
         {
           uri: 'https://feeds.transistor.fm/alice-podcast',
+          hint: { key: 'transistor:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(transistorHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return a linked feed slug with a dot in it', () => {
+      const value = 'https://alice.transistor.fm'
+      const content = '<link rel="alternate" href="https://feeds.transistor.fm/alice.show">'
+      const expected = [
+        {
+          uri: 'https://feeds.transistor.fm/alice.show',
           hint: { key: 'transistor:podcast', label: 'Podcast' },
         },
       ]
@@ -94,7 +111,31 @@ describe('transistorHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(transistorHandler.resolve('https://transistor.fm/')).toEqual([])
+      expect(transistorHandler.resolve('https://transistor.fm/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed', () => {
+      const value = 'https://feeds.transistor.fm/bob-podcast'
+      const expected: DiscoverUriHint = { key: 'transistor:podcast', label: 'Podcast' }
+
+      expect(transistorHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a podcast feed as itself', async () => {
+      const value = 'https://feeds.transistor.fm/bob-podcast'
+      const hint: DiscoverUriHint = { key: 'transistor:podcast', label: 'Podcast' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [transistorHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

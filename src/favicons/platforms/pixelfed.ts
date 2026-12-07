@@ -1,39 +1,42 @@
-import { isNonEmptyString } from 'trousse'
+import { pixelfed } from 'urlatlas'
+import { pixelfed as pixelfedFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent, hasMarker } from '../../common/utils.js'
-import { isPixelfedHtml, parsePixelfedUrl } from '../../feeds/platforms/pixelfed.js'
+import { isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'pixelfed'
 
-// An account without an uploaded avatar carries /storage/avatars/default.jpg or default.png.
-const defaultAvatarRegex = /\/avatars\/default\.[a-z]+(?:\?|$)/
+// An account without an uploaded avatar carries the instance's default avatar.
+const getAvatar = (value: string | undefined): string | undefined => {
+  if (!value || pixelfedFavicons.readUrl(value, { isAnyHost: true })?.key === 'placeholder') {
+    return
+  }
 
-const isAvatar = (value: unknown): value is string => {
-  return isNonEmptyString(value) && !defaultAvatarRegex.test(value)
+  return pixelfedFavicons.getMainFaviconUrl(value) ?? value
 }
 
 export const pixelfedHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
 
-    return parsePixelfedUrl(url) !== undefined
+    return pixelfed.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
-    const username = parsePixelfedUrl(url)?.username
+    const username = pixelfed.pages.readUrl(url, { isAnyHost: true })?.values.username
 
     if (!username) {
       return []
     }
 
-    const ogImage = getMetaContent(content ?? '', 'og:image')
+    const avatar = getAvatar(getMetaContent(content ?? '', 'og:image'))
 
-    if (isAvatar(ogImage)) {
-      return [{ uri: ogImage }]
+    if (avatar) {
+      return [{ uri: avatar }]
     }
 
     return [{ platform, id: username, url }]
@@ -45,12 +48,19 @@ export const pixelfedEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const { origin } = new URL(ref.url)
-  const response = await context.fetchFn(`${origin}/api/v1/accounts/lookup?acct=${ref.id}`)
-  const data = parseResponseJson(response)
+  const api = pixelfedFavicons.forSite(ref.url)?.getFaviconEntry('api', {
+    values: { username: ref.id },
+  })
 
-  if (isAvatar(data.avatar)) {
-    return [data.avatar]
+  if (!api) {
+    return
+  }
+
+  const response = await context.fetchFn(api.uri)
+  const avatar = getAvatar(getPointedUrl(parseResponseJson(response), api.pointers))
+
+  if (avatar) {
+    return [avatar]
   }
 
   return []

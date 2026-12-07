@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { isPleromaHtml, type PleromaUrl, parsePleromaUrl, pleromaHandler } from './pleroma.js'
 
+const pageUrl = 'https://example.com/'
 const pleromaHtml =
   '<html><head><link rel="preload" href="/api/pleroma/frontend_configurations" as="fetch"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
@@ -13,10 +14,33 @@ describe('parsePleromaUrl', () => {
     expect(parsePleromaUrl('https://pleroma.example/users/alice')).toEqual(expected)
   })
 
+  it('should decode a percent-encoded username', () => {
+    const value = 'https://pleroma.example/users/j%C3%B6rg'
+    const expected: PleromaUrl = { kind: 'profile', username: 'jörg' }
+
+    expect(parsePleromaUrl(value)).toEqual(expected)
+  })
+
   it('should return the profile for a capitalized users segment', () => {
     const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
 
     expect(parsePleromaUrl('https://pleroma.example/Users/alice')).toEqual(expected)
+  })
+
+  it('should return the profile for the /@{name} spelling', () => {
+    const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
+
+    expect(parsePleromaUrl('https://pleroma.example/@alice')).toEqual(expected)
+  })
+
+  it('should return the profile for the bare /{name} spelling', () => {
+    const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
+
+    expect(parsePleromaUrl('https://pleroma.example/alice/')).toEqual(expected)
+  })
+
+  it('should return undefined for the instance root', () => {
+    expect(parsePleromaUrl('https://pleroma.example/')).toBeUndefined()
   })
 
   it('should return undefined for a page outside a profile', () => {
@@ -26,16 +50,25 @@ describe('parsePleromaUrl', () => {
 
 describe('pleromaHandler', () => {
   describe('isPleromaHtml', () => {
-    it('should return true for content referencing /api/pleroma/', () => {
-      expect(isPleromaHtml(pleromaHtml)).toBe(true)
+    it('should return true for the preloaded frontend config', () => {
+      expect(isPleromaHtml(pleromaHtml, pageUrl)).toBe(true)
     })
 
-    it('should be case-insensitive', () => {
-      expect(isPleromaHtml('<a href="/API/Pleroma/admin">x</a>')).toBe(true)
+    it('should return true for the inlined frontend config', () => {
+      const value =
+        '<script id="initial-results" type="application/json">{"/api/pleroma/frontend_configurations":"e30="}</script>'
+
+      expect(isPleromaHtml(value, pageUrl)).toBe(true)
+    })
+
+    it('should return false for the API path in prose', () => {
+      const value = '<p>The admin endpoints sit under /api/pleroma/admin.</p>'
+
+      expect(isPleromaHtml(value, pageUrl)).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(isPleromaHtml(otherHtml)).toBe(false)
+      expect(isPleromaHtml(otherHtml, pageUrl)).toBe(false)
     })
   })
 
@@ -56,14 +89,14 @@ describe('pleromaHandler', () => {
       expect(pleromaHandler.match('https://example.com/users/lain', otherHtml)).toBe(false)
     })
 
-    it('should return false for non-profile paths', () => {
-      expect(pleromaHandler.match('https://example.com/about', pleromaHtml)).toBe(false)
+    it('should match a single-segment path as a profile', () => {
+      expect(pleromaHandler.match('https://example.com/about', pleromaHtml)).toBe(true)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toEqual([])
+      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toHaveLength(0)
     })
 
     it('should return atom feed for profile', () => {
@@ -98,8 +131,20 @@ describe('pleromaHandler', () => {
       expect(pleromaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for non-profile paths', () => {
-      expect(pleromaHandler.resolve('https://example.com/about')).toEqual([])
+    it('should return the profile feeds for a single-segment path', () => {
+      const value = 'https://example.com/about'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/users/about/feed.atom',
+          hint: { key: 'pleroma:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://example.com/users/about/feed.rss',
+          hint: { key: 'pleroma:posts', label: 'Posts', format: 'rss' },
+        },
+      ]
+
+      expect(pleromaHandler.resolve(value)).toEqual(expected)
     })
   })
 })

@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { type BloggoPage, bloggoHandler, getBloggoPage } from './bloggo.js'
+
+describe('getBloggoPage', () => {
+  const value = 'https://alice.bloggo.nu/Min-forsta-resa'
+
+  it('should return the post when the page carries a post-id body class', () => {
+    const content = '<body class="blog post-id-367853">'
+    const expected: BloggoPage = { kind: 'post', slug: 'Min-forsta-resa' }
+
+    expect(getBloggoPage(value, content)).toEqual(expected)
+  })
+
+  it('should fall back to the blog when the page carries no post-id body class', () => {
+    const expected: BloggoPage = { kind: 'blog' }
+
+    expect(getBloggoPage(value, '<body class="blog">')).toEqual(expected)
+  })
+
+  it('should keep the post without content', () => {
+    const expected: BloggoPage = { kind: 'post', slug: 'Min-forsta-resa' }
+
+    expect(getBloggoPage(value, undefined)).toEqual(expected)
+  })
+
+  it('should stay linear on a page that repeats the body tag opening', () => {
+    const content = '<body'.repeat(40_000)
+    const expected: BloggoPage = { kind: 'blog' }
+
+    const page = getBloggoPage(value, content)
+
+    expect(page).toEqual(expected)
+  })
+})
+
+describe('bloggoHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.bloggo.nu/'],
+      [true, 'https://alice.bloggo.nu/category/resa/'],
+      [true, 'https://alice.bloggo.nu/2024/01/'],
+      [true, 'https://alice.bloggo.nu/about/'],
+      [false, 'https://example.com/'],
+      [false, 'https://www.bloggo.nu/'],
+      [false, 'https://blog.alice.bloggo.nu/'],
+      [false, 'https://bloggo.nu/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bloggoHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Bloggo', () => {
+      expect(bloggoHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the posts feed for the blog home', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve('https://alice.bloggo.nu/')).toEqual(expected)
+    })
+
+    it('should keep the plus of a slug as the page writes it', async () => {
+      const value = 'https://alice.bloggo.nu/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.bloggo.nu/c+plus/feed/',
+        hint: { key: 'bloggo:post-comments', label: 'Post comments' },
+      }
+      const [postCommentsFeed] = await bloggoHandler.resolve(value)
+
+      expect(postCommentsFeed).toEqual(expected)
+    })
+
+    it('should return the post comments and posts feeds for a post page', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bloggo.nu/Min-forsta-resa/feed/',
+          hint: { key: 'bloggo:post-comments', label: 'Post comments' },
+        },
+        {
+          uri: 'https://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve('https://alice.bloggo.nu/Min-forsta-resa/')).toEqual(expected)
+    })
+
+    it('should return the post comments and posts feeds for a post page with content', () => {
+      const value = 'https://alice.bloggo.nu/Min-forsta-resa/'
+      const content = `
+        <link
+          rel="alternate"
+          href="https://alice.bloggo.nu/Min-forsta-resa/feed/"
+          type="application/rss+xml"
+          title="alice - Kommentarer på Min första resa"
+        >
+        <body class="blog post-id-367853">
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bloggo.nu/Min-forsta-resa/feed/',
+          hint: { key: 'bloggo:post-comments', label: 'Post comments' },
+        },
+        {
+          uri: 'https://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return only the posts feed for a missing post', () => {
+      const value = 'https://alice.bloggo.nu/Min-forsta-resa/'
+      const content = `
+        <body>
+        <div id="mainpanel">
+          <h3>404 - Sidan kunde inte hittas.</h3>
+          <p><a href="/">Tillbaka till bloggens startsida</a></p>
+        </div>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return only the posts feed for a blog over its traffic limit', () => {
+      const value = 'https://alice.bloggo.nu/Min-forsta-resa/'
+      const content = `
+        <body>
+        <div>
+          <h3>Ett fel uppstod</h3>
+          <p>Trafikgränsen för den här veckan är nådd för bloggen.</p>
+        </div>
+        </body>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should keep the scheme of an http page', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.bloggo.nu/feed/',
+          hint: { key: 'bloggo:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(bloggoHandler.resolve('http://alice.bloggo.nu/')).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a posts feed', () => {
+      const value = 'https://dave.bloggo.nu/feed/'
+      const expected: DiscoverUriHint = { key: 'bloggo:posts', label: 'Posts' }
+
+      expect(bloggoHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a posts feed as itself', async () => {
+      const value = 'https://dave.bloggo.nu/feed/'
+      const hint: DiscoverUriHint = { key: 'bloggo:posts', label: 'Posts' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [bloggoHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
+    })
+  })
+})

@@ -1,102 +1,38 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { lichess } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic covers community, home, languageCommunity, officialBlog, userBlog (html).
-// Handler needed for: blogPost, officialLegacyPost.
+// Discoverability: Discoverable without handler.
 
-export type LichessUrl =
-  | { kind: 'blog'; username: string }
-  | { kind: 'community'; language?: string }
-  | { kind: 'officialBlog' }
-  | { kind: 'home' }
-
-const hosts = ['lichess.org']
-
-const userBlogRegex = /^\/@\/([\w-]+)\/blog(?:\/|$)/i
-const communityRegex = /^(?:\/(\w{2,3}))?\/blog\/community\/?$/i
-
-export const parseLichessUrl = (url: string): LichessUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const { pathname } = new URL(url)
-  const username = pathname.match(userBlogRegex)?.[1]
-
-  // User blog and its posts: /@/{user}/blog and /@/{user}/blog/{slug}/{id}.
-  if (username) {
-    return { kind: 'blog', username }
-  }
-
-  const communityMatch = pathname.match(communityRegex)
-
-  if (communityMatch) {
-    return { kind: 'community', language: communityMatch[1] }
-  }
-
-  const [section, id, slug, rest] = getPathSegments(url)
-  const isOfficialBlog = isAnyOf(section, 'blog') && !id
-  const isLegacyPost = isAnyOf(section, 'blog') && slug && !rest && !isAnyOf(id, 'topic')
-
-  // Lichess redirects /blog and the old /blog/{id}/{slug} post URLs to the @/Lichess blog.
-  if (isOfficialBlog || isLegacyPost) {
-    return { kind: 'officialBlog' }
-  }
-
-  // Every other page, profiles included, advertises the site-wide updates feed.
-  return { kind: 'home' }
-}
+const feeds = withHintLabels(lichess.feeds)
 
 export const lichessHandler: PlatformHandler = {
   match: (url) => {
-    return parseLichessUrl(url) !== undefined
+    const page = lichess.pages.readUrl(url)
+
+    // Every other page links only the site-wide updates feed, the platform's own news.
+    return page !== undefined && page.key !== 'topic'
   },
 
   resolve: (url) => {
-    const parsed = parseLichessUrl(url)
+    const page = lichess.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page || page.key === 'topic') {
       return []
     }
 
-    if (parsed.kind === 'blog') {
-      return [
-        {
-          uri: `https://lichess.org/@/${parsed.username}/blog.atom`,
-          hint: composeHint('lichess:blog'),
-        },
-      ]
+    // User blog and its posts: /@/{user}/blog and /@/{user}/blog/{slug}/{id}.
+    if (page.key === 'blog') {
+      return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
     }
 
-    if (parsed.kind === 'community') {
-      // An uppercase language code falls back to the feed of every language.
-      const language = parsed.language?.toLowerCase()
-      const query = language ? `?lang=${language}` : ''
-
-      return [
-        {
-          uri: `https://lichess.org/blog/community.atom${query}`,
-          hint: composeHint('lichess:community'),
-        },
-      ]
+    if (page.key === 'community') {
+      return [feeds.getFeedEntry('community', { values: page.values, rawValues: page.rawValues })]
     }
 
-    if (parsed.kind === 'officialBlog') {
-      return [
-        {
-          uri: 'https://lichess.org/@/Lichess/blog.atom',
-          hint: composeHint('lichess:blog'),
-        },
-      ]
-    }
-
-    return [
-      {
-        uri: 'https://lichess.org/feed.atom',
-        hint: composeHint('lichess:updates'),
-      },
-    ]
+    // Lichess redirects /blog and the old /blog/{id}/{slug} post URLs to the @/Lichess blog.
+    return [feeds.getFeedEntry('blog', { variant: 'official' })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { isStatuspageHeaders, isStatuspageHtml, statuspageHandler } from './statuspage.js'
 
 const statuspageHtml = `
@@ -65,6 +67,38 @@ describe('statuspageHandler', () => {
       ]
 
       expect(statuspageHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the incident history hint for the RSS feed of a status page', () => {
+      const value = 'https://example.statuspage.io/history.rss'
+      const expected: DiscoverUriHint = {
+        key: 'statuspage:history',
+        label: 'Incident history',
+        format: 'rss',
+      }
+
+      expect(statuspageHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return the RSS feed of a status page as itself', async () => {
+      const value = 'https://example.statuspage.io/history.rss'
+      const hint: DiscoverUriHint = {
+        key: 'statuspage:history',
+        label: 'Incident history',
+        format: 'rss',
+      }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [statuspageHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

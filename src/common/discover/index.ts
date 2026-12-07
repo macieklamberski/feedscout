@@ -1,3 +1,4 @@
+import { coerceArray, isHttpUrl, isString, normalizeUrl } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -10,16 +11,31 @@ import {
   discoverMethodOrder,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
-import { processConcurrently, toPositiveInteger, withTextBody } from '../utils.js'
+import {
+  processConcurrently,
+  releaseParsedPage,
+  toPositiveInteger,
+  withTextBody,
+} from '../utils.js'
 import {
   attempt,
+  htmlAcceptHeader,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
+  omitReadPages,
   reportError,
+  resolveInputUrl,
+  stripHash,
 } from './utils.js'
 
-export const discover = async <TValid>(
+// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
+// `?output=rss2&tags=x` a handler builds, and both are one feed.
+const getDedupeKey = (uri: string): string => {
+  return normalizeUrl(uri, { sortQueryParams: true })
+}
+
+const runDiscover = async <TValid>(
   input: DiscoverInput,
   options: DiscoverOptionsInternal<TValid>,
   defaults: DiscoverMethodsConfigDefaults,
@@ -30,6 +46,7 @@ export const discover = async <TValid>(
     resolveUrlFn,
     resolveSiteUrlFn,
     ignoredExtensions,
+    acceptHeader,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
     concurrency = 3,
@@ -50,13 +67,17 @@ export const discover = async <TValid>(
   // Sanitize numeric options: reject NaN, < 1, and non-integer values, which
   // would otherwise hang the worker loop or fetch nothing.
   const safeConcurrency = toPositiveInteger(concurrency, 3)
-  const safeMaxUris = toPositiveInteger(maxUris, 50)
+  // No limit is a valid choice, which toPositiveInteger would read as invalid.
+  const safeMaxUris =
+    maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
   // Normalize input: string → fetch URL, object → use provided content.
   let hasInputFetchFailed = false
-  const inputUrl = typeof input === 'string' ? input : undefined
+  const inputUrl = isString(input) ? input : undefined
+  let requestedUrl: string | undefined
 
   if (inputUrl) {
+    requestedUrl = resolveInputUrl(inputUrl)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
@@ -99,17 +120,20 @@ export const discover = async <TValid>(
       sourceInput.url,
     )
 
-    if (siteUrl) {
+    // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
+    if (siteUrl && isHttpUrl(siteUrl)) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
 
       try {
-        const response = await fetchFn(siteUrl)
+        const response = await fetchFn(siteUrl, { headers: { Accept: htmlAcceptHeader } })
 
         siteInput = {
           url: response.url,
-          content: typeof response.body === 'string' ? response.body : '',
+          content: isString(response.body) ? response.body : '',
           headers: response.headers,
         }
+
+        requestedUrl = siteUrl
       } catch (error) {
         reportError(onError, error, { phase: 'resolveSiteUrl', url: siteUrl })
       }
@@ -125,6 +149,7 @@ export const discover = async <TValid>(
     methods,
     defaults,
     hasInputFetchFailed,
+    requestedUrl,
   )
 
   // Step 3: Discover URIs using selected methods.
@@ -136,6 +161,15 @@ export const discover = async <TValid>(
 
   // Step 4: Normalize and deduplicate URIs per method group, deduping across groups.
   const seen = new Set<string>()
+  // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
+  const readPageUrls = new Set(
+    [
+      sourceInput.content ? sourceInput.url : undefined,
+      siteInput?.content ? siteInput.url : undefined,
+    ]
+      .filter((url) => url !== undefined)
+      .map(stripHash),
+  )
   const methodGroups: Array<{ method: DiscoverMethod; entries: Array<DiscoverUriEntry> }> = []
   let remaining = safeMaxUris
 
@@ -160,19 +194,20 @@ export const discover = async <TValid>(
       .map((entry) => {
         return normalizeUriEntry(entry, resolveUrlFn, baseUrl, onError, ignoredExtensions)
       })
+      .map((entry) => (entry ? omitReadPages(entry, readPageUrls) : undefined))
       .filter((entry) => entry !== undefined)
 
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const uris = typeof entry.uri === 'string' ? [entry.uri] : entry.uri
+      const keys = coerceArray(entry.uri).map(getDedupeKey)
 
-      if (uris.some((uri) => seen.has(uri))) {
+      if (keys.some((key) => seen.has(key))) {
         return false
       }
 
-      for (const uri of uris) {
-        seen.add(uri)
+      for (const key of keys) {
+        seen.add(key)
       }
 
       return true
@@ -185,37 +220,42 @@ export const discover = async <TValid>(
 
   // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
-  const results: Array<DiscoverResult<TValid>> = []
-  const validUrls = new Set<string>()
-  const invalidUrls = new Set<string>()
+  const recorded: Array<{ entryIndex: number; result: DiscoverResult<TValid> }> = []
 
   let tested = 0
   let found = 0
 
   // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
-  // the final URL. Only the first result for each URL is kept.
-  const recordResult = (result: DiscoverResult<TValid>): void => {
-    const seenUrls = result.isValid ? validUrls : invalidUrls
+  // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
+  // first, so its method and hint do not depend on fetch timing.
+  const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
+    const existing = recorded.find((record) => {
+      return record.result.url === result.url && record.result.isValid === result.isValid
+    })
 
-    if (seenUrls.has(result.url)) {
+    if (!existing) {
+      recorded.push({ entryIndex, result })
+
+      if (result.isValid) {
+        found += 1
+      }
+
       return
     }
 
-    seenUrls.add(result.url)
-    results.push(result)
-
-    if (result.isValid) {
-      found += 1
+    if (entryIndex < existing.entryIndex) {
+      existing.entryIndex = entryIndex
+      existing.result = result
     }
   }
 
   const fetchAndExtract = async (url: string): Promise<DiscoverResult<TValid>> => {
     try {
-      const fetchResult = await fetchFn(url)
+      const fetchResult = await fetchFn(url, { headers: { Accept: acceptHeader } })
 
       return await extractFn({
         url: fetchResult.url,
-        content: typeof fetchResult.body === 'string' ? fetchResult.body : '',
+        content: isString(fetchResult.body) ? fetchResult.body : '',
         headers: fetchResult.headers,
         status: fetchResult.status,
       })
@@ -224,17 +264,26 @@ export const discover = async <TValid>(
     }
   }
 
-  const processUri = async (entry: DiscoverUriEntry, method: DiscoverMethod): Promise<void> => {
-    const alternatives = typeof entry.uri === 'string' ? [entry.uri] : entry.uri
+  const processUri = async (
+    entry: DiscoverUriEntry,
+    method: DiscoverMethod,
+    entryIndex: number,
+  ): Promise<void> => {
+    const alternatives = coerceArray(entry.uri)
 
-    for (const url of alternatives) {
+    for (const [index, url] of alternatives.entries()) {
       const extracted = await fetchAndExtract(url)
       const result = entry.hint
         ? { ...extracted, method, hint: entry.hint }
         : { ...extracted, method }
 
-      recordResult(result)
-      tested += 1
+      recordResult(result, entryIndex)
+
+      // The total counts candidates, so a candidate counts as tested once no alternative is left
+      // to try.
+      if (result.isValid || index === alternatives.length - 1) {
+        tested += 1
+      }
 
       attempt(
         () => onProgress?.({ tested, total, found, current: url, method, result }),
@@ -251,6 +300,8 @@ export const discover = async <TValid>(
     }
   }
 
+  let entryOffset = 0
+
   for (const { method, entries } of methodGroups) {
     if (stopOnFirstResult && found > 0) {
       break
@@ -260,7 +311,11 @@ export const discover = async <TValid>(
 
     reportStep({ step: 'validate', status: 'start', method, total: entries.length })
 
-    await processConcurrently(entries, (entry) => processUri(entry, method), {
+    const validateEntry = (entry: DiscoverUriEntry, index: number): Promise<void> => {
+      return processUri(entry, method, entryOffset + index)
+    }
+
+    await processConcurrently(entries, validateEntry, {
       concurrency: safeConcurrency,
       shouldStop: () => {
         return stopOnFirstResult && found > 0
@@ -275,10 +330,29 @@ export const discover = async <TValid>(
       found: found - foundBefore,
     })
 
+    entryOffset += entries.length
+
     if (stopOnFirstMethod && found > foundBefore) {
       break
     }
   }
 
+  // Candidates finish in any order, so the results follow the order the candidates were listed in.
+  const results = recorded
+    .sort((first, second) => first.entryIndex - second.entryIndex)
+    .map((record) => record.result)
+
   return includeInvalid ? results : results.filter((result) => result.isValid)
+}
+
+export const discover = async <TValid>(
+  input: DiscoverInput,
+  options: DiscoverOptionsInternal<TValid>,
+  defaults: DiscoverMethodsConfigDefaults,
+): Promise<Array<DiscoverResult<TValid>>> => {
+  try {
+    return await runDiscover(input, options, defaults)
+  } finally {
+    releaseParsedPage()
+  }
 }

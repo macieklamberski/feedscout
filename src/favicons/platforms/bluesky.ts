@@ -1,24 +1,24 @@
-import { isNonEmptyString } from 'trousse'
+import { bluesky } from 'urlatlas'
+import { bluesky as blueskyFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseBlueskyUrl } from '../../feeds/platforms/bluesky.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'bluesky'
 
 export const blueskyHandler: PlatformHandler = {
   match: (url) => {
-    return parseBlueskyUrl(url) !== undefined
+    return bluesky.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const handle = parseBlueskyUrl(url)?.handle
+    const page = bluesky.pages.readUrl(url)
 
-    if (!handle) {
+    if (!page) {
       return []
     }
 
-    return [{ platform, id: handle, url }]
+    return [{ platform, id: page.values.handle, url }]
   },
 }
 
@@ -27,13 +27,18 @@ export const blueskyEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const apiUrl = `https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${ref.id}`
-  const response = await context.fetchFn(apiUrl)
-  const data = parseResponseJson(response)
+  const api = blueskyFavicons.getFaviconEntry('api', { values: { handle: ref.id } })
 
-  if (isNonEmptyString(data.avatar)) {
-    return [data.avatar]
+  if (!api) {
+    return []
   }
 
-  return []
+  const response = await context.fetchFn(api.uri)
+  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+
+  if (!avatar) {
+    return []
+  }
+
+  return [avatar]
 }

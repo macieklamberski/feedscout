@@ -1,6 +1,6 @@
+import { exblog } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import { parseExblogUrl } from '../../feeds/platforms/exblog.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseText } from '../utils.js'
 
@@ -19,18 +19,18 @@ const parseLogo = (html: string): Array<string> => {
 
 export const exblogHandler: PlatformHandler = {
   match: (url) => {
-    return parseExblogUrl(url) !== undefined
+    return exblog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const blog = parseExblogUrl(url)?.blog
+    const page = exblog.pages.readUrl(url)
 
-    if (!blog) {
+    if (!page) {
       return []
     }
 
     if (!content) {
-      return [{ platform, id: blog, url }]
+      return [{ platform, id: page.values.blog, url }]
     }
 
     return parseLogo(content).map((uri) => ({ uri }))
@@ -42,7 +42,14 @@ export const exblogEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://${ref.id}.exblog.jp/`)
+  const values = exblog.pages.readUrl(ref.url)?.values
+  const blogUrl = values ? exblog.pages.buildUrl('blog', values) : undefined
+
+  if (!blogUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(blogUrl)
 
   return parseLogo(getResponseText(response))
 }

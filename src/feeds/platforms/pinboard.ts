@@ -1,64 +1,47 @@
-import { getPathSegments, isHostOf, parseUrl } from 'trousse'
+import { pinboard } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: bookmarks, popular, recent, user-tag.
 
 export type PinboardUrl =
   | { kind: 'userTag'; username: string; tags: Array<string> }
+  | { kind: 'userSource'; username: string; tags: Array<string>; source: string }
   | { kind: 'user'; username: string }
   | { kind: 'tag'; tags: Array<string> }
   | { kind: 'recent' }
   | { kind: 'popular' }
 
-const hosts = ['pinboard.in', 'www.pinboard.in']
+const feeds = withHintLabels(pinboard.feeds)
 
-const userRegex = /^u:(.+)$/i
-const tagRegex = /^t:(.+)$/i
-const recentRegex = /^\/recent\/?$/i
-
-const composeTagPath = (tags: Array<string>): string => {
-  return tags.map((tag) => `t:${tag}/`).join('')
-}
-
+// A tag is read as its `t:{tag}` segment, which the feed rows take as written.
 export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pinboard.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [first, ...rest] = getPathSegments(parsedUrl)
-  const username = first?.match(userRegex)?.[1]
+  if (page.key === 'source') {
+    const { username, tags = [], source } = page.values
 
-  // User bookmarks, narrowed by one or more tags: /u:{user}/t:{tag}/t:{tag}/.
-  if (username) {
-    const tags: Array<string> = []
-
-    for (const segment of rest) {
-      const tag = segment.match(tagRegex)?.[1]
-
-      if (tag) {
-        tags.push(tag)
-      }
-    }
-
-    if (tags.length > 0) {
-      return { kind: 'userTag', username, tags }
-    }
-
-    return { kind: 'user', username }
+    return { kind: 'userSource', username, tags, source }
   }
 
-  // Site-wide tag page: /t:{tag}/, where every segment is a tag.
-  const siteTags = [first, ...rest].map((segment) => segment?.match(tagRegex)?.[1])
-
-  if (siteTags.length > 0 && siteTags.every(Boolean)) {
-    return { kind: 'tag', tags: siteTags.filter((tag) => tag !== undefined) }
+  if (page.key === 'user-tag') {
+    return { kind: 'userTag', username: page.values.username, tags: page.values.tags }
   }
 
-  if (recentRegex.test(parsedUrl.pathname)) {
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
+  }
+
+  if (page.key === 'tag') {
+    return { kind: 'tag', tags: page.values.tags }
+  }
+
+  if (page.key === 'recent') {
     return { kind: 'recent' }
   }
 
@@ -77,21 +60,44 @@ export const pinboardHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinboard.pages.readUrl(url)?.rawValues
+
+    // The recent and popular lists need no value from the page, so every page builds them after its
+    // own feeds.
     if (parsed.kind === 'userTag') {
       return [
-        {
-          uri: `https://feeds.pinboard.in/rss/u:${parsed.username}/${composeTagPath(parsed.tags)}`,
-          hint: composeHint('pinboard:tag'),
-        },
+        feeds.getFeedEntry('user-tag', {
+          values: {
+            username: parsed.username,
+            tags: parsed.tags,
+          },
+          rawValues,
+        }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
+      ]
+    }
+
+    if (parsed.kind === 'userSource') {
+      return [
+        feeds.getFeedEntry('source', {
+          values: {
+            username: parsed.username,
+            tags: parsed.tags,
+            source: parsed.source,
+          },
+          rawValues,
+        }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
     if (parsed.kind === 'user') {
       return [
-        {
-          uri: `https://feeds.pinboard.in/rss/u:${parsed.username}/`,
-          hint: composeHint('pinboard:bookmarks'),
-        },
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
@@ -99,27 +105,18 @@ export const pinboardHandler: PlatformHandler = {
     // drops it until the backend is back.
     if (parsed.kind === 'tag') {
       return [
-        {
-          uri: `https://feeds.pinboard.in/rss/${composeTagPath(parsed.tags)}`,
-          hint: composeHint('pinboard:tag'),
-        },
+        feeds.getFeedEntry('tag', { values: { tags: parsed.tags }, rawValues }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
     if (parsed.kind === 'recent') {
-      return [
-        {
-          uri: 'https://feeds.pinboard.in/rss/recent/',
-          hint: composeHint('pinboard:recent'),
-        },
-      ]
+      return [feeds.getFeedEntry('recent'), feeds.getFeedEntry('popular')]
     }
 
-    return [
-      {
-        uri: 'https://feeds.pinboard.in/rss/popular/',
-        hint: composeHint('pinboard:popular'),
-      },
-    ]
+    return [feeds.getFeedEntry('popular'), feeds.getFeedEntry('recent')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

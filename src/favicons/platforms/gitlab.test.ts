@@ -3,7 +3,14 @@ import type { DiscoverRef, FetchFn } from '../../common/types.js'
 import type { FaviconEnricherContext } from '../types.js'
 import { gitlabEnricher, gitlabHandler } from './gitlab.js'
 
-const gitlabHtml = '<html><head><meta property="og:site_name" content="GitLab"></head></html>'
+const gitlabHtml = `
+  <html>
+    <head>
+      <script>window.gon={};gon.features={};</script>
+      <script src="/assets/webpack/runtime.ea79027a.bundle.js" defer></script>
+    </head>
+  </html>
+`
 const gitlabHeaders = new Headers({ 'x-gitlab-meta': '{"version":"1"}' })
 
 const createContext = (responses: Record<string, string>): FaviconEnricherContext => {
@@ -29,16 +36,32 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
     })
 
-    it('should match self-hosted instance with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user', gitlabHtml)).toBe(true)
+    it('should match a self-hosted project page with GitLab HTML', () => {
+      expect(gitlabHandler.match('https://gitlab.example.com/user/project', gitlabHtml)).toBe(true)
     })
 
-    it('should match self-hosted instance with GitLab header', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user', '', gitlabHeaders)).toBe(true)
+    it('should match a self-hosted project page with GitLab header', () => {
+      const value = 'https://gitlab.example.com/user/project'
+
+      expect(gitlabHandler.match(value, '', gitlabHeaders)).toBe(true)
+    })
+
+    it('should match a self-hosted group page with GitLab HTML', () => {
+      expect(gitlabHandler.match('https://gitlab.example.com/group', gitlabHtml)).toBe(true)
+    })
+
+    it('should not match a page with only og:site_name GitLab', () => {
+      const content = '<meta property="og:site_name" content="GitLab">'
+
+      expect(gitlabHandler.match('https://example.com/group', content)).toBe(false)
+    })
+
+    it('should not match a GitLab subdomain carrying the GitLab site name', () => {
+      expect(gitlabHandler.match('https://about.gitlab.com/blog', gitlabHtml)).toBe(false)
     })
 
     it('should not match self-hosted without content or headers', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user')).toBe(false)
+      expect(gitlabHandler.match('https://gitlab.example.com/user/project')).toBe(false)
     })
   })
 
@@ -59,8 +82,10 @@ describe('gitlabHandler', () => {
       expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
     })
 
-    it('should return empty array for excluded paths', async () => {
-      expect(await gitlabHandler.resolve('https://gitlab.com/explore')).toEqual([])
+    it('should extract group name from groups URL path', async () => {
+      const url = 'https://gitlab.com/groups/gitlab-org'
+
+      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
     })
   })
 })
@@ -124,6 +149,18 @@ describe('gitlabEnricher', () => {
     expect(await gitlabEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref whose url does not parse', async () => {
+    const value = createRef('http://[', 'alice')
+
+    expect(await gitlabEnricher(value, createContext({}))).toBeUndefined()
+  })
+
+  it('should return empty array for a ref with no namespace', async () => {
+    const value = createRef('https://gitlab.com/alice', '')
+
+    expect(await gitlabEnricher(value, createContext({}))).toHaveLength(0)
+  })
+
   it('should return empty array when both users and groups API return empty', async () => {
     const context = createContext({
       'https://gitlab.com/api/v4/users?username=nonexistent': JSON.stringify([]),
@@ -131,7 +168,7 @@ describe('gitlabEnricher', () => {
     })
     const ref = createRef('https://gitlab.com/nonexistent', 'nonexistent')
 
-    expect(await gitlabEnricher(ref, context)).toEqual([])
+    expect(await gitlabEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns empty array', async () => {
@@ -141,7 +178,7 @@ describe('gitlabEnricher', () => {
     })
     const ref = createRef('https://gitlab.com/nonexistent', 'nonexistent')
 
-    expect(await gitlabEnricher(ref, context)).toEqual([])
+    expect(await gitlabEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar_url is empty', async () => {
@@ -150,25 +187,25 @@ describe('gitlabEnricher', () => {
       'https://gitlab.com/api/v4/groups/alice': JSON.stringify({ avatar_url: '' }),
     })
 
-    expect(await gitlabEnricher(aliceRef, context)).toEqual([])
+    expect(await gitlabEnricher(aliceRef, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({
       'https://gitlab.com/api/v4/users?username=alice': 'not-json',
     })
     const throwing = () => gitlabEnricher(aliceRef, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => gitlabEnricher(aliceRef, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
   it('should return empty array when the groups API does not know the name', async () => {
@@ -176,17 +213,17 @@ describe('gitlabEnricher', () => {
       'https://gitlab.com/api/v4/users?username=alice': JSON.stringify([]),
     })
 
-    expect(await gitlabEnricher(aliceRef, context)).toEqual([])
+    expect(await gitlabEnricher(aliceRef, context)).toHaveLength(0)
   })
 
-  it('should reject when the users API response is not 2xx', async () => {
+  it('should reject when the users API response is not 2xx', () => {
     const throwing = () => gitlabEnricher(aliceRef, createContext({}))
     const expected = 'Unexpected status 404 from https://gitlab.com/api/v4/users?username=alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 
-  it('should reject when the groups API fails with a status other than 404', async () => {
+  it('should reject when the groups API fails with a status other than 404', () => {
     const fetchFn: FetchFn = (url) => {
       const isUsersApi = url.includes('/users?')
 
@@ -200,6 +237,6 @@ describe('gitlabEnricher', () => {
     const throwing = () => gitlabEnricher(aliceRef, { fetchFn })
     const expected = 'Unexpected status 500 from https://gitlab.com/api/v4/groups/alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

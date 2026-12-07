@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import type { HatenaAntennaPage } from './hatenaAntenna.js'
+import { getHatenaAntennaPage, hatenaAntennaHandler } from './hatenaAntenna.js'
+
+describe('getHatenaAntennaPage', () => {
+  const value = 'https://a.hatena.ne.jp/alice/?gid=441421'
+
+  it('should return the group the group nav shows in bold', () => {
+    const content = '<p id="pager_group"><a href="./">すべて</a> | <b>IT系</b></p>'
+    const expected: HatenaAntennaPage = { kind: 'group', username: 'alice', groupId: '441421' }
+
+    expect(getHatenaAntennaPage(value, content)).toEqual(expected)
+  })
+
+  it('should fall back to the antenna when the group nav shows no group in bold', () => {
+    const content = '<p id="pager_group"><a href="./">すべて</a> | <a href="./?gid=1">IT系</a></p>'
+    const expected: HatenaAntennaPage = { kind: 'antenna', username: 'alice' }
+
+    expect(getHatenaAntennaPage(value, content)).toEqual(expected)
+  })
+
+  it('should keep the group without content', () => {
+    const expected: HatenaAntennaPage = { kind: 'group', username: 'alice', groupId: '441421' }
+
+    expect(getHatenaAntennaPage(value, undefined)).toEqual(expected)
+  })
+})
+
+describe('hatenaAntennaHandler', () => {
+  const realGroup = `
+    <p id="pager_group" class="pager">
+    <a href="./">すべて</a> | <b>IT系</b> | <a href="./?gid=441422">ネタ</a>
+    </p>
+  `
+  const madeUpGroup = `
+    <p id="pager_group" class="pager">
+    <a href="./">すべて</a> | <a href="./?gid=441420">IT系</a> | <a href="./?gid=441422">ネタ</a>
+    </p>
+  `
+  const antennaFeed: Array<DiscoverUriEntry> = [
+    {
+      uri: 'http://a.hatena.ne.jp/alice/rss',
+      hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
+    },
+  ]
+
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://a.hatena.ne.jp/alice/'],
+      [true, 'https://a.hatena.ne.jp/alice/simple'],
+      [true, 'https://a.hatena.ne.jp/alice/?of=20'],
+      [true, 'https://a.hatena.ne.jp/alice/simple?gid=390986'],
+      [false, 'https://example.com/alice/'],
+      [false, 'https://a.hatena.ne.jp/'],
+      [false, 'https://a.hatena.ne.jp/robots.txt'],
+      [false, 'https://b.hatena.ne.jp/alice/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(hatenaAntennaHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Hatena Antenna', () => {
+      expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toHaveLength(0)
+    })
+
+    it('should return the antenna feed over http for an antenna page', () => {
+      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/')).toEqual(antennaFeed)
+    })
+
+    it('should return the group feed for a group page', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss?gid=390986',
+          hint: { key: 'hatena-antenna:group', label: 'Group' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/?gid=390986')).toEqual(
+        expected,
+      )
+    })
+
+    it('should return the group feed for a real group page that lists no page', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=441420'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss?gid=441420',
+          hint: { key: 'hatena-antenna:group', label: 'Group' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve(value, realGroup)).toEqual(expected)
+    })
+
+    it('should return the antenna feed for a made-up group', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
+
+      expect(hatenaAntennaHandler.resolve(value, madeUpGroup)).toEqual(antennaFeed)
+    })
+
+    it('should return the antenna feed for a group page of a user with no groups', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
+
+      expect(hatenaAntennaHandler.resolve(value, '<h1>aliceのアンテナ</h1>')).toEqual(antennaFeed)
+    })
+
+    it('should read a page with a long run of group navs in linear time', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
+      const content = '<p id="pager_group">'.repeat(10_000)
+
+      const result = hatenaAntennaHandler.resolve(value, content)
+
+      expect(result).toEqual(antennaFeed)
+    })
+
+    it('should return the antenna feed for an empty group id', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid='
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss',
+          hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the ungrouped feed for the ungrouped pages', () => {
+      const value = 'https://a.hatena.ne.jp/alice/?gid=null'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss?gid=null',
+          hint: { key: 'hatena-antenna:group', label: 'Group' },
+        },
+      ]
+
+      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the group hint for a group feed', () => {
+      const value = 'https://a.hatena.ne.jp/alice/rss?gid=390986'
+      const expected: DiscoverUriHint = { key: 'hatena-antenna:group', label: 'Group' }
+
+      expect(hatenaAntennaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a group feed as itself with the feed as content', async () => {
+      const value = 'http://a.hatena.ne.jp/alice/rss?gid=390986'
+      const content = '<rdf:RDF><channel rdf:about="http://a.hatena.ne.jp/alice/rss?gid=390986">'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [hatenaAntennaHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://a.hatena.ne.jp/alice/rss?gid=390986',
+          hint: { key: 'hatena-antenna:group', label: 'Group' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(content, undefined, options)).toEqual(expected)
+    })
+  })
+})

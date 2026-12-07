@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { RedditUrl } from './reddit.js'
 import { parseRedditUrl, redditHandler } from './reddit.js'
 
@@ -87,53 +89,60 @@ describe('parseRedditUrl', () => {
   })
 
   it('should return the user for a /user/ page', () => {
-    const expected: RedditUrl = { kind: 'user', username: 'spez' }
+    const expected: RedditUrl = { kind: 'user', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/user/spez')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/user/alice')).toEqual(expected)
   })
 
   it('should return the user for a /u/ page', () => {
-    const expected: RedditUrl = { kind: 'user', username: 'spez' }
+    const expected: RedditUrl = { kind: 'user', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/u/spez')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/u/alice')).toEqual(expected)
   })
 
   it('should return the user without a feed extension', () => {
-    const expected: RedditUrl = { kind: 'user', username: 'spez' }
+    const expected: RedditUrl = { kind: 'user', username: 'alice' }
 
-    expect(parseRedditUrl('https://www.reddit.com/u/spez.rss')).toEqual(expected)
-    expect(parseRedditUrl('https://www.reddit.com/user/spez.atom')).toEqual(expected)
+    expect(parseRedditUrl('https://www.reddit.com/u/alice.rss')).toEqual(expected)
+    expect(parseRedditUrl('https://www.reddit.com/user/alice.atom')).toEqual(expected)
   })
 
   it('should return the submitted page of a user', () => {
-    const expected: RedditUrl = { kind: 'submitted', username: 'spez' }
+    const expected: RedditUrl = { kind: 'submitted', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/user/spez/submitted')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/user/alice/submitted')).toEqual(expected)
   })
 
   it('should return the submitted page without a feed extension', () => {
-    const expected: RedditUrl = { kind: 'submitted', username: 'spez' }
+    const expected: RedditUrl = { kind: 'submitted', username: 'alice' }
 
-    expect(parseRedditUrl('https://www.reddit.com/user/spez/submitted.rss')).toEqual(expected)
+    expect(parseRedditUrl('https://www.reddit.com/user/alice/submitted.rss')).toEqual(expected)
   })
 
   it('should return the comments page of a user', () => {
-    const expected: RedditUrl = { kind: 'comments', username: 'spez' }
+    const expected: RedditUrl = { kind: 'comments', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/user/spez/comments')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/user/alice/comments')).toEqual(expected)
+  })
+
+  it('should return the post of a user for a profile post page', () => {
+    const value = 'https://reddit.com/user/alice/comments/abc123/whats_your_favorite'
+    const expected: RedditUrl = { kind: 'userPost', username: 'alice', postId: 'abc123' }
+
+    expect(parseRedditUrl(value)).toEqual(expected)
   })
 
   it('should return the user for an unknown user section', () => {
-    const expected: RedditUrl = { kind: 'user', username: 'spez' }
+    const expected: RedditUrl = { kind: 'user', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/user/spez/upvoted')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/user/alice/upvoted')).toEqual(expected)
   })
 
   it('should return the multireddit for a /user/ multireddit page', () => {
-    const value = 'https://reddit.com/user/kjoneslol/m/sfwpornnetwork'
+    const value = 'https://reddit.com/user/bob/m/sfwpornnetwork'
     const expected: RedditUrl = {
       kind: 'multireddit',
-      username: 'kjoneslol',
+      username: 'bob',
       multireddit: 'sfwpornnetwork',
     }
 
@@ -143,18 +152,18 @@ describe('parseRedditUrl', () => {
   it('should return the multireddit for a /u/ multireddit page', () => {
     const expected: RedditUrl = {
       kind: 'multireddit',
-      username: 'kjoneslol',
+      username: 'bob',
       multireddit: 'sfwpornnetwork',
     }
 
-    expect(parseRedditUrl('https://reddit.com/u/kjoneslol/m/sfwpornnetwork')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/u/bob/m/sfwpornnetwork')).toEqual(expected)
   })
 
   it('should return the multireddit without a feed extension', () => {
-    const value = 'https://www.reddit.com/user/kjoneslol/m/sfwpornnetwork.rss'
+    const value = 'https://www.reddit.com/user/bob/m/sfwpornnetwork.rss'
     const expected: RedditUrl = {
       kind: 'multireddit',
-      username: 'kjoneslol',
+      username: 'bob',
       multireddit: 'sfwpornnetwork',
     }
 
@@ -178,10 +187,10 @@ describe('parseRedditUrl', () => {
   })
 
   it('should return the multireddit for a capitalized multireddit path', () => {
-    const value = 'https://reddit.com/User/kjoneslol/M/sfwpornnetwork'
+    const value = 'https://reddit.com/User/bob/M/sfwpornnetwork'
     const expected: RedditUrl = {
       kind: 'multireddit',
-      username: 'kjoneslol',
+      username: 'bob',
       multireddit: 'sfwpornnetwork',
     }
 
@@ -189,9 +198,9 @@ describe('parseRedditUrl', () => {
   })
 
   it('should return the submitted posts for a capitalized submitted path', () => {
-    const expected: RedditUrl = { kind: 'submitted', username: 'spez' }
+    const expected: RedditUrl = { kind: 'submitted', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/U/spez/Submitted')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/U/alice/Submitted')).toEqual(expected)
   })
 
   it('should return the domain for a capitalized domain prefix', () => {
@@ -220,9 +229,9 @@ describe('parseRedditUrl', () => {
   })
 
   it('should return the comments page of a user for a capitalized comments path', () => {
-    const expected: RedditUrl = { kind: 'comments', username: 'spez' }
+    const expected: RedditUrl = { kind: 'comments', username: 'alice' }
 
-    expect(parseRedditUrl('https://reddit.com/user/spez/Comments')).toEqual(expected)
+    expect(parseRedditUrl('https://reddit.com/user/alice/Comments')).toEqual(expected)
   })
 
   it('should return undefined for a prefix without a name', () => {
@@ -318,7 +327,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -335,7 +344,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/hot/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -348,7 +357,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/new/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -361,7 +370,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/rising/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -374,7 +383,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/controversial/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -387,7 +396,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/top/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -400,7 +409,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/best/.rss',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -423,7 +432,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/top/.rss?t=week',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -436,7 +445,7 @@ describe('redditHandler', () => {
         [
           {
             uri: 'https://www.reddit.com/r/programming/controversial/.rss?t=all',
-            hint: { key: 'reddit:posts', label: 'Posts' },
+            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
           },
           {
             uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -453,12 +462,23 @@ describe('redditHandler', () => {
       },
     )
 
+    it('should keep the + of a combined subreddit as the page writes it', async () => {
+      const value = 'https://www.reddit.com/r/programming+javascript'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.reddit.com/r/programming+javascript/.rss',
+        hint: { key: 'reddit:subreddit', label: 'Subreddit' },
+      }
+      const [subredditFeed] = await redditHandler.resolve(value)
+
+      expect(subredditFeed).toEqual(expected)
+    })
+
     it('should drop unknown ?t= values', () => {
       const value = 'https://reddit.com/r/programming/top?t=garbage'
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/top/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -474,7 +494,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/new/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -490,7 +510,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -537,6 +557,18 @@ describe('redditHandler', () => {
       expect(redditHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should spell a ?t= value in another case as Reddit does', () => {
+      const value = 'https://www.reddit.com/top?t=Week'
+      const expected = [
+        {
+          uri: 'https://www.reddit.com/top/.rss?t=week',
+          hint: { key: 'reddit:posts', label: 'Posts' },
+        },
+      ]
+
+      expect(redditHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return sitewide sort feed for /best', () => {
       const value = 'https://www.reddit.com/best'
       const expected = [
@@ -552,7 +584,7 @@ describe('redditHandler', () => {
     it('should return empty array for /search without q', () => {
       const value = 'https://www.reddit.com/search'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return sitewide search feed for /search?q=', () => {
@@ -584,7 +616,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/programming/comments/.rss',
@@ -600,7 +632,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/programming/search.rss?q=rust&restrict_sr=on',
-          hint: { key: 'reddit:search', label: 'Search' },
+          hint: { key: 'reddit:subreddit-search', label: 'Subreddit search' },
         },
       ]
 
@@ -694,7 +726,7 @@ describe('redditHandler', () => {
     it('should not return subreddit-list feed for a path extending /subreddits', () => {
       const value = 'https://www.reddit.com/subredditsfoo'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for post comments', () => {
@@ -714,7 +746,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/domain/example.com/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:domain', label: 'Domain' },
         },
       ]
 
@@ -722,11 +754,11 @@ describe('redditHandler', () => {
     })
 
     it('should return RSS feed URL for user profile', () => {
-      const value = 'https://reddit.com/user/spez'
+      const value = 'https://reddit.com/user/alice'
       const expected = [
         {
-          uri: 'https://www.reddit.com/user/spez/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          uri: 'https://www.reddit.com/user/alice/.rss',
+          hint: { key: 'reddit:user', label: 'User' },
         },
       ]
 
@@ -734,15 +766,15 @@ describe('redditHandler', () => {
     })
 
     it('should return submitted and profile feeds for /user/{user}/submitted', () => {
-      const value = 'https://reddit.com/user/spez/submitted'
+      const value = 'https://reddit.com/user/alice/submitted'
       const expected = [
         {
-          uri: 'https://www.reddit.com/user/spez/submitted/.rss',
+          uri: 'https://www.reddit.com/user/alice/submitted/.rss',
           hint: { key: 'reddit:user-submitted', label: 'Submitted' },
         },
         {
-          uri: 'https://www.reddit.com/user/spez/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          uri: 'https://www.reddit.com/user/alice/.rss',
+          hint: { key: 'reddit:user', label: 'User' },
         },
       ]
 
@@ -750,15 +782,27 @@ describe('redditHandler', () => {
     })
 
     it('should return user-comments and profile feeds for /user/{user}/comments', () => {
-      const value = 'https://reddit.com/user/spez/comments'
+      const value = 'https://reddit.com/user/alice/comments'
       const expected = [
         {
-          uri: 'https://www.reddit.com/user/spez/comments/.rss',
+          uri: 'https://www.reddit.com/user/alice/comments/.rss',
           hint: { key: 'reddit:user-comments', label: 'Comments' },
         },
         {
-          uri: 'https://www.reddit.com/user/spez/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          uri: 'https://www.reddit.com/user/alice/.rss',
+          hint: { key: 'reddit:user', label: 'User' },
+        },
+      ]
+
+      expect(redditHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the post comments feed for a profile post', () => {
+      const value = 'https://reddit.com/user/alice/comments/abc123/whats_your_favorite'
+      const expected = [
+        {
+          uri: 'https://www.reddit.com/user/alice/comments/abc123/.rss',
+          hint: { key: 'reddit:post-comments', label: 'Post comments' },
         },
       ]
 
@@ -766,10 +810,10 @@ describe('redditHandler', () => {
     })
 
     it('should return RSS feed URL for multireddit', () => {
-      const value = 'https://reddit.com/user/kjoneslol/m/sfwpornnetwork'
+      const value = 'https://reddit.com/user/bob/m/sfwpornnetwork'
       const expected = [
         {
-          uri: 'https://www.reddit.com/user/kjoneslol/m/sfwpornnetwork/.rss',
+          uri: 'https://www.reddit.com/user/bob/m/sfwpornnetwork/.rss',
           hint: { key: 'reddit:multireddit', label: 'Multireddit' },
         },
       ]
@@ -780,7 +824,7 @@ describe('redditHandler', () => {
     it('should return empty array for invalid paths', () => {
       const value = 'https://reddit.com/about'
 
-      expect(redditHandler.resolve(value)).toEqual([])
+      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for homepage', () => {
@@ -801,7 +845,7 @@ describe('redditHandler', () => {
       const expected = [
         {
           uri: 'https://www.reddit.com/r/AskReddit/.rss',
-          hint: { key: 'reddit:posts', label: 'Posts' },
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
         },
         {
           uri: 'https://www.reddit.com/r/AskReddit/comments/.rss',
@@ -810,6 +854,34 @@ describe('redditHandler', () => {
       ]
 
       expect(redditHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the comments hint for a subreddit comments feed on the old host', () => {
+      const value = 'https://old.reddit.com/r/longevity/comments/.rss'
+      const expected: DiscoverUriHint = { key: 'reddit:comments', label: 'Comments' }
+
+      expect(redditHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a feed URL as itself', async () => {
+      const value = 'https://old.reddit.com/r/emacs.rss'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
+        },
+      ]
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [redditHandler],
+        baseUrl: value,
+      })
+
+      expect(result).toEqual(expected)
     })
   })
 })

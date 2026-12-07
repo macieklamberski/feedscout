@@ -1,25 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { parseWeblogLolUrl, type WeblogLolUrl, weblogLolHandler } from './weblogLol.js'
-
-describe('parseWeblogLolUrl', () => {
-  it('should return the blog for a blog subdomain', () => {
-    const expected: WeblogLolUrl = { kind: 'blog' }
-
-    expect(parseWeblogLolUrl('https://example.weblog.lol/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseWeblogLolUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { weblogLolHandler } from './weblogLol.js'
 
 describe('weblogLolHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.weblog.lol'],
-      [true, 'https://blog.example.weblog.lol'],
+      [false, 'https://blog.example.weblog.lol'],
       [false, 'https://weblog.lol'],
+      [false, 'https://www.weblog.lol'],
       [false, 'https://example.com'],
     ]
 
@@ -34,7 +25,7 @@ describe('weblogLolHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside weblog.lol', () => {
-      expect(weblogLolHandler.resolve('https://example.com/')).toEqual([])
+      expect(weblogLolHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and JSON feeds for blog', () => {
@@ -75,6 +66,50 @@ describe('weblogLolHandler', () => {
       ]
 
       expect(weblogLolHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return https feeds for an http blog page', () => {
+      const value = 'http://alice.weblog.lol/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.weblog.lol/rss.xml',
+          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.weblog.lol/atom.xml',
+          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.weblog.lol/feed.json',
+          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'json' },
+        },
+      ]
+
+      expect(weblogLolHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for an RSS feed', () => {
+      const value = 'https://alice.weblog.lol/rss.xml'
+      const expected: DiscoverUriHint = { key: 'weblog-lol:posts', label: 'Posts', format: 'rss' }
+
+      expect(weblogLolHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an RSS feed as itself', async () => {
+      const value = 'https://alice.weblog.lol/rss.xml'
+      const hint: DiscoverUriHint = { key: 'weblog-lol:posts', label: 'Posts', format: 'rss' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [weblogLolHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

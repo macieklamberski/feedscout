@@ -447,7 +447,7 @@ describe('discoverUrisFromHeaders', () => {
         Link: '<https://example.com/x>; title="; rel=alternate"; type="application/rss+xml"',
       })
       const result = discoverUrisFromHeaders(headers, defaultOptions)
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 })

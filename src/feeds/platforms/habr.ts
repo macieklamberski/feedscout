@@ -1,95 +1,92 @@
-import { getAnyOf, getPathSegments, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { habr } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: articles, company, hub, news, user.
+// Handler needed for: hub-posts.
 
-export type HabrUrl =
-  | { kind: 'hub'; language: string; hub: string }
-  | { kind: 'user'; language: string; username: string }
-  | { kind: 'company'; language: string; company: string }
-  | { kind: 'home'; language: string }
-
-const hosts = ['habr.com', 'www.habr.com']
-
-const hubRegex = /^(?:\/[a-z]{2})?\/hubs?\/([^/]+)/i
-const userRegex = /^(?:\/[a-z]{2})?\/users\/([^/]+)/i
-const companyRegex = /^(?:\/[a-z]{2})?\/compan(?:y|ies)\/([^/]+)/i
-
-const languages = ['ru', 'en']
-
-export const parseHabrUrl = (url: string): HabrUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const [first] = getPathSegments(parsedUrl)
-  const language = getAnyOf(first, languages) ?? 'ru'
-  const hub = pathname.match(hubRegex)?.[1]
-
-  if (hub) {
-    return { kind: 'hub', language, hub }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (username) {
-    return { kind: 'user', language, username }
-  }
-
-  const company = pathname.match(companyRegex)?.[1]
-
-  if (company) {
-    return { kind: 'company', language, company }
-  }
-
-  return { kind: 'home', language }
-}
+const feeds = withHintLabels(habr.feeds)
 
 export const habrHandler: PlatformHandler = {
   match: (url) => {
-    return parseHabrUrl(url) !== undefined
+    return habr.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHabrUrl(url)
+    const page = habr.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const base = `${origin}/${parsed.language}/rss`
-    const articles: DiscoverUriEntry = {
-      uri: `${base}/articles/`,
-      hint: composeHint('habr:articles'),
-    }
+    const { rawValues } = page
 
-    if (parsed.kind === 'hub') {
-      return [{ uri: `${base}/hub/${parsed.hub}/`, hint: composeHint('habr:hub') }, articles]
-    }
+    if (page.key === 'hub') {
+      const params = { hub: page.values.hub }
 
-    if (parsed.kind === 'user') {
       return [
-        { uri: `${base}/users/${parsed.username}/posts/`, hint: composeHint('habr:user') },
-        articles,
+        feeds.getFeedEntry('hub', { values: params, rawValues }),
+        feeds.getFeedEntry('hub-posts', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
-    if (parsed.kind === 'company') {
+    if (page.key === 'user') {
+      const params = { username: page.values.username }
+
       return [
-        {
-          uri: `${base}/companies/${parsed.company}/articles/`,
-          hint: composeHint('habr:company'),
-        },
-        articles,
+        feeds.getFeedEntry('user', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
       ]
     }
 
-    return [articles]
+    if (page.key === 'company') {
+      const params = { company: page.values.company }
+
+      return [
+        feeds.getFeedEntry('company', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
+    }
+
+    if (page.key === 'article') {
+      const params = { post: page.values.post }
+
+      if (page.values.company) {
+        return [
+          feeds.getFeedEntry('comments', { values: params }),
+          feeds.getFeedEntry('company', {
+            values: { company: page.values.company },
+            rawValues,
+          }),
+          feeds.getFeedEntry('articles'),
+          feeds.getFeedEntry('news'),
+        ]
+      }
+
+      return [
+        feeds.getFeedEntry('comments', { values: params }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
+    }
+
+    if (page.key === 'flow') {
+      const params = { flow: page.values.flow }
+
+      return [
+        feeds.getFeedEntry('flow', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
+    }
+
+    return [feeds.getFeedEntry('articles'), feeds.getFeedEntry('news')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

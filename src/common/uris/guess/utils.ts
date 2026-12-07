@@ -1,10 +1,22 @@
 import { Parser } from 'htmlparser2'
-import { getPathSegments, getRegistrableDomain, parseUrl } from 'trousse'
+import {
+  getPathSegments,
+  getRegistrableDomain,
+  isIpAddress,
+  isPresent,
+  isString,
+  parseUrl,
+} from 'trousse'
 import type { UriEntry } from '../../types.js'
 
-const ipAddressRegex = /^\d+\.\d+\.\d+\.\d+$/
+type ResolveUriFn = (uri: string) => string | undefined
 
-const resolveUri = (uri: string, base: string, origin: string, pathname: string): string => {
+const resolveUri = (
+  uri: string,
+  base: string,
+  origin: string,
+  pathname: string,
+): string | undefined => {
   if (uri.startsWith('/')) {
     return `${origin}${uri}`
   }
@@ -13,7 +25,32 @@ const resolveUri = (uri: string, base: string, origin: string, pathname: string)
     return `${origin}${pathname}${uri}`
   }
 
-  return new URL(uri, base).href
+  return parseUrl(uri, base)?.href
+}
+
+// An entry that does not resolve is skipped, and so is each alternative of one.
+const resolveEntries = (uris: Array<UriEntry>, resolve: ResolveUriFn): Array<UriEntry> => {
+  const entries: Array<UriEntry> = []
+
+  for (const uri of uris) {
+    if (isString(uri)) {
+      const resolved = resolve(uri)
+
+      if (resolved) {
+        entries.push(resolved)
+      }
+
+      continue
+    }
+
+    const alternatives = uri.map((alternative) => resolve(alternative)).filter(isPresent)
+
+    if (uri.length === 0 || alternatives.length > 0) {
+      entries.push(alternatives)
+    }
+  }
+
+  return entries
 }
 
 export const generateUrlCombinations = (
@@ -21,28 +58,26 @@ export const generateUrlCombinations = (
   uris: Array<UriEntry>,
 ): Array<UriEntry> => {
   return baseUrls.flatMap((base) => {
-    const parsed = new URL(base)
-    const origin = parsed.origin
-    const pathname = parsed.pathname
+    const parsed = parseUrl(base)
 
-    return uris.map((uri) => {
-      if (typeof uri === 'string') {
-        return resolveUri(uri, base, origin, pathname)
-      }
+    if (!parsed) {
+      return []
+    }
 
-      return uri.map((alternative) => resolveUri(alternative, base, origin, pathname))
-    })
+    const { origin, pathname } = parsed
+
+    return resolveEntries(uris, (uri) => resolveUri(uri, base, origin, pathname))
   })
 }
 
 // Unlike resolveUri, a leading slash anchors at the base's directory instead of the origin:
 // /feed.xml + https://example.com/blog/ → https://example.com/blog/feed.xml.
-const resolvePathUri = (uri: string, base: string): string => {
+const resolvePathUri = (uri: string, base: string): string | undefined => {
   if (uri.startsWith('/')) {
-    return new URL(uri.slice(1), base).href
+    return parseUrl(uri.slice(1), base)?.href
   }
 
-  return new URL(uri, base).href
+  return parseUrl(uri, base)?.href
 }
 
 // Resolves every URI against each base's directory: query URIs append to the directory
@@ -54,13 +89,7 @@ export const generatePathUrlCombinations = (
   return pathBases.flatMap((base) => {
     const normalizedBase = base.endsWith('/') ? base : `${base}/`
 
-    return uris.map((uri) => {
-      if (typeof uri === 'string') {
-        return resolvePathUri(uri, normalizedBase)
-      }
-
-      return uri.map((alternative) => resolvePathUri(alternative, normalizedBase))
-    })
+    return resolveEntries(uris, (uri) => resolvePathUri(uri, normalizedBase))
   })
 }
 
@@ -78,7 +107,7 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
   const segments = url.pathname
     .split('/')
     .slice(1, -1)
-    .filter((segment) => segment !== '')
+    .filter((segment) => segment)
   const bases: Array<string> = []
   let base = `${url.origin}/`
 
@@ -91,7 +120,8 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
 }
 
 // Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
-// and returns them as path bases for probing, preserving the segment's original casing.
+// and returns them as path bases for probing, preserving the segment's original casing. Links
+// that differ only in case count once, under the first spelling.
 export const extractSectionBaseUrls = (
   content: string,
   baseUrl: string,
@@ -103,7 +133,7 @@ export const extractSectionBaseUrls = (
     return []
   }
 
-  const bases = new Set<string>()
+  const bases = new Map<string, string>()
   const parser = new Parser(
     {
       onopentag: (name, attributes) => {
@@ -120,8 +150,10 @@ export const extractSectionBaseUrls = (
         const segments = getPathSegments(url)
         const segment = segments.length === 1 ? segments[0] : undefined
 
-        if (segment && sectionNames.includes(segment.toLowerCase())) {
-          bases.add(`${url.origin}/${segment}/`)
+        const key = segment?.toLowerCase()
+
+        if (segment && key && sectionNames.includes(key) && !bases.has(key)) {
+          bases.set(key, `${url.origin}/${segment}/`)
         }
       },
     },
@@ -131,10 +163,11 @@ export const extractSectionBaseUrls = (
   parser.write(content)
   parser.end()
 
-  return [...bases]
+  return [...bases.values()]
 }
 
 export const getWwwCounterpart = (baseUrl: string): string => {
+  // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
   const url = new URL(baseUrl)
   const port = url.port ? `:${url.port}` : ''
 
@@ -148,14 +181,16 @@ export const getWwwCounterpart = (baseUrl: string): string => {
 }
 
 export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): Array<string> => {
-  const url = new URL(baseUrl)
+  const url = parseUrl(baseUrl)
+
+  if (!url) {
+    return []
+  }
+
   const hostname = url.hostname
 
-  // Check if hostname is an IP address (simple check for digits and dots)
-  const isIpAddress = ipAddressRegex.test(hostname)
-
   // Handle edge cases: localhost, IPs
-  if (hostname === 'localhost' || isIpAddress) {
+  if (hostname === 'localhost' || isIpAddress(hostname)) {
     return []
   }
 
@@ -171,7 +206,7 @@ export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): 
   const port = url.port ? `:${url.port}` : ''
 
   return prefixes.map((prefix) => {
-    const hostname = prefix === '' ? rootDomain : `${prefix}.${rootDomain}`
+    const hostname = prefix ? `${prefix}.${rootDomain}` : rootDomain
     return `${protocol}//${hostname}${port}`
   })
 }

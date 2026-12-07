@@ -32,10 +32,19 @@ describe('amebloHandler', () => {
       expect(result).toEqual(expected)
     })
 
+    it('should return empty array for the default profile image', async () => {
+      const value = createPage(
+        '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"https://stat.profile.ameba.jp/profile_images/common/noimage_default.gif"}}}}}',
+      )
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+
+      expect(result).toHaveLength(0)
+    })
+
     it('should return empty array when blogger is missing from bloggerMap', async () => {
       const result = await amebloHandler.resolve('https://ameblo.jp/bob/', alicePage)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when image_filepath is absent', async () => {
@@ -44,7 +53,7 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when image_filepath is empty string', async () => {
@@ -53,27 +62,36 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
-    it('should throw when INIT_DATA is invalid JSON', () => {
-      const value = createPage('{"bloggerState":')
-      const throwing = () => amebloHandler.resolve('https://ameblo.jp/alice/', value)
+    it('should return empty array when image_filepath is not a URL', async () => {
+      const value = createPage(
+        '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"profile_images/a.jpg"}}}}}',
+      )
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(throwing).toThrow()
+      expect(result).toHaveLength(0)
+    })
+
+    it('should return empty array when INIT_DATA is invalid JSON', async () => {
+      const value = createPage('{"bloggerState":')
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when page has no INIT_DATA', async () => {
       const value = '<html><head><title>Alice</title></head></html>'
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when content is not provided', async () => {
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/')
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 })

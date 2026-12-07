@@ -1,49 +1,56 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { transistor } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type TransistorUrl = { kind: 'show'; slug: string }
+export type TransistorPage = { kind: 'show'; slug: string }
 
-const domains = ['transistor.fm']
+const feeds = withHintLabels(transistor.feeds)
 
-// The show page links its feed, and the feed slug is not always the subdomain.
-const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([\w-]+)/
+const readFeedSlug = (href: string | undefined): string | undefined => {
+  const feed = transistor.feeds.readUrl(href ?? '')
 
-// Reserved Transistor subdomains that aren't user shows. Without this guard the
-// handler emits feeds.transistor.fm/{www|share|support|...} URLs that 404.
-const excludedSubdomains = ['www', 'feeds', 'share', 'support', 'help', 'developers', 'api', 'cdn']
-
-export const parseTransistorUrl = (url: string): TransistorUrl | undefined => {
-  const slug = getSubdomain(url, domains)
-
-  if (!slug || isAnyOf(slug, excludedSubdomains)) {
+  if (feed?.key !== 'podcast') {
     return
   }
 
-  return { kind: 'show', slug }
+  return feed.values.slug
+}
+
+export const getTransistorPage = (
+  url: string,
+  content: string | undefined,
+): TransistorPage | undefined => {
+  const page = transistor.pages.readUrl(url)
+
+  if (!page) {
+    return
+  }
+
+  // The show page links its feed, and the feed slug is not always the subdomain.
+  const feedLink = findElement(content, (element) => {
+    return readFeedSlug(element.attribs.href) !== undefined
+  })
+
+  return { kind: 'show', slug: readFeedSlug(feedLink?.attribs.href) ?? page.values.slug }
 }
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    return parseTransistorUrl(url) !== undefined
+    return transistor.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const parsed = parseTransistorUrl(url)
+    const page = getTransistorPage(url, content)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    const slug = content?.match(feedSlugRegex)?.[1] ?? parsed.slug
-
-    return [
-      {
-        uri: `https://feeds.transistor.fm/${slug}`,
-        hint: composeHint('transistor:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { slug: page.slug } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

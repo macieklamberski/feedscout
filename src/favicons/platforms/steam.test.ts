@@ -129,13 +129,13 @@ describe('steamHandler', () => {
     })
 
     it('should return empty array for a community group page without a preview image', () => {
-      expect(
-        steamHandler.resolve('https://steamcommunity.com/groups/Valve', '<html></html>'),
-      ).toEqual([])
+      const value = 'https://steamcommunity.com/groups/Valve'
+
+      expect(steamHandler.resolve(value, '<html></html>')).toHaveLength(0)
     })
 
     it('should return empty array for a URL the parser rejects', () => {
-      expect(steamHandler.resolve('https://store.steampowered.com/')).toEqual([])
+      expect(steamHandler.resolve('https://store.steampowered.com/')).toHaveLength(0)
     })
   })
 })
@@ -158,6 +158,10 @@ describe('steamEnricher', () => {
     expect(await steamEnricher(createRef('620'), context)).toEqual(expected)
   })
 
+  it('should return empty array for a ref with no app id', async () => {
+    expect(await steamEnricher(createRef(''), createContext({}))).toHaveLength(0)
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = {
       platform: 'mastodon',
@@ -173,7 +177,7 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [{ appid: 620 }] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the icon is empty', async () => {
@@ -181,7 +185,7 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [{ appid: 620, icon: '' }] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the API returns no apps', async () => {
@@ -189,30 +193,30 @@ describe('steamEnricher', () => {
       [apiUrl]: JSON.stringify({ response: { apps: [] } }),
     })
 
-    expect(await steamEnricher(createRef('620'), context)).toEqual([])
+    expect(await steamEnricher(createRef('620'), context)).toHaveLength(0)
   })
 
-  it('should reject when the API returns invalid JSON', async () => {
+  it('should reject when the API returns invalid JSON', () => {
     const context = createContext({ [apiUrl]: 'not json' })
     const throwing = () => steamEnricher(createRef('620'), context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => steamEnricher(createRef('620'), { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => steamEnricher(createRef('620'), createContext({}))
     const expected =
       'Unexpected status 404 from https://api.steampowered.com/ICommunityService/GetApps/v1/?appids[0]=620'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

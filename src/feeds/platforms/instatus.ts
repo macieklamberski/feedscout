@@ -1,14 +1,15 @@
-import { getPathSegments, parseUrl } from 'trousse'
+import { instatus } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
-
-export type InstatusUrl = { kind: 'status'; language?: string }
-
-const languageRegex = /^[a-z]{2}(?:-[a-z]{2})?$/i
+// Discoverability: Partially discoverable without handler.
+// Generic finds: history.
+// Handler adds formats for: history (rss).
 
 const pageMarkers = ['custom-html-above-header', 'custom-html-below-footer']
+
+const feeds = withHintLabels(instatus.feeds)
 
 export const isInstatusHtml = (content: string): boolean => {
   return pageMarkers.every((marker) => content.includes(marker))
@@ -18,46 +19,29 @@ export const isInstatusHeaders = (headers: Headers): boolean => {
   return headers.get('x-matched-path')?.startsWith('/[lang]/[url]/[type]/[userId]') ?? false
 }
 
-// A page in a translation (`/de`, `/zh-tw`) links the history feeds translated to it.
-export const parseInstatusUrl = (url: string): InstatusUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const [language] = getPathSegments(parsedUrl)
-
-  if (language && languageRegex.test(language)) {
-    return { kind: 'status', language }
-  }
-
-  return { kind: 'status' }
-}
-
 export const instatusHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders })) {
-      return false
+    const page = instatus.pages.readUrl(url)
+
+    if (page) {
+      return page.key === 'status'
     }
 
-    return parseInstatusUrl(url) !== undefined
+    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders }, url)
   },
 
   resolve: (url) => {
-    const parsed = parseInstatusUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const { language } = parsed
-    const base = language ? `${origin}/${language}` : origin
-
     return [
-      { uri: `${base}/history.rss`, hint: composeHint('instatus:history', 'rss') },
-      { uri: `${base}/history.atom`, hint: composeHint('instatus:history', 'atom') },
+      pageFeeds.getFeedEntry('history', { format: 'rss' }),
+      pageFeeds.getFeedEntry('history', { format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

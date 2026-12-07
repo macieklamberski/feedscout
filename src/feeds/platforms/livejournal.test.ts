@@ -1,46 +1,14 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import { type LivejournalUrl, livejournalHandler, parseLivejournalUrl } from './livejournal.js'
-
-describe('parseLivejournalUrl', () => {
-  it('should return the journal for a journal subdomain', () => {
-    const expected: LivejournalUrl = { kind: 'journal' }
-
-    expect(parseLivejournalUrl('https://example.livejournal.com/')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const expected: LivejournalUrl = { kind: 'journal', tag: 'books' }
-
-    expect(parseLivejournalUrl('https://example.livejournal.com/tag/books')).toEqual(expected)
-  })
-
-  it('should return the user for a www users path', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'news' }
-
-    expect(parseLivejournalUrl('https://www.livejournal.com/users/news')).toEqual(expected)
-  })
-
-  it('should return the user for a legacy users host page', () => {
-    const expected: LivejournalUrl = { kind: 'journal', username: 'news' }
-
-    expect(parseLivejournalUrl('https://users.livejournal.com/news')).toEqual(expected)
-  })
-
-  it('should return undefined for the syndicated host', () => {
-    expect(parseLivejournalUrl('https://syndicated.livejournal.com/feed')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseLivejournalUrl('https://example.com/')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { livejournalHandler } from './livejournal.js'
 
 describe('livejournalHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.livejournal.com'],
-      [true, 'https://blog.example.livejournal.com'],
+      [false, 'https://blog.example.livejournal.com'],
       [true, 'https://www.livejournal.com/users/bob'],
       [true, 'https://www.livejournal.com/~bob'],
       [true, 'https://users.livejournal.com/bob'],
@@ -48,9 +16,19 @@ describe('livejournalHandler', () => {
       [false, 'https://www.livejournal.com'],
       [false, 'https://users.livejournal.com'],
       [false, 'https://community.livejournal.com'],
-      [false, 'https://syndicated.livejournal.com'],
       [false, 'https://livejournal.com'],
       [false, 'https://example.com'],
+      [true, 'https://example.livejournal.com/'],
+      [true, 'https://www.livejournal.com/users/alice/tag/books'],
+      [true, 'https://users.livejournal.com/alice/tag/books'],
+      [true, 'https://example.livejournal.com/tag/books'],
+      [true, 'https://www.livejournal.com/users/news'],
+      [true, 'https://users.livejournal.com/news'],
+      [true, 'https://static.livejournal.com/'],
+      [false, 'https://m.livejournal.com/read/user/someuser/'],
+      [false, 'https://syndicated.livejournal.com/somefeed/'],
+      [false, 'https://www.livejournal.com/users/robots.txt'],
+      [false, 'https://users.livejournal.com/robots.txt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -63,8 +41,54 @@ describe('livejournalHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return an empty array for a path username that is no host label', () => {
+      const value = 'https://www.livejournal.com/~..'
+
+      expect(livejournalHandler.resolve(value)).toHaveLength(0)
+    })
+
+    it('should return an empty array for a path username with an encoded space', () => {
+      const value = 'https://www.livejournal.com/users/john%20smith/'
+
+      expect(livejournalHandler.resolve(value)).toHaveLength(0)
+    })
+
+    it('should write an underscore in a path username as a hyphen in the host', async () => {
+      const value = 'https://www.livejournal.com/users/foo_bar/'
+
+      const [first] = await livejournalHandler.resolve(value)
+
+      expect(first).toEqual({
+        uri: 'https://foo-bar.livejournal.com/data/rss',
+        hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+      })
+    })
+
+    it('should keep a username with an edge underscore on the users host', async () => {
+      const value = 'https://users.livejournal.com/_foo_/'
+
+      const [first] = await livejournalHandler.resolve(value)
+
+      expect(first).toEqual({
+        uri: 'https://users.livejournal.com/-foo-/data/rss',
+        hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+      })
+    })
+
+    it('should keep a www path username ending with an underscore on the users host', async () => {
+      const value = 'https://www.livejournal.com/users/alice_/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://users.livejournal.com/alice-/data/rss',
+        hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+      }
+
+      const [first] = await livejournalHandler.resolve(value)
+
+      expect(first).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside LiveJournal', () => {
-      expect(livejournalHandler.resolve('https://example.com/')).toEqual([])
+      expect(livejournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the tag feed for a capitalized tag segment', () => {
@@ -137,6 +161,34 @@ describe('livejournalHandler', () => {
 
     it('should add tag-filtered feeds for /tag/ paths', () => {
       const value = 'https://alice.livejournal.com/tag/television'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.livejournal.com/data/rss?tag=television',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom?tag=television',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should add tag-filtered feeds for a tag page on the users host', () => {
+      const value = 'https://users.livejournal.com/alice/tag/television'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://alice.livejournal.com/data/rss?tag=television',
@@ -252,11 +304,11 @@ describe('livejournalHandler', () => {
     })
 
     it('should return empty array for legacy host without user segment', () => {
-      expect(livejournalHandler.resolve('https://users.livejournal.com/')).toEqual([])
+      expect(livejournalHandler.resolve('https://users.livejournal.com/')).toHaveLength(0)
     })
 
     it('should return empty array for www host without user selector', () => {
-      expect(livejournalHandler.resolve('https://www.livejournal.com/random')).toEqual([])
+      expect(livejournalHandler.resolve('https://www.livejournal.com/random')).toHaveLength(0)
     })
 
     it('should canonicalise community.livejournal.com/{user} legacy host', () => {
@@ -277,6 +329,54 @@ describe('livejournalHandler', () => {
       ]
 
       expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the http scheme of a journal subdomain page', () => {
+      const value = 'http://foo-bar.livejournal.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://foo-bar.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://foo-bar.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'http://foo-bar.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a feed on the users host', () => {
+      const value = 'https://users.livejournal.com/-bob-/data/rss'
+      const expected: DiscoverUriHint = { key: 'livejournal:posts', label: 'Posts', format: 'rss' }
+
+      expect(livejournalHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a tag feed on the community host as itself', async () => {
+      const value = 'https://community.livejournal.com/-alice/data/rss?tag=title%3A+example'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://community.livejournal.com/-alice/data/rss?tag=title%3A+example',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'rss' },
+        },
+      ]
+      const entries = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [livejournalHandler],
+        baseUrl: value,
+      })
+
+      expect(entries).toEqual(expected)
     })
   })
 })

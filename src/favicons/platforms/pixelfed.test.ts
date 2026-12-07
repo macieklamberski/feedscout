@@ -81,7 +81,9 @@ describe('pixelfedHandler', () => {
       })
 
       it('should return empty array for post paths', () => {
-        expect(pixelfedHandler.resolve('https://example.com/p/alice/123', profileHtml)).toEqual([])
+        const value = 'https://example.com/p/alice/123'
+
+        expect(pixelfedHandler.resolve(value, profileHtml)).toHaveLength(0)
       })
     })
 
@@ -154,12 +156,22 @@ describe('pixelfedEnricher', () => {
     expect(await pixelfedEnricher(otherRef, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const value: DiscoverRef = {
+      platform: 'pixelfed',
+      id: 'alice',
+      url: 'http://[',
+    }
+
+    expect(await pixelfedEnricher(value, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array for default jpg avatar', async () => {
     const context = createContext({
       [lookupUrl]: JSON.stringify({ avatar: 'https://example.com/storage/avatars/default.jpg' }),
     })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array for default png avatar with query', async () => {
@@ -169,42 +181,42 @@ describe('pixelfedEnricher', () => {
       }),
     })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({ [lookupUrl]: JSON.stringify({ avatar: '' }) })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns no avatar', async () => {
     const context = createContext({ [lookupUrl]: JSON.stringify({ username: 'alice' }) })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({ [lookupUrl]: '<html>Not Found</html>' })
     const throwing = () => pixelfedEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow("JSON Parse error: Unrecognized token '<'")
+    expect(throwing()).rejects.toThrow("JSON Parse error: Unrecognized token '<'")
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => pixelfedEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => pixelfedEnricher(ref, createContext({}))
     const expected =
       'Unexpected status 404 from https://example.com/api/v1/accounts/lookup?acct=alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

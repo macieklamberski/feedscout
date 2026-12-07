@@ -1,25 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { parseRoyalroadUrl, type RoyalroadUrl, royalroadHandler } from './royalroad.js'
-
-describe('parseRoyalroadUrl', () => {
-  it('should return the fiction for a chapter page', () => {
-    const expected: RoyalroadUrl = { kind: 'fiction', fictionId: '21220' }
-
-    expect(
-      parseRoyalroadUrl(
-        'https://www.royalroad.com/fiction/21220/mother-of-learning/chapter/301778/1-good-morning-brother',
-      ),
-    ).toEqual(expected)
-  })
-
-  it('should return undefined for a profile page', () => {
-    expect(parseRoyalroadUrl('https://www.royalroad.com/profile/100374')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRoyalroadUrl('https://example.com/fiction/21220')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { royalroadHandler } from './royalroad.js'
 
 describe('royalroadHandler', () => {
   describe('match', () => {
@@ -49,7 +32,7 @@ describe('royalroadHandler', () => {
     })
 
     it('should not match a profile page', () => {
-      expect(royalroadHandler.match('https://www.royalroad.com/profile/100374')).toBe(false)
+      expect(royalroadHandler.match('https://www.royalroad.com/profile/123456')).toBe(false)
     })
 
     it('should not match a fiction list', () => {
@@ -78,7 +61,35 @@ describe('royalroadHandler', () => {
     })
 
     it('should return an empty array without a fiction id', () => {
-      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/100374')).toEqual([])
+      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/123456')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the fiction hint for a fiction feed under the fiction path', () => {
+      const value = 'https://www.royalroad.com/fiction/syndication/12345'
+      const expected: DiscoverUriHint = { key: 'royalroad:fiction', label: 'Fiction' }
+
+      expect(royalroadHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('as a feed URL input', () => {
+    it('should return a fiction feed on the bare host as given', async () => {
+      const value = 'http://royalroad.com/syndication/12345'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [royalroadHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://royalroad.com/syndication/12345',
+          hint: { key: 'royalroad:fiction', label: 'Fiction' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

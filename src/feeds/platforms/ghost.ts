@@ -1,65 +1,40 @@
-import { isSubdomainOf } from 'trousse'
+import { ghost } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type GhostUrl =
-  | { kind: 'tag'; tag: string }
-  | { kind: 'author'; author: string }
-  | { kind: 'blog' }
-
-const domains = ['ghost.io']
-const tagRegex = /^\/tag\/([^/]+)/i
-const authorRegex = /^\/author\/([^/]+)/i
-
-export const parseGhostUrl = (url: string): GhostUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
-  const { pathname } = new URL(url)
-  const tag = pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
-  }
-
-  const author = pathname.match(authorRegex)?.[1]
-
-  if (author) {
-    return { kind: 'author', author }
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(ghost.feeds)
 
 export const ghostHandler: PlatformHandler = {
   match: (url) => {
-    return parseGhostUrl(url) !== undefined
+    return ghost.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseGhostUrl(url)
+    const page = ghost.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const blog = { uri: `${origin}/rss/`, hint: composeHint('ghost:blog') }
-
-    if (parsed.kind === 'tag') {
-      return [{ uri: `${origin}/tag/${parsed.tag}/rss/`, hint: composeHint('ghost:tag') }, blog]
-    }
-
-    if (parsed.kind === 'author') {
+    if (page.key === 'tag') {
       return [
-        { uri: `${origin}/author/${parsed.author}/rss/`, hint: composeHint('ghost:author') },
-        blog,
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
       ]
     }
 
-    return [blog]
+    if (page.key === 'author') {
+      return [
+        pageFeeds.getFeedEntry('author', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

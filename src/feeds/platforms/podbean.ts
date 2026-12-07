@@ -1,54 +1,33 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { podbean } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: podcast.
+// Handler needed for: latest.
 
-export type PodbeanUrl = { kind: 'podcast'; show: string }
-
-const domains = ['podbean.com']
-
-// Reserved Podbean subdomains that aren't user shows. Without this guard, hitting
-// podbean.com corporate/infra hosts produces feed.podbean.com/{reserved}/feed.xml
-// URLs that resolve to real but unrelated user-owned shows (e.g. "The www's Podcast").
-const excludedSubdomains = [
-  'www',
-  'feed',
-  'pbcdn1',
-  'sponsorship',
-  'podads',
-  'help',
-  'blog',
-  'support',
-]
-
-export const parsePodbeanUrl = (url: string): PodbeanUrl | undefined => {
-  const show = getSubdomain(url, domains)
-
-  if (!show || isAnyOf(show, excludedSubdomains)) {
-    return
-  }
-
-  return { kind: 'podcast', show }
-}
+const feeds = withHintLabels(podbean.feeds)
 
 export const podbeanHandler: PlatformHandler = {
+  // The feed host serves every show by path, so it names no show.
   match: (url) => {
-    return parsePodbeanUrl(url) !== undefined
+    return podbean.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url) => {
-    const parsed = parsePodbeanUrl(url)
+    const page = podbean.pages.readUrl(url)
 
-    if (!parsed) {
+    if (page?.key !== 'podcast') {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `https://feed.podbean.com/${parsed.show}/feed.xml`,
-        hint: composeHint('podbean:podcast'),
-      },
+      feeds.getFeedEntry('podcast', { values, rawValues }),
+      feeds.getFeedEntry('latest', { values, rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

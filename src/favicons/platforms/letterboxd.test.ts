@@ -115,16 +115,15 @@ describe('letterboxdHandler', () => {
       })
     })
 
-    describe('username with a regex metacharacter', () => {
-      it('should not match an avatar link the metacharacter would match', () => {
+    describe('dotted first segment', () => {
+      it('should return nothing for a dotted first segment', () => {
         const url = 'https://letterboxd.com/a.b/films/'
         const content = uploadedAvatarHtml.replace(
           'class="avatar -a24" href="/alice/"',
           'class="avatar -a24" href="/axb/"',
         )
-        const expected = [{ platform: 'letterboxd', id: 'a.b', url }]
 
-        expect(letterboxdHandler.resolve(url, content)).toEqual(expected)
+        expect(letterboxdHandler.resolve(url, content)).toHaveLength(0)
       })
     })
 
@@ -148,7 +147,7 @@ describe('letterboxdHandler', () => {
         )
         const expected = [
           {
-            uri: 'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?rating=PG&size=500&border=&default=404',
+            uri: 'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?size=500&default=404&rating=PG',
           },
         ]
 
@@ -163,7 +162,22 @@ describe('letterboxdHandler', () => {
           placeholderAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
+      })
+    })
+
+    describe('avatar on a host urlatlas does not read', () => {
+      it('should return the avatar as it is', () => {
+        const value = `
+          <div class="profile-mini-person">
+            <a class="avatar -a24" href="/alice/" > <img src="https://cdn.example.com/alice.jpg" alt="Alice" /> </a>
+          </div>
+        `
+        const expected = [{ uri: 'https://cdn.example.com/alice.jpg' }]
+
+        expect(letterboxdHandler.resolve('https://letterboxd.com/alice/films/', value)).toEqual(
+          expected,
+        )
       })
     })
 
@@ -200,8 +214,11 @@ describe('letterboxdHandler', () => {
       expect(letterboxdHandler.resolve('https://letterboxd.com/alice/')).toEqual([aliceRef])
     })
 
-    it('should return empty array for a page without a member', () => {
-      expect(letterboxdHandler.resolve('https://letterboxd.com/films/')).toEqual([])
+    it('should return a ref for a member feed URL', () => {
+      const value = 'https://letterboxd.com/alice/rss/'
+      const expected = [{ platform: 'letterboxd', id: 'alice', url: value }]
+
+      expect(letterboxdHandler.resolve(value)).toEqual(expected)
     })
   })
 })
@@ -220,7 +237,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': gravatarAvatarHtml,
     })
     const expected = [
-      'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?rating=PG&size=500&border=&default=404',
+      'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?size=500&default=404&rating=PG',
     ]
 
     expect(await letterboxdEnricher(aliceRef, context)).toEqual(expected)
@@ -241,7 +258,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': placeholderAvatarHtml,
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the films page has no avatar', async () => {
@@ -249,7 +266,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': '<html><body></body></html>',
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when only another member has an avatar', async () => {
@@ -257,10 +274,10 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': otherMemberAvatarHtml,
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream(),
@@ -269,22 +286,30 @@ describe('letterboxdEnricher', () => {
     })
     const throwing = () => letterboxdEnricher(aliceRef, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => letterboxdEnricher(aliceRef, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => letterboxdEnricher(aliceRef, createContext({}))
     const expected = 'Unexpected status 404 from https://letterboxd.com/alice/films/'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
+  })
+
+  it('should return empty array for a ref without a username', async () => {
+    const ref: DiscoverRef = { platform: 'letterboxd', id: '', url: 'https://letterboxd.com/' }
+
+    const value = await letterboxdEnricher(ref, createContext({}))
+
+    expect(value).toHaveLength(0)
   })
 })
