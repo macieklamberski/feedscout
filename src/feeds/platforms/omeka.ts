@@ -14,8 +14,6 @@ export type OmekaPage =
 
 // Omeka drops these from the browse query when it prints the page's feed links.
 const excludedQueryParams = ['page', 'submit_search', 'output']
-// A sorted feed stays the items feed, so these do not make a browse query a filter either.
-const sortQueryParams = ['sort_dir', 'sort_field']
 
 const feeds = withHintLabels(omeka.feeds)
 
@@ -29,12 +27,6 @@ const getBrowseQuery = (searchParams: URLSearchParams): string => {
   }
 
   return queryParams.toString()
-}
-
-const hasFilter = (searchParams: URLSearchParams): boolean => {
-  return [...searchParams.keys()].some((name) => {
-    return !isAnyOf(name, excludedQueryParams) && !isAnyOf(name, sortQueryParams)
-  })
 }
 
 type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
@@ -131,12 +123,13 @@ export const omekaHandler: PlatformHandler = {
     const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
 
     if (page.kind === 'browse' && browseUrl) {
-      const key = hasFilter(new URLSearchParams(page.query))
-        ? 'omeka:filtered-items'
-        : 'omeka:items'
+      const rssUrl = `${browseUrl}?${page.query}&output=rss2`
+      // The table reads every browse URL, as the items feed or, with a filter, the filtered one.
+      const feedKey = omeka.feeds.readUrl(rssUrl, { isAnyHost: true, base })?.key ?? 'items'
+      const key = `omeka:${feedKey}`
 
       return [
-        { uri: `${browseUrl}?${page.query}&output=rss2`, hint: composeHint(key, 'rss') },
+        { uri: rssUrl, hint: composeHint(key, 'rss') },
         { uri: `${browseUrl}?${page.query}&output=atom`, hint: composeHint(key, 'atom') },
       ]
     }
