@@ -64,7 +64,7 @@ describe('v2exHandler', () => {
     }
 
     it('should return empty array for a URL outside V2EX', () => {
-      expect(v2exHandler.resolve('https://example.com/')).toEqual([])
+      expect(v2exHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return index feed for root page', () => {

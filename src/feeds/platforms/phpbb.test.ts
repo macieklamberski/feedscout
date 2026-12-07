@@ -59,7 +59,7 @@ describe('phpbbHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(phpbbHandler.resolve('not-a-url')).toEqual([])
+      expect(phpbbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     const getBoardFeeds = (boardUrl: string): Array<DiscoverUriEntry> => {

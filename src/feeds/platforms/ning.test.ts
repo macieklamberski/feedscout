@@ -120,7 +120,7 @@ describe('ningHandler', () => {
     ]
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(ningHandler.resolve('not-a-url')).toEqual([])
+      expect(ningHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the site feeds and the site-wide lists for the home page', () => {

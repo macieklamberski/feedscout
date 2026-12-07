@@ -151,13 +151,13 @@ describe('internetArchiveHandler', () => {
     it('should return an empty array for an item page', () => {
       const value = 'https://archive.org/details/gd1977-05-08'
 
-      expect(internetArchiveHandler.resolve(value, itemHtml)).toEqual([])
+      expect(internetArchiveHandler.resolve(value, itemHtml)).toHaveLength(0)
     })
 
     it('should return an empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(internetArchiveHandler.resolve(value)).toEqual([])
+      expect(internetArchiveHandler.resolve(value)).toHaveLength(0)
     })
   })
 

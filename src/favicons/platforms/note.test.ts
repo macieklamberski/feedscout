@@ -76,7 +76,7 @@ describe('noteHandler', () => {
       })
 
       it('should return empty array for hashtag pages', () => {
-        expect(noteHandler.resolve('https://note.com/hashtag/design')).toEqual([])
+        expect(noteHandler.resolve('https://note.com/hashtag/design')).toHaveLength(0)
       })
     })
 
@@ -134,7 +134,7 @@ describe('noteEnricher', () => {
   it('should return empty array for a ref without a username', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await noteEnricher(value, createContext({}))).toEqual([])
+    expect(await noteEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when profileImageUrl is absent', async () => {
@@ -142,7 +142,7 @@ describe('noteEnricher', () => {
       'https://note.com/api/v2/creators/alice': JSON.stringify({ data: {} }),
     })
 
-    expect(await noteEnricher(ref, context)).toEqual([])
+    expect(await noteEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when creator is not found', async () => {
@@ -152,7 +152,7 @@ describe('noteEnricher', () => {
       }),
     })
 
-    expect(await noteEnricher(ref, context)).toEqual([])
+    expect(await noteEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

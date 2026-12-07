@@ -32,7 +32,7 @@ describe('microblogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Micro.blog', () => {
-      expect(microblogHandler.resolve('https://example.com/')).toEqual([])
+      expect(microblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the category feed for a capitalized categories segment', () => {

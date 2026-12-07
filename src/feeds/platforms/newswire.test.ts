@@ -23,7 +23,7 @@ describe('newswireHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Newswire', () => {
-      expect(newswireHandler.resolve('https://example.com/')).toEqual([])
+      expect(newswireHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the newsroom feed for a newsroom', () => {

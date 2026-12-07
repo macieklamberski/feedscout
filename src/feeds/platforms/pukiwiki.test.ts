@@ -81,7 +81,7 @@ describe('getPukiwikiPage', () => {
   it('should return the root of a rewrite install from its stylesheet', () => {
     const value = 'http://example.com/wiki/FrontPage/'
     const content = '<link rel="stylesheet" href="/wiki/skin/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -89,7 +89,7 @@ describe('getPukiwikiPage', () => {
   it('should return the root above a theme directory', () => {
     const value = 'http://example.com/wiki/FrontPage'
     const content = '<link rel="stylesheet" href="/wiki/skin/theme/pukiwiki/pukiwiki.css.php">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -97,7 +97,7 @@ describe('getPukiwikiPage', () => {
   it('should keep a script path that is not index.php', () => {
     const value = 'http://example.com/wiki/dtm.php?FrontPage'
     const content = '<link rel="stylesheet" href="skin/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/dtm.php' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'], script: 'dtm.php' }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -105,7 +105,7 @@ describe('getPukiwikiPage', () => {
   it('should keep the page path for a stylesheet on another origin', () => {
     const value = 'http://example.com/wiki/FrontPage/'
     const content = '<link rel="stylesheet" href="https://example.org/wiki/skin/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/FrontPage/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki', 'FrontPage'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -113,7 +113,7 @@ describe('getPukiwikiPage', () => {
   it('should keep the page path for a shared skin directory outside the wiki', () => {
     const value = 'http://example.com/wiki/'
     const content = '<link rel="stylesheet" href="/sys/skin/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -121,14 +121,14 @@ describe('getPukiwikiPage', () => {
   it('should keep the page path for a stylesheet outside a skin directory', () => {
     const value = 'http://example.com/wiki/'
     const content = '<link rel="stylesheet" href="/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
 
   it('should keep the page path without a stylesheet', () => {
     const value = 'http://example.com/wiki/'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki'] }
 
     expect(getPukiwikiPage(value, undefined)).toEqual(expected)
   })
@@ -136,7 +136,7 @@ describe('getPukiwikiPage', () => {
   it('should keep the page path for a stylesheet href that does not parse', () => {
     const value = 'http://example.com/wiki/FrontPage/'
     const content = '<link rel="stylesheet" href="http://exa mple.com/wiki/skin/pukiwiki.css">'
-    const expected: PukiwikiPage = { kind: 'wiki', scriptUrl: 'http://example.com/wiki/FrontPage/' }
+    const expected: PukiwikiPage = { kind: 'wiki', base: ['wiki', 'FrontPage'] }
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
@@ -195,7 +195,7 @@ describe('pukiwikiHandler', () => {
     it('should return empty array for a page url without an origin', () => {
       const value = 'foo://example.com/index.php'
 
-      expect(pukiwikiHandler.resolve(value)).toEqual([])
+      expect(pukiwikiHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

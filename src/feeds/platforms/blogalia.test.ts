@@ -22,7 +22,7 @@ describe('blogaliaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Blogalia', () => {
-      expect(blogaliaHandler.resolve('https://example.com/')).toEqual([])
+      expect(blogaliaHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RDF and RSS feeds for a blog', () => {

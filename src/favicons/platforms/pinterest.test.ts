@@ -107,33 +107,33 @@ describe('pinterestHandler', () => {
         })
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when image_xlarge_url is missing', () => {
         const html = createPageHtml({ '1': { username: 'alice' } })
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page lists another user', () => {
         const result = pinterestHandler.resolve('https://www.pinterest.com/bob/', profileHtml)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the initial props are not valid JSON', () => {
         const html = '<script id="__PWS_INITIAL_PROPS__" type="application/json">{not-json</script>'
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page has no initial props', () => {
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', '<html></html>')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
 
@@ -182,7 +182,7 @@ describe('pinterestEnricher', () => {
   it('should return empty array for a ref with no username', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await pinterestEnricher(value, createContext({}))).toEqual([])
+    expect(await pinterestEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -204,27 +204,27 @@ describe('pinterestEnricher', () => {
     })
     const context = createContext({ 'https://www.pinterest.com/alice': html })
 
-    expect(await pinterestEnricher(ref, context)).toEqual([])
+    expect(await pinterestEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when image_xlarge_url is missing', async () => {
     const html = createPageHtml({ '1': { username: 'alice' } })
     const context = createContext({ 'https://www.pinterest.com/alice': html })
 
-    expect(await pinterestEnricher(ref, context)).toEqual([])
+    expect(await pinterestEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when the profile page has no initial props', async () => {
     const context = createContext({ 'https://www.pinterest.com/alice': '<html></html>' })
 
-    expect(await pinterestEnricher(ref, context)).toEqual([])
+    expect(await pinterestEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when the initial props are not valid JSON', async () => {
     const html = '<script id="__PWS_INITIAL_PROPS__" type="application/json">{not-json</script>'
     const context = createContext({ 'https://www.pinterest.com/alice': html })
 
-    expect(await pinterestEnricher(ref, context)).toEqual([])
+    expect(await pinterestEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when fetch throws', () => {

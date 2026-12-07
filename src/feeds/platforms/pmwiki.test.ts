@@ -110,7 +110,7 @@ describe('pmwikiHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(pmwikiHandler.resolve('not-a-url')).toEqual([])
+      expect(pmwikiHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the group and site feeds for a page', () => {

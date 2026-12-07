@@ -25,7 +25,7 @@ describe('pikaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Pika', () => {
-      expect(pikaHandler.resolve('https://example.com/')).toEqual([])
+      expect(pikaHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the tag feed for a capitalized tag segment', () => {

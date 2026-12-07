@@ -81,7 +81,9 @@ describe('pixelfedHandler', () => {
       })
 
       it('should return empty array for post paths', () => {
-        expect(pixelfedHandler.resolve('https://example.com/p/alice/123', profileHtml)).toEqual([])
+        const value = 'https://example.com/p/alice/123'
+
+        expect(pixelfedHandler.resolve(value, profileHtml)).toHaveLength(0)
       })
     })
 
@@ -169,7 +171,7 @@ describe('pixelfedEnricher', () => {
       [lookupUrl]: JSON.stringify({ avatar: 'https://example.com/storage/avatars/default.jpg' }),
     })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array for default png avatar with query', async () => {
@@ -179,19 +181,19 @@ describe('pixelfedEnricher', () => {
       }),
     })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({ [lookupUrl]: JSON.stringify({ avatar: '' }) })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns no avatar', async () => {
     const context = createContext({ [lookupUrl]: JSON.stringify({ username: 'alice' }) })
 
-    expect(await pixelfedEnricher(ref, context)).toEqual([])
+    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

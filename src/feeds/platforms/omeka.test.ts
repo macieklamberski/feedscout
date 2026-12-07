@@ -105,19 +105,19 @@ describe('isOmekaHtml', () => {
 
 describe('getOmekaPage', () => {
   it('should return the root of a site at the origin', () => {
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com' }
+    const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/', omekaHtml)).toEqual(expected)
   })
 
   it('should return the root of a site under a sub-path', () => {
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com/biblioteca' }
+    const expected: OmekaPage = { kind: 'page', base: ['biblioteca'] }
 
     expect(getOmekaPage('https://example.com/biblioteca/', omekaSubPathHtml)).toEqual(expected)
   })
 
   it('should return the root named by an absolute asset URL', () => {
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com' }
+    const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/exhibits', omekaAbsoluteHtml)).toEqual(expected)
   })
@@ -141,7 +141,7 @@ describe('getOmekaPage', () => {
   })
 
   it('should return the root named by a core script asset', () => {
-    const expected: OmekaPage = { kind: 'item', rootUrl: 'https://example.com', id: '1000' }
+    const expected: OmekaPage = { kind: 'item', base: [], id: '1000' }
 
     expect(getOmekaPage('https://example.com/items/show/1000', omekaCoreHtml)).toEqual(expected)
   })
@@ -150,7 +150,7 @@ describe('getOmekaPage', () => {
     const value = 'https://example.com/biblioteca/exhibits/show/poesia/item/1000'
     const expected: OmekaPage = {
       kind: 'item',
-      rootUrl: 'https://example.com/biblioteca',
+      base: ['biblioteca'],
       id: '1000',
     }
 
@@ -159,7 +159,7 @@ describe('getOmekaPage', () => {
 
   it('should return a page for an exhibit page', () => {
     const value = 'https://example.com/biblioteca/exhibits/show/poesia/item'
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com/biblioteca' }
+    const expected: OmekaPage = { kind: 'page', base: ['biblioteca'] }
 
     expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
   })
@@ -168,7 +168,7 @@ describe('getOmekaPage', () => {
     const value = 'https://example.com/biblioteca/items/browse?tags=poes%C3%ADa'
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com/biblioteca',
+      base: ['biblioteca'],
       query: 'tags=poes%C3%ADa',
     }
 
@@ -179,7 +179,7 @@ describe('getOmekaPage', () => {
     const value = 'https://example.com/biblioteca/items/browse/tag/Hyde+Park%20Maps'
     const expected: OmekaPage = {
       kind: 'tag',
-      rootUrl: 'https://example.com/biblioteca',
+      base: ['biblioteca'],
       tag: 'Hyde+Park Maps',
     }
 
@@ -189,7 +189,7 @@ describe('getOmekaPage', () => {
   it('should return the query of a collection browse page', () => {
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com',
+      base: [],
       query: 'collection=2',
     }
 
@@ -203,7 +203,7 @@ describe('getOmekaPage', () => {
       'https://example.com/items/browse?advanced%5B0%5D%5Belement_id%5D=50&advanced%5B0%5D%5Btype%5D=contains&advanced%5B0%5D%5Bterms%5D=letter&submit_search=Search&page=2'
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com',
+      base: [],
       query:
         'advanced%5B0%5D%5Belement_id%5D=50&advanced%5B0%5D%5Btype%5D=contains&advanced%5B0%5D%5Bterms%5D=letter',
     }
@@ -216,7 +216,7 @@ describe('getOmekaPage', () => {
       'https://example.com/items/browse?tags=Blacksburg&sort_field=Dublin+Core%2CTitle&page=2'
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com',
+      base: [],
       query: 'tags=Blacksburg&sort_field=Dublin+Core%2CTitle',
     }
 
@@ -227,7 +227,7 @@ describe('getOmekaPage', () => {
     const value = 'https://example.com/items/browse?tags=Blacksburg&Submit_Search=Search&PAGE=2'
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com',
+      base: [],
       query: 'tags=Blacksburg',
     }
 
@@ -237,7 +237,7 @@ describe('getOmekaPage', () => {
   it('should return the query of the short items route', () => {
     const expected: OmekaPage = {
       kind: 'browse',
-      rootUrl: 'https://example.com',
+      base: [],
       query: 'tags=1931',
     }
 
@@ -245,13 +245,13 @@ describe('getOmekaPage', () => {
   })
 
   it('should return a page for a browse page with no filter', () => {
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com' }
+    const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/items/browse?page=3', omekaHtml)).toEqual(expected)
   })
 
   it('should return a page for a filtered page outside the items browse', () => {
-    const expected: OmekaPage = { kind: 'page', rootUrl: 'https://example.com' }
+    const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/collections/browse?tags=1931', omekaHtml)).toEqual(
       expected,
@@ -415,7 +415,7 @@ describe('omekaHandler', () => {
     it('should return no feeds for a page outside the root the asset names', () => {
       const value = 'https://example.com/blog/post'
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual([])
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toHaveLength(0)
     })
   })
 

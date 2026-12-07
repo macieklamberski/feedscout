@@ -54,17 +54,17 @@ describe('insanejournalHandler', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.insanejournal.com/~..'
 
-      expect(insanejournalHandler.resolve(value)).toEqual([])
+      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return an empty array for an encoded path username that is no host label', () => {
       const value = 'https://www.insanejournal.com/users/a%20b'
 
-      expect(insanejournalHandler.resolve(value)).toEqual([])
+      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside InsaneJournal', () => {
-      expect(insanejournalHandler.resolve('https://example.com/')).toEqual([])
+      expect(insanejournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for journal subdomain', () => {
@@ -391,15 +391,15 @@ describe('insanejournalHandler', () => {
     })
 
     it('should return empty array for www host without user/asylum selector', () => {
-      expect(insanejournalHandler.resolve('https://www.insanejournal.com/random')).toEqual([])
+      expect(insanejournalHandler.resolve('https://www.insanejournal.com/random')).toHaveLength(0)
     })
 
     it('should return empty array for asylums host without slug', () => {
-      expect(insanejournalHandler.resolve('https://asylums.insanejournal.com/')).toEqual([])
+      expect(insanejournalHandler.resolve('https://asylums.insanejournal.com/')).toHaveLength(0)
     })
 
     it('should return empty array for feeds host without slug', () => {
-      expect(insanejournalHandler.resolve('https://feeds.insanejournal.com/')).toEqual([])
+      expect(insanejournalHandler.resolve('https://feeds.insanejournal.com/')).toHaveLength(0)
     })
 
     it('should keep feeds.insanejournal.com path-scoped feeds', () => {

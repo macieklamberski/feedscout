@@ -26,7 +26,7 @@ describe('smeBlogHandler', () => {
     }
 
     it('should return empty array for a URL outside SME Blog', () => {
-      expect(smeBlogHandler.resolve('https://example.com/')).toEqual([])
+      expect(smeBlogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog', () => {

@@ -443,7 +443,7 @@ describe('platform handler invariant', () => {
 
       // A marker the handler no longer reads would pass every path vacuously.
       expect(matched).toBeGreaterThan(0)
-      expect(violations).toEqual([])
+      expect(violations).toHaveLength(0)
     },
   )
 
@@ -465,7 +465,7 @@ describe('platform handler invariant', () => {
         }
       }
 
-      expect(violations).toEqual([])
+      expect(violations).toHaveLength(0)
     },
   )
 
@@ -482,7 +482,7 @@ describe('platform handler invariant', () => {
       }
     }
 
-    expect(violations).toEqual([])
+    expect(violations).toHaveLength(0)
   })
 
   it('should leave a page on a known host to its handler when it links a marker', async () => {

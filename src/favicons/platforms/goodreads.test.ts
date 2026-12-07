@@ -104,19 +104,19 @@ describe('goodreadsHandler', () => {
       it('should return empty array for a user without a photo', () => {
         const value = 'https://www.goodreads.com/user/show/10'
 
-        expect(goodreadsHandler.resolve(value, userPageWithoutPhoto)).toEqual([])
+        expect(goodreadsHandler.resolve(value, userPageWithoutPhoto)).toHaveLength(0)
       })
 
       it('should return empty array for a page without an avatar', () => {
         const value = 'https://www.goodreads.com/user/show/1'
 
-        expect(goodreadsHandler.resolve(value, '<html></html>')).toEqual([])
+        expect(goodreadsHandler.resolve(value, '<html></html>')).toHaveLength(0)
       })
 
       it('should return empty array for an unmatched URL', () => {
         const value = 'https://www.goodreads.com/review/list/1'
 
-        expect(goodreadsHandler.resolve(value, userPage)).toEqual([])
+        expect(goodreadsHandler.resolve(value, userPage)).toHaveLength(0)
       })
     })
   })
@@ -143,7 +143,7 @@ describe('goodreadsEnricher', () => {
     const responses = { 'https://www.goodreads.com/user/show/10': userPageWithoutPhoto }
     const context = createContext(responses)
 
-    expect(await goodreadsEnricher(createRef('10'), context)).toEqual([])
+    expect(await goodreadsEnricher(createRef('10'), context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {

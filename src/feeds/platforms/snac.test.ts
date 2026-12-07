@@ -54,7 +54,7 @@ describe('snacHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the root', () => {
-      expect(snacHandler.resolve('https://snac.example/')).toEqual([])
+      expect(snacHandler.resolve('https://snac.example/')).toHaveLength(0)
     })
 
     it('should build the feed from the page path, not the origin', () => {
@@ -123,12 +123,12 @@ describe('snacHandler', () => {
     })
 
     it('should return an empty array for the origin root', () => {
-      expect(snacHandler.resolve('https://example.org/')).toEqual([])
+      expect(snacHandler.resolve('https://example.org/')).toHaveLength(0)
     })
     it('should return an empty array for a url without an origin', () => {
       const value = 'web+snac://example.org/alice'
 
-      expect(snacHandler.resolve(value)).toEqual([])
+      expect(snacHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

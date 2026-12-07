@@ -109,7 +109,7 @@ describe('teletypeHandler', () => {
     })
 
     it('should return empty array for paths without @ prefix', () => {
-      expect(teletypeHandler.resolve('https://teletype.in/about')).toEqual([])
+      expect(teletypeHandler.resolve('https://teletype.in/about')).toHaveLength(0)
     })
   })
 

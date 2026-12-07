@@ -125,7 +125,7 @@ describe('goodreadsHandler', () => {
     it('should return empty array for book pages', () => {
       const value = 'https://www.goodreads.com/book/show/5907.The_Hobbit'
 
-      expect(goodreadsHandler.resolve(value)).toEqual([])
+      expect(goodreadsHandler.resolve(value)).toHaveLength(0)
     })
   })
 

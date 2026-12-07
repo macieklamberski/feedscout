@@ -241,11 +241,11 @@ describe('substackHandler', () => {
     })
 
     it('should return empty array for an apex URL without a profile path', () => {
-      expect(substackHandler.resolve('https://substack.com/home')).toEqual([])
+      expect(substackHandler.resolve('https://substack.com/home')).toHaveLength(0)
     })
 
     it('should return empty array for a page on the API host', () => {
-      expect(substackHandler.resolve('https://api.substack.com/p/post')).toEqual([])
+      expect(substackHandler.resolve('https://api.substack.com/p/post')).toHaveLength(0)
     })
 
     it('should return the podcast feed of a publication with a podcast', () => {

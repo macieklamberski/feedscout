@@ -60,13 +60,13 @@ describe('fluxbbHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(fluxbbHandler.resolve('not-a-url')).toEqual([])
+      expect(fluxbbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return empty array for a URL without an origin', () => {
       const value = 'example://example.org/viewforum.php?id=3'
 
-      expect(fluxbbHandler.resolve(value)).toEqual([])
+      expect(fluxbbHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the forum feed for a capitalized viewforum.php segment', () => {

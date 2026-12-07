@@ -183,7 +183,7 @@ describe('skycmsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(skycmsHandler.resolve('https://example.com/')).toEqual([])
+      expect(skycmsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the page feed', () => {

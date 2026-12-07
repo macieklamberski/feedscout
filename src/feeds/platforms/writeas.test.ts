@@ -25,7 +25,7 @@ describe('writeasHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Write.as', () => {
-      expect(writeasHandler.resolve('https://example.com/')).toEqual([])
+      expect(writeasHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -98,7 +98,7 @@ describe('writeasHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://write.as/'
 
-      expect(writeasHandler.resolve(value)).toEqual([])
+      expect(writeasHandler.resolve(value)).toHaveLength(0)
     })
   })
 

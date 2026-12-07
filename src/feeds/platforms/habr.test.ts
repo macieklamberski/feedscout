@@ -223,7 +223,7 @@ describe('habrHandler', () => {
     })
 
     it('should return empty array for another host', () => {
-      expect(habrHandler.resolve('https://example.com/ru/users/alice/')).toEqual([])
+      expect(habrHandler.resolve('https://example.com/ru/users/alice/')).toHaveLength(0)
     })
   })
 

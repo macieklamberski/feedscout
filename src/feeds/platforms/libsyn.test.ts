@@ -28,7 +28,7 @@ describe('libsynHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Libsyn', () => {
-      expect(libsynHandler.resolve('https://example.com/')).toEqual([])
+      expect(libsynHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -82,7 +82,7 @@ describe('libsynHandler', () => {
     it('should return empty array for feeds.libsyn.com without numeric show ID', () => {
       const value = 'https://feeds.libsyn.com/something-non-numeric'
 
-      expect(libsynHandler.resolve(value)).toEqual([])
+      expect(libsynHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the show feed for a sites host page', () => {

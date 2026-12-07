@@ -119,7 +119,7 @@ describe('launchpadHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Launchpad', () => {
-      expect(launchpadHandler.resolve('https://example.com/')).toEqual([])
+      expect(launchpadHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the site announcements for the home page', () => {

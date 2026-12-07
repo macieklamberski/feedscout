@@ -92,7 +92,7 @@ describe('blogspotHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for an unparsable URL', () => {
-      expect(blogspotHandler.resolve('not-a-url')).toEqual([])
+      expect(blogspotHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should keep the plus of a label as the page writes it', async () => {

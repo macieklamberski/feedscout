@@ -296,7 +296,7 @@ describe('sourceforgeHandler', () => {
     it('should return empty array for root page', () => {
       const value = 'https://sourceforge.net'
 
-      expect(sourceforgeHandler.resolve(value)).toEqual([])
+      expect(sourceforgeHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return https feeds for an http page', () => {

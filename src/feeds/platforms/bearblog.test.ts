@@ -28,7 +28,7 @@ describe('bearblogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(bearblogHandler.resolve('https://example.com/')).toEqual([])
+      expect(bearblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return Atom and RSS feeds for blog', () => {

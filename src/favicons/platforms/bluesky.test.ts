@@ -44,7 +44,7 @@ describe('blueskyHandler', () => {
     })
 
     it('should return empty array for a page without a profile', async () => {
-      expect(await blueskyHandler.resolve('https://bsky.app/about')).toEqual([])
+      expect(await blueskyHandler.resolve('https://bsky.app/about')).toHaveLength(0)
     })
   })
 })
@@ -87,25 +87,25 @@ describe('blueskyEnricher', () => {
   it('should return empty array for a ref with no handle', async () => {
     const ref: DiscoverRef = { platform: 'bluesky', id: '', url: 'https://bsky.app/profile/' }
 
-    expect(await blueskyEnricher(ref, createContext({}))).toEqual([])
+    expect(await blueskyEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({ [userApiUrl]: JSON.stringify({ avatar: '' }) })
 
-    expect(await blueskyEnricher(userRef, context)).toEqual([])
+    expect(await blueskyEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar is not a string', async () => {
     const context = createContext({ [userApiUrl]: JSON.stringify({ avatar: 123 }) })
 
-    expect(await blueskyEnricher(userRef, context)).toEqual([])
+    expect(await blueskyEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns no avatar', async () => {
     const context = createContext({ [userApiUrl]: JSON.stringify({}) })
 
-    expect(await blueskyEnricher(userRef, context)).toEqual([])
+    expect(await blueskyEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

@@ -38,23 +38,23 @@ describe('dreamwidthHandler', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.dreamwidth.org/~..'
 
-      expect(dreamwidthHandler.resolve(value)).toEqual([])
+      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return an empty array for a path username with an @', () => {
       const value = 'https://www.dreamwidth.org/~carol@alice'
 
-      expect(dreamwidthHandler.resolve(value)).toEqual([])
+      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return an empty array for a path username that names the www host', () => {
       const value = 'https://www.dreamwidth.org/~www'
 
-      expect(dreamwidthHandler.resolve(value)).toEqual([])
+      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside Dreamwidth', () => {
-      expect(dreamwidthHandler.resolve('https://example.com/')).toEqual([])
+      expect(dreamwidthHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for blog', () => {
@@ -174,7 +174,7 @@ describe('dreamwidthHandler', () => {
     })
 
     it('should return empty array for www host without user selector', () => {
-      expect(dreamwidthHandler.resolve('https://www.dreamwidth.org/random')).toEqual([])
+      expect(dreamwidthHandler.resolve('https://www.dreamwidth.org/random')).toHaveLength(0)
     })
 
     it('should canonicalise www.dreamwidth.org/users/{user} to subdomain with a hyphen', () => {

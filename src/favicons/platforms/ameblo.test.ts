@@ -38,13 +38,13 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when blogger is missing from bloggerMap', async () => {
       const result = await amebloHandler.resolve('https://ameblo.jp/bob/', alicePage)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when image_filepath is absent', async () => {
@@ -53,7 +53,7 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when image_filepath is empty string', async () => {
@@ -62,7 +62,7 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when image_filepath is not a URL', async () => {
@@ -71,27 +71,27 @@ describe('amebloHandler', () => {
       )
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when INIT_DATA is invalid JSON', async () => {
       const value = createPage('{"bloggerState":')
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when page has no INIT_DATA', async () => {
       const value = '<html><head><title>Alice</title></head></html>'
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when content is not provided', async () => {
       const result = await amebloHandler.resolve('https://ameblo.jp/alice/')
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 })

@@ -53,7 +53,7 @@ describe('ivooxHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside iVoox', () => {
-      expect(ivooxHandler.resolve('https://example.com/')).toEqual([])
+      expect(ivooxHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast page', () => {
@@ -101,7 +101,7 @@ describe('ivooxHandler', () => {
     it('should return empty array for episode page without content', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
 
-      expect(ivooxHandler.resolve(value)).toEqual([])
+      expect(ivooxHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should ignore partOfSeries outside an episode page', () => {
@@ -109,7 +109,7 @@ describe('ivooxHandler', () => {
       const content =
         '{"partOfSeries":{"@id":"https://www.ivoox.com/podcast-example-show_sq_f1234_1.html"}}'
 
-      expect(ivooxHandler.resolve(value, content)).toEqual([])
+      expect(ivooxHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should read an episode page with a long run of partOfSeries in linear time', () => {
@@ -121,7 +121,7 @@ describe('ivooxHandler', () => {
       const elapsed = performance.now() - start
 
       expect(elapsed).toBeLessThan(1000)
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 

@@ -22,7 +22,7 @@ describe('rubygemsHandler', () => {
     }
 
     it('should return empty array for a URL outside RubyGems', () => {
-      expect(rubygemsHandler.resolve('https://example.com/')).toEqual([])
+      expect(rubygemsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the versions feed for a gem page', () => {

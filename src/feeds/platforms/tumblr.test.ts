@@ -112,7 +112,7 @@ describe('tumblrHandler', () => {
     it('should return an empty array for a path blog that is not one host label', () => {
       const value = 'https://www.tumblr.com/alice@example.org'
 
-      expect(tumblrHandler.resolve(value)).toEqual([])
+      expect(tumblrHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the tag feed for a capitalized tagged segment', () => {

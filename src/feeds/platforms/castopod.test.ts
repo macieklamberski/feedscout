@@ -115,7 +115,9 @@ describe('castopodHandler', () => {
     })
 
     it('should return nothing without the stylesheet', () => {
-      expect(castopodHandler.resolve('https://example.org/@podcast', '<html></html>')).toEqual([])
+      expect(castopodHandler.resolve('https://example.org/@podcast', '<html></html>')).toHaveLength(
+        0,
+      )
     })
   })
 })

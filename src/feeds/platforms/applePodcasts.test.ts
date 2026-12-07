@@ -93,7 +93,7 @@ describe('applePodcastsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(applePodcastsHandler.resolve('https://example.com/')).toEqual([])
+      expect(applePodcastsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the feed URL the page carries', () => {

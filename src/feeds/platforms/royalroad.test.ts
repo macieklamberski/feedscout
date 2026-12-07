@@ -61,7 +61,7 @@ describe('royalroadHandler', () => {
     })
 
     it('should return an empty array without a fiction id', () => {
-      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/123456')).toEqual([])
+      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/123456')).toHaveLength(0)
     })
   })
 

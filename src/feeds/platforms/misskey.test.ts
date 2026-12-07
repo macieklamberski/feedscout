@@ -59,7 +59,7 @@ describe('misskeyHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(misskeyHandler.resolve('https://misskey.io/explore')).toEqual([])
+      expect(misskeyHandler.resolve('https://misskey.io/explore')).toHaveLength(0)
     })
 
     it('should return atom, rss, and json feeds for profile', () => {
@@ -164,7 +164,7 @@ describe('misskeyHandler', () => {
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(misskeyHandler.resolve('https://example.com/explore')).toEqual([])
+      expect(misskeyHandler.resolve('https://example.com/explore')).toHaveLength(0)
     })
   })
 })

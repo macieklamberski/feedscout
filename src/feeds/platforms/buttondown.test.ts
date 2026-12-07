@@ -26,7 +26,7 @@ describe('buttondownHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(buttondownHandler.resolve('https://example.com/')).toEqual([])
+      expect(buttondownHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for newsletter', () => {
@@ -68,7 +68,7 @@ describe('buttondownHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://buttondown.com/'
 
-      expect(buttondownHandler.resolve(value)).toEqual([])
+      expect(buttondownHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should canonicalise legacy buttondown.email host to buttondown.com feed', () => {

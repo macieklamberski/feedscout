@@ -88,7 +88,7 @@ describe('amebloHandler', () => {
     })
 
     it('should return empty array when the URL names no blog', () => {
-      expect(amebloHandler.resolve('https://ameblo.jp/')).toEqual([])
+      expect(amebloHandler.resolve('https://ameblo.jp/')).toHaveLength(0)
     })
   })
 

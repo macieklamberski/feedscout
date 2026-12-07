@@ -25,7 +25,7 @@ describe('parsiblogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Parsiblog', () => {
-      expect(parsiblogHandler.resolve('http://example.com/')).toEqual([])
+      expect(parsiblogHandler.resolve('http://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS and Atom feeds over http for a blog page', () => {

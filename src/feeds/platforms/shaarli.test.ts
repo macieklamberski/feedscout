@@ -50,7 +50,7 @@ describe('shaarliHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(shaarliHandler.resolve('not-a-url')).toEqual([])
+      expect(shaarliHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should try the legacy RSS spelling after the current one', () => {

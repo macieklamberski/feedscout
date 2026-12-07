@@ -28,7 +28,7 @@ describe('cppblogHandler', () => {
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(cppblogHandler.resolve('https://example.com/')).toEqual([])
+      expect(cppblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts and comments feeds for a blog', () => {

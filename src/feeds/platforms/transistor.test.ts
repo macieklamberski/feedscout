@@ -45,7 +45,7 @@ describe('transistorHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Transistor', () => {
-      expect(transistorHandler.resolve('https://example.com/')).toEqual([])
+      expect(transistorHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -111,7 +111,7 @@ describe('transistorHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(transistorHandler.resolve('https://transistor.fm/')).toEqual([])
+      expect(transistorHandler.resolve('https://transistor.fm/')).toHaveLength(0)
     })
   })
 

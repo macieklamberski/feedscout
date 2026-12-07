@@ -182,7 +182,7 @@ describe('mastodonHandler', () => {
     })
 
     it('should return empty array for non-matching paths', () => {
-      expect(mastodonHandler.resolve('https://example.com/about')).toEqual([])
+      expect(mastodonHandler.resolve('https://example.com/about')).toHaveLength(0)
     })
 
     it('should return replies and profile feeds for /@user/with_replies', () => {

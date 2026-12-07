@@ -26,7 +26,7 @@ describe('postachioHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Postach.io', () => {
-      expect(postachioHandler.resolve('https://example.com/')).toEqual([])
+      expect(postachioHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts feed for site', () => {

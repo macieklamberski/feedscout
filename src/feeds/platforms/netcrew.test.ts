@@ -131,7 +131,7 @@ describe('netcrewHandler', () => {
     })
 
     it('should return empty array for a section page', () => {
-      expect(netcrewHandler.resolve('https://example.com/soshiki/12/')).toEqual([])
+      expect(netcrewHandler.resolve('https://example.com/soshiki/12/')).toHaveLength(0)
     })
   })
 })

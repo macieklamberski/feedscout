@@ -17,7 +17,7 @@ describe('togetterHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Togetter', () => {
-      expect(togetterHandler.resolve('https://example.com/')).toEqual([])
+      expect(togetterHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the curator, news, recent and popular feeds for a curator page', () => {

@@ -22,7 +22,7 @@ describe('learnkuHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside LearnKu', () => {
-      expect(learnkuHandler.resolve('https://example.com/')).toEqual([])
+      expect(learnkuHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the community and site feeds for a community page', () => {

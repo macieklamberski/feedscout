@@ -168,7 +168,7 @@ describe('lagetHandler', () => {
     })
 
     it('should return empty array for a laget.se subdomain', () => {
-      expect(lagetHandler.resolve('https://api.laget.se/')).toEqual([])
+      expect(lagetHandler.resolve('https://api.laget.se/')).toHaveLength(0)
     })
   })
 

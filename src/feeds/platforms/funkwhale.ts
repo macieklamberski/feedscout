@@ -49,28 +49,16 @@ export const funkwhaleHandler: PlatformHandler = {
 
     // A remote channel has its feed on its own instance only.
     if (parsed.kind === 'remote-channel') {
-      const remoteFeeds = feeds.forSite(getHostOrigin(parsed.domain) ?? '')
-
-      if (!remoteFeeds) {
-        return []
-      }
-
       return [
-        remoteFeeds.getFeedEntry('channel', {
+        feeds.forSite(getHostOrigin(parsed.domain) ?? '')?.getFeedEntry('channel', {
           values: { channel: parsed.name },
           rawValues: { channel: rawValues?.name },
         }),
       ]
     }
 
-    const pageFeeds = feeds.forSite(url)
-
-    if (!pageFeeds) {
-      return []
-    }
-
     return [
-      pageFeeds.getFeedEntry('channel', {
+      feeds.forSite(url)?.getFeedEntry('channel', {
         values: { channel: parsed.channel },
         rawValues: { channel: rawValues?.channel },
       }),

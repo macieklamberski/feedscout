@@ -34,7 +34,7 @@ describe('csdnHandler', () => {
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(csdnHandler.resolve('https://example.com/')).toEqual([])
+      expect(csdnHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return an https feed for an http blog page', () => {
@@ -76,7 +76,7 @@ describe('csdnHandler', () => {
     it('should return empty array for root page', () => {
       const value = 'https://blog.csdn.net/'
 
-      expect(csdnHandler.resolve(value)).toEqual([])
+      expect(csdnHandler.resolve(value)).toHaveLength(0)
     })
   })
 

@@ -59,7 +59,7 @@ describe('bloggoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bloggo', () => {
-      expect(bloggoHandler.resolve('https://example.com/')).toEqual([])
+      expect(bloggoHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for the blog home', () => {

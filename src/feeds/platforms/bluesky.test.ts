@@ -41,7 +41,7 @@ describe('blueskyHandler', () => {
     })
 
     it('should return empty array when the URL names no profile', () => {
-      expect(blueskyHandler.resolve('https://bsky.app/about')).toEqual([])
+      expect(blueskyHandler.resolve('https://bsky.app/about')).toHaveLength(0)
     })
   })
 

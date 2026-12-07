@@ -188,7 +188,7 @@ describe('goopeHandler', () => {
     })
 
     it('should return empty array for the root of r.goope.jp', () => {
-      expect(goopeHandler.resolve('https://r.goope.jp/')).toEqual([])
+      expect(goopeHandler.resolve('https://r.goope.jp/')).toHaveLength(0)
     })
 
     it('should return the news feed of a free site', () => {

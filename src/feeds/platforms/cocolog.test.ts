@@ -90,7 +90,7 @@ describe('cocologHandler', () => {
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(cocologHandler.resolve('not a url')).toEqual([])
+      expect(cocologHandler.resolve('not a url')).toHaveLength(0)
     })
 
     it('should return the posts feeds of the blog in the URL', () => {
@@ -178,7 +178,7 @@ describe('cocologHandler', () => {
     })
 
     it('should return empty array for the home page without feed links', () => {
-      expect(cocologHandler.resolve('https://example.cocolog-nifty.com/')).toEqual([])
+      expect(cocologHandler.resolve('https://example.cocolog-nifty.com/')).toHaveLength(0)
     })
   })
 

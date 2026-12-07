@@ -17,7 +17,7 @@ describe('sverigesRadioHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sveriges Radio', () => {
-      expect(sverigesRadioHandler.resolve('https://example.com/')).toEqual([])
+      expect(sverigesRadioHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the program feed for a program page', () => {
@@ -117,11 +117,11 @@ describe('sverigesRadioHandler', () => {
     })
 
     it('should return empty array for a legacy page without a program id', () => {
-      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/ettan.aspx')).toEqual([])
+      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/ettan.aspx')).toHaveLength(0)
     })
 
     it('should return empty array for the homepage', () => {
-      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/')).toEqual([])
+      expect(sverigesRadioHandler.resolve('https://sverigesradio.se/')).toHaveLength(0)
     })
   })
 

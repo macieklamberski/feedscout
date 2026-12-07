@@ -47,7 +47,7 @@ describe('nodebbHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(nodebbHandler.resolve('not-a-url')).toEqual([])
+      expect(nodebbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the page config names', () => {

@@ -35,11 +35,11 @@ describe('promodjHandler', () => {
     })
 
     it('should return empty array for the home page', () => {
-      expect(promodjHandler.resolve('https://promodj.com/')).toEqual([])
+      expect(promodjHandler.resolve('https://promodj.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside PromoDJ', () => {
-      expect(promodjHandler.resolve('https://example.com/')).toEqual([])
+      expect(promodjHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the profile feeds', () => {

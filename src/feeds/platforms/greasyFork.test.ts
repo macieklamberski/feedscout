@@ -130,11 +130,11 @@ describe('greasyForkHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Greasy Fork', () => {
-      expect(greasyForkHandler.resolve('https://example.com/')).toEqual([])
+      expect(greasyForkHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(greasyForkHandler.resolve('not a url')).toEqual([])
+      expect(greasyForkHandler.resolve('not a url')).toHaveLength(0)
     })
 
     it('should return the user scripts feed for a user page', () => {

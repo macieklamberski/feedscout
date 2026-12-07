@@ -36,7 +36,7 @@ describe('firesideHandler', () => {
     })
 
     it('should return empty array for a URL outside Fireside', () => {
-      expect(firesideHandler.resolve('https://example.com/')).toEqual([])
+      expect(firesideHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the scheme of an http podcast page on its own host', () => {
@@ -124,7 +124,7 @@ describe('firesideHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(firesideHandler.resolve('https://fireside.fm/')).toEqual([])
+      expect(firesideHandler.resolve('https://fireside.fm/')).toHaveLength(0)
     })
   })
 

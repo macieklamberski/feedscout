@@ -20,7 +20,7 @@ describe('lobstersHandler', () => {
     })
 
     it('should return empty array for non-user path', () => {
-      expect(lobstersHandler.resolve('https://lobste.rs/t/programming')).toEqual([])
+      expect(lobstersHandler.resolve('https://lobste.rs/t/programming')).toHaveLength(0)
     })
   })
 })

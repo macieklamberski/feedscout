@@ -53,15 +53,15 @@ describe('proboardsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the apex domain', () => {
-      expect(proboardsHandler.resolve('https://proboards.com/')).toEqual([])
+      expect(proboardsHandler.resolve('https://proboards.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a nested subdomain', () => {
-      expect(proboardsHandler.resolve('https://forum.example.proboards.com/')).toEqual([])
+      expect(proboardsHandler.resolve('https://forum.example.proboards.com/')).toHaveLength(0)
     })
 
     it('should return empty array for the www host', () => {
-      expect(proboardsHandler.resolve('https://www.proboards.com/')).toEqual([])
+      expect(proboardsHandler.resolve('https://www.proboards.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for a forum page', () => {

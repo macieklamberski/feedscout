@@ -123,7 +123,7 @@ describe('letterboxdHandler', () => {
           'class="avatar -a24" href="/axb/"',
         )
 
-        expect(letterboxdHandler.resolve(url, content)).toEqual([])
+        expect(letterboxdHandler.resolve(url, content)).toHaveLength(0)
       })
     })
 
@@ -162,7 +162,7 @@ describe('letterboxdHandler', () => {
           placeholderAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
 
@@ -258,7 +258,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': placeholderAvatarHtml,
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the films page has no avatar', async () => {
@@ -266,7 +266,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': '<html><body></body></html>',
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when only another member has an avatar', async () => {
@@ -274,7 +274,7 @@ describe('letterboxdEnricher', () => {
       'https://letterboxd.com/alice/films/': otherMemberAvatarHtml,
     })
 
-    expect(await letterboxdEnricher(aliceRef, context)).toEqual([])
+    expect(await letterboxdEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {
@@ -303,5 +303,13 @@ describe('letterboxdEnricher', () => {
     const expected = 'Unexpected status 404 from https://letterboxd.com/alice/films/'
 
     expect(throwing()).rejects.toThrow(expected)
+  })
+
+  it('should return empty array for a ref without a username', async () => {
+    const ref: DiscoverRef = { platform: 'letterboxd', id: '', url: 'https://letterboxd.com/' }
+
+    const value = await letterboxdEnricher(ref, createContext({}))
+
+    expect(value).toHaveLength(0)
   })
 })

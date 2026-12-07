@@ -314,7 +314,7 @@ describe('youtubeHandler', () => {
     })
 
     it('should return empty array for a URL outside YouTube', () => {
-      expect(youtubeHandler.resolve('https://example.com/')).toEqual([])
+      expect(youtubeHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const expectedChannelFeeds = [
@@ -539,11 +539,11 @@ describe('youtubeHandler', () => {
     it('should return empty array when @handle content has no channel ID', () => {
       const value = 'https://youtube.com/@nonexistent'
 
-      expect(youtubeHandler.resolve(value, '<html>No channel ID here</html>')).toEqual([])
+      expect(youtubeHandler.resolve(value, '<html>No channel ID here</html>')).toHaveLength(0)
     })
 
     it('should return empty array for video page without content', () => {
-      expect(youtubeHandler.resolve('https://youtube.com/watch?v=abc123')).toEqual([])
+      expect(youtubeHandler.resolve('https://youtube.com/watch?v=abc123')).toHaveLength(0)
     })
 
     it('should extract channel ID from video page content', () => {

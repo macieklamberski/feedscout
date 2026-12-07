@@ -517,7 +517,7 @@ describe('processConcurrently', () => {
 
     await processConcurrently(items, processFn, { concurrency: 2 })
 
-    expect(processed).toEqual([])
+    expect(processed).toHaveLength(0)
   })
 
   it('should process single item', async () => {
@@ -642,7 +642,7 @@ describe('processConcurrently', () => {
 
     await processConcurrently(items, processFn, { concurrency: 0 })
 
-    expect(processed).toEqual([])
+    expect(processed).toHaveLength(0)
   })
 
   it.todo('should not process items when concurrency is negative', () => {
@@ -668,7 +668,7 @@ describe('getCookieNames', () => {
   })
 
   it('should return an empty array without Set-Cookie', () => {
-    expect(getCookieNames(new Headers())).toEqual([])
+    expect(getCookieNames(new Headers())).toHaveLength(0)
   })
 })
 
@@ -1266,7 +1266,7 @@ describe('findElements', () => {
   })
 
   it('should return an empty array when no element passes the test', () => {
-    expect(findElements('<p>Text</p>', (element) => element.name === 'img')).toEqual([])
+    expect(findElements('<p>Text</p>', (element) => element.name === 'img')).toHaveLength(0)
   })
 })
 
@@ -1392,11 +1392,11 @@ describe('getJsonLd', () => {
   it('should skip scripts of another type', () => {
     const value = '<script type="application/json">{"@type":"Person"}</script>'
 
-    expect(getJsonLd(value)).toEqual([])
+    expect(getJsonLd(value)).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
-    expect(getJsonLd('')).toEqual([])
+    expect(getJsonLd('')).toHaveLength(0)
   })
 })
 

@@ -20,7 +20,7 @@ describe('microblogHandler', () => {
     })
 
     it('should return empty array for the micro.blog apex', () => {
-      expect(microblogHandler.resolve('https://micro.blog/example')).toEqual([])
+      expect(microblogHandler.resolve('https://micro.blog/example')).toHaveLength(0)
     })
   })
 })

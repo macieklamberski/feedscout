@@ -160,7 +160,7 @@ describe('observableHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://observablehq.com/'
 
-      expect(observableHandler.resolve(value)).toEqual([])
+      expect(observableHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return recent feed for /recent', () => {

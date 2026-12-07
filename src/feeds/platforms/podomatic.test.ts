@@ -61,7 +61,7 @@ describe('podomaticHandler', () => {
     it('should return an empty array for a directory show that is not one host label', () => {
       const value = 'https://www.podomatic.com/podcasts/alice@example.org'
 
-      expect(podomaticHandler.resolve(value)).toEqual([])
+      expect(podomaticHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the show feed from a subdomain', () => {
@@ -113,7 +113,7 @@ describe('podomaticHandler', () => {
     })
 
     it('should return an empty array for the directory index', () => {
-      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts')).toEqual([])
+      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts')).toHaveLength(0)
     })
   })
 

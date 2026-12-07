@@ -29,13 +29,13 @@ describe('wpengineHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside WP Engine', () => {
-      expect(wpengineHandler.resolve('https://example.com/')).toEqual([])
+      expect(wpengineHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a URL without an origin', () => {
       const value = 'example://example.wpengine.com/'
 
-      expect(wpengineHandler.resolve(value)).toEqual([])
+      expect(wpengineHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return feed URLs for blog', () => {

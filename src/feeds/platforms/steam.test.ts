@@ -155,11 +155,11 @@ describe('steamHandler', () => {
     })
 
     it('should return empty array for community homepage', () => {
-      expect(steamHandler.resolve('https://steamcommunity.com/')).toEqual([])
+      expect(steamHandler.resolve('https://steamcommunity.com/')).toHaveLength(0)
     })
 
     it('should return empty array for unrecognized store path', () => {
-      expect(steamHandler.resolve('https://store.steampowered.com/about/')).toEqual([])
+      expect(steamHandler.resolve('https://store.steampowered.com/about/')).toHaveLength(0)
     })
   })
 

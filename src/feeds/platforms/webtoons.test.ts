@@ -84,7 +84,7 @@ describe('webtoonsHandler', () => {
     })
 
     it('should return nothing for a URL outside a series', () => {
-      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/')).toEqual([])
+      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/')).toHaveLength(0)
     })
   })
 

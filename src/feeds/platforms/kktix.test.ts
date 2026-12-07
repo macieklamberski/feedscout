@@ -22,7 +22,7 @@ describe('kktixHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside KKTIX', () => {
-      expect(kktixHandler.resolve('https://example.com/')).toEqual([])
+      expect(kktixHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the events feed for an organizer page', () => {

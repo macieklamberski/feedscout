@@ -1,6 +1,10 @@
 import { parseUrl } from 'trousse'
 import { spip } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker } from '../../common/utils.js'
 
@@ -11,8 +15,8 @@ import { findElement, hasMarker } from '../../common/utils.js'
 type SpipObject = (typeof objectKinds)[keyof typeof objectKinds]
 
 export type SpipPage =
-  | { kind: SpipObject; root: string; id: string }
-  | { kind: 'home'; root: string }
+  | { kind: SpipObject; site: PlatformSite; id: string }
+  | { kind: 'home'; site: PlatformSite }
 
 const notFoundClassRegex = /\bpage_404\b/
 
@@ -46,14 +50,15 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
     return
   }
 
-  const base = findElement(content, (element) => {
+  const baseElement = findElement(content, (element) => {
     return element.name === 'base' && Boolean(element.attribs.href)
   })
-  const baseUrl = parseUrl(base?.attribs.href, parsedUrl) ?? parsedUrl
-  // The install root is the folder of the base URL, where its relative `spip.php` links lead.
-  const root = parseUrl('.', baseUrl)?.href
+  const baseUrl = parseUrl(baseElement?.attribs.href, parsedUrl) ?? parsedUrl
+  // The install root is the folder of the base URL, where its relative `spip.php` links lead. The
+  // base URL can name another origin than the page.
+  const site = readPlatformSite(spip.pages, parseUrl('.', baseUrl)?.href ?? '')
 
-  if (!root) {
+  if (!site) {
     return
   }
 
@@ -66,10 +71,10 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
   })
 
   if (!object || object.key === 'home' || notFound) {
-    return { kind: 'home', root }
+    return { kind: 'home', site }
   }
 
-  return { kind: objectKinds[object.key], root, id: object.values.id }
+  return { kind: objectKinds[object.key], site, id: object.values.id }
 }
 
 export const spipHandler: PlatformHandler = {
@@ -88,39 +93,39 @@ export const spipHandler: PlatformHandler = {
       return []
     }
 
-    const { root } = page
+    const { site } = page
 
     // The comments plugin serves this. An install without it answers 404 or 500. The plugin's
     // Atom template is Atom 0.3 with each entry wrapped in an `<item>`, which parses with no
     // entries, so only the RSS one is emitted.
     if (page.kind === 'article') {
       return [
-        feeds.getFeedEntry('article-comments', { values: { root, id: page.id } }),
-        feeds.getFeedEntry('articles', { values: { root } }),
+        feeds.getFeedEntry('article-comments', { values: { ...site, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: site }),
       ]
     }
 
     if (page.kind === 'rubrique') {
       return [
-        feeds.getFeedEntry('section', { values: { root, id: page.id } }),
-        feeds.getFeedEntry('articles', { values: { root } }),
+        feeds.getFeedEntry('section', { values: { ...site, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: site }),
       ]
     }
 
     if (page.kind === 'mot') {
       return [
-        feeds.getFeedEntry('keyword', { values: { root, id: page.id } }),
-        feeds.getFeedEntry('articles', { values: { root } }),
+        feeds.getFeedEntry('keyword', { values: { ...site, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: site }),
       ]
     }
 
     if (page.kind === 'auteur') {
       return [
-        feeds.getFeedEntry('author', { values: { root, id: page.id } }),
-        feeds.getFeedEntry('articles', { values: { root } }),
+        feeds.getFeedEntry('author', { values: { ...site, id: page.id } }),
+        feeds.getFeedEntry('articles', { values: site }),
       ]
     }
 
-    return [feeds.getFeedEntry('articles', { values: { root } })]
+    return [feeds.getFeedEntry('articles', { values: site })]
   },
 }

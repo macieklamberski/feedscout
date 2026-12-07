@@ -44,7 +44,7 @@ describe('hatenablogHandler', () => {
     })
 
     it('should return empty array for a URL outside Hatena Blog', () => {
-      expect(hatenablogHandler.resolve('https://example.com/')).toEqual([])
+      expect(hatenablogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the scheme of an http blog page', () => {

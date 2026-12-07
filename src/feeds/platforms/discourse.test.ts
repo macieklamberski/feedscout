@@ -82,7 +82,7 @@ describe('discourseHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(discourseHandler.resolve('not-a-url')).toEqual([])
+      expect(discourseHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the topic feed under the sub-path the setup meta names', () => {

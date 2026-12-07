@@ -1,12 +1,16 @@
 import { parseUrl } from 'trousse'
 import { mybb } from 'urlatlas'
-import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasClass, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type MybbPage = { root?: string; base?: Array<string>; forumId?: string }
+export type MybbPage = { site: PlatformSite; forumId?: string }
 
 const rootPathRegex = /var rootpath = "([^"]+)"/
 
@@ -57,17 +61,18 @@ const getMybbPage = (url: string, content: string | undefined): MybbPage | undef
   }
 
   const root = content?.match(rootPathRegex)?.[1]
-  const { base } = page.values
+  const { scheme, host, base = [] } = page.values
+  const site = (root && readPlatformSite(mybb.pages, root)) || { scheme, host, base }
 
   if (page.key === 'forum') {
-    return { root, base, forumId: page.values.forumId }
+    return { site, forumId: page.values.forumId }
   }
 
   if (page.key === 'thread') {
-    return { root, base, forumId: getBreadcrumbForumId(url, content) }
+    return { site, forumId: getBreadcrumbForumId(url, content) }
   }
 
-  return { root, base }
+  return { site }
 }
 
 export const mybbHandler: PlatformHandler = {
@@ -77,36 +82,25 @@ export const mybbHandler: PlatformHandler = {
 
   resolve: (url, content) => {
     const page = getMybbPage(url, content)
-    const pageFeeds = feeds.forSite(url)
 
-    if (!page || !pageFeeds) {
+    if (!page) {
       return []
     }
 
-    const { root } = page
-    const base = root ? undefined : page.base
-    const rawValues = mybb.pages.readUrl(url, { isAnyHost: true })?.rawValues
+    const { site, forumId } = page
 
-    if (page.forumId) {
+    if (forumId) {
       return [
-        pageFeeds.getFeedEntry('forum', {
-          values: { root, base, forumId: page.forumId },
-          rawValues,
-          format: 'rss',
-        }),
-        pageFeeds.getFeedEntry('forum', {
-          values: { root, base, forumId: page.forumId },
-          rawValues,
-          format: 'atom',
-        }),
-        pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'rss' }),
-        pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('forum', { values: { ...site, forumId }, format: 'rss' }),
+        feeds.getFeedEntry('forum', { values: { ...site, forumId }, format: 'atom' }),
+        feeds.getFeedEntry('threads', { values: site, format: 'rss' }),
+        feeds.getFeedEntry('threads', { values: site, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'rss' }),
-      pageFeeds.getFeedEntry('threads', { values: { root, base }, rawValues, format: 'atom' }),
+      feeds.getFeedEntry('threads', { values: site, format: 'rss' }),
+      feeds.getFeedEntry('threads', { values: site, format: 'atom' }),
     ]
   },
 }

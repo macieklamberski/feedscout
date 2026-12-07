@@ -70,7 +70,7 @@ describe('canpanHandler', () => {
     })
 
     it('should return empty array when the URL names no blog', () => {
-      expect(canpanHandler.resolve('https://blog.canpan.info/')).toEqual([])
+      expect(canpanHandler.resolve('https://blog.canpan.info/')).toHaveLength(0)
     })
   })
 
