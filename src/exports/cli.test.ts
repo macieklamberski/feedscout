@@ -269,7 +269,7 @@ describe('run', () => {
       await run(['feeds', 'https://example.com/', '--methods', 'html'])
 
       expect(errorSpy).toHaveBeenCalledWith('fetchInput: Connection refused (https://example.com/)')
-      expect(getOutput()).toEqual([])
+      expect(getOutput()).toHaveLength(0)
       expect(process.exitCode).toBe(1)
     })
   })
@@ -309,7 +309,7 @@ describe('bin', () => {
         '--help',
       ])
 
-      expect(cli.stdout.toString().trim()).toBe(help)
+      expect(cli.stdout.toString()).toBe(`${help}\n`)
       expect(cli.exitCode).toBe(0)
     } finally {
       rmSync(outDir, { recursive: true, force: true })

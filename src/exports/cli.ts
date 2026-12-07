@@ -1,9 +1,11 @@
 import { type ParseArgsConfig, parseArgs } from 'node:util'
+import { t } from 'trousse'
 import { discoverBlogrolls } from '../blogrolls/index.js'
 import type { DiscoverOnErrorFn, DiscoverOnProgressFn, DiscoverOptions } from '../common/types.js'
 import { discoverFavicons } from '../favicons/index.js'
 import { discoverFeeds } from '../feeds/index.js'
 import { discoverHubs } from '../hubs/discover/index.js'
+import locales from '../locales.json' with { type: 'json' }
 
 type SharedOptions = Pick<
   DiscoverOptions<unknown>,
@@ -73,7 +75,7 @@ const parseMethods = <TMethod extends string>(
 
   for (const method of methods) {
     if (!allowed.includes(method as TMethod)) {
-      throw new Error(`Unknown method: ${method}. Allowed: ${allowed.join(', ')}`)
+      throw new Error(t(locales.errors.unknownMethod, { method, allowed: allowed.join(', ') }))
     }
   }
 
@@ -88,7 +90,7 @@ const parseConcurrency = (value: string | undefined): number | undefined => {
   const concurrency = Number(value)
 
   if (!Number.isInteger(concurrency) || concurrency < 1) {
-    throw new Error('--concurrency must be a positive integer')
+    throw new Error(locales.errors.invalidConcurrency)
   }
 
   return concurrency
@@ -226,7 +228,7 @@ const discover = async (args: Array<string>) => {
   }
 }
 
-export const run = async (args = process.argv.slice(2)) => {
+export const run = async (args = process.argv.slice(2)): Promise<void> => {
   try {
     await discover(args)
   } catch (error) {
