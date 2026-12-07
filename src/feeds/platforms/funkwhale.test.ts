@@ -145,12 +145,12 @@ describe('funkwhaleHandler', () => {
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(funkwhaleHandler.resolve('https://example.org/library')).toEqual([])
+      expect(funkwhaleHandler.resolve('https://example.org/library')).toHaveLength(0)
     })
     it('should return an empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(funkwhaleHandler.resolve(value)).toEqual([])
+      expect(funkwhaleHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should escape a slash in the name of a remote channel', () => {

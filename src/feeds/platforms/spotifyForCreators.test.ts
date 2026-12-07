@@ -63,7 +63,7 @@ describe('spotifyForCreatorsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Spotify for Creators', () => {
-      expect(spotifyForCreatorsHandler.resolve('https://example.com/')).toEqual([])
+      expect(spotifyForCreatorsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const value = 'https://creators.spotify.com/pod/profile/example/'
@@ -95,11 +95,11 @@ describe('spotifyForCreatorsHandler', () => {
     it('should return empty array when page has station id but no feed link', () => {
       const content = '{"stationId":"133d445c","title":"Episode"}'
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual([])
+      expect(spotifyForCreatorsHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should return empty array when no content provided', () => {
-      expect(spotifyForCreatorsHandler.resolve(value)).toEqual([])
+      expect(spotifyForCreatorsHandler.resolve(value)).toHaveLength(0)
     })
   })
 

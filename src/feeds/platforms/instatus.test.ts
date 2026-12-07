@@ -83,7 +83,7 @@ describe('instatusHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(instatusHandler.resolve('not-a-url')).toEqual([])
+      expect(instatusHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the incident history feeds', () => {

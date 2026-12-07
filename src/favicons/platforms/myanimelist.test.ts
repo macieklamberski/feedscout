@@ -98,7 +98,7 @@ describe('myanimelistHandler', () => {
       it('should return empty array for a user without an avatar', () => {
         const value = 'https://myanimelist.net/profile/example'
 
-        expect(myanimelistHandler.resolve(value, profilePageWithoutAvatar)).toEqual([])
+        expect(myanimelistHandler.resolve(value, profilePageWithoutAvatar)).toHaveLength(0)
       })
 
       it('should return empty array for a generic image in place of the avatar', () => {
@@ -109,11 +109,13 @@ describe('myanimelistHandler', () => {
           </div>
         `
 
-        expect(myanimelistHandler.resolve(value, content)).toEqual([])
+        expect(myanimelistHandler.resolve(value, content)).toHaveLength(0)
       })
 
       it('should return empty array for the news page', () => {
-        expect(myanimelistHandler.resolve('https://myanimelist.net/news', profilePage)).toEqual([])
+        const value = 'https://myanimelist.net/news'
+
+        expect(myanimelistHandler.resolve(value, profilePage)).toHaveLength(0)
       })
     })
 
@@ -163,7 +165,7 @@ describe('myanimelistEnricher', () => {
       url: 'https://myanimelist.net/profile/example',
     }
 
-    expect(await myanimelistEnricher(ref, createContext({}))).toEqual([])
+    expect(await myanimelistEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when the profile page has no avatar', async () => {
@@ -172,7 +174,7 @@ describe('myanimelistEnricher', () => {
     })
     const ref = createRef('https://myanimelist.net/animelist/example')
 
-    expect(await myanimelistEnricher(ref, context)).toEqual([])
+    expect(await myanimelistEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {

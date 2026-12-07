@@ -32,7 +32,7 @@ describe('lichessHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Lichess', () => {
-      expect(lichessHandler.resolve('https://example.com/')).toEqual([])
+      expect(lichessHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feed for a user blog', () => {

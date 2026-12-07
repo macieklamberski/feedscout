@@ -98,7 +98,7 @@ describe('viablogaHandler', () => {
     })
 
     it('should return empty array for a URL outside Viabloga', () => {
-      expect(viablogaHandler.resolve('http://example.com/')).toEqual([])
+      expect(viablogaHandler.resolve('http://example.com/')).toHaveLength(0)
     })
   })
 

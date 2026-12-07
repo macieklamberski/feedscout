@@ -59,7 +59,7 @@ describe('art19Handler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(art19Handler.resolve('https://example.com/')).toEqual([])
+      expect(art19Handler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the show feed on the feed host', () => {
@@ -90,7 +90,7 @@ describe('art19Handler', () => {
     })
 
     it('should return an empty array for the site root', () => {
-      expect(art19Handler.resolve('https://art19.com/')).toEqual([])
+      expect(art19Handler.resolve('https://art19.com/')).toHaveLength(0)
     })
   })
 

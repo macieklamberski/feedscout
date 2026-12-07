@@ -181,7 +181,7 @@ describe('pinterestHandler', () => {
     it('should return empty array for homepage', () => {
       const value = 'https://www.pinterest.com/'
 
-      expect(pinterestHandler.resolve(value)).toEqual([])
+      expect(pinterestHandler.resolve(value)).toHaveLength(0)
     })
   })
 

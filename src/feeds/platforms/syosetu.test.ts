@@ -29,7 +29,7 @@ describe('syosetuHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Syosetu', () => {
-      expect(syosetuHandler.resolve('https://example.com/')).toEqual([])
+      expect(syosetuHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the author, activity and all novels feeds', () => {
@@ -53,7 +53,7 @@ describe('syosetuHandler', () => {
     })
 
     it('should return an empty array without an author id', () => {
-      expect(syosetuHandler.resolve('https://mypage.syosetu.com/')).toEqual([])
+      expect(syosetuHandler.resolve('https://mypage.syosetu.com/')).toHaveLength(0)
     })
   })
 

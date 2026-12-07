@@ -158,7 +158,7 @@ describe('gitlabEnricher', () => {
   it('should return empty array for a ref with no namespace', async () => {
     const value = createRef('https://gitlab.com/alice', '')
 
-    expect(await gitlabEnricher(value, createContext({}))).toEqual([])
+    expect(await gitlabEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when both users and groups API return empty', async () => {
@@ -168,7 +168,7 @@ describe('gitlabEnricher', () => {
     })
     const ref = createRef('https://gitlab.com/nonexistent', 'nonexistent')
 
-    expect(await gitlabEnricher(ref, context)).toEqual([])
+    expect(await gitlabEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns empty array', async () => {
@@ -178,7 +178,7 @@ describe('gitlabEnricher', () => {
     })
     const ref = createRef('https://gitlab.com/nonexistent', 'nonexistent')
 
-    expect(await gitlabEnricher(ref, context)).toEqual([])
+    expect(await gitlabEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar_url is empty', async () => {
@@ -187,7 +187,7 @@ describe('gitlabEnricher', () => {
       'https://gitlab.com/api/v4/groups/alice': JSON.stringify({ avatar_url: '' }),
     })
 
-    expect(await gitlabEnricher(aliceRef, context)).toEqual([])
+    expect(await gitlabEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {
@@ -213,7 +213,7 @@ describe('gitlabEnricher', () => {
       'https://gitlab.com/api/v4/users?username=alice': JSON.stringify([]),
     })
 
-    expect(await gitlabEnricher(aliceRef, context)).toEqual([])
+    expect(await gitlabEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should reject when the users API response is not 2xx', () => {

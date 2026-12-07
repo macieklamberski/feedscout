@@ -55,7 +55,7 @@ describe('deviantartHandler', () => {
     it('should return empty array for tag page', () => {
       const value = 'https://deviantart.com/tag/photography'
 
-      expect(deviantartHandler.resolve(value)).toEqual([])
+      expect(deviantartHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for journal page', () => {
@@ -73,7 +73,7 @@ describe('deviantartHandler', () => {
     it('should return empty array for the daily deviations page', () => {
       const value = 'https://deviantart.com/daily-deviations'
 
-      expect(deviantartHandler.resolve(value)).toEqual([])
+      expect(deviantartHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return no feeds for a page outside DeviantArt', () => {

@@ -86,19 +86,19 @@ describe('togetterHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array without content', () => {
-        expect(togetterHandler.resolve('https://togetter.com/id/example')).toEqual([])
+        expect(togetterHandler.resolve('https://togetter.com/id/example')).toHaveLength(0)
       })
 
       it('should return empty array without JSON-LD', () => {
         const value = '<html><head><title>Example</title></head></html>'
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual([])
+        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
       })
 
       it('should return empty array for invalid JSON-LD', () => {
         const value = '<script type="application/ld+json">{not json</script>'
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual([])
+        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
       })
 
       it('should return empty array when mainEntity has no image', () => {
@@ -108,7 +108,7 @@ describe('togetterHandler', () => {
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual([])
+        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
       })
 
       it('should return empty array when no item is a ProfilePage', () => {
@@ -121,7 +121,7 @@ describe('togetterHandler', () => {
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual([])
+        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
       })
     })
 

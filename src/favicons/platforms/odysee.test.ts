@@ -57,7 +57,7 @@ describe('odyseeHandler', () => {
     })
 
     it('should return empty array for the home page', async () => {
-      expect(await odyseeHandler.resolve('https://odysee.com/')).toEqual([])
+      expect(await odyseeHandler.resolve('https://odysee.com/')).toHaveLength(0)
     })
   })
 })
@@ -97,31 +97,31 @@ describe('odyseeEnricher', () => {
   it('should return empty array when thumbnail is missing', async () => {
     const context = createContext(JSON.stringify({ result: { 'lbry://@alice:3f': { value: {} } } }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when channel is not in the result', async () => {
     const context = createContext(JSON.stringify({ result: {} }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is not a string', async () => {
     const context = createContext(createResponse({ url: 123 }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is empty', async () => {
     const context = createContext(createResponse({ url: '' }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is not http', async () => {
     const context = createContext(createResponse({ url: 'lbry://@alice:3f/avatar' }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

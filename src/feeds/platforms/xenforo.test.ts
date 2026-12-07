@@ -130,13 +130,13 @@ describe('xenforoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(xenforoHandler.resolve('not-a-url')).toEqual([])
+      expect(xenforoHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return empty array for a page url without an origin', () => {
       const value = 'foo://example.com/forums/news.2/'
 
-      expect(xenforoHandler.resolve(value, '')).toEqual([])
+      expect(xenforoHandler.resolve(value, '')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the board is mounted under', () => {

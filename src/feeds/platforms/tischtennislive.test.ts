@@ -312,7 +312,7 @@ describe('tischtennisliveHandler', () => {
     })
 
     it('should return empty array for a URL outside TischtennisLive', () => {
-      expect(tischtennisliveHandler.resolve('https://example.com/', leagueHtml)).toEqual([])
+      expect(tischtennisliveHandler.resolve('https://example.com/', leagueHtml)).toHaveLength(0)
     })
   })
 

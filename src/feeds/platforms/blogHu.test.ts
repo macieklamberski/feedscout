@@ -24,7 +24,7 @@ describe('blogHuHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside blog.hu', () => {
-      expect(blogHuHandler.resolve('https://example.com/')).toEqual([])
+      expect(blogHuHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts and comments feeds for a blog', () => {

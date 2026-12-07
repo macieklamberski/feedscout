@@ -75,13 +75,13 @@ describe('rssComHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://rss.com/'
 
-      expect(rssComHandler.resolve(value)).toEqual([])
+      expect(rssComHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for non-podcast paths', () => {
       const value = 'https://rss.com/about'
 
-      expect(rssComHandler.resolve(value)).toEqual([])
+      expect(rssComHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return feed URL for /es/podcasts/{slug}', () => {

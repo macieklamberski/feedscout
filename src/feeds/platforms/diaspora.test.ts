@@ -175,13 +175,13 @@ describe('diasporaHandler', () => {
     })
 
     it('should return an empty array for the pod root', () => {
-      expect(diasporaHandler.resolve('https://example.org/')).toEqual([])
+      expect(diasporaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
 
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(diasporaHandler.resolve(value, diasporaHtml)).toEqual([])
+      expect(diasporaHandler.resolve(value, diasporaHtml)).toHaveLength(0)
     })
 
     it('should escape a slash in the username of a people path', () => {

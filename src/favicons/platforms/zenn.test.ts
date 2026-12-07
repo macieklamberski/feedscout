@@ -74,37 +74,37 @@ describe('zennHandler', () => {
           mockFetch,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for the logo served by a missing publication', async () => {
         const content = createPage('https://static.zenn.studio/images/logo-only-dark.png')
 
-        expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toHaveLength(0)
       })
 
       it('should return empty array for the logo served by a missing publication with a capitalized images segment', async () => {
         const content = createPage('https://static.zenn.studio/Images/logo-only-dark.png')
 
-        expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toHaveLength(0)
       })
 
       it('should return empty array for the placeholder of a topic without image', async () => {
         const content = createPage('https://zenn.dev/images/topic.png')
 
-        expect(await zennHandler.resolve('https://zenn.dev/topics/rust', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/topics/rust', content)).toHaveLength(0)
       })
 
       it('should return empty array when og:image is missing', async () => {
         const content = '<html><head><title>alice | Zenn</title></head></html>'
 
-        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toHaveLength(0)
       })
 
       it('should return empty array when og:image is empty', async () => {
         const content = createPage('')
 
-        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toHaveLength(0)
       })
 
       it('should keep an og:image that is not an absolute URL as it is', async () => {
@@ -115,7 +115,7 @@ describe('zennHandler', () => {
       })
 
       it('should return empty array when neither content nor fetchFn is provided', async () => {
-        expect(await zennHandler.resolve('https://zenn.dev/alice')).toEqual([])
+        expect(await zennHandler.resolve('https://zenn.dev/alice')).toHaveLength(0)
       })
 
       it('should return empty array when fetch throws', async () => {
@@ -129,7 +129,7 @@ describe('zennHandler', () => {
           mockFetch,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
   })

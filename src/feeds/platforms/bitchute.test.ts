@@ -41,7 +41,7 @@ describe('bitchuteHandler', () => {
     })
 
     it('should return an empty array when the URL names no channel', () => {
-      expect(bitchuteHandler.resolve('https://www.bitchute.com/video/abc123/')).toEqual([])
+      expect(bitchuteHandler.resolve('https://www.bitchute.com/video/abc123/')).toHaveLength(0)
     })
   })
 

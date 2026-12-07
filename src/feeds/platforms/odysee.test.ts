@@ -154,7 +154,7 @@ describe('odyseeHandler', () => {
     it('should return empty array for channel without claim ID', () => {
       const value = 'https://odysee.com/@alice'
 
-      expect(odyseeHandler.resolve(value)).toEqual([])
+      expect(odyseeHandler.resolve(value)).toHaveLength(0)
     })
   })
 

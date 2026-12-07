@@ -54,7 +54,7 @@ describe('shopifyHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a blog', () => {
-      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toEqual([])
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
     })
 
     it('should return the blog feed', () => {
@@ -94,15 +94,15 @@ describe('shopifyHandler', () => {
     })
 
     it('should return empty array under a well-formed code that names no language', () => {
-      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toHaveLength(0)
     })
 
     it('should return empty array for a format with no handle', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toHaveLength(0)
     })
 
     it('should return empty array for the blogs index', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/blogs')).toHaveLength(0)
     })
 
     it('should return the bare blog feed for a language, script and country folder', () => {
@@ -197,11 +197,11 @@ describe('shopifyHandler', () => {
     })
 
     it('should return an empty array for a collection feed', () => {
-      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom')).toHaveLength(0)
     })
 
     it('should return an empty array for the store root', () => {
-      expect(shopifyHandler.resolve('https://example.com/')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

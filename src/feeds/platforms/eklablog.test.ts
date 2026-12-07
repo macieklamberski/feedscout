@@ -105,7 +105,7 @@ describe('eklablogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(eklablogHandler.resolve('https://www.eklablog.com/')).toEqual([])
+      expect(eklablogHandler.resolve('https://www.eklablog.com/')).toHaveLength(0)
     })
 
     it('should return posts and comments feeds for blog', () => {

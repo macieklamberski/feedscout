@@ -170,7 +170,7 @@ describe('drupalHandler', () => {
     it('should return empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(drupalHandler.resolve(value)).toEqual([])
+      expect(drupalHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

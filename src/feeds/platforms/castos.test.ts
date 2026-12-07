@@ -49,7 +49,7 @@ describe('castosHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(castosHandler.resolve('https://example.com/')).toEqual([])
+      expect(castosHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the scheme of an http show page without a feed link', () => {
@@ -91,7 +91,7 @@ describe('castosHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(castosHandler.resolve('https://castos.com/')).toEqual([])
+      expect(castosHandler.resolve('https://castos.com/')).toHaveLength(0)
     })
   })
 

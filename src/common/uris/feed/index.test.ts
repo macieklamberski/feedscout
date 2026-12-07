@@ -67,7 +67,7 @@ describe('discoverUrisFromFeed', () => {
       },
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when extractUrls returns undefined', () => {
@@ -86,7 +86,7 @@ describe('discoverUrisFromFeed', () => {
       },
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
@@ -94,7 +94,7 @@ describe('discoverUrisFromFeed', () => {
       extractUrls: () => ['should-not-reach'],
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty string content', () => {
@@ -102,7 +102,7 @@ describe('discoverUrisFromFeed', () => {
       extractUrls: () => ['should-not-reach'],
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should filter out empty and undefined values', () => {

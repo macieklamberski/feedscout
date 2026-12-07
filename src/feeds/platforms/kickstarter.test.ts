@@ -25,7 +25,7 @@ describe('kickstarterHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Kickstarter', () => {
-      expect(kickstarterHandler.resolve('https://example.com/')).toEqual([])
+      expect(kickstarterHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return atom feed for project page', () => {

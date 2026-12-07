@@ -291,7 +291,7 @@ describe('b2evolutionHandler', () => {
       const value =
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/blogs/index.php&amp;tempskin=_rss2" />'
 
-      expect(b2evolutionHandler.resolve('https://example.com/blogs/', value)).toEqual([])
+      expect(b2evolutionHandler.resolve('https://example.com/blogs/', value)).toHaveLength(0)
     })
 
     it('should drop a disp parameter in front of the skin from the feeds', () => {
@@ -397,11 +397,11 @@ describe('b2evolutionHandler', () => {
     it('should return empty array for the 404 page of an unknown blog path', () => {
       const value = 'https://example.com/blogs/index.php/no-such-blog/'
 
-      expect(b2evolutionHandler.resolve(value, notFoundHtml)).toEqual([])
+      expect(b2evolutionHandler.resolve(value, notFoundHtml)).toHaveLength(0)
     })
 
     it('should return empty array for a page that links no blog feed', () => {
-      expect(b2evolutionHandler.resolve('https://example.com/', noFeedHtml)).toEqual([])
+      expect(b2evolutionHandler.resolve('https://example.com/', noFeedHtml)).toHaveLength(0)
     })
   })
 })

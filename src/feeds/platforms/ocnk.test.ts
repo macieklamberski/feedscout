@@ -68,7 +68,7 @@ describe('ocnkHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(ocnkHandler.resolve('https://www.ocnk.net/')).toEqual([])
+      expect(ocnkHandler.resolve('https://www.ocnk.net/')).toHaveLength(0)
     })
 
     it('should return the products feed for a shop', () => {

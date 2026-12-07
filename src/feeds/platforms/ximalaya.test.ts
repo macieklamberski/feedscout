@@ -23,7 +23,7 @@ describe('ximalayaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Ximalaya', () => {
-      expect(ximalayaHandler.resolve('https://example.com/')).toEqual([])
+      expect(ximalayaHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return XML feed URL for album page', () => {
@@ -65,19 +65,19 @@ describe('ximalayaHandler', () => {
     it('should return empty array for non-album pages', () => {
       const value = 'https://www.ximalaya.com/category/1'
 
-      expect(ximalayaHandler.resolve(value)).toEqual([])
+      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for root page', () => {
       const value = 'https://www.ximalaya.com/'
 
-      expect(ximalayaHandler.resolve(value)).toEqual([])
+      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for album with non-numeric id', () => {
       const value = 'https://www.ximalaya.com/album/abc'
 
-      expect(ximalayaHandler.resolve(value)).toEqual([])
+      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should match legacy /{userid}/album/{id} form', () => {

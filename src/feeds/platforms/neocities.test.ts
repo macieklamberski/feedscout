@@ -81,7 +81,7 @@ describe('neocitiesHandler', () => {
     })
 
     it('should return an empty array for the main host root', () => {
-      expect(neocitiesHandler.resolve('https://neocities.org/')).toEqual([])
+      expect(neocitiesHandler.resolve('https://neocities.org/')).toHaveLength(0)
     })
   })
 

@@ -80,7 +80,7 @@ describe('pixelfedHandler', () => {
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(pixelfedHandler.resolve('https://example.com/p/12345')).toEqual([])
+      expect(pixelfedHandler.resolve('https://example.com/p/12345')).toHaveLength(0)
     })
   })
 })

@@ -185,7 +185,7 @@ describe('zenfolioHandler', () => {
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(zenfolioHandler.resolve('not-a-url')).toEqual([])
+      expect(zenfolioHandler.resolve('not-a-url')).toHaveLength(0)
     })
   })
 

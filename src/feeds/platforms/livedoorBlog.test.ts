@@ -79,7 +79,7 @@ describe('livedoorBlogHandler', () => {
     })
 
     it('should return empty array for the apex domain', () => {
-      expect(livedoorBlogHandler.resolve('https://blog.jp/')).toEqual([])
+      expect(livedoorBlogHandler.resolve('https://blog.jp/')).toHaveLength(0)
     })
   })
 

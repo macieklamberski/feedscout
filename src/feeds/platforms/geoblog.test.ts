@@ -105,11 +105,11 @@ describe('geoblogHandler', () => {
     it('should return empty array for an entry page linking other trips only', () => {
       const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
 
-      expect(geoblogHandler.resolve(value, sidebarOnlyPage)).toEqual([])
+      expect(geoblogHandler.resolve(value, sidebarOnlyPage)).toHaveLength(0)
     })
 
     it('should return empty array for a page outside Geoblog.pl', () => {
-      expect(geoblogHandler.resolve('https://example.com/podroz/12345/x', tripPage)).toEqual([])
+      expect(geoblogHandler.resolve('https://example.com/podroz/12345/x', tripPage)).toHaveLength(0)
     })
   })
 

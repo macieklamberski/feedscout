@@ -425,7 +425,7 @@ describe('ploneHandler', () => {
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
-      expect(await ploneHandler.resolve(value, documentHtml)).toEqual([])
+      expect(await ploneHandler.resolve(value, documentHtml)).toHaveLength(0)
     })
   })
 })

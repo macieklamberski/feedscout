@@ -44,7 +44,7 @@ describe('overblogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Overblog', () => {
-      expect(overblogHandler.resolve('https://example.com/')).toEqual([])
+      expect(overblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {

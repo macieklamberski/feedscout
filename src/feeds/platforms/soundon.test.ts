@@ -34,7 +34,7 @@ describe('soundonHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SoundOn', () => {
-      expect(soundonHandler.resolve('https://example.com/')).toEqual([])
+      expect(soundonHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast page', () => {
@@ -90,7 +90,7 @@ describe('soundonHandler', () => {
     it('should return empty array for URL without podcast ID', () => {
       const value = 'https://player.soundon.fm/'
 
-      expect(soundonHandler.resolve(value)).toEqual([])
+      expect(soundonHandler.resolve(value)).toHaveLength(0)
     })
   })
 

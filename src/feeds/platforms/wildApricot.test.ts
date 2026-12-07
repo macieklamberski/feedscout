@@ -207,7 +207,7 @@ describe('wildApricotHandler', () => {
     })
 
     it('should return empty array without content', () => {
-      expect(wildApricotHandler.resolve('https://example.com/news/')).toEqual([])
+      expect(wildApricotHandler.resolve('https://example.com/news/')).toHaveLength(0)
     })
   })
 

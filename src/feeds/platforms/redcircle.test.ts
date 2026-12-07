@@ -55,7 +55,7 @@ describe('redcircleHandler', () => {
     it('should return empty array for slug page without content', () => {
       const value = 'https://redcircle.com/shows/japanese-with-alice'
 
-      expect(redcircleHandler.resolve(value)).toEqual([])
+      expect(redcircleHandler.resolve(value)).toHaveLength(0)
     })
   })
 

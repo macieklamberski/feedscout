@@ -31,7 +31,7 @@ describe('bloggangHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bloggang', () => {
-      expect(bloggangHandler.resolve('https://example.com/')).toEqual([])
+      expect(bloggangHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the scheme of an http blog page', () => {

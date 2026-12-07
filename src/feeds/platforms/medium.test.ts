@@ -244,7 +244,7 @@ describe('mediumHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://medium.com/'
 
-      expect(mediumHandler.resolve(value)).toEqual([])
+      expect(mediumHandler.resolve(value)).toHaveLength(0)
     })
   })
 

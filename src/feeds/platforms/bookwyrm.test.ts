@@ -168,7 +168,7 @@ describe('bookwyrmHandler', () => {
     })
 
     it('should return empty array for a page outside a user', () => {
-      expect(bookwyrmHandler.resolve('https://books.example.com/about')).toEqual([])
+      expect(bookwyrmHandler.resolve('https://books.example.com/about')).toHaveLength(0)
     })
   })
 })

@@ -29,7 +29,7 @@ describe('hashnodeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hashnode', () => {
-      expect(hashnodeHandler.resolve('https://example.com/')).toEqual([])
+      expect(hashnodeHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {

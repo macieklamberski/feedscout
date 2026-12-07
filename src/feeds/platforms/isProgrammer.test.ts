@@ -93,7 +93,7 @@ describe('isProgrammerHandler', () => {
 
   describe('resolve', () => {
     it('should return an empty array for a URL outside is-Programmer', () => {
-      expect(isProgrammerHandler.resolve('http://example.com/')).toEqual([])
+      expect(isProgrammerHandler.resolve('http://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds for a blog page', () => {

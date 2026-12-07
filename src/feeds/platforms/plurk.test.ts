@@ -67,7 +67,7 @@ describe('plurkHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Plurk', () => {
-      expect(plurkHandler.resolve('https://example.com/')).toEqual([])
+      expect(plurkHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the user feed for a user page', () => {

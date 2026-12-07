@@ -1,3 +1,4 @@
+import { isPresent } from 'trousse'
 import { dreamwidth } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -35,14 +36,14 @@ export const dreamwidthHandler: PlatformHandler = {
         pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
         pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
         pageFeeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
-      ]
+      ].filter(isPresent)
     }
 
     return [
       pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
       pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
       pageFeeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
-    ]
+    ].filter(isPresent)
   },
 
   getFeedHint: feeds.getFeedHint,

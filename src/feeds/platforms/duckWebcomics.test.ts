@@ -43,7 +43,7 @@ describe('duckWebcomicsHandler', () => {
     })
 
     it('should return empty array when the URL names no comic', () => {
-      expect(duckWebcomicsHandler.resolve('https://www.theduckwebcomics.com/')).toEqual([])
+      expect(duckWebcomicsHandler.resolve('https://www.theduckwebcomics.com/')).toHaveLength(0)
     })
   })
 

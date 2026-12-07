@@ -131,7 +131,7 @@ describe('prlogHandler', () => {
     })
 
     it('should return empty array for a URL outside a pressroom', () => {
-      expect(prlogHandler.resolve('https://pressroom.prlog.org/')).toEqual([])
+      expect(prlogHandler.resolve('https://pressroom.prlog.org/')).toHaveLength(0)
     })
   })
 

@@ -95,23 +95,23 @@ describe('youtubeHandler', () => {
     it('should return empty array for a watch page without owner thumbnail', async () => {
       const value = 'https://www.youtube.com/watch?v=abc123'
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toEqual([])
+      expect(await youtubeHandler.resolve(value, channelHtml)).toHaveLength(0)
     })
 
     it('should return empty array for a channel page without og:image', async () => {
       const value = 'https://www.youtube.com/@creator'
 
-      expect(await youtubeHandler.resolve(value, '<html></html>')).toEqual([])
+      expect(await youtubeHandler.resolve(value, '<html></html>')).toHaveLength(0)
     })
 
     it('should return empty array when content is missing', async () => {
-      expect(await youtubeHandler.resolve('https://www.youtube.com/@creator')).toEqual([])
+      expect(await youtubeHandler.resolve('https://www.youtube.com/@creator')).toHaveLength(0)
     })
 
     it('should return empty array for a playlist page', async () => {
       const value = 'https://www.youtube.com/playlist?list=PLabc123'
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toEqual([])
+      expect(await youtubeHandler.resolve(value, channelHtml)).toHaveLength(0)
     })
   })
 })

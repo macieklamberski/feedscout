@@ -283,7 +283,7 @@ describe('tenderHandler', () => {
     })
 
     it('should return empty array for the www host', () => {
-      expect(tenderHandler.resolve('https://www.tenderapp.com/')).toEqual([])
+      expect(tenderHandler.resolve('https://www.tenderapp.com/')).toHaveLength(0)
     })
   })
 

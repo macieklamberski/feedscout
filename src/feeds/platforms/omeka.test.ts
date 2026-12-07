@@ -415,7 +415,7 @@ describe('omekaHandler', () => {
     it('should return no feeds for a page outside the root the asset names', () => {
       const value = 'https://example.com/blog/post'
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual([])
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toHaveLength(0)
     })
   })
 

@@ -128,7 +128,7 @@ describe('omnystudioHandler', () => {
     })
 
     it('should return an empty array for the site root', () => {
-      expect(omnystudioHandler.resolve('https://omny.fm/')).toEqual([])
+      expect(omnystudioHandler.resolve('https://omny.fm/')).toHaveLength(0)
     })
   })
 

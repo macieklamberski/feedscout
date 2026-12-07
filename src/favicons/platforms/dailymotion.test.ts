@@ -104,7 +104,7 @@ describe('dailymotionEnricher', () => {
       url: 'https://www.dailymotion.com/',
     }
 
-    expect(await dailymotionEnricher(ref, createContext({}))).toEqual([])
+    expect(await dailymotionEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array for the default avatar', async () => {
@@ -114,7 +114,7 @@ describe('dailymotionEnricher', () => {
       }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the account is not found', async () => {
@@ -127,7 +127,7 @@ describe('dailymotionEnricher', () => {
       }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the avatar is empty', async () => {
@@ -135,7 +135,7 @@ describe('dailymotionEnricher', () => {
       [userApiUrl]: JSON.stringify({ avatar_720_url: '' }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should reject when the API returns invalid JSON', () => {

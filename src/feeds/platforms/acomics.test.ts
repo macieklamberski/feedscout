@@ -22,7 +22,7 @@ describe('acomicsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Acomics', () => {
-      expect(acomicsHandler.resolve('https://example.com/')).toEqual([])
+      expect(acomicsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the issues feed for a comic', () => {

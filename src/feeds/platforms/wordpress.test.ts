@@ -49,17 +49,17 @@ describe('wordpressHandler', () => {
     it('should return empty array for the platform feed', () => {
       const value = 'https://home.blog/feed/'
 
-      expect(wordpressHandler.resolve(value)).toEqual([])
+      expect(wordpressHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside WordPress.com', () => {
-      expect(wordpressHandler.resolve('https://example.com/')).toEqual([])
+      expect(wordpressHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return empty array for a page url without an origin', () => {
       const value = 'foo://example.wordpress.com/'
 
-      expect(wordpressHandler.resolve(value)).toEqual([])
+      expect(wordpressHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the site feeds without the post comments feed for a capitalized feed segment', () => {

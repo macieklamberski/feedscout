@@ -73,11 +73,11 @@ describe('exblogHandler', () => {
       it('should return empty array for a blog without a logo', () => {
         const value = 'https://example.exblog.jp/'
 
-        expect(exblogHandler.resolve(value, blogPageWithoutLogo)).toEqual([])
+        expect(exblogHandler.resolve(value, blogPageWithoutLogo)).toHaveLength(0)
       })
 
       it('should return empty array for the portal', () => {
-        expect(exblogHandler.resolve('https://www.exblog.jp/', blogPage)).toEqual([])
+        expect(exblogHandler.resolve('https://www.exblog.jp/', blogPage)).toHaveLength(0)
       })
     })
   })
@@ -108,14 +108,14 @@ describe('exblogEnricher', () => {
       url: 'https://example.com/',
     }
 
-    expect(await exblogEnricher(ref, createContext({}))).toEqual([])
+    expect(await exblogEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when the blog page has no logo', async () => {
     const context = createContext({ 'https://example.exblog.jp': blogPageWithoutLogo })
     const ref = createRef('https://example.exblog.jp/37927093')
 
-    expect(await exblogEnricher(ref, context)).toEqual([])
+    expect(await exblogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when the body is a stream', () => {
