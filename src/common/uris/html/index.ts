@@ -1,7 +1,45 @@
 import { Parser } from 'htmlparser2'
-import { parseUrl } from 'trousse'
+import { coerceArray, isAnyOf, isHttpUrl, isPlainObject, isString, parseUrl } from 'trousse'
+import { getJsonLd } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
+
+const jsonLdUriProperties = ['url', 'mainEntityOfPage', 'sameAs']
+
+const isUriLike = (value: unknown): value is string => {
+  return isString(value) && (isHttpUrl(value) || value.startsWith('/'))
+}
+
+const extractJsonLdUris = (
+  item: Record<string, unknown>,
+  types: Array<string>,
+  context: HtmlMethodContext,
+): void => {
+  const itemTypes = coerceArray(item['@type']).filter(isString)
+
+  if (itemTypes.some((type) => isAnyOf(type, types))) {
+    for (const property of jsonLdUriProperties) {
+      for (const value of coerceArray(item[property])) {
+        if (isUriLike(value)) {
+          context.discoveredUris.add(value)
+        }
+      }
+    }
+
+    // A DataFeed item describes the page itself as the feed.
+    if (itemTypes.some((type) => isAnyOf(type, 'DataFeed')) && context.options.baseUrl) {
+      context.discoveredUris.add(context.options.baseUrl)
+    }
+  }
+
+  if (Array.isArray(item['@graph'])) {
+    for (const nested of item['@graph']) {
+      if (isPlainObject(nested)) {
+        extractJsonLdUris(nested, types, context)
+      }
+    }
+  }
+}
 
 export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
   const context: HtmlMethodContext = {
@@ -15,6 +53,14 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
 
   parser.write(html)
   parser.end()
+
+  if (options.jsonLdTypes?.length) {
+    for (const item of getJsonLd(html).flat()) {
+      if (isPlainObject(item)) {
+        extractJsonLdUris(item, options.jsonLdTypes, context)
+      }
+    }
+  }
 
   const uris = [...context.discoveredUris]
 
