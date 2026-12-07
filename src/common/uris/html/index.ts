@@ -1,5 +1,5 @@
 import { Parser } from 'htmlparser2'
-import { isPlainObject, parseUrl } from 'trousse'
+import { coerceArray, isAnyOf, isHttpUrl, isPlainObject, isString, parseUrl } from 'trousse'
 import { getJsonLd } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
@@ -7,7 +7,7 @@ import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 const jsonLdUriProperties = ['url', 'mainEntityOfPage', 'sameAs']
 
 const isUriLike = (value: unknown): value is string => {
-  return typeof value === 'string' && (value.startsWith('http') || value.startsWith('/'))
+  return isString(value) && (isHttpUrl(value) || value.startsWith('/'))
 }
 
 const extractJsonLdUris = (
@@ -15,14 +15,11 @@ const extractJsonLdUris = (
   types: Array<string>,
   context: HtmlMethodContext,
 ): void => {
-  const itemTypes = [item['@type']]
-    .flat()
-    .filter((type) => typeof type === 'string')
-    .map((type) => type.toLowerCase())
+  const itemTypes = coerceArray(item['@type']).filter(isString)
 
-  if (types.some((type) => itemTypes.includes(type.toLowerCase()))) {
+  if (itemTypes.some((type) => isAnyOf(type, types))) {
     for (const property of jsonLdUriProperties) {
-      for (const value of [item[property]].flat()) {
+      for (const value of coerceArray(item[property])) {
         if (isUriLike(value)) {
           context.discoveredUris.add(value)
         }
@@ -30,7 +27,7 @@ const extractJsonLdUris = (
     }
 
     // A DataFeed item describes the page itself as the feed.
-    if (itemTypes.includes('datafeed') && context.options.baseUrl) {
+    if (itemTypes.some((type) => isAnyOf(type, 'DataFeed')) && context.options.baseUrl) {
       context.discoveredUris.add(context.options.baseUrl)
     }
   }

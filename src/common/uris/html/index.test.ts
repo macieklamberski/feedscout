@@ -608,13 +608,13 @@ describe('discoverUrisFromHtml', () => {
         '<script type="application/ld+json">{"@type": "DataFeed", "dataFeedElement": [{"@type": "DataFeedItem"}]}</script>'
       const expected = ['https://example.com']
 
-      expect(
-        discoverUrisFromHtml(value, {
-          ...defaultOptions,
-          baseUrl: 'https://example.com',
-          jsonLdTypes: ['DataFeed'],
-        }),
-      ).toEqual(expected)
+      const options = {
+        ...defaultOptions,
+        baseUrl: 'https://example.com',
+        jsonLdTypes: ['DataFeed'],
+      }
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
     })
 
     it('should handle @graph with nested types', () => {
