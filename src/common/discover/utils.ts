@@ -12,6 +12,7 @@ import {
   parseUrl,
   resolveFeedScheme,
 } from 'trousse'
+import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
@@ -29,6 +30,22 @@ import type { FeedMethodData } from '../uris/feed/types.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
+// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
+// main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
+export const resolveInputUrl = (input: string): string => {
+  const url = resolveFeedScheme(input)
+
+  for (const platform of defaultPlatforms) {
+    const mainUrl = platform.pages.getMainUrl(url)
+
+    if (mainUrl) {
+      return mainUrl
+    }
+  }
+
+  return url
+}
+
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
@@ -41,7 +58,7 @@ export const normalizeInput = async (
 
   // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
   // can still pass null or an array here, which goes to the fetch as it is.
-  const url = isString(input) ? resolveFeedScheme(input) : input
+  const url = isString(input) ? resolveInputUrl(input) : input
 
   try {
     const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
