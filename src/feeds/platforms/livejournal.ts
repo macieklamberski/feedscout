@@ -1,3 +1,4 @@
+import { isPresent } from 'trousse'
 import { livejournal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -28,14 +29,14 @@ export const livejournalHandler: PlatformHandler = {
         feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
         feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
         feeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
-      ]
+      ].filter(isPresent)
     }
 
     return [
       feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
       feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
       feeds.getFeedEntry('userpics', { values, rawValues, format: 'atom' }),
-    ]
+    ].filter(isPresent)
   },
 
   getFeedHint: feeds.getFeedHint,

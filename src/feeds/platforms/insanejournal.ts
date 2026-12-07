@@ -1,3 +1,4 @@
+import { isPresent } from 'trousse'
 import { insanejournal } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -20,7 +21,7 @@ const getFeeds = (
       table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
       table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
       table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
-    ]
+    ].filter(isPresent)
   }
 
   const tagParams = { ...params, tag }
@@ -31,7 +32,7 @@ const getFeeds = (
     table.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
     table.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
     table.getFeedEntry('userpics', { values: params, rawValues, format: 'atom' }),
-  ]
+  ].filter(isPresent)
 }
 
 export const insanejournalHandler: PlatformHandler = {

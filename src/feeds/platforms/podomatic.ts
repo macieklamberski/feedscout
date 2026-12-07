@@ -1,3 +1,4 @@
+import { isPresent } from 'trousse'
 import { podomatic } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -31,7 +32,9 @@ export const podomaticHandler: PlatformHandler = {
     }
 
     // A show has its own subdomain, where the directory page of the show redirects.
-    return [feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })]
+    return [feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })].filter(
+      isPresent,
+    )
   },
 
   getFeedHint: feeds.getFeedHint,
