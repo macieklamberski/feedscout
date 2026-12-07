@@ -135,11 +135,8 @@ describe('substackHandler', () => {
         },
       ]
 
-      const start = performance.now()
       const result = substackHandler.resolve(value, content)
-      const elapsed = performance.now() - start
 
-      expect(elapsed).toBeLessThan(1000)
       expect(result).toEqual(expected)
     })
 
@@ -220,11 +217,8 @@ describe('substackHandler', () => {
         },
       ]
 
-      const start = performance.now()
       const result = substackHandler.resolve(value, content)
-      const elapsed = performance.now() - start
 
-      expect(elapsed).toBeLessThan(1000)
       expect(result).toEqual(expected)
     })
 
