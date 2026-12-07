@@ -1,35 +1,25 @@
-import { isSubdomainOf } from 'trousse'
+import { tistory } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type TistoryUrl = { kind: 'blog' }
-
-const domains = ['tistory.com']
-
-export const parseTistoryUrl = (url: string): TistoryUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(tistory.feeds)
 
 export const tistoryHandler: PlatformHandler = {
   match: (url) => {
-    return parseTistoryUrl(url) !== undefined
+    return tistory.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseTistoryUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!tistory.pages.readUrl(url) || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    return [{ uri: `${origin}/rss`, hint: composeHint('tistory:blog') }]
+    return [page.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

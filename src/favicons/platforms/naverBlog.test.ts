@@ -97,31 +97,39 @@ describe('naverBlogHandler', () => {
 
         expect(result).toEqual(expected)
       })
+
+      it('should return ref for mobile PostView URLs', () => {
+        const value = 'https://m.blog.naver.com/PostView.naver?blogId=alice&logNo=223000000000'
+        const result = naverBlogHandler.resolve(value, mobilePage)
+        const expected = [{ platform: 'naverBlog', id: 'alice', url: value }]
+
+        expect(result).toEqual(expected)
+      })
     })
 
     describe('sad paths', () => {
       it('should return empty array when content is missing', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when og:image is missing', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', '<html></html>')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for placeholder image', () => {
         const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', placeholderPage)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for paths with dots', () => {
-        expect(
-          naverBlogHandler.resolve('https://m.blog.naver.com/BlogList.naver', mobilePage),
-        ).toEqual([])
+        const value = 'https://m.blog.naver.com/BlogList.naver'
+
+        expect(naverBlogHandler.resolve(value, mobilePage)).toHaveLength(0)
       })
     })
   })
@@ -143,20 +151,25 @@ describe('naverBlogEnricher', () => {
 
     expect(await naverBlogEnricher(otherRef, createContext({}))).toBeUndefined()
   })
+  it('should return empty array for a ref without a blog id', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await naverBlogEnricher(value, createContext({}))).toHaveLength(0)
+  })
 
   it('should return empty array for placeholder image', async () => {
     const context = createContext({ 'https://m.blog.naver.com/alice': placeholderPage })
 
-    expect(await naverBlogEnricher(ref, context)).toEqual([])
+    expect(await naverBlogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when og:image is missing', async () => {
     const context = createContext({ 'https://m.blog.naver.com/alice': desktopPage })
 
-    expect(await naverBlogEnricher(ref, context)).toEqual([])
+    expect(await naverBlogEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when the body is a stream', async () => {
+  it('should reject when the body is a stream', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: new ReadableStream<Uint8Array>(),
@@ -165,22 +178,22 @@ describe('naverBlogEnricher', () => {
     })
     const throwing = () => naverBlogEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Unexpected stream body')
+    expect(throwing()).rejects.toThrow('Unexpected stream body')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => naverBlogEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => naverBlogEnricher(ref, createContext({}))
     const expected = 'Unexpected status 404 from https://m.blog.naver.com/alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

@@ -75,11 +75,11 @@ describe('dokuwikiHandler', () => {
       expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toEqual(expected)
     })
 
-    it('should encode a nested namespace', () => {
-      const value = 'https://example.org/doku.php/wiki:plugins:start'
-      const content = "<script>var NS='wiki:plugins';</script>"
+    it('should write the colon of a nested namespace as is', () => {
+      const value = 'https://example.org/doku.php/de:wiki:syntax'
+      const content = "<script>var NS='de:wiki';</script>"
       const expected = {
-        uri: 'https://example.org/feed.php?ns=wiki%3Aplugins',
+        uri: 'https://example.org/feed.php?ns=de:wiki',
         hint: { key: 'dokuwiki:namespace', label: 'Namespace' },
       }
 
@@ -150,6 +150,25 @@ describe('dokuwikiHandler', () => {
       ]
 
       expect(dokuwikiHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should fall back to the origin root for a malformed start link', () => {
+      const value = 'https://example.org/start'
+      const content = '<link rel="start" href="http://[wiki/">'
+      const expected = [
+        {
+          uri: 'https://example.org/feed.php',
+          hint: { key: 'dokuwiki:recent-changes', label: 'Recent changes' },
+        },
+      ]
+
+      expect(dokuwikiHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return an empty array for a url that does not parse', () => {
+      const value = 'http://['
+
+      expect(dokuwikiHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

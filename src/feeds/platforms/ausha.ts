@@ -1,52 +1,41 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { ausha } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers smartlink, smartlinkEpisode (html).
-// Handler needed for: episode, show.
+// Handler needed for: podcast.
 
-export type AushaUrl = { kind: 'show' }
-
-const hosts = ['podcast.ausha.co', 'smartlink.ausha.co']
+export type AushaPage = { kind: 'show'; feedId: string }
 
 // The feed id is opaque: show and episode pages carry it only in the markup.
-const feedIdRegex = /feed\.ausha\.co\/(\w+)/
+const feedIdRegex = /feed\.ausha\.co\/(\w+)/i
 
-const excludedPaths = [
-  'c', // Channel pages, which list several shows
-]
+const feeds = withHintLabels(ausha.feeds)
 
-export const parseAushaUrl = (url: string): AushaUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
+export const getAushaPage = (url: string, content: string | undefined): AushaPage | undefined => {
+  const feedId = content?.match(feedIdRegex)?.[1]
+
+  if (!ausha.pages.readUrl(url) || !feedId) {
     return
   }
 
-  const [slug] = getPathSegments(url)
-
-  if (!slug || isAnyOf(slug, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'show' }
+  return { kind: 'show', feedId }
 }
 
 export const aushaHandler: PlatformHandler = {
   match: (url) => {
-    return parseAushaUrl(url) !== undefined
+    return ausha.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    if (!parseAushaUrl(url)) {
+    const page = getAushaPage(url, content)
+
+    if (!page) {
       return []
     }
 
-    const id = content?.match(feedIdRegex)?.[1]
-
-    if (!id) {
-      return []
-    }
-
-    return [{ uri: `https://feed.ausha.co/${id}`, hint: composeHint('ausha:podcast') }]
+    return [feeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

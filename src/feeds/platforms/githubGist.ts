@@ -1,104 +1,45 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { githubGist } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers starred, user (html).
-// Handler needed for: forks.
+// Generic finds: gists, starred.
+// Handler needed for: discover, forks.
 
-export type GithubGistUrl =
-  | { kind: 'user'; username: string }
-  | { kind: 'starred'; username: string }
-  | { kind: 'forks'; username: string }
-  | { kind: 'discover' }
-
-const hosts = ['gist.github.com']
-
-const discoverRegex = /^\/discover\/?$/i
-const feedSuffixRegex = /\.atom$/i
-
-const excludedPaths = ['discover', 'search', 'login', 'join', 'settings']
-const forksSections = ['forks', 'forked']
+const feeds = withHintLabels(githubGist.feeds)
 
 // A gist page, /{username}/{gist-id}, and the /public and /secret listings belong to the
 // user's gists.
-export const parseGithubGistUrl = (url: string): GithubGistUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  // Discover page: /discover (global new gists feed).
-  if (discoverRegex.test(new URL(url).pathname)) {
-    return { kind: 'discover' }
-  }
-
-  const [first, second, ...rest] = getPathSegments(url)
-  // GitHub names carry no dots, so a dot starts a route suffix such as .atom.
-  const username = first?.split('.')[0]
-  // The starred and forked feed URLs, such as /{username}/starred.atom, name their page too.
-  const section = second?.replace(feedSuffixRegex, '')
-
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
-  }
-
-  if (isAnyOf(section, 'starred') && rest.length === 0) {
-    return { kind: 'starred', username }
-  }
-
-  if (isAnyOf(section, forksSections) && rest.length === 0) {
-    return { kind: 'forks', username }
-  }
-
-  return { kind: 'user', username }
-}
-
 export const githubGistHandler: PlatformHandler = {
   match: (url) => {
-    return parseGithubGistUrl(url) !== undefined
+    return githubGist.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseGithubGistUrl(url)
+    const page = githubGist.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'discover') {
-      return [
-        {
-          uri: 'https://gist.github.com/discover.atom',
-          hint: composeHint('github-gist:discover'),
-        },
-      ]
+    // The discover feed needs no value from the page, so every page builds it after its own feeds.
+    if (page.key === 'discover') {
+      return [feeds.getFeedEntry('discover')]
     }
 
-    if (parsed.kind === 'starred') {
-      return [
-        {
-          uri: `https://gist.github.com/${parsed.username}/starred.atom`,
-          hint: composeHint('github-gist:starred'),
-        },
-      ]
+    const values = { username: page.values.username }
+    const { rawValues } = page
+
+    if (page.key === 'starred') {
+      return [feeds.getFeedEntry('starred', { values, rawValues }), feeds.getFeedEntry('discover')]
     }
 
-    // GitHub serves `/{username}/forks.atom` as the user's own gists, and the forked
-    // gists only at `/{username}/forked.atom`.
-    if (parsed.kind === 'forks') {
-      return [
-        {
-          uri: `https://gist.github.com/${parsed.username}/forked.atom`,
-          hint: composeHint('github-gist:forks'),
-        },
-      ]
+    if (page.key === 'forks') {
+      return [feeds.getFeedEntry('forks', { values, rawValues }), feeds.getFeedEntry('discover')]
     }
 
-    return [
-      {
-        uri: `https://gist.github.com/${parsed.username}.atom`,
-        hint: composeHint('github-gist:gists'),
-      },
-    ]
+    return [feeds.getFeedEntry('gists', { values, rawValues }), feeds.getFeedEntry('discover')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

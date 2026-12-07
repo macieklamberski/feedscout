@@ -1,56 +1,34 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { pinterest } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: pins.
 
 export type PinterestUrl =
   | { kind: 'user'; username: string }
+  | { kind: 'tab'; username: string }
   | { kind: 'board'; username: string; board: string }
 
-export const hosts = ['pinterest.com', 'www.pinterest.com']
-const excludedPaths = [
-  '_',
-  'about',
-  'business',
-  'convert',
-  'explore',
-  'ideas',
-  'login',
-  'news_hub',
-  'password',
-  'pin',
-  'privacy',
-  'resource',
-  'search',
-  'settings',
-  'terms',
-  'today',
-  'topics',
-]
+export const hosts = pinterest.hosts.exact
 
-// Reserved sub-routes of a user are not boards.
-const userSubpaths = ['pins', 'boards', '_saved', '_created', 'followers', 'following']
+const feeds = withHintLabels(pinterest.feeds)
 
 export const parsePinterestUrl = (url: string): PinterestUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = pinterest.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [username, board] = getPathSegments(parsedUrl)
+  const { username } = page.values
 
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
+  // A profile tab, such as /{user}/pins, reads as the user through an alias.
+  if (page.key === 'user') {
+    return { kind: page.isAliasMatch ? 'tab' : 'user', username }
   }
 
-  if (board && !isAnyOf(board, userSubpaths)) {
-    return { kind: 'board', username, board }
-  }
-
-  return { kind: 'user', username }
+  return { kind: 'board', username, board: page.values.board }
 }
 
 export const pinterestHandler: PlatformHandler = {
@@ -65,20 +43,16 @@ export const pinterestHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = pinterest.pages.readUrl(url)?.rawValues
+
     if (parsed.kind === 'board') {
-      return [
-        {
-          uri: `https://www.pinterest.com/${parsed.username}/${parsed.board}.rss`,
-          hint: composeHint('pinterest:board'),
-        },
-      ]
+      const params = { username: parsed.username, board: parsed.board }
+
+      return [feeds.getFeedEntry('board', { values: params, rawValues })]
     }
 
-    return [
-      {
-        uri: `https://www.pinterest.com/${parsed.username}/feed.rss`,
-        hint: composeHint('pinterest:pins'),
-      },
-    ]
+    return [feeds.getFeedEntry('pins', { values: { username: parsed.username }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

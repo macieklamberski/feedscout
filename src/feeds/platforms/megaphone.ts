@@ -1,71 +1,60 @@
-import { isHostOf } from 'trousse'
+import { megaphone } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers episode (html).
-// Handler needed for: playlist.
+// Handler needed for: podcast.
 
-export type MegaphoneUrl = { kind: 'playlist'; showId: string } | { kind: 'episode' }
+export type MegaphonePage = { kind: 'playlist' | 'episode'; showId: string }
 
-const playlistHosts = ['playlist.megaphone.fm']
-const playerHosts = ['player.megaphone.fm']
+const feeds = withHintLabels(megaphone.feeds)
 
-const showIdRegex = /^[\w-]+$/
-const episodeIdRegex = /^[A-Z]+\d+$/
-const episodePathRegex = /^\/([^/]+)\/?$/
-const feedUrlRegex = /feeds\.megaphone\.fm\/([\w-]+)/
+export const getMegaphonePage = (
+  url: string,
+  content: string | undefined,
+): MegaphonePage | undefined => {
+  const page = megaphone.pages.readUrl(url)
 
-export const parseMegaphoneUrl = (url: string): MegaphoneUrl | undefined => {
-  const { pathname, searchParams } = new URL(url)
+  if (!page) {
+    return
+  }
 
   // The playlist embed names its show by the feed id in the p parameter.
-  if (isHostOf(url, playlistHosts)) {
-    const showId = searchParams.get('p')
-
-    if (!showId || !showIdRegex.test(showId)) {
-      return
-    }
-
-    return { kind: 'playlist', showId }
+  if (page.key === 'playlist') {
+    return { kind: 'playlist', showId: page.values.showId }
   }
 
   // The episode player names its episode in the path or the e parameter.
-  if (isHostOf(url, playerHosts)) {
-    const episodeId = searchParams.get('e') ?? pathname.match(episodePathRegex)?.[1] ?? ''
+  // An episode id is not its show's id, so the show comes from the player's RSS link.
+  const feedLink = findElement(content, (element) => {
+    return element.name === 'a' && megaphone.feeds.readUrl(element.attribs.href ?? '') !== undefined
+  })
+  const showId = megaphone.feeds.readUrl(feedLink?.attribs.href ?? '')?.values.showId
 
-    if (!episodeIdRegex.test(episodeId)) {
-      return
-    }
-
-    return { kind: 'episode' }
+  if (!showId) {
+    return
   }
+
+  return { kind: 'episode', showId }
 }
 
 export const megaphoneHandler: PlatformHandler = {
   match: (url) => {
-    return parseMegaphoneUrl(url) !== undefined
+    return megaphone.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const parsed = parseMegaphoneUrl(url)
+    const page = getMegaphonePage(url, content)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    // An episode id is not its show's id, so the show comes from the player's RSS link.
-    const showId = parsed.kind === 'playlist' ? parsed.showId : content?.match(feedUrlRegex)?.[1]
+    const rawValues = megaphone.pages.readUrl(url)?.rawValues
 
-    if (!showId) {
-      return []
-    }
-
-    return [
-      {
-        uri: `https://feeds.megaphone.fm/${showId}`,
-        hint: composeHint('megaphone:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { showId: page.showId }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

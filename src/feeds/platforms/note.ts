@@ -1,119 +1,55 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { note } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, profile (guess, html).
-// Handler needed for: hashtag, magazine, tagRedirect.
+// Generic finds: blog, featured.
+// Handler needed for: hashtag, magazine.
 
-export type NoteUrl =
-  | { kind: 'hashtag'; tag: string }
-  | { kind: 'magazine'; username: string; magazine: string }
-  | { kind: 'user'; username: string }
-  | { kind: 'home' }
+export const hosts = note.hosts.exact
 
-export const hosts = ['note.com', 'www.note.com']
-
-// A hashtag page redirects to `/tag/{tag}`, and the feed stays under `/hashtag`.
-const hashtagRegex = /^\/(?:hashtag|tag)\/([^/]+)/i
-const magazineRegex = /^\/([^/]+)\/m\/([^/]+)/i
-
-export const excludedPaths = [
-  'about',
-  'api',
-  'explore',
-  'hashtag',
-  'help',
-  'login',
-  'm',
-  'n',
-  'premium',
-  'privacy',
-  'ranking',
-  'search',
-  'tag',
-  'settings',
-  'signup',
-  'terms',
-]
-
-export const parseNoteUrl = (url: string): NoteUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const tag = pathname.match(hashtagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'hashtag', tag }
-  }
-
-  const magazineMatch = pathname.match(magazineRegex)
-
-  if (magazineMatch?.[1] && magazineMatch[2]) {
-    return { kind: 'magazine', username: magazineMatch[1], magazine: magazineMatch[2] }
-  }
-
-  const [username] = getPathSegments(parsedUrl)
-
-  if (!username) {
-    return { kind: 'home' }
-  }
-
-  if (isAnyOf(username, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'user', username }
-}
+const feeds = withHintLabels(note.feeds)
 
 export const noteHandler: PlatformHandler = {
   match: (url) => {
-    return parseNoteUrl(url) !== undefined
+    return note.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseNoteUrl(url)
+    const page = note.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'hashtag') {
+    const { rawValues } = page
+
+    // The featured notes feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (page.key === 'hashtag') {
       return [
-        {
-          uri: `https://note.com/hashtag/${parsed.tag}/rss`,
-          hint: composeHint('note:hashtag'),
-        },
+        feeds.getFeedEntry('hashtag', { values: page.values, rawValues }),
+        feeds.getFeedEntry('featured'),
       ]
     }
 
-    if (parsed.kind === 'magazine') {
+    if (page.key === 'magazine') {
       return [
-        {
-          uri: `https://note.com/${parsed.username}/m/${parsed.magazine}/rss`,
-          hint: composeHint('note:magazine'),
-        },
+        feeds.getFeedEntry('magazine', { values: page.values, rawValues }),
+        feeds.getFeedEntry('featured'),
       ]
     }
 
-    if (parsed.kind === 'user') {
+    // A note page leads to its author's blog feed.
+    if (page.key === 'note' || page.key === 'user') {
       return [
-        {
-          uri: `https://note.com/${parsed.username}/rss`,
-          hint: composeHint('note:blog'),
-        },
+        feeds.getFeedEntry('blog', { values: { username: page.values.username }, rawValues }),
+        feeds.getFeedEntry('featured'),
       ]
     }
 
-    return [
-      {
-        uri: 'https://note.com/rss',
-        hint: composeHint('note:featured'),
-      },
-    ]
+    return [feeds.getFeedEntry('featured')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

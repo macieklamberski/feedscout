@@ -1,35 +1,25 @@
-import { isSubdomainOf } from 'trousse'
+import { mataroa } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type MataroaUrl = { kind: 'blog' }
-
-const domains = ['mataroa.blog']
-
-export const parseMataroaUrl = (url: string): MataroaUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
-    return
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(mataroa.feeds)
 
 export const mataroaHandler: PlatformHandler = {
   match: (url) => {
-    return parseMataroaUrl(url) !== undefined
+    return mataroa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMataroaUrl(url)
+    const page = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!mataroa.pages.readUrl(url) || !page) {
       return []
     }
 
-    const { origin } = new URL(url)
-
-    return [{ uri: `${origin}/rss/`, hint: composeHint('mataroa:blog') }]
+    return [page.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import {
-  isMobilizonHtml,
-  type MobilizonUrl,
-  mobilizonHandler,
-  parseMobilizonUrl,
-} from './mobilizon.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { isMobilizonHtml, mobilizonHandler } from './mobilizon.js'
 
 const mobilizonHtml =
   "<noscript>Mobilizon doesn't work properly without JavaScript enabled.</noscript>"
@@ -24,24 +20,6 @@ describe('isMobilizonHtml', () => {
   })
 })
 
-describe('parseMobilizonUrl', () => {
-  it('should return the group for a group page', () => {
-    const expected: MobilizonUrl = { kind: 'group', group: 'framasoft' }
-
-    expect(parseMobilizonUrl('https://mobilizon.fr/@framasoft')).toEqual(expected)
-  })
-
-  it('should return the instance for another page', () => {
-    const expected: MobilizonUrl = { kind: 'instance' }
-
-    expect(parseMobilizonUrl('https://mobilizon.fr/search')).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseMobilizonUrl('not-a-url')).toBeUndefined()
-  })
-})
-
 describe('mobilizonHandler', () => {
   describe('match', () => {
     it('should match a Mobilizon page', () => {
@@ -55,7 +33,7 @@ describe('mobilizonHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mobilizonHandler.resolve('not-a-url')).toEqual([])
+      expect(mobilizonHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the group and instance feeds for a group page', () => {
@@ -72,6 +50,17 @@ describe('mobilizonHandler', () => {
       ]
 
       expect(mobilizonHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://example.org/@board+games'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/@board+games/feed/atom',
+        hint: { key: 'mobilizon:group', label: 'Group' },
+      }
+      const [groupFeed] = await mobilizonHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import locales from '../common/locales.json' with { type: 'json' }
 import type { DiscoverResult, FetchFn } from '../common/types.js'
+import locales from '../locales.json' with { type: 'json' }
 import { urisBalanced, urisComprehensive, urisMinimal } from './defaults.js'
 import { discoverBlogrolls } from './index.js'
 import type { BlogrollResult } from './types.js'
@@ -357,12 +357,12 @@ describe('discoverBlogrolls', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should throw error when html method requested without content', async () => {
+  it('should throw error when html method requested without content', () => {
     const mockFetch = createMockFetch({})
     const throwing = () =>
       discoverBlogrolls({ url: 'https://example.com' }, { methods: ['html'], fetchFn: mockFetch })
 
-    await expect(throwing()).rejects.toThrow(locales.errors.htmlMethodRequiresContent)
+    expect(throwing()).rejects.toThrow(locales.errors.htmlMethodRequiresContent)
   })
 
   it('should test additional base URLs alongside main baseUrl', async () => {
@@ -416,7 +416,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should filter out invalid results for valid HTTP 200 with invalid OPML', async () => {
@@ -431,7 +431,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when no blogrolls found', async () => {
@@ -447,7 +447,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should fall back to guess method when initial URL fetch throws', async () => {

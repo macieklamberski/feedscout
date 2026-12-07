@@ -1,21 +1,57 @@
 import { describe, expect, it } from 'bun:test'
-import { type MailchimpUrl, mailchimpHandler, parseMailchimpUrl } from './mailchimp.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { getMailchimpPage, type MailchimpPage, mailchimpHandler } from './mailchimp.js'
 
-describe('parseMailchimpUrl', () => {
-  it('should return the archive for a campaign archive page', () => {
-    const expected: MailchimpUrl = { kind: 'archive', userId: 'abc', listId: 'def' }
+describe('getMailchimpPage', () => {
+  const campaignUrl = 'https://us1.campaign-archive.com/?u=abc123def456&id=9a8b7c6d5e'
 
-    expect(parseMailchimpUrl('https://us1.campaign-archive.com/home/?u=abc&id=def')).toEqual(
-      expected,
-    )
+  it('should return the list of an archive page from the url', () => {
+    const value = 'https://us1.campaign-archive.com/home/?u=abc123def456&id=0f1e2d3c4b'
+    const expected: MailchimpPage = {
+      kind: 'archive',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(value, undefined)).toEqual(expected)
   })
 
-  it('should return undefined without the list id', () => {
-    expect(parseMailchimpUrl('https://us1.campaign-archive.com/home/?u=abc')).toBeUndefined()
+  it('should return the list a campaign page links as its archive', () => {
+    const content =
+      '<a href="https://us1.campaign-archive.com/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, content)).toEqual(expected)
+  })
+
+  it('should return the list a campaign page links as its feed', () => {
+    const content =
+      '<a href="https://us1.campaign-archive.com/feed?u=abc123def456&id=0f1e2d3c4b">RSS</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, content)).toEqual(expected)
+  })
+
+  it('should return undefined for a campaign page without content', () => {
+    expect(getMailchimpPage(campaignUrl, undefined)).toBeUndefined()
   })
 
   it('should return undefined for another host', () => {
-    expect(parseMailchimpUrl('https://example.com/')).toBeUndefined()
+    expect(getMailchimpPage('https://example.com/', undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a campaign page without an archive or feed link', () => {
+    expect(getMailchimpPage(campaignUrl, '<p>Monthly update</p>')).toBeUndefined()
   })
 })
 
@@ -38,6 +74,10 @@ describe('mailchimpHandler', () => {
       expect(mailchimpHandler.match('https://us17.campaign-archive.com/')).toBe(false)
     })
 
+    it('should not match an archive page without the list id', () => {
+      expect(mailchimpHandler.match('https://us1.campaign-archive.com/home/?u=abc')).toBe(false)
+    })
+
     it('should not match other hosts', () => {
       expect(mailchimpHandler.match('https://example.com/?u=abc123&id=def456')).toBe(false)
     })
@@ -48,8 +88,20 @@ describe('mailchimpHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep a list id with # inside the id query value', () => {
+      const value = 'https://us1.campaign-archive.com/home/?u=abc&id=def%23x'
+      const expected = [
+        {
+          uri: 'https://us1.campaign-archive.com/feed?u=abc&id=def%23x',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for a URL outside Mailchimp', () => {
-      expect(mailchimpHandler.resolve('https://example.com/')).toEqual([])
+      expect(mailchimpHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the archive feed on the same datacentre host', () => {
@@ -64,8 +116,89 @@ describe('mailchimpHandler', () => {
       expect(mailchimpHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the feed of the list a campaign page links', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = `
+        <a
+          class="rss"
+          href="https://us17.campaign-archive.com/feed?u=abc123&amp;id=fed789"
+        >RSS</a>
+      `
+      const expected = [
+        {
+          uri: 'https://us17.campaign-archive.com/feed?u=abc123&id=fed789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return the feed of the archive a campaign page links', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = `
+        <a
+          href="https://us17.campaign-archive.com/home/?u=abc123&amp;id=fed789"
+          title="View Past Issues"
+        >Past Issues</a>
+      `
+      const expected = [
+        {
+          uri: 'https://us17.campaign-archive.com/feed?u=abc123&id=fed789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
+    })
+
+    it('should return an empty array for a campaign page that links no list', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = '<p>Monthly update</p>'
+
+      expect(mailchimpHandler.resolve(value, content)).toHaveLength(0)
+    })
+
+    it('should return an empty array for a campaign page without content', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+
+      expect(mailchimpHandler.resolve(value)).toHaveLength(0)
+    })
+
     it('should return an empty array without both ids', () => {
-      expect(mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123')).toEqual([])
+      expect(mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123')).toHaveLength(
+        0,
+      )
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the archive key for an archive feed on campaign-archive1.com', () => {
+      const value =
+        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
+      const expected: DiscoverUriHint = { key: 'mailchimp:archive', label: 'Archive' }
+
+      expect(mailchimpHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an archive feed on campaign-archive1.com as itself', async () => {
+      const value =
+        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [mailchimpHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

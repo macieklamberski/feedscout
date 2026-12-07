@@ -1,26 +1,15 @@
-import { getPathSegments, isNonEmptyString, parseUrl } from 'trousse'
+import { isAnyOf } from 'trousse'
+import { zenn } from 'urlatlas'
+import { zenn as zennFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
-import { parseZennUrl } from '../../feeds/platforms/zenn.js'
-
-// Zenn serves its own logo for a missing profile or publication and a generic topic.png for a
-// topic without an image, both under /images/. Uploaded icons live under /user-upload/.
-const placeholderPathRegex = /^\/images\//i
 
 // Article and book pages carry a wide generated card, so only the entity pages themselves match.
-const isEntityPage = (url: string): boolean => {
-  const kind = parseZennUrl(url)?.kind
-
-  if (!kind) {
-    return false
-  }
-
-  return getPathSegments(url).length === (kind === 'user' ? 1 : 2)
-}
+const handledKeys = ['user', 'topic', 'publication']
 
 export const zennHandler: PlatformHandler = {
   match: (url) => {
-    return isEntityPage(url)
+    return isAnyOf(zenn.pages.readUrl(url)?.key, handledKeys)
   },
 
   resolve: (_url, content) => {
@@ -30,16 +19,12 @@ export const zennHandler: PlatformHandler = {
 
     const image = getMetaContent(content, 'og:image')
 
-    if (!isNonEmptyString(image)) {
+    // Zenn serves its own logo for a missing profile or publication and a generic topic.png for a
+    // topic without an image.
+    if (!image || zennFavicons.readUrl(image)?.key === 'placeholder') {
       return []
     }
 
-    const parsedImage = parseUrl(image)
-
-    if (!parsedImage || placeholderPathRegex.test(parsedImage.pathname)) {
-      return []
-    }
-
-    return [{ uri: image }]
+    return [{ uri: zennFavicons.getMainFaviconUrl(image) ?? image }]
   },
 }

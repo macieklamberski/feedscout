@@ -1,18 +1,17 @@
 import {
   defaultFetchFn,
+  defaultIgnoredExtensions,
   defaultResolveSiteUrlFn,
   defaultResolveUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
 import type { DiscoverInput, DiscoverOptions, DiscoverResult } from '../common/types.js'
-import {
-  defaultGuessOptions,
-  defaultHeadersOptions,
-  defaultHtmlOptions,
-  ignoredExtensions,
-} from './defaults.js'
+import { defaultGuessOptions, defaultHeadersOptions, defaultHtmlOptions } from './defaults.js'
 import { defaultExtractFn } from './extractors.js'
 import type { BlogrollResult } from './types.js'
+
+const acceptHeader =
+  'text/x-opml, text/x-opml+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1'
 
 export const discoverBlogrolls = <TValid extends BlogrollResult = BlogrollResult>(
   input: DiscoverInput,
@@ -27,7 +26,8 @@ export const discoverBlogrolls = <TValid extends BlogrollResult = BlogrollResult
       extractFn: options.extractFn ?? defaultExtractFn,
       resolveUrlFn: options.resolveUrlFn ?? defaultResolveUrlFn,
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
-      ignoredExtensions,
+      ignoredExtensions: defaultIgnoredExtensions,
+      acceptHeader,
     },
     {
       html: defaultHtmlOptions,

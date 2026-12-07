@@ -1,22 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import { type HomelandUrl, homelandHandler, isHomelandHtml, parseHomelandUrl } from './homeland.js'
+import { homelandHandler, isHomelandHtml } from './homeland.js'
 
 const homelandHtml = '<meta name="generator" content="Homeland 3.11.0" />'
 const otherHtml = '<meta name="generator" content="Discourse 3.2">'
-
-describe('parseHomelandUrl', () => {
-  it('should return the node for a node page', () => {
-    const expected: HomelandUrl = { kind: 'node', node: '12' }
-
-    expect(parseHomelandUrl('https://example.com/topics/node12')).toEqual(expected)
-  })
-
-  it('should return the topics for another page', () => {
-    const expected: HomelandUrl = { kind: 'topics' }
-
-    expect(parseHomelandUrl('https://example.com/topics')).toEqual(expected)
-  })
-})
 
 describe('isHomelandHtml', () => {
   it('should return true for the Homeland generator meta tag', () => {
@@ -52,7 +38,7 @@ describe('homelandHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(homelandHandler.resolve('not-a-url')).toEqual([])
+      expect(homelandHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the node and topics feeds for a node page', () => {

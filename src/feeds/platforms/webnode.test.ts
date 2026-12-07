@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { isWebnodeHtml, webnodeHandler } from './webnode.js'
+
+const classicHtml = `
+  <meta name="generator" content="Webnode">
+  <script
+    type="text/javascript"
+    src="https://d11bh4d8fhuq47.cloudfront.net/_system/client/js/compressed/frontend.package.1-3-108.js?ph=03275d5974"
+  ></script>
+`
+const webnode2Html = `
+  <meta name="generator" content="Webnode 2">
+  <link
+    rel="icon"
+    href="https://duyn491kcolsw.cloudfront.net/files/03/03l/03lww0.svg?ph=1b3b02f8e7"
+  >
+`
+
+describe('isWebnodeHtml', () => {
+  it('should return true for the classic editor client script', () => {
+    expect(isWebnodeHtml(classicHtml)).toBe(true)
+  })
+
+  it('should return false for a Webnode 2 page', () => {
+    expect(isWebnodeHtml(webnode2Html)).toBe(false)
+  })
+
+  it('should return false for a script from another host', () => {
+    const value = '<script src="https://duyn491kcolsw.cloudfront.net/client/js/app.js"></script>'
+
+    expect(isWebnodeHtml(value)).toBe(false)
+  })
+
+  it('should return false for the client script host named in text', () => {
+    expect(isWebnodeHtml('<p>https://d11bh4d8fhuq47.cloudfront.net/_system/client/</p>')).toBe(
+      false,
+    )
+  })
+})
+
+describe('webnodeHandler', () => {
+  describe('match', () => {
+    it('should match a classic Webnode page', () => {
+      expect(webnodeHandler.match('https://prisovice.knihovna.cz/', classicHtml)).toBe(true)
+    })
+
+    it('should not match a Webnode 2 page', () => {
+      const value = 'https://carol.webnode.page/'
+      const headers = new Headers({ server: 'webnode' })
+
+      expect(webnodeHandler.match(value, webnode2Html, headers)).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return the section feed and the site feed on a section page', () => {
+      const value = 'https://bob.webnode.page/blog/'
+      const expected = [
+        {
+          uri: 'https://bob.webnode.page/rss/blog.xml',
+          hint: { key: 'webnode:section', label: 'Section articles' },
+        },
+        {
+          uri: 'https://bob.webnode.page/rss/all.xml',
+          hint: { key: 'webnode:articles', label: 'All articles' },
+        },
+      ]
+
+      expect(webnodeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a section as the page writes it', async () => {
+      const value = 'https://bob.webnode.page/c+plus/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://bob.webnode.page/rss/c+plus.xml',
+        hint: { key: 'webnode:section', label: 'Section articles' },
+      }
+      const [sectionFeed] = await webnodeHandler.resolve(value)
+
+      expect(sectionFeed).toEqual(expected)
+    })
+
+    // A section feed is named after the last segment, and a reserved or encoded slug gives none.
+    const firstFeeds: Array<[string, string]> = [
+      [
+        'https://grace-concierge.webnode.vn/our-team/associate/',
+        'https://grace-concierge.webnode.vn/rss/associate.xml',
+      ],
+      [
+        'https://bob.webnode.page/%e0%ae%95%e0%ae%9f%e0%af%8d%e0%ae%9f%e0%af%81%e0%ae%b0%e0%af%88/',
+        'https://bob.webnode.page/rss/all.xml',
+      ],
+      ['https://erin.webnode.cz/sitemap/', 'https://erin.webnode.cz/rss/all.xml'],
+      ['https://erin.webnode.cz/about/sitemap/', 'https://erin.webnode.cz/rss/sitemap.xml'],
+      ['https://frank.webnode.sk/news/hasic/', 'https://frank.webnode.sk/rss/all.xml'],
+      ['https://www.edumax.cz/products/petra/', 'https://www.edumax.cz/rss/all.xml'],
+      [
+        'https://alice-smith.webnode.cz/archive/news/',
+        'https://alice-smith.webnode.cz/rss/all.xml',
+      ],
+    ]
+
+    it.each(firstFeeds)('should return the first feed of %s', async (value, expected) => {
+      const [firstFeed] = await webnodeHandler.resolve(value)
+
+      expect(firstFeed).toMatchObject({ uri: expected })
+    })
+
+    it('should return the site feed on the home page', () => {
+      const value = 'https://prisovice.knihovna.cz/'
+      const expected = [
+        {
+          uri: 'https://prisovice.knihovna.cz/rss/all.xml',
+          hint: { key: 'webnode:articles', label: 'All articles' },
+        },
+      ]
+
+      expect(webnodeHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the hint for a feed on a co. country domain', () => {
+      const value = 'https://example.webnode.co.uk/rss/all.xml'
+      const expected: DiscoverUriHint = { key: 'webnode:articles', label: 'All articles' }
+
+      expect(webnodeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a section feed as itself', async () => {
+      const value = 'https://example.webnode.sk/rss/aktualne.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [webnodeHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: {
+            key: 'webnode:section',
+            label: 'Section articles',
+          },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+    })
+  })
+})

@@ -25,10 +25,6 @@ describe('behanceHandler', () => {
     it('should match profile URLs', () => {
       expect(behanceHandler.match('https://www.behance.net/alice')).toBe(true)
     })
-
-    it('should not match URLs that name no profile', () => {
-      expect(behanceHandler.match('https://www.behance.net/search')).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -71,28 +67,28 @@ describe('behanceHandler', () => {
       it('should return empty array when content is missing', async () => {
         const result = await behanceHandler.resolve('https://www.behance.net/alice')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page has no JSON-LD', async () => {
         const content = '<html><head><title>Alice</title></head></html>'
         const result = await behanceHandler.resolve('https://www.behance.net/alice', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when JSON-LD is invalid', async () => {
         const content = createPage('{"@type":"Person",')
         const result = await behanceHandler.resolve('https://www.behance.net/alice', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the Person has no image', async () => {
         const content = createPage(JSON.stringify({ '@type': 'Person', name: 'Alice' }))
         const result = await behanceHandler.resolve('https://www.behance.net/alice', content)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
 

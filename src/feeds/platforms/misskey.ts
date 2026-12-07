@@ -1,13 +1,13 @@
-import { parseUrl } from 'trousse'
+import { misskey } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
+import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: posts.
 
-export type MisskeyUrl = { kind: 'profile'; username: string }
+const feeds = withHintLabels(misskey.feeds)
 
-const profileRegex = /^\/@([^/.]+)/
 const metaMarkers: Array<[string, string]> = [
   ['application-name', 'Misskey'],
   ['application-name', 'Sharkey'], // Fork, same feed routes
@@ -17,47 +17,29 @@ export const isMisskeyHtml = (content: string): boolean => {
   return hasElementWithId(content, 'misskey_meta') || hasAnyMeta(content, metaMarkers)
 }
 
-export const parseMisskeyUrl = (url: string): MisskeyUrl | undefined => {
-  const username = parseUrl(url)?.pathname.match(profileRegex)?.[1]
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'profile', username }
-}
-
 export const misskeyHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isMisskeyHtml })) {
+    if (!hasMarker(content, headers, { html: isMisskeyHtml }, url)) {
       return false
     }
 
-    return parseMisskeyUrl(url) !== undefined
+    return misskey.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseMisskeyUrl(url)
+    const page = misskey.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const { values, rawValues } = page
 
     return [
-      {
-        uri: `${origin}/@${parsed.username}.atom`,
-        hint: composeHint('misskey:posts', 'atom'),
-      },
-      {
-        uri: `${origin}/@${parsed.username}.rss`,
-        hint: composeHint('misskey:posts', 'rss'),
-      },
-      {
-        uri: `${origin}/@${parsed.username}.json`,
-        hint: composeHint('misskey:posts', 'json'),
-      },
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'json' }),
     ]
   },
 }

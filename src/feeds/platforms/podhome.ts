@@ -1,17 +1,18 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
+import { podhome } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElements } from '../../common/utils.js'
+import { findElements } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['serve.podhome.fm']
-const assetPath = 'cdn.podhome.fm/servesite'
-
-const feedPathRegex = /^\/rss\/[^/]+$/
-
 // Every show site, on serve.podhome.fm or a custom domain, loads the servesite assets and links
 // the show feed at serve.podhome.fm/rss/{id}, an id the page URL does not carry.
-export type PodhomePage = { feedUrls: Array<string> }
+export type PodhomePage = { feedIds: Array<string> }
+
+const assetPath = 'cdn.podhome.fm/servesite'
+
+const feeds = withHintLabels(podhome.feeds)
 
 const getPodhomePage = (url: string, content: string | undefined): PodhomePage | undefined => {
   if (!content?.includes(assetPath)) {
@@ -25,21 +26,22 @@ const getPodhomePage = (url: string, content: string | undefined): PodhomePage |
       Boolean(element.attribs.href)
     )
   })
-  const feedUrls: Array<string> = []
+  const feedIds: Array<string> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)
+    const feedUrl = parseUrl(link.attribs.href, url)?.href ?? ''
+    const feedId = podhome.feeds.readUrl(feedUrl)?.values.feedId
 
-    if (feedUrl && isHostOf(feedUrl, hosts) && feedPathRegex.test(feedUrl.pathname)) {
-      feedUrls.push(feedUrl.href)
+    if (feedId) {
+      feedIds.push(feedId)
     }
   }
 
-  if (feedUrls.length === 0) {
+  if (feedIds.length === 0) {
     return
   }
 
-  return { feedUrls }
+  return { feedIds }
 }
 
 export const podhomeHandler: PlatformHandler = {
@@ -54,8 +56,10 @@ export const podhomeHandler: PlatformHandler = {
       return []
     }
 
-    return page.feedUrls.map((uri) => {
-      return { uri, hint: composeHint('podhome:podcast') }
+    return page.feedIds.map((feedId) => {
+      return feeds.getFeedEntry('podcast', { values: { feedId } })
     })
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -53,6 +53,15 @@ describe('smfHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for a script URL that does not parse', () => {
+      const content = smfHtml.replace(
+        'https://example.com/forum/index.php',
+        'https://exa mple.com/forum/index.php',
+      )
+
+      expect(smfHandler.resolve('https://example.com/forum/', content)).toHaveLength(0)
+    })
+
     it('should build the site feeds from the script URL', () => {
       expect(smfHandler.resolve('https://example.com/forum/', smfHtml)).toEqual(siteFeeds)
     })
@@ -68,8 +77,35 @@ describe('smfHandler', () => {
       expect(smfHandler.resolve('https://example.com/forum/', content)).toEqual(siteFeeds)
     })
 
+    it('should drop the trailing slash of a script URL', () => {
+      const content = `
+        <script>
+          var smf_theme_url = "https://example.com/forum/Themes/default";
+          var smf_scripturl = "https://example.com/forum/";
+        </script>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/forum?action=.xml;type=rss2',
+          hint: { key: 'smf:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/forum?action=.xml;type=atom',
+          hint: { key: 'smf:posts', label: 'Posts', format: 'atom' },
+        },
+      ]
+
+      expect(smfHandler.resolve('https://example.com/forum/', content)).toEqual(expected)
+    })
+
     it('should add the board feeds on a board page', () => {
       const value = 'https://example.com/forum/index.php?board=11.0'
+
+      expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
+    })
+
+    it('should add the board feeds on a board page with an action', () => {
+      const value = 'https://example.com/forum/index.php?action=forum;board=11.0'
 
       expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
     })
@@ -94,7 +130,7 @@ describe('smfHandler', () => {
     })
 
     it('should return nothing without the script URL', () => {
-      expect(smfHandler.resolve('https://example.com/forum/', '<html></html>')).toEqual([])
+      expect(smfHandler.resolve('https://example.com/forum/', '<html></html>')).toHaveLength(0)
     })
   })
 })

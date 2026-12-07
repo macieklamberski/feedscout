@@ -1,103 +1,62 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { douban } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers subject (html), partly covers people.
-// Handler needed for: book, home, movie, music.
+// Generic finds: interests, subject-reviews.
+// Handler needed for: book-reviews, drama-reviews, movie-reviews, music-reviews, new-movie-reviews, notes, popular-reviews, reviews.
 
-export type DoubanUrl =
-  | { kind: 'user'; username: string }
-  | { kind: 'subject'; subjectId: string }
-  | { kind: 'home' }
-
-const domains = ['douban.com']
-const userRegex = /^\/people\/([^/]+)/i
-const subjectRegex = /^\/subject\/(\d+)/i
-
-export const parseDoubanUrl = (url: string): DoubanUrl | undefined => {
-  if (!isHostOrSubdomainOf(url, domains)) {
-    return
-  }
-
-  const { pathname } = new URL(url)
-  // User page: /people/{user}/
-  const username = pathname.match(userRegex)?.[1]
-
-  if (username) {
-    return { kind: 'user', username }
-  }
-
-  // Subject page: /subject/{id}/
-  const subjectId = pathname.match(subjectRegex)?.[1]
-
-  if (subjectId) {
-    return { kind: 'subject', subjectId }
-  }
-
-  if (pathname === '/') {
-    return { kind: 'home' }
-  }
-}
+const feeds = withHintLabels(douban.feeds)
 
 export const doubanHandler: PlatformHandler = {
   match: (url) => {
-    return parseDoubanUrl(url) !== undefined
+    return douban.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseDoubanUrl(url)
+    const page = douban.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'user') {
-      const { username } = parsed
-
+    // The category review feeds need no value from the page, so every page builds them after its
+    // own feeds.
+    if (page.key === 'user') {
       return [
-        {
-          uri: `https://www.douban.com/feed/people/${username}/interests`,
-          hint: composeHint('douban:interests'),
-        },
-        {
-          uri: `https://www.douban.com/feed/people/${username}/reviews`,
-          hint: composeHint('douban:reviews'),
-        },
-        {
-          uri: `https://www.douban.com/feed/people/${username}/notes`,
-          hint: composeHint('douban:notes'),
-        },
+        feeds.getFeedEntry('interests', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('reviews', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('notes', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('book-reviews'),
+        feeds.getFeedEntry('movie-reviews'),
+        feeds.getFeedEntry('music-reviews'),
+        feeds.getFeedEntry('drama-reviews'),
+        feeds.getFeedEntry('new-movie-reviews'),
+        feeds.getFeedEntry('popular-reviews'),
       ]
     }
 
-    if (parsed.kind === 'subject') {
+    if (page.key === 'subject') {
       return [
-        {
-          uri: `https://www.douban.com/feed/subject/${parsed.subjectId}/reviews`,
-          hint: composeHint('douban:subject-reviews'),
-        },
+        feeds.getFeedEntry('subject-reviews', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('book-reviews'),
+        feeds.getFeedEntry('movie-reviews'),
+        feeds.getFeedEntry('music-reviews'),
+        feeds.getFeedEntry('drama-reviews'),
+        feeds.getFeedEntry('new-movie-reviews'),
+        feeds.getFeedEntry('popular-reviews'),
       ]
     }
 
-    // Root page: category review feeds.
     return [
-      {
-        uri: 'https://www.douban.com/feed/review/book',
-        hint: composeHint('douban:book-reviews'),
-      },
-      {
-        uri: 'https://www.douban.com/feed/review/movie',
-        hint: composeHint('douban:movie-reviews'),
-      },
-      {
-        uri: 'https://www.douban.com/feed/review/music',
-        hint: composeHint('douban:music-reviews'),
-      },
-      {
-        uri: 'https://www.douban.com/feed/review/drama',
-        hint: composeHint('douban:drama-reviews'),
-      },
+      feeds.getFeedEntry('book-reviews'),
+      feeds.getFeedEntry('movie-reviews'),
+      feeds.getFeedEntry('music-reviews'),
+      feeds.getFeedEntry('drama-reviews'),
+      feeds.getFeedEntry('new-movie-reviews'),
+      feeds.getFeedEntry('popular-reviews'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

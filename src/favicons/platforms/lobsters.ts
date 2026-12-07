@@ -1,18 +1,21 @@
+import { lobsters } from 'urlatlas'
+import { lobsters as lobstersFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseLobstersUrl } from '../../feeds/platforms/lobsters.js'
 
 export const lobstersHandler: PlatformHandler = {
   match: (url) => {
-    return parseLobstersUrl(url)?.kind === 'user'
+    return lobsters.pages.readUrl(url)?.key === 'user'
   },
 
+  // Only a user page carries the username the avatar row needs.
   resolve: (url) => {
-    const parsed = parseLobstersUrl(url)
+    const values = lobsters.pages.readUrl(url)?.values
+    const icon = lobstersFavicons.getFaviconUrl('icon', { values })
 
-    if (parsed?.kind !== 'user') {
+    if (!icon) {
       return []
     }
 
-    return [{ uri: `https://lobste.rs/avatars/${parsed.username}-100.png` }]
+    return [{ uri: icon }]
   },
 }

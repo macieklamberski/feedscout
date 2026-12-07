@@ -1,13 +1,14 @@
+import { isAnyOf, resolveUrl } from 'trousse'
+import { flickr } from 'urlatlas'
+import { flickr as flickrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { type Element, findElement, hasClass } from '../../common/utils.js'
-import type { FlickrUrl } from '../../feeds/platforms/flickr.js'
-import { parseFlickrUrl } from '../../feeds/platforms/flickr.js'
 
-const buddyiconRegex = /background-image:\s*url\(\s*["']?(\/\/[^)"'#]+\/buddyicons\/[^)"'#]+)/
+const backgroundImageRegex = /background-image:\s*url\(\s*["']?([^)"'#]+)/i
 
 // Pages that show the owner's avatar. Tag pages carry other users' icons, and single photo
 // and album pages carry none.
-const ownerKinds: Array<FlickrUrl['kind']> = ['photostream', 'favorites', 'albums', 'galleries']
+const ownerKeys = ['photostream', 'favorites', 'albums', 'galleries']
 
 const isOwnerAvatar = (element: Element): boolean => {
   return hasClass(element, 'avatar') && hasClass(element.parent, 'avatar-container')
@@ -15,20 +16,19 @@ const isOwnerAvatar = (element: Element): boolean => {
 
 export const flickrHandler: PlatformHandler = {
   match: (url) => {
-    const parsed = parseFlickrUrl(url)
-
-    return parsed !== undefined && ownerKinds.includes(parsed.kind)
+    return isAnyOf(flickr.pages.readUrl(url)?.key, ownerKeys)
   },
 
-  resolve: (_url, content) => {
+  resolve: (url, content) => {
     // The page owner's 300x300 buddyicon.
     const avatar = findElement(content, isOwnerAvatar)
-    const match = avatar?.attribs.style?.match(buddyiconRegex)
+    const src = avatar?.attribs.style?.match(backgroundImageRegex)?.[1]
+    const uri = src ? resolveUrl(src, url) : undefined
 
-    if (!match?.[1]) {
+    if (!uri || flickrFavicons.readUrl(uri)?.key !== 'icon') {
       return []
     }
 
-    return [{ uri: `https:${match[1]}` }]
+    return [{ uri }]
   },
 }

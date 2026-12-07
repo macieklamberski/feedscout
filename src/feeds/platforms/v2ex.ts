@@ -1,6 +1,6 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { v2ex } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,40 +10,28 @@ export type V2exUrl =
   | { kind: 'tab'; tab: string }
   | { kind: 'home' }
 
-const hosts = ['www.v2ex.com', 'v2ex.com']
-
-const nodeRegex = /^\/go\/([^/]+)/i
-const memberRegex = /^\/member\/([^/]+)/i
+const feeds = withHintLabels(v2ex.feeds)
 
 export const parseV2exUrl = (url: string): V2exUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = v2ex.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname, searchParams } = parsedUrl
-  const node = pathname.match(nodeRegex)?.[1]
-
-  if (node) {
-    return { kind: 'node', node }
+  if (page.key === 'node') {
+    return { kind: 'node', node: page.values.node }
   }
 
-  const username = pathname.match(memberRegex)?.[1]
-
-  if (username) {
-    return { kind: 'member', username }
+  if (page.key === 'member') {
+    return { kind: 'member', username: page.values.username }
   }
 
-  const tab = searchParams.get('tab')
-
-  if (tab) {
-    return { kind: 'tab', tab }
+  if (page.key === 'tab') {
+    return { kind: 'tab', tab: page.values.tab }
   }
 
-  if (pathname === '/') {
-    return { kind: 'home' }
-  }
+  return { kind: 'home' }
 }
 
 export const v2exHandler: PlatformHandler = {
@@ -58,41 +46,32 @@ export const v2exHandler: PlatformHandler = {
       return []
     }
 
+    const rawValues = v2ex.pages.readUrl(url)?.rawValues
+
+    // The index feed needs no value from the page, so every page builds it after its own feeds.
     if (parsed.kind === 'node') {
       return [
-        {
-          // V2EX serves node feeds in lowercase only: /feed/Python.xml answers 404.
-          uri: `https://www.v2ex.com/feed/${parsed.node.toLowerCase()}.xml`,
-          hint: composeHint('v2ex:node'),
-        },
+        feeds.getFeedEntry('node', { values: { node: parsed.node }, rawValues }),
+        feeds.getFeedEntry('index'),
       ]
     }
 
     if (parsed.kind === 'member') {
       return [
-        {
-          uri: `https://www.v2ex.com/feed/member/${parsed.username}.xml`,
-          hint: composeHint('v2ex:member'),
-        },
+        feeds.getFeedEntry('member', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('index'),
       ]
     }
 
     if (parsed.kind === 'tab') {
       return [
-        {
-          // V2EX serves tab feeds in lowercase only: /feed/tab/TECH.xml answers 404.
-          uri: `https://www.v2ex.com/feed/tab/${parsed.tab.toLowerCase()}.xml`,
-          hint: composeHint('v2ex:tab'),
-        },
-        { uri: 'https://www.v2ex.com/index.xml', hint: composeHint('v2ex:index') },
+        feeds.getFeedEntry('tab', { values: { tab: parsed.tab }, rawValues }),
+        feeds.getFeedEntry('index'),
       ]
     }
 
-    return [
-      {
-        uri: 'https://www.v2ex.com/index.xml',
-        hint: composeHint('v2ex:index'),
-      },
-    ]
+    return [feeds.getFeedEntry('index')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

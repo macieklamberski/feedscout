@@ -1,0 +1,79 @@
+import { hatenaAntenna } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findDescendant, findElement } from '../../common/utils.js'
+
+// Discoverability: Discoverable without handler.
+
+export type HatenaAntennaPage =
+  | { kind: 'antenna'; username: string }
+  | { kind: 'group'; username: string; groupId: string }
+
+const feeds = withHintLabels(hatenaAntenna.feeds)
+
+// The group nav with one group in bold, the one the page shows.
+const hasSelectedGroup = (content: string): boolean => {
+  const pager = findElement(content, (element) => {
+    return element.name === 'p' && element.attribs.id === 'pager_group'
+  })
+
+  if (!pager) {
+    return false
+  }
+
+  return findDescendant(pager, (element) => element.name === 'b') !== undefined
+}
+
+export const getHatenaAntennaPage = (
+  url: string,
+  content: string | undefined,
+): HatenaAntennaPage | undefined => {
+  const page = hatenaAntenna.pages.readUrl(url)
+
+  if (!page) {
+    return
+  }
+
+  const { username } = page.values
+
+  // Hatena bolds the group the page shows in its group nav. A made-up group id leaves every group
+  // a link and serves an empty feed, so the page falls back to the whole antenna.
+  if (page.key === 'group' && (content === undefined || hasSelectedGroup(content))) {
+    return { kind: 'group', username, groupId: page.values.groupId }
+  }
+
+  // The simple view, the feed, the OPML and paged views belong to the whole antenna.
+  return { kind: 'antenna', username }
+}
+
+export const hatenaAntennaHandler: PlatformHandler = {
+  match: (url) => {
+    return hatenaAntenna.pages.readUrl(url) !== undefined
+  },
+
+  resolve: (url, content) => {
+    const page = getHatenaAntennaPage(url, content)
+
+    if (!page) {
+      return []
+    }
+
+    const rawValues = hatenaAntenna.pages.readUrl(url)?.rawValues
+
+    if (page.kind === 'group') {
+      return [
+        feeds.getFeedEntry('group', {
+          values: {
+            username: page.username,
+            groupId: page.groupId,
+          },
+          rawValues,
+        }),
+      ]
+    }
+
+    return [feeds.getFeedEntry('antenna', { values: { username: page.username }, rawValues })]
+  },
+
+  getFeedHint: feeds.getFeedHint,
+}

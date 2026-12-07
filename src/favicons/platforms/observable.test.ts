@@ -55,7 +55,7 @@ describe('observableHandler', () => {
     })
 
     it('should return empty array for a non-profile page', async () => {
-      expect(await observableHandler.resolve('https://observablehq.com/recent')).toEqual([])
+      expect(await observableHandler.resolve('https://observablehq.com/recent')).toHaveLength(0)
     })
   })
 })
@@ -76,6 +76,22 @@ describe('observableEnricher', () => {
     expect(await observableEnricher(ref, context)).toEqual(expected)
   })
 
+  it('should keep a plus in the owner as written', async () => {
+    const context = createContext({
+      'https://api.observablehq.com/user/@alice+bob': JSON.stringify({
+        avatar_url: 'https://avatars.observableusercontent.com/avatar/7dbba99ced40bd5ab8013c99',
+      }),
+    })
+    const value: DiscoverRef = {
+      ...ref,
+      id: 'alice+bob',
+      url: 'https://observablehq.com/@alice+bob',
+    }
+    const expected = ['https://avatars.observableusercontent.com/avatar/7dbba99ced40bd5ab8013c99']
+
+    expect(await observableEnricher(value, context)).toEqual(expected)
+  })
+
   it('should return undefined for a ref of another platform', async () => {
     const value: DiscoverRef = {
       platform: 'mastodon',
@@ -85,11 +101,16 @@ describe('observableEnricher', () => {
 
     expect(await observableEnricher(value, createContext({}))).toBeUndefined()
   })
+  it('should return empty array for a ref without an owner', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await observableEnricher(value, createContext({}))).toHaveLength(0)
+  })
 
   it('should return empty array for an unknown user', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify({ errors: [] }) })
 
-    expect(await observableEnricher(ref, context)).toEqual([])
+    expect(await observableEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar_url is null', async () => {
@@ -97,29 +118,29 @@ describe('observableEnricher', () => {
       [apiUrl]: JSON.stringify({ login: 'alice', avatar_url: null }),
     })
 
-    expect(await observableEnricher(ref, context)).toEqual([])
+    expect(await observableEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({ [apiUrl]: 'not-json' })
     const throwing = () => observableEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => observableEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => observableEnricher(ref, createContext({}))
     const expected = 'Unexpected status 404 from https://api.observablehq.com/user/@alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

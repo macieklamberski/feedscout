@@ -1,4 +1,6 @@
-import { getPathSegments, isNonEmptyString } from 'trousse'
+import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
+import { pinterest } from 'urlatlas'
+import { pinterest as pinterestFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getScriptText } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
@@ -7,8 +9,9 @@ import { getResponseText } from '../utils.js'
 
 const platform = 'pinterest'
 
-// A user without an avatar gets the generic s.pinimg.com/images/user/default_280.png.
-const defaultAvatarRegex = /\/images\/user\/default_/
+type PinterestProps = {
+  initialReduxState?: { users?: Record<string, { username?: string; image_xlarge_url?: string }> }
+}
 
 const findProfileImage = (content: string, username: string): string | undefined => {
   const json = getScriptText(content, '__PWS_INITIAL_PROPS__')
@@ -17,17 +20,17 @@ const findProfileImage = (content: string, username: string): string | undefined
     return
   }
 
-  const users = JSON.parse(json)?.initialReduxState?.users ?? {}
+  const users = parseJson<PinterestProps>(json)?.initialReduxState?.users ?? {}
 
-  for (const user of Object.values<{ username?: string; image_xlarge_url?: string }>(users)) {
-    if (user?.username?.toLowerCase() !== username.toLowerCase()) {
+  for (const user of Object.values(users)) {
+    if (!isLooseMatch(user?.username, username)) {
       continue
     }
 
     const image = user.image_xlarge_url
 
-    if (isNonEmptyString(image) && !defaultAvatarRegex.test(image)) {
-      return image
+    if (isNonEmptyString(image) && pinterestFavicons.readUrl(image)?.key !== 'placeholder') {
+      return pinterestFavicons.getMainFaviconUrl(image) ?? image
     }
   }
 }
@@ -38,18 +41,18 @@ export const pinterestHandler: PlatformHandler = {
   },
 
   resolve: (url, content) => {
-    const username = parsePinterestUrl(url)?.username
+    const parsed = parsePinterestUrl(url)
 
-    if (!username) {
+    if (!parsed) {
       return []
     }
 
     // Only the profile page carries the user in its initial Redux state.
-    if (getPathSegments(url).length > 1 || !content) {
-      return [{ platform, id: username, url }]
+    if (parsed.kind !== 'user' || !content) {
+      return [{ platform, id: parsed.username, url }]
     }
 
-    const image = findProfileImage(content, username)
+    const image = findProfileImage(content, parsed.username)
 
     if (!image) {
       return []
@@ -64,7 +67,16 @@ export const pinterestEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const response = await context.fetchFn(`https://www.pinterest.com/${ref.id}/`)
+  const rawValues = pinterest.pages.readUrl(ref.url)?.rawValues
+  const profileUrl = pinterest.pages
+    .forSite(ref.url)
+    ?.buildUrl('user', { username: ref.id }, { rawValues })
+
+  if (!profileUrl) {
+    return []
+  }
+
+  const response = await context.fetchFn(profileUrl)
   const body = getResponseText(response)
   const image = findProfileImage(body, ref.id)
 

@@ -1,48 +1,79 @@
-import { isSubdomainOf } from 'trousse'
+import { mailchimp } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, no public page.
+// Discoverability: Discoverable without handler.
 
-export type MailchimpUrl = { kind: 'archive'; userId: string; listId: string }
+export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; listId: string }
 
-const domains = ['campaign-archive.com']
+const feeds = withHintLabels(mailchimp.feeds)
 
-export const parseMailchimpUrl = (url: string): MailchimpUrl | undefined => {
-  if (!isSubdomainOf(url, domains)) {
+const readListLink = (href: string | undefined): string | undefined => {
+  const linked = mailchimp.feeds.readUrl(href ?? '') ?? mailchimp.pages.readUrl(href ?? '')
+
+  if (linked?.key !== 'archive') {
     return
   }
 
-  const { searchParams } = new URL(url)
-  const userId = searchParams.get('u')
-  const listId = searchParams.get('id')
+  return linked.values.listId
+}
 
-  if (!userId || !listId) {
+const findListId = (content: string | undefined): string | undefined => {
+  const link = findElement(content, (element) => {
+    return element.name === 'a' && readListLink(element.attribs.href) !== undefined
+  })
+
+  return readListLink(link?.attribs.href)
+}
+
+export const getMailchimpPage = (
+  url: string,
+  content: string | undefined,
+): MailchimpPage | undefined => {
+  const page = mailchimp.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  return { kind: 'archive', userId, listId }
+  if (page.key === 'archive') {
+    return { kind: 'archive', userId: page.values.userId, listId: page.values.listId }
+  }
+
+  // Outside the archive page the id names one campaign, which has no feed. The page links its
+  // archive and feed, whose id is the list the campaign went to.
+  const listId = findListId(content)
+
+  if (!listId) {
+    return
+  }
+
+  return { kind: 'campaign', userId: page.values.userId, listId }
 }
 
 export const mailchimpHandler: PlatformHandler = {
   match: (url) => {
-    return parseMailchimpUrl(url) !== undefined
+    return mailchimp.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url) => {
-    const parsed = parseMailchimpUrl(url)
+  resolve: (url, content) => {
+    const page = getMailchimpPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
+    const params = {
+      userId: page.userId,
+      listId: page.listId,
+    }
 
-    return [
-      {
-        uri: `${origin}/feed?u=${parsed.userId}&id=${parsed.listId}`,
-        hint: composeHint('mailchimp:archive'),
-      },
-    ]
+    const rawValues = mailchimp.pages.readUrl(url)?.rawValues
+
+    return [pageFeeds.getFeedEntry('archive', { values: params, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

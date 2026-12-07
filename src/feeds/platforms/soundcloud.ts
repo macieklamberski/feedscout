@@ -1,61 +1,61 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { soundcloud } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: tracks.
 
-export type SoundcloudUrl = { kind: 'user'; username: string }
+export type SoundcloudPage =
+  | { kind: 'user'; userId: string }
+  | { kind: 'playlist'; playlistId: string }
 
-export const hosts = ['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com']
+export const hosts = soundcloud.hosts.exact
 
 const userIdRegex = /soundcloud:\/\/users:(\d+)/
+const playlistIdRegex = /soundcloud:\/\/playlists:(\d+)/
 
-const excludedPaths = ['discover', 'stream', 'search', 'upload', 'you', 'settings', 'messages']
+const feeds = withHintLabels(soundcloud.feeds)
 
-const extractUserIdFromContent = (content: string): string | undefined => {
-  const match = content.match(userIdRegex)
-
-  return match?.[1]
-}
-
-export const parseSoundcloudUrl = (url: string): SoundcloudUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+// A profile or playlist path names it by slug, but the feed takes the numeric id the page carries.
+export const getSoundcloudPage = (
+  url: string,
+  content: string | undefined,
+): SoundcloudPage | undefined => {
+  if (!soundcloud.pages.readUrl(url)) {
     return
   }
 
-  const [username] = getPathSegments(parsedUrl)
+  const userId = content?.match(userIdRegex)?.[1]
 
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
+  if (userId) {
+    return { kind: 'user', userId }
   }
 
-  return { kind: 'user', username }
+  const playlistId = content?.match(playlistIdRegex)?.[1]
+
+  if (playlistId) {
+    return { kind: 'playlist', playlistId }
+  }
 }
 
 export const soundcloudHandler: PlatformHandler = {
   match: (url) => {
-    return parseSoundcloudUrl(url) !== undefined
+    return soundcloud.pages.readUrl(url) !== undefined
   },
 
-  resolve: (_url, content) => {
-    if (!content) {
+  resolve: (url, content) => {
+    const page = getSoundcloudPage(url, content)
+
+    if (!page) {
       return []
     }
 
-    const userId = extractUserIdFromContent(content)
-
-    if (!userId) {
-      return []
+    if (page.kind === 'playlist') {
+      return [feeds.getFeedEntry('playlist', { values: { playlistId: page.playlistId } })]
     }
 
-    return [
-      {
-        uri: `https://feeds.soundcloud.com/users/soundcloud:users:${userId}/sounds.rss`,
-        hint: composeHint('soundcloud:tracks'),
-      },
-    ]
+    return [feeds.getFeedEntry('tracks', { values: { userId: page.userId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

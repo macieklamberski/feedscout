@@ -1,26 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { type HubzillaUrl, hubzillaHandler, isHubzillaHtml, parseHubzillaUrl } from './hubzilla.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
+import { hubzillaHandler, isHubzillaHtml } from './hubzilla.js'
 
 const hubzillaHtml = '<meta name="generator" content="hubzilla" />'
 const otherHtml = '<meta name="generator" content="friendica 2026.05">'
-
-describe('parseHubzillaUrl', () => {
-  it('should return the channel for a channel page', () => {
-    const expected: HubzillaUrl = { kind: 'channel', channel: 'alice' }
-
-    expect(parseHubzillaUrl('https://example.org/channel/alice')).toEqual(expected)
-  })
-
-  it('should return the channel for an at-sign address', () => {
-    const expected: HubzillaUrl = { kind: 'channel', channel: 'alice' }
-
-    expect(parseHubzillaUrl('https://example.org/@alice')).toEqual(expected)
-  })
-
-  it('should return undefined for a page the parser does not name', () => {
-    expect(parseHubzillaUrl('https://example.org/')).toBeUndefined()
-  })
-})
 
 describe('isHubzillaHtml', () => {
   it('should return true for the hubzilla generator meta tag', () => {
@@ -68,6 +51,17 @@ describe('hubzillaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a channel as the page writes it', async () => {
+      const value = 'https://example.org/channel/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/feed/c+plus',
+        hint: { key: 'hubzilla:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await hubzillaHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should return the channel feed', () => {
       const value = 'https://example.org/channel/alice'
       const expected = [
@@ -81,7 +75,7 @@ describe('hubzillaHandler', () => {
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(hubzillaHandler.resolve('https://example.org/')).toEqual([])
+      expect(hubzillaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
   })
 })

@@ -46,7 +46,19 @@ describe('bitchuteHandler', () => {
         value,
       )
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
+    })
+
+    it('should return an og:image outside the channel images as it is', async () => {
+      const value =
+        '<meta property="og:image" content="https://static-3.bitchute.com/live/cover_images/abc.jpg">'
+      const result = await bitchuteHandler.resolve(
+        'https://www.bitchute.com/channel/example/',
+        value,
+      )
+      const expected = [{ uri: 'https://static-3.bitchute.com/live/cover_images/abc.jpg' }]
+
+      expect(result).toEqual(expected)
     })
 
     it('should return empty array when og:image is missing', async () => {
@@ -55,13 +67,13 @@ describe('bitchuteHandler', () => {
         '<html><head></head></html>',
       )
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array when content is not provided', async () => {
       const result = await bitchuteHandler.resolve('https://www.bitchute.com/channel/example/')
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 })

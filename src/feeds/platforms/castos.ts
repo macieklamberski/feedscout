@@ -1,70 +1,41 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { castos } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type CastosUrl = { kind: 'show'; slug: string }
-
-const domains = ['castos.com']
+export type CastosPage = { kind: 'show'; slug: string; feedId?: string }
 
 // The feed id is opaque, so it is read from the feed link every show page carries.
 const feedIdRegex = /https:\/\/feeds\.castos\.com\/([a-z0-9]+)/i
 
-// Castos's own services, not shows.
-const excludedSubdomains = [
-  'api',
-  'app',
-  'assets',
-  'cdn',
-  'feeds',
-  'help',
-  'images-cdn',
-  'player',
-  'status',
-  'support',
-  'www',
-]
+const feeds = withHintLabels(castos.feeds)
 
-export const parseCastosUrl = (url: string): CastosUrl | undefined => {
-  const slug = getSubdomain(url, domains)
+export const getCastosPage = (url: string, content: string | undefined): CastosPage | undefined => {
+  const page = castos.pages.readUrl(url)
 
-  if (!slug || isAnyOf(slug, excludedSubdomains)) {
+  if (!page) {
     return
   }
 
-  return { kind: 'show', slug }
+  return { kind: 'show', slug: page.values.slug, feedId: content?.match(feedIdRegex)?.[1] }
 }
 
 export const castosHandler: PlatformHandler = {
   match: (url) => {
-    return parseCastosUrl(url) !== undefined
+    return castos.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const parsed = parseCastosUrl(url)
+    const page = getCastosPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const feedId = content?.match(feedIdRegex)?.[1]
-
-    if (feedId) {
-      return [
-        {
-          uri: `https://feeds.castos.com/${feedId}`,
-          hint: composeHint('castos:podcast'),
-        },
-      ]
-    }
-
-    // The show site redirects /feed to its feeds.castos.com URL.
-    return [
-      {
-        uri: `https://${parsed.slug}.castos.com/feed`,
-        hint: composeHint('castos:podcast'),
-      },
-    ]
+    return [pageFeeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

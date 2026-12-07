@@ -1,58 +1,42 @@
-import { isSubdomainOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { pika } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog, tag.
+// Generic finds: posts, tag.
+// Handler adds formats for: posts (rss), tag (rss).
 
-export type PikaUrl = { kind: 'tag'; tag: string } | { kind: 'blog' }
-
-const domains = ['pika.page']
-const tagRegex = /^\/tag\/([^/]+)/i
-
-export const parsePikaUrl = (url: string): PikaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isSubdomainOf(parsedUrl, domains)) {
-    return
-  }
-
-  const tag = parsedUrl.pathname.match(tagRegex)?.[1]
-
-  if (tag) {
-    return { kind: 'tag', tag }
-  }
-
-  return { kind: 'blog' }
-}
+const feeds = withHintLabels(pika.feeds)
 
 export const pikaHandler: PlatformHandler = {
   match: (url) => {
-    return parsePikaUrl(url) !== undefined
+    return pika.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parsePikaUrl(url)
+    const page = pika.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const posts: Array<DiscoverUriEntry> = [
-      { uri: `${origin}/posts_feed`, hint: composeHint('pika:posts', 'atom') },
-      { uri: `${origin}/posts_feed.rss`, hint: composeHint('pika:posts', 'rss') },
-    ]
+    if (page.key === 'tag') {
+      const { values, rawValues } = page
 
-    if (parsed.kind === 'tag') {
       return [
-        { uri: `${origin}/tag/${parsed.tag}/feed`, hint: composeHint('pika:tag', 'atom') },
-        { uri: `${origin}/tag/${parsed.tag}/feed.rss`, hint: composeHint('pika:tag', 'rss') },
-        ...posts,
+        pageFeeds.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        pageFeeds.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
       ]
     }
 
-    return posts
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

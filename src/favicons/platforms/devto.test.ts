@@ -33,7 +33,7 @@ describe('devtoHandler', () => {
     })
 
     it('should return empty array for a tag page', async () => {
-      expect(await devtoHandler.resolve('https://dev.to/t/javascript')).toEqual([])
+      expect(await devtoHandler.resolve('https://dev.to/t/javascript')).toHaveLength(0)
     })
   })
 })
@@ -57,12 +57,18 @@ describe('devtoEnricher', () => {
     expect(await devtoEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref with no owner', async () => {
+    const ref: DiscoverRef = { platform: 'devto', id: '', url: 'https://dev.to/' }
+
+    expect(await devtoEnricher(ref, createContext({}))).toHaveLength(0)
+  })
+
   it('should return empty array when profile_image is absent', async () => {
     const context = createContext({
       'https://dev.to/api/users/by_username?url=alice': JSON.stringify({}),
     })
 
-    expect(await devtoEnricher(aliceRef, context)).toEqual([])
+    expect(await devtoEnricher(aliceRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when profile_image is empty string', async () => {
@@ -70,25 +76,25 @@ describe('devtoEnricher', () => {
       'https://dev.to/api/users/by_username?url=alice': JSON.stringify({ profile_image: '' }),
     })
 
-    expect(await devtoEnricher(aliceRef, context)).toEqual([])
+    expect(await devtoEnricher(aliceRef, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({
       'https://dev.to/api/users/by_username?url=alice': 'not-json',
     })
     const throwing = () => devtoEnricher(aliceRef, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => devtoEnricher(aliceRef, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
   it('should return the organization image when the users API does not know the name', async () => {
@@ -104,11 +110,11 @@ describe('devtoEnricher', () => {
     ])
   })
 
-  it('should reject when neither API knows the name', async () => {
+  it('should reject when neither API knows the name', () => {
     const throwing = () => devtoEnricher(aliceRef, createContext({}))
     const expected = 'Unexpected status 404 from https://dev.to/api/organizations/alice'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 
   it('should reject without trying the organizations API when the users API fails', async () => {

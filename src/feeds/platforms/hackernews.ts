@@ -1,55 +1,40 @@
-import { isHostOf } from 'trousse'
+import { hackernews } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, news, show (guess, html).
-// Handler needed for: shownew.
+// Generic finds: front.
+// Handler needed for: front-full, show.
 
-export type HackernewsUrl = { kind: 'show' } | { kind: 'home' }
-
-const hosts = ['news.ycombinator.com']
-
-const showRegex = /^\/show(?:new)?\/?$/i
-
-export const parseHackernewsUrl = (url: string): HackernewsUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  if (showRegex.test(new URL(url).pathname)) {
-    return { kind: 'show' }
-  }
-
-  return { kind: 'home' }
-}
+const feeds = withHintLabels(hackernews.feeds)
 
 export const hackernewsHandler: PlatformHandler = {
   match: (url) => {
-    return parseHackernewsUrl(url) !== undefined
+    return hackernews.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const parsed = parseHackernewsUrl(url)
+    const page = hackernews.pages.readUrl(url)
 
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
-    if (parsed.kind === 'show') {
+    // Every feed needs no value from the page, so every page builds them, its own first.
+    if (page.key === 'show') {
       return [
-        {
-          uri: 'https://news.ycombinator.com/showrss',
-          hint: composeHint('hackernews:show'),
-        },
+        feeds.getFeedEntry('show'),
+        feeds.getFeedEntry('front'),
+        feeds.getFeedEntry('front-full'),
       ]
     }
 
     return [
-      {
-        uri: 'https://news.ycombinator.com/rss',
-        hint: composeHint('hackernews:front'),
-      },
+      feeds.getFeedEntry('front'),
+      feeds.getFeedEntry('show'),
+      feeds.getFeedEntry('front-full'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }
