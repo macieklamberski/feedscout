@@ -156,14 +156,14 @@ describe('bookwyrmHandler', () => {
           defaultAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for the default avatar with a hashed name', () => {
         const value = '<img class="avatar" src="/static/images/default_avi.5f1e3c9a2b7d.jpg">'
         const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', value)
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for an invalid avatar URL', () => {
@@ -172,11 +172,13 @@ describe('bookwyrmHandler', () => {
           invalidAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for a page outside a user', () => {
-        expect(bookwyrmHandler.resolve('https://books.example.com/about', profileHtml)).toEqual([])
+        const value = 'https://books.example.com/about'
+
+        expect(bookwyrmHandler.resolve(value, profileHtml)).toHaveLength(0)
       })
     })
   })
@@ -257,7 +259,7 @@ describe('bookwyrmEnricher', () => {
       }),
     })
 
-    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual([])
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the actor JSON has no icon', async () => {
@@ -265,7 +267,7 @@ describe('bookwyrmEnricher', () => {
       [actorJsonUrl]: JSON.stringify({ type: 'Person' }),
     })
 
-    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual([])
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toHaveLength(0)
   })
 
   it('should reject when the actor JSON is invalid', () => {

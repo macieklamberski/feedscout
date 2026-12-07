@@ -121,7 +121,7 @@ describe('sermonNetHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sermon.net', () => {
-      expect(sermonNetHandler.resolve('https://example.com/')).toEqual([])
+      expect(sermonNetHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the feeds of every channel and series the page lists', () => {

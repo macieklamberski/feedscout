@@ -71,7 +71,7 @@ describe('shinobiHandler', () => {
     it('should return empty array for the blog portal', () => {
       const value = 'https://blog.shinobi.jp/'
 
-      expect(shinobiHandler.resolve(value)).toEqual([])
+      expect(shinobiHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS, Atom and RSS 1.0 feeds for blog', () => {

@@ -50,7 +50,7 @@ describe('huffdufferHandler', () => {
     ]
 
     it('should return empty array for a URL outside Huffduffer', () => {
-      expect(huffdufferHandler.resolve('https://example.com/alice')).toEqual([])
+      expect(huffdufferHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
     it('should return the site-wide new and popular feeds for the home page', () => {

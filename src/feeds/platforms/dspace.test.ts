@@ -545,7 +545,7 @@ describe('dspaceHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(dspaceHandler.resolve('not-a-url', statelessHtml)).toEqual([])
+      expect(dspaceHandler.resolve('not-a-url', statelessHtml)).toHaveLength(0)
     })
 
     it('should return the collection and site feeds for a collection', () => {

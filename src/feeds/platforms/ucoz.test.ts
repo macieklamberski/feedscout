@@ -153,7 +153,7 @@ describe('ucozHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(ucozHandler.resolve('not-a-url')).toEqual([])
+      expect(ucozHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the news feed for the home page', () => {

@@ -212,7 +212,7 @@ describe('opencartJournalHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array without content', () => {
-      expect(opencartJournalHandler.resolve('https://example.com/')).toEqual([])
+      expect(opencartJournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feed of a Journal 3 store', () => {

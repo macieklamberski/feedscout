@@ -137,7 +137,7 @@ describe('sapoBlogsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SAPO Blogs', () => {
-      expect(sapoBlogsHandler.resolve('https://example.com/')).toEqual([])
+      expect(sapoBlogsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds for a blog', () => {

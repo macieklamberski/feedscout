@@ -52,13 +52,13 @@ describe('mediawikiHandler', () => {
     it('should return empty array for an RSD href that does not parse', () => {
       const content = rsdLink.replace('/w/api.php', 'https://exa mple.org/w/api.php')
 
-      expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', content)).toEqual([])
+      expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', content)).toHaveLength(0)
     })
 
     it('should return empty array for a page URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(mediawikiHandler.resolve(value, rsdLink)).toEqual([])
+      expect(mediawikiHandler.resolve(value, rsdLink)).toHaveLength(0)
     })
 
     it('should return the history and recent changes feeds for an article', () => {
@@ -157,7 +157,7 @@ describe('mediawikiHandler', () => {
     })
 
     it('should return no feeds without the RSD link', () => {
-      expect(mediawikiHandler.resolve('https://example.org/wiki/Main_Page', '')).toEqual([])
+      expect(mediawikiHandler.resolve('https://example.org/wiki/Main_Page', '')).toHaveLength(0)
     })
   })
 })

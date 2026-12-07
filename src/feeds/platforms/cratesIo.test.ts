@@ -19,7 +19,7 @@ describe('cratesIoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(cratesIoHandler.resolve('https://example.com/')).toEqual([])
+      expect(cratesIoHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the releases feed for a crate page', () => {
@@ -99,7 +99,7 @@ describe('cratesIoHandler', () => {
     })
 
     it('should return an empty array for the crate list', () => {
-      expect(cratesIoHandler.resolve('https://crates.io/crates')).toEqual([])
+      expect(cratesIoHandler.resolve('https://crates.io/crates')).toHaveLength(0)
     })
   })
 

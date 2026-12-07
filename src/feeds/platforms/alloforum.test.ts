@@ -26,7 +26,7 @@ describe('alloforumHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside AlloForum', () => {
-      expect(alloforumHandler.resolve('https://example.com/')).toEqual([])
+      expect(alloforumHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the latest topics feed for a forum', () => {

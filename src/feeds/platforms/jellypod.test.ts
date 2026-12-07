@@ -27,7 +27,7 @@ describe('jellypodHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(jellypodHandler.resolve('https://example.com/')).toEqual([])
+      expect(jellypodHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the podcast feed for a show', () => {

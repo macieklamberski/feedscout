@@ -246,7 +246,7 @@ describe('itchioHandler', () => {
     })
 
     it('should return empty array for a URL outside itch.io', () => {
-      expect(itchioHandler.resolve('https://example.com/')).toEqual([])
+      expect(itchioHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return devlog feed for game page on subdomain', () => {

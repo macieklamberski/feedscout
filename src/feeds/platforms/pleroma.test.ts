@@ -96,7 +96,7 @@ describe('pleromaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toEqual([])
+      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toHaveLength(0)
     })
 
     it('should return atom feed for profile', () => {

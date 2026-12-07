@@ -24,7 +24,7 @@ describe('packagistHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Packagist', () => {
-      expect(packagistHandler.resolve('https://example.com/')).toEqual([])
+      expect(packagistHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the releases and site-wide feeds for a package page', () => {

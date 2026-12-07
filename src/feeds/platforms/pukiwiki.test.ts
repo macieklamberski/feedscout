@@ -195,7 +195,7 @@ describe('pukiwikiHandler', () => {
     it('should return empty array for a page url without an origin', () => {
       const value = 'foo://example.com/index.php'
 
-      expect(pukiwikiHandler.resolve(value)).toEqual([])
+      expect(pukiwikiHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

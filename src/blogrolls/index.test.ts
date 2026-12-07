@@ -416,7 +416,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should filter out invalid results for valid HTTP 200 with invalid OPML', async () => {
@@ -431,7 +431,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when no blogrolls found', async () => {
@@ -447,7 +447,7 @@ describe('discoverBlogrolls', () => {
       },
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should fall back to guess method when initial URL fetch throws', async () => {

@@ -51,7 +51,7 @@ describe('canalblogHandler', () => {
     })
 
     it('should return empty array for a URL outside Canalblog', () => {
-      expect(canalblogHandler.resolve('https://example.com/')).toEqual([])
+      expect(canalblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

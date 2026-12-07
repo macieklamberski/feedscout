@@ -73,7 +73,7 @@ describe('exblogHandler', () => {
     })
 
     it('should return empty array for the portal', () => {
-      expect(exblogHandler.resolve('https://www.exblog.jp/')).toEqual([])
+      expect(exblogHandler.resolve('https://www.exblog.jp/')).toHaveLength(0)
     })
   })
 

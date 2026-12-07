@@ -49,7 +49,7 @@ describe('discuzHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(discuzHandler.resolve('not-a-url')).toEqual([])
+      expect(discuzHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the board and site feeds for a capitalized forum segment', () => {

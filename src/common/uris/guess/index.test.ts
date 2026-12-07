@@ -115,7 +115,7 @@ describe('discoverUrisFromGuess', () => {
   })
 
   it('should return empty array for invalid base URL', () => {
-    expect(discoverUrisFromGuess({ baseUrl: 'not-a-url', uris: ['/feed'] })).toEqual([])
+    expect(discoverUrisFromGuess({ baseUrl: 'not-a-url', uris: ['/feed'] })).toHaveLength(0)
   })
 
   it('should return empty array for a base URL without an http origin', () => {
@@ -125,7 +125,7 @@ describe('discoverUrisFromGuess', () => {
       maxAncestorDepth: 2,
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should not probe ancestor paths by default', () => {

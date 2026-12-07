@@ -25,7 +25,7 @@ describe('travellerspointHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Travellerspoint', () => {
-      expect(travellerspointHandler.resolve('https://example.com/')).toEqual([])
+      expect(travellerspointHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the Atom feed for a blog', () => {

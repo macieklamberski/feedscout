@@ -280,7 +280,7 @@ describe('hatenaBookmarkHandler', () => {
     })
 
     it('should return empty array for a URL outside Hatena Bookmark', () => {
-      expect(hatenaBookmarkHandler.resolve('https://example.com/')).toEqual([])
+      expect(hatenaBookmarkHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const hotEntry: DiscoverUriEntry = {

@@ -229,7 +229,7 @@ describe('ojsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page with no journal', () => {
-      expect(ojsHandler.resolve('https://example.com/index.php/index', siteHtml)).toEqual([])
+      expect(ojsHandler.resolve('https://example.com/index.php/index', siteHtml)).toHaveLength(0)
     })
 
     it('should return the article and announcement feeds of the journal', () => {

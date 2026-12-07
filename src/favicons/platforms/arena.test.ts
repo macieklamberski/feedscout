@@ -95,7 +95,7 @@ describe('arenaHandler', () => {
           placeholderProfileHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array when og:image is missing', async () => {
@@ -104,13 +104,13 @@ describe('arenaHandler', () => {
           '<html><head></head></html>',
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array without content', async () => {
         const result = await arenaHandler.resolve('https://www.are.na/alice-smith')
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
     })
 
@@ -134,7 +134,7 @@ describe('arenaHandler', () => {
     it('should return empty array for editorial pages', async () => {
       const result = await arenaHandler.resolve('https://www.are.na/editorial', profileHtml)
 
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
   })
 })
@@ -166,7 +166,7 @@ describe('arenaEnricher', () => {
       url: 'https://www.are.na/bob-jones',
     }
 
-    expect(await arenaEnricher(ref, createContext({}))).toEqual([])
+    expect(await arenaEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when the channel belongs to another user', async () => {
@@ -177,7 +177,7 @@ describe('arenaEnricher', () => {
       url: 'https://www.are.na/alice-smith/good-sign-offs',
     }
 
-    expect(await arenaEnricher(ref, context)).toEqual([])
+    expect(await arenaEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when the owner has no avatar', async () => {
@@ -192,7 +192,7 @@ describe('arenaEnricher', () => {
     })
     const context = createContext({ [channelApiUrl]: json })
 
-    expect(await arenaEnricher(channelRef, context)).toEqual([])
+    expect(await arenaEnricher(channelRef, context)).toHaveLength(0)
   })
 
   it('should return an avatar off the avatars host as it is', async () => {
@@ -214,7 +214,7 @@ describe('arenaEnricher', () => {
     const json = JSON.stringify({ user: { slug: 'bob-jones' } })
     const context = createContext({ [channelApiUrl]: json })
 
-    expect(await arenaEnricher(channelRef, context)).toEqual([])
+    expect(await arenaEnricher(channelRef, context)).toHaveLength(0)
   })
 
   it('should reject when the API returns invalid JSON', () => {

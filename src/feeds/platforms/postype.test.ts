@@ -84,7 +84,7 @@ describe('postypeHandler', () => {
     })
 
     it('should return empty array for the main host root', () => {
-      expect(postypeHandler.resolve('https://www.postype.com/')).toEqual([])
+      expect(postypeHandler.resolve('https://www.postype.com/')).toHaveLength(0)
     })
   })
 

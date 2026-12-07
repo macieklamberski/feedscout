@@ -74,7 +74,7 @@ describe('producthuntHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Product Hunt', () => {
-      expect(producthuntHandler.resolve('https://example.com/')).toEqual([])
+      expect(producthuntHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const expected = [

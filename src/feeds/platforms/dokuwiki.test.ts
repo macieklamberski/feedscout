@@ -168,7 +168,7 @@ describe('dokuwikiHandler', () => {
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(dokuwikiHandler.resolve(value)).toEqual([])
+      expect(dokuwikiHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

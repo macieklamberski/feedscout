@@ -55,7 +55,7 @@ describe('observableHandler', () => {
     })
 
     it('should return empty array for a non-profile page', async () => {
-      expect(await observableHandler.resolve('https://observablehq.com/recent')).toEqual([])
+      expect(await observableHandler.resolve('https://observablehq.com/recent')).toHaveLength(0)
     })
   })
 })
@@ -104,13 +104,13 @@ describe('observableEnricher', () => {
   it('should return empty array for a ref without an owner', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await observableEnricher(value, createContext({}))).toEqual([])
+    expect(await observableEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array for an unknown user', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify({ errors: [] }) })
 
-    expect(await observableEnricher(ref, context)).toEqual([])
+    expect(await observableEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar_url is null', async () => {
@@ -118,7 +118,7 @@ describe('observableEnricher', () => {
       [apiUrl]: JSON.stringify({ login: 'alice', avatar_url: null }),
     })
 
-    expect(await observableEnricher(ref, context)).toEqual([])
+    expect(await observableEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should reject when API returns invalid JSON', () => {

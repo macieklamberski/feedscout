@@ -139,7 +139,7 @@ describe('friendicaHandler', () => {
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(friendicaHandler.resolve('https://example.com/about')).toEqual([])
+      expect(friendicaHandler.resolve('https://example.com/about')).toHaveLength(0)
     })
   })
 })

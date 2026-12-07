@@ -73,13 +73,13 @@ describe('paragraphHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://paragraph.com/'
 
-      expect(paragraphHandler.resolve(value)).toEqual([])
+      expect(paragraphHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for paths without @ prefix', () => {
       const value = 'https://paragraph.com/about'
 
-      expect(paragraphHandler.resolve(value)).toEqual([])
+      expect(paragraphHandler.resolve(value)).toHaveLength(0)
     })
   })
 

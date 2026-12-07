@@ -42,7 +42,9 @@ describe('hatenaBookmarkHandler', () => {
     })
 
     it('should return empty array for category pages', async () => {
-      expect(await hatenaBookmarkHandler.resolve('https://b.hatena.ne.jp/hotentry/it')).toEqual([])
+      const value = 'https://b.hatena.ne.jp/hotentry/it'
+
+      expect(await hatenaBookmarkHandler.resolve(value)).toHaveLength(0)
     })
   })
 })
@@ -76,17 +78,17 @@ describe('hatenaBookmarkEnricher', () => {
   it('should return empty array when the avatar redirects to the default image', async () => {
     const context = createContext({ [avatarUrl]: defaultAvatarUrl })
 
-    expect(await hatenaBookmarkEnricher(ref, context)).toEqual([])
+    expect(await hatenaBookmarkEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array for a ref with no username', async () => {
     const value: DiscoverRef = { ...ref, id: '' }
 
-    expect(await hatenaBookmarkEnricher(value, createContext({}))).toEqual([])
+    expect(await hatenaBookmarkEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return empty array when the avatar is not found', async () => {
-    expect(await hatenaBookmarkEnricher(ref, createContext({}))).toEqual([])
+    expect(await hatenaBookmarkEnricher(ref, createContext({}))).toHaveLength(0)
   })
 
   it('should reject when the avatar request fails with another status', () => {

@@ -22,7 +22,7 @@ describe('bangumiHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bangumi', () => {
-      expect(bangumiHandler.resolve('https://example.com/')).toEqual([])
+      expect(bangumiHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the collections and timeline feeds for a user page', () => {

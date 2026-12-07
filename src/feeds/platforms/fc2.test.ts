@@ -87,7 +87,7 @@ describe('fc2Handler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(fc2Handler.resolve('https://example.com/')).toEqual([])
+      expect(fc2Handler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed on the host in hand', () => {

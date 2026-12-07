@@ -44,13 +44,13 @@ describe('livejournalHandler', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.livejournal.com/~..'
 
-      expect(livejournalHandler.resolve(value)).toEqual([])
+      expect(livejournalHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return an empty array for a path username with an encoded space', () => {
       const value = 'https://www.livejournal.com/users/john%20smith/'
 
-      expect(livejournalHandler.resolve(value)).toEqual([])
+      expect(livejournalHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should write an underscore in a path username as a hyphen in the host', async () => {
@@ -88,7 +88,7 @@ describe('livejournalHandler', () => {
     })
 
     it('should return empty array for a URL outside LiveJournal', () => {
-      expect(livejournalHandler.resolve('https://example.com/')).toEqual([])
+      expect(livejournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the tag feed for a capitalized tag segment', () => {
@@ -304,11 +304,11 @@ describe('livejournalHandler', () => {
     })
 
     it('should return empty array for legacy host without user segment', () => {
-      expect(livejournalHandler.resolve('https://users.livejournal.com/')).toEqual([])
+      expect(livejournalHandler.resolve('https://users.livejournal.com/')).toHaveLength(0)
     })
 
     it('should return empty array for www host without user selector', () => {
-      expect(livejournalHandler.resolve('https://www.livejournal.com/random')).toEqual([])
+      expect(livejournalHandler.resolve('https://www.livejournal.com/random')).toHaveLength(0)
     })
 
     it('should canonicalise community.livejournal.com/{user} legacy host', () => {

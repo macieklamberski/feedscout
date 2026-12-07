@@ -84,7 +84,7 @@ describe('openeditionHandler', () => {
     })
 
     it('should return empty array for a URL outside OpenEdition Journals', () => {
-      expect(openeditionHandler.resolve('https://example.com/example/')).toEqual([])
+      expect(openeditionHandler.resolve('https://example.com/example/')).toHaveLength(0)
     })
   })
 

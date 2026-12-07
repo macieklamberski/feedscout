@@ -38,7 +38,7 @@ describe('soundcloudHandler', () => {
     it('should return empty array when og:image is missing', () => {
       const value = '<head><meta property="og:type" content="music.musician"></head>'
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toEqual([])
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toHaveLength(0)
     })
 
     it('should return empty array when og:image is not an avatar', () => {
@@ -49,11 +49,11 @@ describe('soundcloudHandler', () => {
         >
       `
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toEqual([])
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toHaveLength(0)
     })
 
     it('should return empty array when content is missing', () => {
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice')).toEqual([])
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice')).toHaveLength(0)
     })
   })
 })

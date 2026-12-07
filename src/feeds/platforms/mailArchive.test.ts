@@ -29,7 +29,7 @@ describe('mailArchiveHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside The Mail Archive', () => {
-      expect(mailArchiveHandler.resolve('https://example.com/')).toEqual([])
+      expect(mailArchiveHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should encode a space in the list name', () => {

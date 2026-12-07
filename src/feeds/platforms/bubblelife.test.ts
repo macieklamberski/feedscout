@@ -146,13 +146,13 @@ describe('bubblelifeHandler', () => {
         <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/plano_news/type/rssinfo">
       `
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual([])
+      expect(bubblelifeHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should return empty array without content', () => {
       const value = 'https://sandysprings.bubblelife.com/community/superplotter'
 
-      expect(bubblelifeHandler.resolve(value)).toEqual([])
+      expect(bubblelifeHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the library feed named by the footer RSS link', () => {
@@ -258,7 +258,7 @@ describe('bubblelifeHandler', () => {
       const value = 'https://plano.bubblelife.com/community/plano_news/type/rssinfo'
       const content = '<a href="/rss?c=35671970&amp;t=353002">News</a>'
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual([])
+      expect(bubblelifeHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should return the posts feed for a library id the footer does not name', () => {

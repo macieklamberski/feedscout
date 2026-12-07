@@ -110,7 +110,7 @@ describe('discoverHubs', () => {
         methods: ['headers'],
       })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should skip feed method when disabled', async () => {
@@ -125,7 +125,7 @@ describe('discoverHubs', () => {
         methods: ['headers', 'html'],
       })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should return empty array for empty methods array', async () => {
@@ -138,7 +138,7 @@ describe('discoverHubs', () => {
         { methods: [] },
       )
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should use only feed method when specified', async () => {
@@ -180,7 +180,7 @@ describe('discoverHubs', () => {
         { phase: 'fetchInput', url: 'https://example.com/feed.xml' },
       ]
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
       expect(contexts).toEqual(expectedContexts)
     })
 
@@ -365,7 +365,7 @@ describe('discoverHubs', () => {
     it('should return empty array for input with only url and no content or headers', async () => {
       const value = await discoverHubs({ url: 'https://example.com/' })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
 
     it('should fetch the input with a feed-first accept header', async () => {
@@ -391,7 +391,7 @@ describe('discoverHubs', () => {
       }
       const value = await discoverHubs('https://example.com/', { fetchFn })
 
-      expect(value).toEqual([])
+      expect(value).toHaveLength(0)
     })
   })
 })

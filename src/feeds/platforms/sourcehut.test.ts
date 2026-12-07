@@ -88,7 +88,7 @@ describe('sourcehutHandler', () => {
     })
 
     it('should return empty array for a user path', () => {
-      expect(sourcehutHandler.resolve('https://git.sr.ht/~example')).toEqual([])
+      expect(sourcehutHandler.resolve('https://git.sr.ht/~example')).toHaveLength(0)
     })
   })
 

@@ -41,7 +41,7 @@ describe('sakuraBlogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sakura blog', () => {
-      expect(sakuraBlogHandler.resolve('https://example.com/')).toEqual([])
+      expect(sakuraBlogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the classic feeds over http and rss.xml on the page scheme', () => {

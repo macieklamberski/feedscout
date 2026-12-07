@@ -1900,7 +1900,7 @@ describe('reportError', () => {
     await new Promise((resolve) => setTimeout(resolve))
     process.off('unhandledRejection', onUnhandledRejection)
 
-    expect(rejections).toEqual([])
+    expect(rejections).toHaveLength(0)
   })
 })
 

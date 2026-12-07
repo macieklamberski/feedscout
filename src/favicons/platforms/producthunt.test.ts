@@ -75,7 +75,7 @@ describe('producthuntHandler', () => {
       const url = 'https://www.producthunt.com/products/notion'
       const value = `<script>{"related":[${relatedProductJson}]}</script>`
 
-      expect(producthuntHandler.resolve(url, value)).toEqual([])
+      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
     })
 
     it('should return empty array when the product has no logoUuid', () => {
@@ -83,7 +83,7 @@ describe('producthuntHandler', () => {
       const value =
         '<script>{"data":{"__typename":"Product","slug":"notion","name":"Notion"}}</script>'
 
-      expect(producthuntHandler.resolve(url, value)).toEqual([])
+      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
     })
 
     it('should stay linear on a page that repeats the product slug', () => {
@@ -95,18 +95,20 @@ describe('producthuntHandler', () => {
       )
 
       expect(performance.now() - start).toBeLessThan(500)
-      expect(result).toEqual([])
+      expect(result).toHaveLength(0)
     })
 
     it('should return empty array without content', () => {
-      expect(producthuntHandler.resolve('https://www.producthunt.com/products/notion')).toEqual([])
+      const value = 'https://www.producthunt.com/products/notion'
+
+      expect(producthuntHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a page outside a product', () => {
       const url = 'https://www.producthunt.com/categories/notion'
       const value = '{"slug":"notion","name":"Notion","logoUuid":"abc123.png"}'
 
-      expect(producthuntHandler.resolve(url, value)).toEqual([])
+      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
     })
 
     it('should return the topic image cropped to a square', () => {
@@ -123,13 +125,13 @@ describe('producthuntHandler', () => {
     it('should return empty array for the generic share image on a topic page', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 
-      expect(producthuntHandler.resolve(value, genericPage)).toEqual([])
+      expect(producthuntHandler.resolve(value, genericPage)).toHaveLength(0)
     })
 
     it('should return empty array for a topic og:image outside ph-files.imgix.net', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 
-      expect(producthuntHandler.resolve(value, foreignImagePage)).toEqual([])
+      expect(producthuntHandler.resolve(value, foreignImagePage)).toHaveLength(0)
     })
 
     it('should return empty array for a topic page without content', () => {

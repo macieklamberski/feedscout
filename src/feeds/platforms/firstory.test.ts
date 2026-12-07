@@ -77,7 +77,7 @@ describe('firstoryHandler', () => {
     })
 
     it('should return empty array when no content provided', () => {
-      expect(firstoryHandler.resolve('https://open.firstory.fm/user/example')).toEqual([])
+      expect(firstoryHandler.resolve('https://open.firstory.fm/user/example')).toHaveLength(0)
     })
   })
 

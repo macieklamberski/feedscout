@@ -44,7 +44,7 @@ describe('hatenaFotolifeHandler', () => {
     })
 
     it('should return empty array for a URL outside Hatena Fotolife', () => {
-      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/')).toEqual([])
+      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
     it('should return the photos feed for a user page', () => {

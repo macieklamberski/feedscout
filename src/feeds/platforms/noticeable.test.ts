@@ -155,7 +155,7 @@ describe('noticeableHandler', () => {
     })
 
     it('should return empty array for an invalid URL', () => {
-      expect(noticeableHandler.resolve('not-a-url')).toEqual([])
+      expect(noticeableHandler.resolve('not-a-url')).toHaveLength(0)
     })
   })
 

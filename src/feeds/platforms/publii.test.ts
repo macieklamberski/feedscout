@@ -172,7 +172,7 @@ describe('publiiHandler', () => {
       const value = 'https://example.com/shop/'
       const content = '<img src="https://example.com/blog/media/website/logo.png">'
 
-      expect(publiiHandler.resolve(value, content)).toEqual([])
+      expect(publiiHandler.resolve(value, content)).toHaveLength(0)
     })
   })
 })

@@ -256,7 +256,7 @@ describe('textpatternHandler', () => {
     it('should return empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(textpatternHandler.resolve(value)).toEqual([])
+      expect(textpatternHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

@@ -409,7 +409,7 @@ describe('opusHandler', () => {
     })
 
     it('should return nothing for a page outside the search', () => {
-      expect(opusHandler.resolve('https://example.com/home', opusHtml)).toEqual([])
+      expect(opusHandler.resolve('https://example.com/home', opusHtml)).toHaveLength(0)
     })
   })
 })

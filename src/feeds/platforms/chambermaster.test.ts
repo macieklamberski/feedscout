@@ -60,7 +60,7 @@ describe('chambermasterHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page without feeds', () => {
-      expect(chambermasterHandler.resolve('https://www.example.com/about')).toEqual([])
+      expect(chambermasterHandler.resolve('https://www.example.com/about')).toHaveLength(0)
     })
 
     it('should return the event feeds for the events page', () => {

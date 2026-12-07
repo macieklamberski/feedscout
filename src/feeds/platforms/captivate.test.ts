@@ -26,7 +26,7 @@ describe('captivateHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(captivateHandler.resolve('https://example.com/')).toEqual([])
+      expect(captivateHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -62,7 +62,7 @@ describe('captivateHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(captivateHandler.resolve('https://captivate.fm/')).toEqual([])
+      expect(captivateHandler.resolve('https://captivate.fm/')).toHaveLength(0)
     })
   })
 

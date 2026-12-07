@@ -25,7 +25,7 @@ describe('tistoryHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Tistory', () => {
-      expect(tistoryHandler.resolve('https://example.com/')).toEqual([])
+      expect(tistoryHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {

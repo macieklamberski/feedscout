@@ -325,7 +325,7 @@ describe('estrankyHandler', () => {
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(estrankyHandler.resolve(value)).toEqual([])
+      expect(estrankyHandler.resolve(value)).toHaveLength(0)
     })
   })
 

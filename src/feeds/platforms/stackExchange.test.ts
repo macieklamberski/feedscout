@@ -120,7 +120,7 @@ describe('stackExchangeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Stack Exchange', () => {
-      expect(stackExchangeHandler.resolve('https://example.com/')).toEqual([])
+      expect(stackExchangeHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return tag feed for tag page on Stack Overflow', () => {
@@ -554,7 +554,7 @@ describe('stackExchangeHandler', () => {
     })
 
     it('should return empty array for unrecognized path', () => {
-      expect(stackExchangeHandler.resolve('https://stackoverflow.com/company')).toEqual([])
+      expect(stackExchangeHandler.resolve('https://stackoverflow.com/company')).toHaveLength(0)
     })
   })
 

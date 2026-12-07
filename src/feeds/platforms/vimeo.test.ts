@@ -25,7 +25,7 @@ describe('vimeoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Vimeo', () => {
-      expect(vimeoHandler.resolve('https://example.com/')).toEqual([])
+      expect(vimeoHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return videos feed for user page', () => {
@@ -236,14 +236,14 @@ describe('vimeoHandler', () => {
     it('should return empty array for root page', () => {
       const value = 'https://vimeo.com'
 
-      expect(vimeoHandler.resolve(value)).toEqual([])
+      expect(vimeoHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for video pages', () => {
       const values = ['https://vimeo.com/12345', 'https://vimeo.com/999999999']
 
       for (const value of values) {
-        expect(vimeoHandler.resolve(value)).toEqual([])
+        expect(vimeoHandler.resolve(value)).toHaveLength(0)
       }
     })
   })

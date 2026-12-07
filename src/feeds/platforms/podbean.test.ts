@@ -58,7 +58,7 @@ describe('podbeanHandler', () => {
     })
 
     it('should return empty array for the bare host', () => {
-      expect(podbeanHandler.resolve('https://podbean.com/')).toEqual([])
+      expect(podbeanHandler.resolve('https://podbean.com/')).toHaveLength(0)
     })
   })
 

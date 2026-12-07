@@ -63,7 +63,7 @@ describe('rakutenBlogHandler', () => {
     })
 
     it('should return empty array for a URL outside Rakuten Blog', () => {
-      expect(rakutenBlogHandler.resolve('https://example.com/')).toEqual([])
+      expect(rakutenBlogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

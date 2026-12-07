@@ -33,7 +33,7 @@ describe('aladinHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(aladinHandler.resolve('https://example.com/alice')).toEqual([])
+      expect(aladinHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
     it('should return the blog feed for a blog page', () => {

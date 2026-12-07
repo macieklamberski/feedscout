@@ -21,7 +21,7 @@ describe('sourceforgeHandler', () => {
     })
 
     it('should return empty array for a non-project path', () => {
-      expect(sourceforgeHandler.resolve('https://sourceforge.net/about')).toEqual([])
+      expect(sourceforgeHandler.resolve('https://sourceforge.net/about')).toHaveLength(0)
     })
 
     it('should keep a plus in the project as written', () => {

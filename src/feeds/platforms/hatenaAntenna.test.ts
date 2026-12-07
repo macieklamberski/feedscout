@@ -66,7 +66,7 @@ describe('hatenaAntennaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hatena Antenna', () => {
-      expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toEqual([])
+      expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
     it('should return the antenna feed over http for an antenna page', () => {

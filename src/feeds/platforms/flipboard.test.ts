@@ -88,7 +88,7 @@ describe('flipboardHandler', () => {
     it('should return empty array for an article page', () => {
       const value = 'https://flipboard.com/@example/business-arsskhdiz/a-lx3ygqVrTUGLodLkg_7x2g'
 
-      expect(flipboardHandler.resolve(value)).toEqual([])
+      expect(flipboardHandler.resolve(value)).toHaveLength(0)
     })
   })
 

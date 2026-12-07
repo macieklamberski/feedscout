@@ -33,7 +33,7 @@ describe('mobilizonHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mobilizonHandler.resolve('not-a-url')).toEqual([])
+      expect(mobilizonHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the group and instance feeds for a group page', () => {

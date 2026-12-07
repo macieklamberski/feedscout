@@ -178,7 +178,7 @@ describe('discoverFavicons', () => {
       fetchFn: mockFetch,
     })
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should use custom guess paths', async () => {
@@ -467,7 +467,7 @@ describe('discoverFavicons', () => {
       { methods: ['feed'], fetchFn: mockFetch },
     )
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should discover podcast artwork after the icon from Atom feed content', async () => {
@@ -513,7 +513,7 @@ describe('discoverFavicons', () => {
       { methods: ['feed'], fetchFn: mockFetch },
     )
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should return empty array from feed method for RDF content', async () => {
@@ -532,7 +532,7 @@ describe('discoverFavicons', () => {
       { methods: ['feed'], fetchFn: mockFetch },
     )
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should return empty array for invalid URLs', async () => {
@@ -542,7 +542,7 @@ describe('discoverFavicons', () => {
       fetchFn: mockFetch,
     })
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should recognize direct favicon URL via image content-type', async () => {
@@ -595,7 +595,7 @@ describe('discoverFavicons', () => {
       { methods: ['guess'], fetchFn: mockFetch },
     )
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should discover favicons from site HTML when given RSS feed URL', async () => {
@@ -795,7 +795,7 @@ describe('discoverFavicons', () => {
       fetchFn: mockFetch,
     })
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 
   it('should fall back to guess method when initial URL fetch throws', async () => {
@@ -919,6 +919,6 @@ describe('discoverFavicons', () => {
       fetchFn: mockFetch,
     })
 
-    expect(result).toEqual([])
+    expect(result).toHaveLength(0)
   })
 })

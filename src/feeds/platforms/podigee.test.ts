@@ -26,7 +26,7 @@ describe('podigeeHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Podigee', () => {
-      expect(podigeeHandler.resolve('https://example.com/')).toEqual([])
+      expect(podigeeHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return podcast feed for show', () => {

@@ -59,7 +59,7 @@ describe('smfHandler', () => {
         'https://exa mple.com/forum/index.php',
       )
 
-      expect(smfHandler.resolve('https://example.com/forum/', content)).toEqual([])
+      expect(smfHandler.resolve('https://example.com/forum/', content)).toHaveLength(0)
     })
 
     it('should build the site feeds from the script URL', () => {
@@ -130,7 +130,7 @@ describe('smfHandler', () => {
     })
 
     it('should return nothing without the script URL', () => {
-      expect(smfHandler.resolve('https://example.com/forum/', '<html></html>')).toEqual([])
+      expect(smfHandler.resolve('https://example.com/forum/', '<html></html>')).toHaveLength(0)
     })
   })
 })

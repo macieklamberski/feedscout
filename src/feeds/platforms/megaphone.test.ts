@@ -62,7 +62,7 @@ describe('megaphoneHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(megaphoneHandler.resolve('https://example.com/')).toEqual([])
+      expect(megaphoneHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const episodeContent =
@@ -95,7 +95,7 @@ describe('megaphoneHandler', () => {
     it('should return empty array for episode player without RSS link', () => {
       const value = 'https://player.megaphone.fm/ABC9876543210'
 
-      expect(megaphoneHandler.resolve(value, '<html></html>')).toEqual([])
+      expect(megaphoneHandler.resolve(value, '<html></html>')).toHaveLength(0)
     })
   })
 

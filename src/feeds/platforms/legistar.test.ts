@@ -313,7 +313,7 @@ describe('legistarHandler', () => {
     })
 
     it('should return empty array for another page', () => {
-      expect(legistarHandler.resolve('https://example.com/')).toEqual([])
+      expect(legistarHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

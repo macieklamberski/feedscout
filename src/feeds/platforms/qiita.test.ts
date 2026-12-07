@@ -162,7 +162,7 @@ describe('qiitaHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://qiita.com/'
 
-      expect(qiitaHandler.resolve(value)).toEqual([])
+      expect(qiitaHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return Qiita Zine feeds for /official-columns', () => {

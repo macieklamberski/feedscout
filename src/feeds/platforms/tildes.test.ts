@@ -33,7 +33,7 @@ describe('tildesHandler', () => {
     }
 
     it('should return empty array for a URL outside Tildes', () => {
-      expect(tildesHandler.resolve('https://example.com/')).toEqual([])
+      expect(tildesHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS and Atom feeds for group', () => {
