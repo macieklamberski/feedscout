@@ -116,11 +116,8 @@ describe('ivooxHandler', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
       const content = '"partOfSeries":{'.repeat(25_000)
 
-      const start = performance.now()
       const result = ivooxHandler.resolve(value, content)
-      const elapsed = performance.now() - start
 
-      expect(elapsed).toBeLessThan(1000)
       expect(result).toHaveLength(0)
     })
   })

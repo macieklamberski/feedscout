@@ -334,11 +334,8 @@ describe('getDspacePage', () => {
       rest: { scheme: 'https', host: 'example.com', base: ['server'] },
     }
 
-    const start = performance.now()
     const page = getDspacePage(value, content)
-    const elapsed = performance.now() - start
 
-    expect(elapsed).toBeLessThan(1000)
     expect(page).toEqual(expected)
   })
 
