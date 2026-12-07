@@ -1,4 +1,4 @@
-import { isAnyOf, parseUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,10 +10,6 @@ export type TextpatternPage =
   | { kind: 'site'; base: Array<string> }
   | { kind: 'section'; base: Array<string>; section: string }
   | { kind: 'category'; base: Array<string>; category: string }
-
-// The routes Textpattern puts in front of a value in place of a section. The table reads a route
-// with its value, and a bare one as a section.
-const reservedRoutes = ['author', 'category', 'file_download']
 
 const feeds = withHintLabels(textpattern.feeds)
 
@@ -73,7 +69,7 @@ export const getTextpatternPage = (
     return { kind: 'category', base, category: page.values.category }
   }
 
-  if (page?.key === 'section' && !isAnyOf(page.values.section, reservedRoutes)) {
+  if (page?.key === 'section') {
     return { kind: 'section', base, section: page.values.section }
   }
 
