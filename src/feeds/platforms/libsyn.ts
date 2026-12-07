@@ -1,38 +1,35 @@
-import { getPathSegments, isHostOf, isSubdomainOf } from 'trousse'
+import { libsyn } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['libsyn.com']
-const feedHosts = ['feeds.libsyn.com']
-const numericRegex = /^\d+$/
+const feeds = withHintLabels(libsyn.feeds)
 
 export const libsynHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return libsyn.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const page = libsyn.pages.readUrl(url)
 
-    if (isHostOf(url, feedHosts)) {
-      const [showId] = getPathSegments(url)
-
-      if (showId && numericRegex.test(showId)) {
-        return [
-          {
-            uri: `https://feeds.libsyn.com/${showId}/rss`,
-            hint: composeHint('libsyn:podcast'),
-          },
-        ]
-      }
-
-      // feeds.libsyn.com without a numeric show ID has no useful feed
-      // (apex /rss returns 404).
+    if (!page) {
       return []
     }
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('libsyn:podcast') }]
+    if (page.key === 'feed' || page.key === 'site') {
+      return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    return [pageFeeds.getFeedEntry('podcast')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,12 +1,19 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { dokuwiki } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getCookieNames } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers root (html), partly covers namespace.
+// Generic finds: namespace-pages, recent-changes.
+// Handler needed for: namespace.
+
+export type DokuwikiPage = { base?: Array<string>; namespace?: string }
 
 const namespaceRegex = /var NS='([^']+)'/
 const sessionCookiePathRegex = /(?:^|,)\s*DokuWiki=[^,]*?;\s*path=([^;,\s]+)/i
+
+const feeds = withHintLabels(dokuwiki.feeds)
 
 export const isDokuwikiHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('DokuWiki')
@@ -14,52 +21,58 @@ export const isDokuwikiHeaders = (headers: Headers): boolean => {
 
 // The core template prints the install root as `<link rel="start">`, and the session cookie is
 // scoped to it unless the `cookiedir` option moves it.
-const getInstallPath = (url: string, content?: string, headers?: Headers): string => {
+const getInstallUrl = (url: string, content?: string, headers?: Headers): string | undefined => {
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
   })
+  const startUrl = startLink?.attribs.href ? resolveUrl(startLink.attribs.href, url) : undefined
 
-  if (startLink?.attribs.href) {
-    return new URL(startLink.attribs.href, url).pathname
+  if (startUrl) {
+    return startUrl
   }
 
-  return headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1] ?? '/'
+  const cookiePath = headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1]
+
+  if (!cookiePath) {
+    return
+  }
+
+  return resolveUrl(cookiePath, url)
+}
+
+const getDokuwikiPage = (url: string, content?: string, headers?: Headers): DokuwikiPage => {
+  const installUrl = getInstallUrl(url, content, headers)
+
+  return {
+    base: dokuwiki.pages.readUrl(installUrl ?? '', { isAnyHost: true })?.values.base,
+    // The core template prints the page's namespace as `var NS`, whatever the URL rewriting.
+    namespace: content?.match(namespaceRegex)?.[1],
+  }
 }
 
 export const dokuwikiHandler: PlatformHandler = {
-  match: (url, _content, headers) => {
-    if (!URL.canParse(url)) {
-      return false
-    }
-
-    if (headers && isDokuwikiHeaders(headers)) {
-      return true
-    }
-
-    return false
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { headers: isDokuwikiHeaders }, url)
   },
 
   resolve: (url, content, headers) => {
-    const { origin } = new URL(url)
-    const feedUrl = `${origin}${getInstallPath(url, content, headers)}feed.php`
-    // The core template prints the page's namespace as `var NS`, whatever the URL rewriting.
-    const namespace = content?.match(namespaceRegex)?.[1]
-    const uris: Array<DiscoverUriEntry> = []
+    const pageFeeds = feeds.forSite(url)
 
-    if (namespace) {
-      uris.push({
-        uri: `${feedUrl}?${new URLSearchParams({ ns: namespace })}`,
-        hint: composeHint('dokuwiki:namespace'),
-      })
-      // The template advertises this one: the namespace's pages, not its changes.
-      uris.push({
-        uri: `${feedUrl}?${new URLSearchParams({ mode: 'list', ns: namespace })}`,
-        hint: composeHint('dokuwiki:namespace-pages'),
-      })
+    if (!pageFeeds) {
+      return []
     }
 
-    uris.push({ uri: feedUrl, hint: composeHint('dokuwiki:recent-changes') })
+    // The install root keeps the page's origin, wherever the start link points.
+    const { base, namespace } = getDokuwikiPage(url, content, headers)
 
-    return uris
+    if (namespace) {
+      return [
+        pageFeeds.getFeedEntry('namespace', { values: { base, namespace } }),
+        pageFeeds.getFeedEntry('namespace-pages', { values: { base, namespace } }),
+        pageFeeds.getFeedEntry('recent-changes', { values: { base } }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('recent-changes', { values: { base } })]
   },
 }

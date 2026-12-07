@@ -1,3 +1,4 @@
+import { coerceArray, isString } from 'trousse'
 import type {
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
@@ -9,37 +10,34 @@ import { discoverUrisFromFeed } from './feed/index.js'
 import { discoverUrisFromGuess } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
 import { discoverUrisFromHtml } from './html/index.js'
-import { resolveFromPlatform } from './platform/index.js'
+import { discoverUrisFromPlatform, getFeedHint } from './platform/index.js'
+import type { PlatformHandler } from './platform/types.js'
 
-// A guess is kept when no regex matches it or the platform emitted it. An entry with alternatives
-// keeps the ones that pass and is dropped when none do.
+// A guess is kept when no handler claims it as one of its feeds or the platform emitted it: a
+// guessed `/feed.xml` on a platform host can be the feed of a user named feed. An entry with
+// alternatives keeps the ones that pass and is dropped when none do.
 const excludeGuesses = (
   guesses: Array<UriEntry>,
-  regexes: Array<RegExp>,
+  handlers: Array<PlatformHandler>,
   platformUris: Array<string>,
 ): Array<UriEntry> => {
   const isKept = (uri: string) => {
-    return platformUris.includes(uri) || !regexes.some((regex) => regex.test(uri))
-  }
-  const kept: Array<UriEntry> = []
-
-  for (const guess of guesses) {
-    if (typeof guess === 'string') {
-      if (isKept(guess)) {
-        kept.push(guess)
-      }
-
-      continue
-    }
-
-    const alternatives = guess.filter(isKept)
-
-    if (alternatives.length > 0) {
-      kept.push(alternatives)
-    }
+    return platformUris.includes(uri) || !getFeedHint(handlers, uri)
   }
 
-  return kept
+  return guesses.flatMap((guess): Array<UriEntry> => {
+    const alternatives = coerceArray(guess).filter(isKept)
+
+    if (alternatives.length === 0) {
+      return []
+    }
+
+    if (isString(guess)) {
+      return alternatives
+    }
+
+    return [alternatives]
+  })
 }
 
 export const discoverUris = async (
@@ -48,10 +46,9 @@ export const discoverUris = async (
   onError?: DiscoverOnErrorFn,
 ): Promise<DiscoverUrisResult> => {
   const result: DiscoverUrisResult = {}
-  let guessExclusionRegexes: Array<RegExp> = []
 
   if (config.platform) {
-    const resolution = await resolveFromPlatform(
+    const entries = await discoverUrisFromPlatform(
       config.platform.content,
       config.platform.headers,
       config.platform.options,
@@ -59,10 +56,8 @@ export const discoverUris = async (
       onError,
     )
 
-    guessExclusionRegexes = resolution.guessExclusionRegexes
-
-    if (resolution.entries.length > 0) {
-      result.platform = resolution.entries
+    if (entries.length > 0) {
+      result.platform = entries
     }
   }
 
@@ -91,12 +86,10 @@ export const discoverUris = async (
   }
 
   if (config.guess) {
-    let uris = discoverUrisFromGuess(config.guess.options)
-
-    if (guessExclusionRegexes.length > 0) {
-      const platformUris = result.platform?.flatMap((entry) => entry.uri) ?? []
-      uris = excludeGuesses(uris, guessExclusionRegexes, platformUris)
-    }
+    const platformUris = result.platform?.flatMap((entry) => entry.uri) ?? []
+    const guesses = discoverUrisFromGuess(config.guess.options)
+    const handlers = config.platform?.options.handlers ?? []
+    const uris = excludeGuesses(guesses, handlers, platformUris)
 
     if (uris.length > 0) {
       result.guess = uris.map((uri) => ({ uri }))

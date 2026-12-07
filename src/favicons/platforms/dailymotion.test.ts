@@ -48,17 +48,16 @@ describe('dailymotionHandler', () => {
     })
 
     it('should return a ref for a playlist page', async () => {
+      const value = 'https://www.dailymotion.com/playlist/x6abc1'
       const expected = [playlistRef]
 
-      expect(
-        await dailymotionHandler.resolve('https://www.dailymotion.com/playlist/x6abc1'),
-      ).toEqual(expected)
+      expect(await dailymotionHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a page without a user or playlist', async () => {
-      expect(await dailymotionHandler.resolve('https://www.dailymotion.com/video/x8abc12')).toEqual(
-        [],
-      )
+      const value = 'https://www.dailymotion.com/video/x8abc12'
+
+      expect(await dailymotionHandler.resolve(value)).toHaveLength(0)
     })
   })
 })
@@ -98,6 +97,16 @@ describe('dailymotionEnricher', () => {
     expect(await dailymotionEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return empty array for a ref with no name', async () => {
+    const ref: DiscoverRef = {
+      platform: 'dailymotion',
+      id: 'user/',
+      url: 'https://www.dailymotion.com/',
+    }
+
+    expect(await dailymotionEnricher(ref, createContext({}))).toHaveLength(0)
+  })
+
   it('should return empty array for the default avatar', async () => {
     const context = createContext({
       [userApiUrl]: JSON.stringify({
@@ -105,7 +114,7 @@ describe('dailymotionEnricher', () => {
       }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the account is not found', async () => {
@@ -118,7 +127,7 @@ describe('dailymotionEnricher', () => {
       }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
   it('should return empty array when the avatar is empty', async () => {
@@ -126,32 +135,32 @@ describe('dailymotionEnricher', () => {
       [userApiUrl]: JSON.stringify({ avatar_720_url: '' }),
     })
 
-    expect(await dailymotionEnricher(userRef, context)).toEqual([])
+    expect(await dailymotionEnricher(userRef, context)).toHaveLength(0)
   })
 
-  it('should reject when the API returns invalid JSON', async () => {
+  it('should reject when the API returns invalid JSON', () => {
     const context = createContext({
       [userApiUrl]: 'not-json',
     })
     const throwing = () => dailymotionEnricher(userRef, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => dailymotionEnricher(userRef, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => dailymotionEnricher(userRef, createContext({}))
     const expected =
       'Unexpected status 404 from https://api.dailymotion.com/user/alice?fields=avatar_720_url'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

@@ -1,105 +1,46 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { plurk } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers post, user, userPath (guess, html).
-// Handler needed for: mobile, mobilePost.
+// Handler needed for: plurks, responses.
 
-const hosts = ['plurk.com', 'www.plurk.com']
+export type PlurkUrl = { kind: 'post'; postId: string } | { kind: 'user'; username: string }
 
-// A root `.xml` path is a user's feed, so a guessed /feed.xml is the feed of a user named feed.
-const userFeedRegex = /^https?:\/\/(?:www\.)?plurk\.com\/[^/]+\.xml$/i
+const feeds = withHintLabels(plurk.feeds)
 
-// Plurk routes a single segment to a user, and users named after these routes exist, like
-// top.xml and news.xml, so the route answers with its own page.
-const excludedPaths = [
-  'aboutUs',
-  'Admin',
-  'Affiliate',
-  'anonymous',
-  'anonymous-rule',
-  'API',
-  'app',
-  'BookmarkTags',
-  'bookmarks',
-  'brandInfo',
-  'contact',
-  'content-policy',
-  'embed',
-  'follows',
-  'Friends',
-  'help',
-  'hotlinks',
-  'IM',
-  'limitation-info',
-  'login',
-  'news',
-  'Notifications',
-  'portal',
-  'Premium',
-  'privacy',
-  'redeemByURL',
-  'redeemInvite',
-  'search',
-  'settings',
-  'signup',
-  'support',
-  'terms',
-  'time-machine',
-  'top',
-  'upvote',
-  'user',
-  'Verify',
-]
-// Routes of the mobile app under /m/ that are not a user.
-const mobilePaths = [
-  'e',
-  'follows',
-  'notify',
-  'profile',
-  'purchase',
-  'search',
-  'settings',
-  'wallet',
-]
+export const parsePlurkUrl = (url: string): PlurkUrl | undefined => {
+  const page = plurk.pages.readUrl(url)
+
+  if (page?.key === 'post') {
+    return { kind: 'post', postId: page.values.postId }
+  }
+
+  if (page?.key === 'user') {
+    return { kind: 'user', username: page.values.username }
+  }
+}
 
 export const plurkHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return parsePlurkUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const segments = getPathSegments(url)
-    const isMobile = isAnyOf(segments[0], 'm')
-    const [route, value] = isMobile ? segments.slice(1) : segments
+    const parsed = parsePlurkUrl(url)
 
-    if (isAnyOf(route, 'p')) {
-      if (!value) {
-        return []
-      }
-
-      return [
-        {
-          uri: `https://www.plurk.com/p/${value}.xml`,
-          hint: composeHint('plurk:responses'),
-        },
-      ]
-    }
-
-    const username = isAnyOf(route, 'u') ? value : route
-
-    if (!username || isAnyOf(username, isMobile ? mobilePaths : excludedPaths)) {
+    if (!parsed) {
       return []
     }
 
-    return [
-      {
-        uri: `https://www.plurk.com/${username}.xml`,
-        hint: composeHint('plurk:plurks'),
-      },
-    ]
+    const rawValues = plurk.pages.readUrl(url)?.rawValues
+
+    if (parsed.kind === 'post') {
+      return [feeds.getFeedEntry('responses', { values: { postId: parsed.postId }, rawValues })]
+    }
+
+    return [feeds.getFeedEntry('plurks', { values: { username: parsed.username }, rawValues })]
   },
 
-  guessExclusionRegex: userFeedRegex,
+  getFeedHint: feeds.getFeedHint,
 }

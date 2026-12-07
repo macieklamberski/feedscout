@@ -1,102 +1,101 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { getAnyOf } from 'trousse'
+import { stackExchange } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, meta, question (html).
-// Handler needed for: collective, otherSite, tagged, user.
+// Generic finds: question.
+// Handler needed for: collective, newest, tag, user.
 
-// Standalone domains from SE API: https://api.stackexchange.com/2.3/sites
-const domains = [
-  'stackoverflow.com',
-  'serverfault.com',
-  'superuser.com',
-  'askubuntu.com',
-  'stackapps.com',
-  'mathoverflow.net',
-  'stackexchange.com',
-]
-
-const tagRegex = /^\/questions\/tagged\/([\w.+-]+)/i
-const questionRegex = /^\/questions\/(\d+)/i
-const userRegex = /^\/users\/(\d+)/i
-const collectiveRegex = /^\/collectives\/([^/]+)/i
+export type StackExchangeUrl =
+  | { kind: 'tag'; tag: string; sort?: string }
+  | { kind: 'question'; questionId: string }
+  | { kind: 'user'; userId: string }
+  | { kind: 'collective'; collective: string }
+  | { kind: 'home' }
 
 // Sort values accepted by feeds.tag. Documented at api.stackexchange.com.
 const validSorts = ['newest', 'active', 'votes', 'creation', 'hot', 'week', 'month']
 
-const getSortSuffix = (searchParams: URLSearchParams): string => {
-  const sort = searchParams.get('sort') ?? searchParams.get('tab')?.toLowerCase()
+const feeds = withHintLabels(stackExchange.feeds)
 
-  if (sort && validSorts.includes(sort)) {
-    return `?sort=${sort}`
+// The network host serves only the network-wide feed and tag sets, so the table reads only its
+// home page.
+export const parseStackExchangeUrl = (url: string): StackExchangeUrl | undefined => {
+  const page = stackExchange.pages.readUrl(url)
+
+  if (page?.key === 'tag') {
+    return { kind: 'tag', tag: page.values.tag, sort: getAnyOf(page.values.sort, validSorts) }
   }
 
-  return ''
+  if (page?.key === 'question') {
+    return { kind: 'question', questionId: page.values.questionId }
+  }
+
+  if (page?.key === 'user') {
+    return { kind: 'user', userId: page.values.userId }
+  }
+
+  if (page?.key === 'collective') {
+    return { kind: 'collective', collective: page.values.collective }
+  }
+
+  if (page?.key === 'home') {
+    return { kind: 'home' }
+  }
 }
 
 export const stackExchangeHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOrSubdomainOf(url, domains)
+    return parseStackExchangeUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname, searchParams } = new URL(url)
+    const parsed = parseStackExchangeUrl(url)
+    const page = feeds.forSite(url)
 
-    const tagMatch = pathname.match(tagRegex)
+    if (!parsed || !page) {
+      return []
+    }
 
-    if (tagMatch?.[1]) {
+    // The newest questions feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (parsed.kind === 'tag') {
       return [
-        {
-          uri: `${origin}/feeds/tag/${tagMatch[1]}${getSortSuffix(searchParams)}`,
-          hint: composeHint('stackexchange:tag'),
-        },
+        page.getFeedEntry('tag', {
+          values: { tag: parsed.tag, sort: parsed.sort },
+          rawValues: stackExchange.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('newest'),
       ]
     }
 
-    const questionMatch = pathname.match(questionRegex)
-
-    if (questionMatch?.[1]) {
+    if (parsed.kind === 'question') {
       return [
-        {
-          uri: `${origin}/feeds/question/${questionMatch[1]}`,
-          hint: composeHint('stackexchange:question'),
-        },
+        page.getFeedEntry('question', { values: { questionId: parsed.questionId } }),
+        page.getFeedEntry('newest'),
       ]
     }
 
-    const userMatch = pathname.match(userRegex)
-
-    if (userMatch?.[1]) {
+    if (parsed.kind === 'user') {
       return [
-        {
-          uri: `${origin}/feeds/user/${userMatch[1]}`,
-          hint: composeHint('stackexchange:user'),
-        },
+        page.getFeedEntry('user', { values: { userId: parsed.userId } }),
+        page.getFeedEntry('newest'),
       ]
     }
 
-    const collectiveMatch = pathname.match(collectiveRegex)
-
-    if (collectiveMatch?.[1]) {
+    if (parsed.kind === 'collective') {
       return [
-        {
-          uri: `${origin}/feeds/collectives/${collectiveMatch[1]}`,
-          hint: composeHint('stackexchange:collective'),
-        },
+        page.getFeedEntry('collective', {
+          values: { collective: parsed.collective },
+          rawValues: stackExchange.pages.readUrl(url)?.rawValues,
+        }),
+        page.getFeedEntry('newest'),
       ]
     }
 
-    // Homepage: site-wide newest questions feed.
-    if (pathname === '/') {
-      return [
-        {
-          uri: `${origin}/feeds`,
-          hint: composeHint('stackexchange:newest'),
-        },
-      ]
-    }
-
-    return []
+    return [page.getFeedEntry('newest')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

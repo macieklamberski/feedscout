@@ -1,28 +1,84 @@
+import { getOrigin } from 'trousse'
+import { publii } from 'urlatlas'
+import {
+  type PlatformSite,
+  readPlatformSite,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMetaContent } from '../../common/utils.js'
+import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 // Publii links its media by absolute URL under the site root, as in
 // `https://example.com/blog/media/posts/12/cover.jpg`.
-const mediaUrlRegex = /["'](https?:\/\/[^"'\s]+?)\/media\/(?:website|posts)\//
+const mediaUrlRegex = /["'](?<siteUrl>https?:\/\/[^"'\s]+?)\/media\/(?:website\/|posts\/\d+\/)/i
+
+const feeds = withHintLabels(publii.feeds)
+
+const hasGenerator = (content: string): boolean => {
+  return hasMetaContent(content, 'generator', 'Publii')
+}
 
 export const isPubliiHtml = (content: string): boolean => {
-  return hasMetaContent(content, 'generator', 'Publii') || mediaUrlRegex.test(content)
+  return hasGenerator(content) || mediaUrlRegex.test(content)
+}
+
+export type PubliiPage = { kind: 'site'; site: PlatformSite }
+
+// A media link names the site root only when the page sits under it. One on another host is a CDN
+// or an image of another site.
+const getMediaSiteUrl = (url: string, content: string | undefined): string | undefined => {
+  const siteUrl = content?.match(mediaUrlRegex)?.groups?.siteUrl
+
+  if (!siteUrl || !isRootOfPage(siteUrl, url)) {
+    return
+  }
+
+  return siteUrl
+}
+
+// Without a media link that holds the page, the generator meta alone puts the site at the origin.
+export const getPubliiPage = (url: string, content: string | undefined): PubliiPage | undefined => {
+  const mediaSiteUrl = getMediaSiteUrl(url, content)
+  const mediaSite = mediaSiteUrl ? readPlatformSite(publii.pages, mediaSiteUrl) : undefined
+
+  if (mediaSite) {
+    return { kind: 'site', site: mediaSite }
+  }
+
+  if (!content || !hasGenerator(content)) {
+    return
+  }
+
+  const site = readPlatformSite(publii.pages, getOrigin(url) ?? '')
+
+  if (!site) {
+    return
+  }
+
+  return { kind: 'site', site }
 }
 
 export const publiiHandler: PlatformHandler = {
-  match: (url, content) => {
-    return URL.canParse(url) && Boolean(content) && isPubliiHtml(content ?? '')
+  match: (url, content, headers) => {
+    if (!content || !hasMarker(content, headers, { html: isPubliiHtml }, url)) {
+      return false
+    }
+
+    return getPubliiPage(url, content) !== undefined
   },
 
   resolve: (url, content) => {
-    const { origin } = new URL(url)
-    const siteUrl = content?.match(mediaUrlRegex)?.[1] ?? origin
+    const page = getPubliiPage(url, content)
+
+    if (!page) {
+      return []
+    }
 
     return [
-      { uri: `${siteUrl}/feed.xml`, hint: composeHint('publii:posts', 'atom') },
-      { uri: `${siteUrl}/feed.json`, hint: composeHint('publii:posts', 'json') },
+      feeds.getFeedEntry('posts', { values: page.site, format: 'atom' }),
+      feeds.getFeedEntry('posts', { values: page.site, format: 'json' }),
     ]
   },
 }

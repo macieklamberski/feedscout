@@ -1,81 +1,62 @@
-import { isHostOrSubdomainOf } from 'trousse'
+import { douban } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers subject (html), partly covers people.
-// Handler needed for: book, home, movie, music.
+// Generic finds: interests, subject-reviews.
+// Handler needed for: book-reviews, drama-reviews, movie-reviews, music-reviews, new-movie-reviews, notes, popular-reviews, reviews.
 
-const domains = ['douban.com']
-const userRegex = /^\/people\/([^/]+)/i
-const subjectRegex = /^\/subject\/(\d+)/i
+const feeds = withHintLabels(douban.feeds)
 
 export const doubanHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOrSubdomainOf(url, domains)
+    return douban.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
+    const page = douban.pages.readUrl(url)
 
-    // User page: /people/{user}/
-    const userMatch = pathname.match(userRegex)
+    if (!page) {
+      return []
+    }
 
-    if (userMatch?.[1]) {
-      const user = userMatch[1]
-
+    // The category review feeds need no value from the page, so every page builds them after its
+    // own feeds.
+    if (page.key === 'user') {
       return [
-        {
-          uri: `https://www.douban.com/feed/people/${user}/interests`,
-          hint: composeHint('douban:interests'),
-        },
-        {
-          uri: `https://www.douban.com/feed/people/${user}/reviews`,
-          hint: composeHint('douban:reviews'),
-        },
-        {
-          uri: `https://www.douban.com/feed/people/${user}/notes`,
-          hint: composeHint('douban:notes'),
-        },
+        feeds.getFeedEntry('interests', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('reviews', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('notes', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('book-reviews'),
+        feeds.getFeedEntry('movie-reviews'),
+        feeds.getFeedEntry('music-reviews'),
+        feeds.getFeedEntry('drama-reviews'),
+        feeds.getFeedEntry('new-movie-reviews'),
+        feeds.getFeedEntry('popular-reviews'),
       ]
     }
 
-    // Subject page: /subject/{id}/
-    const subjectMatch = pathname.match(subjectRegex)
-
-    if (subjectMatch?.[1]) {
-      const id = subjectMatch[1]
-
+    if (page.key === 'subject') {
       return [
-        {
-          uri: `https://www.douban.com/feed/subject/${id}/reviews`,
-          hint: composeHint('douban:subjectReviews'),
-        },
+        feeds.getFeedEntry('subject-reviews', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('book-reviews'),
+        feeds.getFeedEntry('movie-reviews'),
+        feeds.getFeedEntry('music-reviews'),
+        feeds.getFeedEntry('drama-reviews'),
+        feeds.getFeedEntry('new-movie-reviews'),
+        feeds.getFeedEntry('popular-reviews'),
       ]
     }
 
-    // Root page: category review feeds.
-    if (pathname === '/') {
-      return [
-        {
-          uri: 'https://www.douban.com/feed/review/book',
-          hint: composeHint('douban:reviews'),
-        },
-        {
-          uri: 'https://www.douban.com/feed/review/movie',
-          hint: composeHint('douban:reviews'),
-        },
-        {
-          uri: 'https://www.douban.com/feed/review/music',
-          hint: composeHint('douban:reviews'),
-        },
-        {
-          uri: 'https://www.douban.com/feed/review/drama',
-          hint: composeHint('douban:reviews'),
-        },
-      ]
-    }
-
-    return []
+    return [
+      feeds.getFeedEntry('book-reviews'),
+      feeds.getFeedEntry('movie-reviews'),
+      feeds.getFeedEntry('music-reviews'),
+      feeds.getFeedEntry('drama-reviews'),
+      feeds.getFeedEntry('new-movie-reviews'),
+      feeds.getFeedEntry('popular-reviews'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

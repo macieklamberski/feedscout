@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { wpengineHandler } from './wpengine.js'
 
 describe('wpengineHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.wpenginepowered.com'],
-      [true, 'https://blog.example.wpenginepowered.com'],
+      [false, 'https://blog.example.wpenginepowered.com'],
       [true, 'https://example.wpengine.com'],
-      [true, 'https://blog.example.wpengine.com'],
+      [false, 'https://blog.example.wpengine.com'],
       [false, 'https://wpenginepowered.com'],
+      [false, 'https://www.wpenginepowered.com'],
       [false, 'https://wpengine.com'],
+      [false, 'https://www.wpengine.com'],
       [false, 'https://example.com'],
     ]
 
@@ -24,6 +28,16 @@ describe('wpengineHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for a URL outside WP Engine', () => {
+      expect(wpengineHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return empty array for a URL without an origin', () => {
+      const value = 'example://example.wpengine.com/'
+
+      expect(wpengineHandler.resolve(value)).toHaveLength(0)
+    })
+
     it('should return feed URLs for blog', () => {
       const value = 'https://example.wpenginepowered.com'
       const expected: Array<DiscoverUriEntry> = [
@@ -33,6 +47,7 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/?feed=rss',
             'https://example.wpenginepowered.com/feed/rss2/',
             'https://example.wpenginepowered.com/?feed=rss2',
+            'https://example.wpenginepowered.com/feed/rss/',
           ],
           hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
         },
@@ -53,9 +68,9 @@ describe('wpengineHandler', () => {
         {
           uri: [
             'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
             'https://example.wpenginepowered.com/comments/feed/rss2/',
             'https://example.wpenginepowered.com/?feed=comments-rss2',
+            'https://example.wpenginepowered.com/comments/feed/rss/',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
         },
@@ -65,13 +80,6 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/?feed=comments-atom',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
         },
       ]
 
@@ -87,6 +95,7 @@ describe('wpengineHandler', () => {
             'https://example.wpengine.com/?feed=rss',
             'https://example.wpengine.com/feed/rss2/',
             'https://example.wpengine.com/?feed=rss2',
+            'https://example.wpengine.com/feed/rss/',
           ],
           hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
         },
@@ -104,9 +113,9 @@ describe('wpengineHandler', () => {
         {
           uri: [
             'https://example.wpengine.com/comments/feed/',
-            'https://example.wpengine.com/?feed=comments-rss',
             'https://example.wpengine.com/comments/feed/rss2/',
             'https://example.wpengine.com/?feed=comments-rss2',
+            'https://example.wpengine.com/comments/feed/rss/',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
         },
@@ -116,13 +125,6 @@ describe('wpengineHandler', () => {
             'https://example.wpengine.com/?feed=comments-atom',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpengine.com/comments/feed/rdf/',
-            'https://example.wpengine.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
         },
       ]
 
@@ -138,6 +140,7 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/category/tech/?feed=rss',
             'https://example.wpenginepowered.com/category/tech/feed/rss2/',
             'https://example.wpenginepowered.com/category/tech/?feed=rss2',
+            'https://example.wpenginepowered.com/category/tech/feed/rss/',
           ],
           hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
         },
@@ -161,6 +164,7 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/?feed=rss',
             'https://example.wpenginepowered.com/feed/rss2/',
             'https://example.wpenginepowered.com/?feed=rss2',
+            'https://example.wpenginepowered.com/feed/rss/',
           ],
           hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
         },
@@ -181,9 +185,9 @@ describe('wpengineHandler', () => {
         {
           uri: [
             'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
             'https://example.wpenginepowered.com/comments/feed/rss2/',
             'https://example.wpenginepowered.com/?feed=comments-rss2',
+            'https://example.wpenginepowered.com/comments/feed/rss/',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
         },
@@ -193,398 +197,6 @@ describe('wpengineHandler', () => {
             'https://example.wpenginepowered.com/?feed=comments-atom',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should include tag feed when on tag page', () => {
-      const value = 'https://example.wpenginepowered.com/tag/javascript/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpenginepowered.com/tag/javascript/feed/',
-            'https://example.wpenginepowered.com/tag/javascript/?feed=rss',
-            'https://example.wpenginepowered.com/tag/javascript/feed/rss2/',
-            'https://example.wpenginepowered.com/tag/javascript/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/tag/javascript/feed/atom/',
-            'https://example.wpenginepowered.com/tag/javascript/?feed=atom',
-          ],
-          hint: { key: 'wordpress:tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/tag/javascript/feed/rdf/',
-            'https://example.wpenginepowered.com/tag/javascript/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:tag', label: 'Tag', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/',
-            'https://example.wpenginepowered.com/?feed=rss',
-            'https://example.wpenginepowered.com/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
-            'https://example.wpenginepowered.com/comments/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=comments-rss2',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should include author feed when on author page', () => {
-      const value = 'https://example.wpenginepowered.com/author/johndoe/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpenginepowered.com/author/johndoe/feed/',
-            'https://example.wpenginepowered.com/author/johndoe/?feed=rss',
-            'https://example.wpenginepowered.com/author/johndoe/feed/rss2/',
-            'https://example.wpenginepowered.com/author/johndoe/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:author', label: 'Author', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/author/johndoe/feed/atom/',
-            'https://example.wpenginepowered.com/author/johndoe/?feed=atom',
-          ],
-          hint: { key: 'wordpress:author', label: 'Author', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/author/johndoe/feed/rdf/',
-            'https://example.wpenginepowered.com/author/johndoe/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:author', label: 'Author', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/',
-            'https://example.wpenginepowered.com/?feed=rss',
-            'https://example.wpenginepowered.com/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
-            'https://example.wpenginepowered.com/comments/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=comments-rss2',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should include year archive feed when on year page', () => {
-      const value = 'https://example.wpenginepowered.com/2024/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/feed/',
-            'https://example.wpenginepowered.com/2024/?feed=rss',
-            'https://example.wpenginepowered.com/2024/feed/rss2/',
-            'https://example.wpenginepowered.com/2024/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/feed/atom/',
-            'https://example.wpenginepowered.com/2024/?feed=atom',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/feed/rdf/',
-            'https://example.wpenginepowered.com/2024/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/',
-            'https://example.wpenginepowered.com/?feed=rss',
-            'https://example.wpenginepowered.com/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
-            'https://example.wpenginepowered.com/comments/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=comments-rss2',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should include month archive feed when on year/month page', () => {
-      const value = 'https://example.wpenginepowered.com/2024/06/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/feed/',
-            'https://example.wpenginepowered.com/2024/06/?feed=rss',
-            'https://example.wpenginepowered.com/2024/06/feed/rss2/',
-            'https://example.wpenginepowered.com/2024/06/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/feed/atom/',
-            'https://example.wpenginepowered.com/2024/06/?feed=atom',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/feed/rdf/',
-            'https://example.wpenginepowered.com/2024/06/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/',
-            'https://example.wpenginepowered.com/?feed=rss',
-            'https://example.wpenginepowered.com/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
-            'https://example.wpenginepowered.com/comments/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=comments-rss2',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should include day archive feed when on year/month/day page', () => {
-      const value = 'https://example.wpenginepowered.com/2024/06/15/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/15/feed/',
-            'https://example.wpenginepowered.com/2024/06/15/?feed=rss',
-            'https://example.wpenginepowered.com/2024/06/15/feed/rss2/',
-            'https://example.wpenginepowered.com/2024/06/15/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/15/feed/atom/',
-            'https://example.wpenginepowered.com/2024/06/15/?feed=atom',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/2024/06/15/feed/rdf/',
-            'https://example.wpenginepowered.com/2024/06/15/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/',
-            'https://example.wpenginepowered.com/?feed=rss',
-            'https://example.wpenginepowered.com/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=rss2',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/',
-            'https://example.wpenginepowered.com/?feed=comments-rss',
-            'https://example.wpenginepowered.com/comments/feed/rss2/',
-            'https://example.wpenginepowered.com/?feed=comments-rss2',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/atom/',
-            'https://example.wpenginepowered.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wpenginepowered.com/comments/feed/rdf/',
-            'https://example.wpenginepowered.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
         },
       ]
 
@@ -600,6 +212,7 @@ describe('wpengineHandler', () => {
             'https://example.wpengine.com/2024/06/hello-world/?feed=rss',
             'https://example.wpengine.com/2024/06/hello-world/feed/rss2/',
             'https://example.wpengine.com/2024/06/hello-world/?feed=rss2',
+            'https://example.wpengine.com/2024/06/hello-world/feed/rss/',
           ],
           hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
         },
@@ -612,17 +225,11 @@ describe('wpengineHandler', () => {
         },
         {
           uri: [
-            'https://example.wpengine.com/2024/06/hello-world/feed/rdf/',
-            'https://example.wpengine.com/2024/06/hello-world/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rdf' },
-        },
-        {
-          uri: [
             'https://example.wpengine.com/feed/',
             'https://example.wpengine.com/?feed=rss',
             'https://example.wpengine.com/feed/rss2/',
             'https://example.wpengine.com/?feed=rss2',
+            'https://example.wpengine.com/feed/rss/',
           ],
           hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
         },
@@ -640,9 +247,9 @@ describe('wpengineHandler', () => {
         {
           uri: [
             'https://example.wpengine.com/comments/feed/',
-            'https://example.wpengine.com/?feed=comments-rss',
             'https://example.wpengine.com/comments/feed/rss2/',
             'https://example.wpengine.com/?feed=comments-rss2',
+            'https://example.wpengine.com/comments/feed/rss/',
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
         },
@@ -653,16 +260,82 @@ describe('wpengineHandler', () => {
           ],
           hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
         },
-        {
-          uri: [
-            'https://example.wpengine.com/comments/feed/rdf/',
-            'https://example.wpengine.com/?feed=comments-rdf',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rdf' },
-        },
       ]
 
       expect(wpengineHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for the site feed', () => {
+      const value = 'https://example.wpenginepowered.com/feed/'
+      const expected: DiscoverUriHint = { key: 'wordpress:posts', label: 'Posts', format: 'rss' }
+
+      expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the tag hint for a tag Atom feed on the legacy domain', () => {
+      const value = 'https://example.wpengine.com/tag/news/feed/atom/'
+      const expected: DiscoverUriHint = { key: 'wordpress:tag', label: 'Tag', format: 'atom' }
+
+      expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return the post comments hint for a post feed query', () => {
+      const value = 'https://example.wpenginepowered.com/2024/05/01/hello/?feed=rss'
+      const expected: DiscoverUriHint = {
+        key: 'wordpress:post-comments',
+        label: 'Post comments',
+        format: 'rss',
+      }
+
+      expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+
+    it('should return undefined for a plugin feed under the feed path', () => {
+      const value = 'https://example.wpengine.com/feed/podcast/'
+
+      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for a feed on the www subdomain', () => {
+      const value = 'https://www.example.wpengine.com/feed/'
+
+      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+
+    it('should return undefined for a feed on another host', () => {
+      const value = 'https://example.wordpress.com/feed/'
+
+      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    const ownFeeds: Array<[string, DiscoverUriHint]> = [
+      [
+        'https://example.wpenginepowered.com/feed/',
+        { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
+      ],
+      [
+        'https://example.wpengine.com/tag/news/feed/atom/',
+        { key: 'wordpress:tag', label: 'Tag', format: 'atom' },
+      ],
+      [
+        'https://example.wpenginepowered.com/2024/05/01/hello/?feed=rss',
+        { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
+      ],
+    ]
+
+    it.each(ownFeeds)('should return %s as itself', async (value, hint) => {
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [wpengineHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

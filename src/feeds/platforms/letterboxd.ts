@@ -1,84 +1,33 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { letterboxd } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-export type LetterboxdUrl = { kind: 'member'; username: string }
-
-const hosts = ['letterboxd.com', 'www.letterboxd.com']
-const excludedPaths = [
-  'about',
-  'activity',
-  'actor',
-  'api-beta',
-  'apps',
-  'contact',
-  'create-account',
-  'director',
-  'film',
-  'films',
-  'genre',
-  'journal',
-  'legal',
-  'lists',
-  'members',
-  'news',
-  'pro',
-  'producer',
-  'search',
-  'settings',
-  'showdown',
-  'sign-in',
-  'studio',
-  'welcome',
-  'writer',
-  'year-in-review',
-]
-
-export const parseLetterboxdUrl = (url: string): LetterboxdUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [username] = getPathSegments(url)
-
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'member', username }
-}
+const feeds = withHintLabels(letterboxd.feeds)
 
 export const letterboxdHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return letterboxd.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const [section] = getPathSegments(url)
+    const page = letterboxd.pages.readUrl(url)
 
-    // Editorial Letterboxd Journal feed.
-    if (isAnyOf(section, 'journal')) {
-      return [
-        {
-          uri: 'https://letterboxd.com/journal/rss/',
-          hint: composeHint('letterboxd:journal'),
-        },
-      ]
-    }
-
-    const parsed = parseLetterboxdUrl(url)
-
-    if (!parsed) {
+    if (!page) {
       return []
     }
 
+    // The journal feed needs no value from the page, so every page builds it after its own feeds.
+    if (page.key === 'journal') {
+      return [feeds.getFeedEntry('journal')]
+    }
+
     return [
-      {
-        uri: `https://letterboxd.com/${parsed.username}/rss/`,
-        hint: composeHint('letterboxd:diary'),
-      },
+      feeds.getFeedEntry('diary', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('journal'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

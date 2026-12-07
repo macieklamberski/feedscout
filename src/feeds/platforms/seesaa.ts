@@ -1,24 +1,31 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { seesaa } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: posts.
+// Handler adds formats for: posts (rss).
 
-const domains = ['seesaa.net']
+const feeds = withHintLabels(seesaa.feeds)
 
 export const seesaaHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return seesaa.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = feeds.forSite(url)
 
-    uris.push({ uri: `${origin}/index20.rdf`, hint: composeHint('seesaa:posts-rss2') })
-    uris.push({ uri: `${origin}/index.rdf`, hint: composeHint('seesaa:posts', 'rdf') })
+    if (!seesaa.pages.readUrl(url) || !page) {
+      return []
+    }
 
-    return uris
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'rdf' }),
+      page.getFeedEntry('podcast', { format: 'rss' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

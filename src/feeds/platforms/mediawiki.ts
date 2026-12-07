@@ -1,29 +1,37 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { resolveUrl } from 'trousse'
+import { mediawiki } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, getScriptDirectory } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers special (html), partly covers page.
+// Generic finds: recent-changes.
+// Handler needed for: history.
 
-const rsdHrefRegex = /\/api\.php\?action=rsd$/
+export type MediawikiPage = { base?: Array<string>; pageName?: string }
+
 const pageNameRegex = /"wgPageName":("(?:[^"\\]|\\.)*")/
 const namespaceNumberRegex = /"wgNamespaceNumber":(-?\d+)/
 
+const feeds = withHintLabels(mediawiki.feeds)
+
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
-const getRsdHref = (content: string | undefined): string | undefined => {
+const getRsdUrl = (content: string | undefined, url: string | undefined): string | undefined => {
   const link = findElement(content, (element) => {
-    return (
-      element.name === 'link' &&
-      element.attribs.rel === 'EditURI' &&
-      rsdHrefRegex.test(element.attribs.href ?? '')
-    )
+    if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
+      return false
+    }
+
+    const rsdUrl = resolveUrl(element.attribs.href ?? '', url)
+
+    return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return link?.attribs.href
+  return resolveUrl(link?.attribs.href ?? '', url)
 }
 
-export const isMediawikiHtml = (content: string): boolean => {
-  return getRsdHref(content) !== undefined
+export const isMediawikiHtml = (content: string, url?: string): boolean => {
+  return getRsdUrl(content, url) !== undefined
 }
 
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
@@ -44,49 +52,40 @@ const getPageName = (content: string | undefined): string | undefined => {
   return JSON.parse(pageName)
 }
 
+const getMediawikiPage = (url: string, content: string | undefined): MediawikiPage | undefined => {
+  // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
+  // path is kept.
+  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url) ?? '', { isAnyHost: true })
+
+  if (!rsd) {
+    return
+  }
+
+  return { base: rsd.values.base, pageName: getPageName(content) }
+}
+
 export const mediawikiHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!URL.canParse(url)) {
-      return false
-    }
-
-    if (content && isMediawikiHtml(content)) {
-      return true
-    }
-
-    return false
+  match: (url, content, headers) => {
+    return hasMarker(content, headers, { html: isMediawikiHtml }, url)
   },
 
   resolve: (url, content) => {
-    const rsdHref = getRsdHref(content)
+    const page = getMediawikiPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!rsdHref) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    // The RSD link is often protocol-relative and names the wiki's canonical server.
-    const { origin } = new URL(url)
-    const scriptPath = getScriptDirectory(new URL(rsdHref, url).pathname)
-    const scriptUrl = `${origin}${scriptPath}/index.php`
-    const pageName = getPageName(content)
-    const uris: Array<DiscoverUriEntry> = []
+    const params = { base: page.base, title: page.pageName }
 
-    if (pageName) {
-      const historyQuery = new URLSearchParams({ title: pageName, action: 'history', feed: 'atom' })
-
-      uris.push({
-        uri: `${scriptUrl}?${historyQuery}`,
-        hint: composeHint('mediawiki:history', 'atom'),
-      })
+    if (!page.pageName) {
+      return [pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' })]
     }
 
-    const recentChangesQuery = new URLSearchParams({ title: 'Special:RecentChanges', feed: 'atom' })
-
-    uris.push({
-      uri: `${scriptUrl}?${recentChangesQuery}`,
-      hint: composeHint('mediawiki:recent-changes', 'atom'),
-    })
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('history', { values: params, format: 'atom' }),
+      pageFeeds.getFeedEntry('recent-changes', { values: params, format: 'atom' }),
+    ]
   },
 }

@@ -78,7 +78,7 @@ describe('discoverHubsFromFeed', () => {
     `
     const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should discover hub from RSS feed with atom namespace', () => {
@@ -115,7 +115,7 @@ describe('discoverHubsFromFeed', () => {
     `
     const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should discover hubs from JSON Feed', () => {
@@ -201,19 +201,19 @@ describe('discoverHubsFromFeed', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
     const value = discoverHubsFromFeed('not a feed', 'https://example.com/', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
     const value = discoverHubsFromFeed('', 'https://example.com/', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when Atom hub link has no href', () => {
@@ -227,7 +227,7 @@ describe('discoverHubsFromFeed', () => {
     `
     const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when JSON Feed has explicit empty hubs array', () => {
@@ -242,7 +242,7 @@ describe('discoverHubsFromFeed', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should skip JSON Feed hub entry without url field', () => {
@@ -257,7 +257,7 @@ describe('discoverHubsFromFeed', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should resolve relative hub and self links in Atom feed', () => {

@@ -1,15 +1,4 @@
-import {
-  archiveExtensions,
-  audioExtensions,
-  codeExtensions,
-  documentExtensions,
-  flashExtensions,
-  fontExtensions,
-  installerExtensions,
-  omitEmpty,
-  subtitleExtensions,
-  videoExtensions,
-} from 'trousse'
+import { trimArray } from 'trousse'
 import type { LinkSelector } from '../common/types.js'
 import type { FeedMethodOptions } from '../common/uris/feed/types.js'
 import type { GuessMethodOptions } from '../common/uris/guess/types.js'
@@ -81,33 +70,21 @@ export const defaultGuessPaths = [
 
 export const linkSelectors: Array<LinkSelector> = defaultIconRels.map((rel) => ({ rel }))
 
-export const ignoredExtensions = [
-  ...archiveExtensions,
-  ...audioExtensions,
-  ...codeExtensions,
-  ...documentExtensions,
-  ...flashExtensions,
-  ...fontExtensions,
-  ...installerExtensions,
-  ...subtitleExtensions,
-  ...videoExtensions,
-]
-
 // Podcast artwork in `itunes:image` must be square, which RSS `<image>` is not:
 // that one is a logo up to 144 by 400 pixels.
 // See: https://help.apple.com/itc/podcasts_connect/en.lproj/static.html.
 export const defaultFeedOptions: FeedMethodOptions = {
   extractUrls: ({ format, feed }) => {
     if (format === 'atom') {
-      return omitEmpty([feed.icon, feed.itunes?.image])
+      return trimArray([feed.icon, feed.itunes?.image])
     }
 
     if (format === 'rss') {
-      return omitEmpty([feed.itunes?.image])
+      return trimArray([feed.itunes?.image])
     }
 
     if (format === 'json') {
-      return omitEmpty([feed.favicon, feed.icon])
+      return trimArray([feed.favicon, feed.icon])
     }
 
     return []

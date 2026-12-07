@@ -1,51 +1,30 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { captivate } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: podcast.
+// Handler needed for: latest.
 
-const domains = ['captivate.fm']
-
-// Captivate's own services, not shows.
-const reservedSlugs = [
-  'api',
-  'artwork',
-  'assets',
-  'docs',
-  'feeds',
-  'help',
-  'media',
-  'my',
-  'player',
-  'podcasts',
-  'status',
-  'www',
-]
+const feeds = withHintLabels(captivate.feeds)
 
 export const captivateHandler: PlatformHandler = {
   match: (url) => {
-    const slug = getSubdomain(url, domains)
-
-    if (!slug) {
-      return false
-    }
-
-    return !isAnyOf(slug, reservedSlugs)
+    return captivate.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const slug = getSubdomain(url, domains)
+    const page = captivate.pages.readUrl(url)
 
-    if (!slug) {
+    if (!page) {
       return []
     }
 
-    // The feed URL without the trailing slash answers 301.
     return [
-      {
-        uri: `https://feeds.captivate.fm/${slug}/`,
-        hint: composeHint('captivate:podcast'),
-      },
+      feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('latest', { values: page.values, rawValues: page.rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

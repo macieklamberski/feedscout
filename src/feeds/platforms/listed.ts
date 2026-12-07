@@ -1,30 +1,25 @@
-import { isHostOf } from 'trousse'
+import { listed } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['listed.to', 'www.listed.to']
-const userRegex = /^\/@([^/]+)/
+const feeds = withHintLabels(listed.feeds)
 
 export const listedHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return listed.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const userMatch = pathname.match(userRegex)
+    const page = listed.pages.readUrl(url)
 
-    if (!userMatch?.[1]) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://listed.to/@${userMatch[1]}/feed.rss`,
-        hint: composeHint('listed:blog'),
-      },
-    ]
+    return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

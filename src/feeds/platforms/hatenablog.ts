@@ -1,66 +1,63 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { hatenablog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = [
-  'hatenablog.com',
-  'hatenablog.jp',
-  'hateblo.jp',
-  'hatenadiary.com',
-  'hatenadiary.jp',
-  'hatenadiary.org',
-]
-const categoryRegex = /^\/archive\/category\/([^/]+)/i
-const authorRegex = /^\/archive\/author\/([^/]+)/i
+const feeds = withHintLabels(hatenablog.feeds)
 
 export const hatenablogHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return hatenablog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = hatenablog.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    // Category page: /archive/category/{category}
-    const categoryMatch = pathname.match(categoryRegex)
-
-    if (categoryMatch?.[1]) {
-      const category = categoryMatch[1]
-
-      uris.push({
-        uri: `${origin}/rss/category/${category}`,
-        hint: composeHint('hatenablog:category', 'rss'),
-      })
-      uris.push({
-        uri: `${origin}/feed/category/${category}`,
-        hint: composeHint('hatenablog:category', 'atom'),
-      })
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    // Author page: /archive/author/{author}
-    const authorMatch = pathname.match(authorRegex)
-
-    if (authorMatch?.[1]) {
-      const author = authorMatch[1]
-
-      uris.push({
-        uri: `${origin}/rss/author/${author}`,
-        hint: composeHint('hatenablog:author', 'rss'),
-      })
-      uris.push({
-        uri: `${origin}/feed/author/${author}`,
-        hint: composeHint('hatenablog:author', 'atom'),
-      })
+    if (page.key === 'category') {
+      return [
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('category', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      ]
     }
 
-    // Always include main blog feeds.
-    uris.push({ uri: `${origin}/rss`, hint: composeHint('hatenablog:posts', 'rss') })
-    uris.push({ uri: `${origin}/feed`, hint: composeHint('hatenablog:posts', 'atom') })
+    if (page.key === 'author') {
+      return [
+        pageFeeds.getFeedEntry('author', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'rss',
+        }),
+        pageFeeds.getFeedEntry('author', {
+          values: page.values,
+          rawValues: page.rawValues,
+          format: 'atom',
+        }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      ]
+    }
 
-    return uris
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

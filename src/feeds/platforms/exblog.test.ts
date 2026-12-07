@@ -1,65 +1,8 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
-import type { ExblogUrl } from './exblog.js'
-import { exblogHandler, parseExblogUrl } from './exblog.js'
-
-describe('parseExblogUrl', () => {
-  it('should return the blog for a blog page', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp')).toEqual(expected)
-  })
-
-  it('should return the blog for a post page', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/30123456/')).toEqual(expected)
-  })
-
-  it('should return the blog and category for a category page', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2')).toEqual(expected)
-  })
-
-  it('should return the blog and category for a category page with a capitalized category segment', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/I2')).toEqual(expected)
-  })
-
-  it('should return the category for a category page with a trailing slash', () => {
-    const expected: ExblogUrl = { kind: 'category', blog: 'example', category: '2' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2/')).toEqual(expected)
-  })
-
-  it('should return the blog when the category id runs into letters', () => {
-    const expected: ExblogUrl = { kind: 'blog', blog: 'example' }
-
-    expect(parseExblogUrl('https://example.exblog.jp/i2x/')).toEqual(expected)
-  })
-
-  it('should return undefined for the portal', () => {
-    expect(parseExblogUrl('https://www.exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseExblogUrl('https://exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseExblogUrl('https://blog.example.exblog.jp/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseExblogUrl('https://example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseExblogUrl('not-a-url')).toBeUndefined()
-  })
-})
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { exblogHandler } from './exblog.js'
 
 describe('exblogHandler', () => {
   describe('match', () => {
@@ -113,8 +56,53 @@ describe('exblogHandler', () => {
       expect(exblogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the scheme of an HTTP blog page', () => {
+      const value = 'http://example.exblog.jp/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.exblog.jp/index.xml',
+          hint: { key: 'exblog:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://example.exblog.jp/atom.xml',
+          hint: { key: 'exblog:posts', label: 'Posts', format: 'atom' },
+        },
+      ]
+
+      expect(exblogHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return empty array for the portal', () => {
-      expect(exblogHandler.resolve('https://www.exblog.jp/')).toEqual([])
+      expect(exblogHandler.resolve('https://www.exblog.jp/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the category hint for an Atom category feed', () => {
+      const value = 'https://example.exblog.jp/i12/atom.xml'
+      const expected: DiscoverUriHint = {
+        key: 'exblog:category',
+        label: 'Category',
+        format: 'atom',
+      }
+
+      expect(exblogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return an Atom category feed over http as itself', async () => {
+      const value = 'http://example.exblog.jp/i12/atom.xml'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [exblogHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: value, hint: { key: 'exblog:category', label: 'Category', format: 'atom' } },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

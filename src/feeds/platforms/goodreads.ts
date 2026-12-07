@@ -1,81 +1,48 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { goodreads } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Unmeasured, handler emits no feed.
 
-export type GoodreadsUrl = { kind: 'user'; userId: string } | { kind: 'reviews'; userId: string }
-
-const hosts = ['goodreads.com', 'www.goodreads.com']
+const feeds = withHintLabels(goodreads.feeds)
 
 // A user page is /user/show/{id}-{slug} and their review list /review/list/{id}-{slug}.
-export const parseGoodreadsUrl = (url: string): GoodreadsUrl | undefined => {
-  if (!isHostOf(url, hosts)) {
-    return
-  }
-
-  const [section, action, segment] = getPathSegments(url)
-  const userId = Number.parseInt(segment ?? '', 10)
-
-  if (!userId) {
-    return
-  }
-
-  if (isAnyOf(section, 'user') && isAnyOf(action, 'show')) {
-    return { kind: 'user', userId: String(userId) }
-  }
-
-  if (isAnyOf(section, 'review') && isAnyOf(action, 'list')) {
-    return { kind: 'reviews', userId: String(userId) }
-  }
-}
-
 export const goodreadsHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return goodreads.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, searchParams } = new URL(url)
-    const parsed = parseGoodreadsUrl(url)
-    const shelf = searchParams.get('shelf')
+    const page = goodreads.pages.readUrl(url)
 
-    if (parsed?.kind === 'user') {
-      return [
-        {
-          uri: `${origin}/user/updates_rss/${parsed.userId}`,
-          hint: composeHint('goodreads:updates'),
-        },
-        {
-          uri: `${origin}/review/list_rss/${parsed.userId}`,
-          hint: composeHint('goodreads:reviews'),
-        },
-      ]
-    }
-
-    if (parsed?.kind !== 'reviews') {
+    if (!page) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
+    const { userId } = page.values
 
-    if (shelf) {
-      uris.push({
-        uri: `${origin}/review/list_rss/${parsed.userId}?shelf=${encodeURIComponent(shelf)}`,
-        hint: composeHint('goodreads:shelf'),
-      })
+    if (page.key === 'user') {
+      return [
+        feeds.getFeedEntry('updates', { values: { userId } }),
+        feeds.getFeedEntry('reviews', { values: { userId } }),
+      ]
     }
 
-    uris.push({
-      uri: `${origin}/review/list_rss/${parsed.userId}`,
-      hint: composeHint('goodreads:reviews'),
-    })
-    uris.push({
-      uri: `${origin}/user/updates_rss/${parsed.userId}`,
-      hint: composeHint('goodreads:updates'),
-    })
+    if (page.values.shelf) {
+      const values = { userId, shelf: page.values.shelf }
 
-    return uris
+      return [
+        feeds.getFeedEntry('shelf', { values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('reviews', { values: { userId } }),
+        feeds.getFeedEntry('updates', { values: { userId } }),
+      ]
+    }
+
+    return [
+      feeds.getFeedEntry('reviews', { values: { userId } }),
+      feeds.getFeedEntry('updates', { values: { userId } }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

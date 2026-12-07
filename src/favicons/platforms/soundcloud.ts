@@ -1,9 +1,7 @@
+import { soundcloud as soundcloudFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaContent } from '../../common/utils.js'
 import { soundcloudHandler as soundcloudFeedHandler } from '../../feeds/platforms/soundcloud.js'
-
-// A track or playlist with its own artwork carries an artworks- image instead.
-const avatarUrlRegex = /^https:\/\/i\d+\.sndcdn\.com\/avatars-/
 
 export const soundcloudHandler: PlatformHandler = {
   match: soundcloudFeedHandler.match,
@@ -11,10 +9,11 @@ export const soundcloudHandler: PlatformHandler = {
   resolve: (_url, content) => {
     const avatarUrl = getMetaContent(content ?? '', 'og:image')
 
-    if (!avatarUrl || !avatarUrlRegex.test(avatarUrl)) {
+    // A track or playlist with its own artwork carries an artwork image instead.
+    if (!avatarUrl || soundcloudFavicons.readUrl(avatarUrl)?.key !== 'icon') {
       return []
     }
 
-    return [{ uri: avatarUrl }]
+    return [{ uri: soundcloudFavicons.getMainFaviconUrl(avatarUrl) ?? avatarUrl }]
   },
 }

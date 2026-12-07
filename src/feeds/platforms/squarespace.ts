@@ -1,48 +1,53 @@
-import { getPathSegments, isAnyOf } from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { squarespace } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const squarespaceRegex = /squarespace/i
-const excludedPaths = ['config', 'api', 'static', 'universal', 'account', 'commerce', 'checkout']
+const feeds = withHintLabels(squarespace.feeds)
 
 export const isSquarespaceHeaders = (headers: Headers): boolean => {
-  return squarespaceRegex.test(headers.get('server') ?? '')
-}
-
-const getCollection = (url: string): string | undefined => {
-  const [first] = getPathSegments(url)
-
-  if (!first || isAnyOf(first, excludedPaths)) {
-    return
-  }
-
-  return first
+  return includesAnyOf(headers.get('server'), 'squarespace')
 }
 
 export const squarespaceHandler: PlatformHandler = {
-  match: (url, _content, headers) => {
-    if (!headers || !isSquarespaceHeaders(headers)) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { headers: isSquarespaceHeaders }, url)) {
       return false
     }
 
-    return Boolean(getCollection(url))
+    return squarespace.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const collection = getCollection(url)
+    const page = squarespace.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!collection) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    return [
-      {
-        uri: `${origin}/${collection}?format=rss`,
-        hint: composeHint('squarespace:collection'),
-      },
-    ]
+    const { values, rawValues } = page
+
+    // A category or tag page filters its collection, by path or by query.
+    if (page.key === 'category') {
+      return [
+        pageFeeds.getFeedEntry('category', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' }),
+      ]
+    }
+
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('collection', { values, rawValues, format: 'rss' })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

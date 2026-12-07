@@ -1,110 +1,73 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { nebula } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: category, category-plus, videos, videos-plus.
+// Handler needed for: channels, originals, videos-all, videos-all-plus.
 
-export type NebulaUrl = { kind: 'channel'; slug: string }
+export type NebulaUrl = { kind: 'channel'; slug: string } | { kind: 'explore'; category?: string }
 
-export const hosts = ['nebula.tv', 'www.nebula.tv']
-const excludedPaths = [
-  'about',
-  'classes',
-  'library',
-  'login',
-  'originals',
-  'pricing',
-  'privacy',
-  'search',
-  'settings',
-  'signup',
-  'terms',
-]
+export const hosts = nebula.hosts.exact
 
-// /explore is the canonical landing page (Nebula 301s root and /videos to it).
-// Treated as the global feed surface, not a creator slug.
-const globalPaths = ['videos', 'explore']
+const feeds = withHintLabels(nebula.feeds)
 
 export const parseNebulaUrl = (url: string): NebulaUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = nebula.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const [slug] = getPathSegments(parsedUrl)
-
-  if (!slug || isAnyOf(slug, globalPaths) || isAnyOf(slug, excludedPaths)) {
-    return
+  if (page.key === 'explore') {
+    return { kind: 'explore', category: page.values.category }
   }
 
-  return { kind: 'channel', slug }
+  return { kind: 'channel', slug: page.values.slug }
 }
 
 export const nebulaHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return parseNebulaUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { searchParams } = new URL(url)
-    const pathSegments = getPathSegments(url)
+    const parsed = parseNebulaUrl(url)
 
-    // Root, /videos, or /explore[/{tab}] — global feed (optionally filtered by category).
-    if (pathSegments.length === 0 || isAnyOf(pathSegments[0], globalPaths)) {
-      const rawCategory = searchParams.get('category')
-      const category = rawCategory ? rawCategory.toLowerCase() : null
-      const uris: Array<DiscoverUriEntry> = []
-
-      if (category) {
-        uris.push({
-          uri: `https://rss.nebula.app/video/categories/${category}.rss`,
-          hint: composeHint('nebula:category'),
-        })
-        uris.push({
-          uri: `https://rss.nebula.app/video/categories/${category}.rss?plus=true`,
-          hint: composeHint('nebula:category-plus'),
-        })
-      }
-
-      uris.push({
-        uri: 'https://rss.nebula.app/video.rss',
-        hint: composeHint('nebula:videos-all'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video.rss?plus=true',
-        hint: composeHint('nebula:videos-all-plus'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video/categories/originals.rss',
-        hint: composeHint('nebula:originals'),
-      })
-      uris.push({
-        uri: 'https://rss.nebula.app/video/channels.rss',
-        hint: composeHint('nebula:channels'),
-      })
-
-      return uris
-    }
-
-    const slug = parseNebulaUrl(url)?.slug
-
-    if (!slug) {
+    if (!parsed) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
+    if (parsed.kind === 'explore') {
+      const { category } = parsed
 
-    uris.push({
-      uri: `https://rss.nebula.app/video/channels/${slug}.rss`,
-      hint: composeHint('nebula:videos'),
-    })
-    uris.push({
-      uri: `https://rss.nebula.app/video/channels/${slug}.rss?plus=true`,
-      hint: composeHint('nebula:videos-plus'),
-    })
+      if (category) {
+        return [
+          feeds.getFeedEntry('category', { values: { category } }),
+          feeds.getFeedEntry('category-plus', { values: { category } }),
+          feeds.getFeedEntry('videos-all'),
+          feeds.getFeedEntry('videos-all-plus'),
+          feeds.getFeedEntry('originals'),
+          feeds.getFeedEntry('channels'),
+        ]
+      }
 
-    return uris
+      return [
+        feeds.getFeedEntry('videos-all'),
+        feeds.getFeedEntry('videos-all-plus'),
+        feeds.getFeedEntry('originals'),
+        feeds.getFeedEntry('channels'),
+      ]
+    }
+
+    const values = { slug: parsed.slug }
+    const rawValues = nebula.pages.readUrl(url)?.rawValues
+
+    return [
+      feeds.getFeedEntry('videos', { values, rawValues }),
+      feeds.getFeedEntry('videos-plus', { values, rawValues }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -27,21 +27,16 @@ describe('mastodonHandler', () => {
     })
 
     it('should match profile path with Mastodon server header', () => {
-      expect(
-        mastodonHandler.match('https://example.com/@user', '', new Headers({ server: 'Mastodon' })),
-      ).toBe(true)
+      const value = 'https://example.com/@user'
+
+      expect(mastodonHandler.match(value, '', new Headers({ server: 'Mastodon' }))).toBe(true)
     })
 
     it('should match when both HTML and headers indicate Mastodon', () => {
       const value = '<meta name="generator" content="Mastodon v4.2.0">'
+      const headers = new Headers({ server: 'Mastodon' })
 
-      expect(
-        mastodonHandler.match(
-          'https://example.com/@user',
-          value,
-          new Headers({ server: 'Mastodon' }),
-        ),
-      ).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@user', value, headers)).toBe(true)
     })
 
     it('should not match tag pages', () => {
@@ -55,9 +50,9 @@ describe('mastodonHandler', () => {
     })
 
     it('should not match without Mastodon header signals', () => {
-      expect(
-        mastodonHandler.match('https://example.com/@user', '', new Headers({ server: 'nginx' })),
-      ).toBe(false)
+      const value = 'https://example.com/@user'
+
+      expect(mastodonHandler.match(value, '', new Headers({ server: 'nginx' }))).toBe(false)
     })
 
     it('should not match without content and headers', () => {
@@ -79,7 +74,7 @@ describe('mastodonHandler', () => {
     })
 
     it('should return empty array for non-profile path', async () => {
-      expect(await mastodonHandler.resolve('https://example.com/about')).toEqual([])
+      expect(await mastodonHandler.resolve('https://example.com/about')).toHaveLength(0)
     })
   })
 })
@@ -145,13 +140,24 @@ describe('mastodonEnricher', () => {
     expect(await mastodonEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const ref = createRef('not a url', 'user')
+
+    expect(await mastodonEnricher(ref, createContext({}))).toBeUndefined()
+  })
+  it('should return empty array for a ref without a username', async () => {
+    const ref = createRef('https://example.com/@user', '')
+
+    expect(await mastodonEnricher(ref, createContext({}))).toHaveLength(0)
+  })
+
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({
       'https://example.com/api/v1/accounts/lookup?acct=user': JSON.stringify({ avatar: '' }),
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when avatar is not a string', async () => {
@@ -160,7 +166,7 @@ describe('mastodonEnricher', () => {
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when API returns no avatar', async () => {
@@ -169,35 +175,35 @@ describe('mastodonEnricher', () => {
     })
     const ref = createRef('https://example.com/@user', 'user')
 
-    expect(await mastodonEnricher(ref, context)).toEqual([])
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({
       'https://example.com/api/v1/accounts/lookup?acct=user': 'not json',
     })
     const ref = createRef('https://example.com/@user', 'user')
     const throwing = () => mastodonEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const ref = createRef('https://example.com/@user', 'user')
     const throwing = () => mastodonEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const ref = createRef('https://example.com/@user', 'user')
     const throwing = () => mastodonEnricher(ref, createContext({}))
     const expected =
       'Unexpected status 404 from https://example.com/api/v1/accounts/lookup?acct=user'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

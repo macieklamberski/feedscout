@@ -1,30 +1,25 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { podigee } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['podigee.io']
-
-// Reserved Podigee subdomains that aren't user shows. Without this guard the handler
-// emits 404-bound URLs (e.g. https://www.podigee.io/feed/mp3 redirects to a 404 on
-// podigee.com).
-const reservedSlugs = ['www', 'app', 'help', 'hilfe', 'blog', 'status', 'player', 'cdn']
+const feeds = withHintLabels(podigee.feeds)
 
 export const podigeeHandler: PlatformHandler = {
   match: (url) => {
-    const slug = getSubdomain(url, domains)
-
-    if (!slug) {
-      return false
-    }
-
-    return !isAnyOf(slug, reservedSlugs)
+    return podigee.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const page = feeds.forSite(url)
 
-    return [{ uri: `${origin}/feed/mp3`, hint: composeHint('podigee:podcast') }]
+    if (!podigee.pages.readUrl(url) || !page) {
+      return []
+    }
+
+    return [page.getFeedEntry('podcast')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

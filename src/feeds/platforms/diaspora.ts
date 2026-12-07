@@ -1,51 +1,63 @@
-import { parseUrl } from 'trousse'
+import { diaspora } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const profileRegex = /^\/(?:u|public|people)\/([^/.]+)/i
-// A `/people/{guid}` page is keyed by guid, and the feed by username. The page
-// carries the username in its diaspora ID.
-const peoplePathRegex = /^\/people\//i
 const diasporaIdRegex = /"diaspora_id":"([^"@]+)@/
+
+const feeds = withHintLabels(diaspora.feeds)
 
 export const isDiasporaHtml = (content: string): boolean => {
   return content.includes('Diaspora.Page')
 }
 
+export type DiasporaPage = { username: string }
+
+const getDiasporaPage = (url: string, content: string | undefined): DiasporaPage | undefined => {
+  // `/public/alice.atom` is the feed, while `/u/` reads the whole segment, which may hold a dot.
+  const urlPage = diaspora.pages.readUrl(url, { isAnyHost: true })
+
+  if (!urlPage) {
+    return
+  }
+
+  // A `/people/{guid}` page is keyed by guid, and the feed by username. The page carries the
+  // username in its diaspora ID.
+  if (urlPage.key !== 'people') {
+    return { username: urlPage.values.username }
+  }
+
+  const linkedUsername = content?.match(diasporaIdRegex)?.[1]
+
+  if (!linkedUsername) {
+    return { username: urlPage.values.username }
+  }
+
+  // The id is page text, which can hold a `/`, so the table encodes it as one segment.
+  return { username: linkedUsername }
+}
+
 export const diasporaHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!content || !isDiasporaHtml(content)) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isDiasporaHtml }, url)) {
       return false
     }
 
-    const parsedUrl = parseUrl(url)
-
-    if (!parsedUrl) {
-      return false
-    }
-
-    return profileRegex.test(parsedUrl.pathname)
+    return diaspora.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url, content) => {
-    const { origin, pathname } = new URL(url)
-    const match = pathname.match(profileRegex)
+    const page = getDiasporaPage(url, content)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!match?.[1]) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const user = peoplePathRegex.test(pathname)
-      ? (content?.match(diasporaIdRegex)?.[1] ?? match[1])
-      : match[1]
+    const rawValues = diaspora.pages.readUrl(url, { isAnyHost: true })?.rawValues
 
-    return [
-      {
-        uri: `${origin}/public/${user}.atom`,
-        hint: composeHint('diaspora:posts'),
-      },
-    ]
+    return [pageFeeds.getFeedEntry('posts', { values: { username: page.username }, rawValues })]
   },
 }

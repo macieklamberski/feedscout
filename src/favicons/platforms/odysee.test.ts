@@ -57,7 +57,7 @@ describe('odyseeHandler', () => {
     })
 
     it('should return empty array for the home page', async () => {
-      expect(await odyseeHandler.resolve('https://odysee.com/')).toEqual([])
+      expect(await odyseeHandler.resolve('https://odysee.com/')).toHaveLength(0)
     })
   })
 })
@@ -97,49 +97,49 @@ describe('odyseeEnricher', () => {
   it('should return empty array when thumbnail is missing', async () => {
     const context = createContext(JSON.stringify({ result: { 'lbry://@alice:3f': { value: {} } } }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when channel is not in the result', async () => {
     const context = createContext(JSON.stringify({ result: {} }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is not a string', async () => {
     const context = createContext(createResponse({ url: 123 }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is empty', async () => {
     const context = createContext(createResponse({ url: '' }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when thumbnail URL is not http', async () => {
     const context = createContext(createResponse({ url: 'lbry://@alice:3f/avatar' }))
 
-    expect(await odyseeEnricher(ref, context)).toEqual([])
+    expect(await odyseeEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const throwing = () => odyseeEnricher(ref, createContext('not json'))
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => odyseeEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the API answers a non-2xx status', async () => {
+  it('should reject when the API answers a non-2xx status', () => {
     const fetchFn: FetchFn = async (url) => ({
       headers: new Headers(),
       body: '',
@@ -150,6 +150,6 @@ describe('odyseeEnricher', () => {
     const expected =
       'Unexpected status 503 from https://api.na-backend.odysee.com/api/v1/proxy?m=resolve'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

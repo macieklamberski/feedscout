@@ -1,67 +1,60 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import type { NebulaUrl } from './nebula.js'
 import { nebulaHandler, parseNebulaUrl } from './nebula.js'
 
 describe('parseNebulaUrl', () => {
   it('should return the slug for a channel page', () => {
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
-    expect(parseNebulaUrl('https://nebula.tv/realengineering')).toEqual(expected)
+    expect(parseNebulaUrl('https://nebula.tv/alicescience')).toEqual(expected)
   })
 
   it('should return the slug for a channel subpage', () => {
-    const value = 'https://nebula.tv/realengineering/videos/some-video'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const value = 'https://nebula.tv/alicescience/videos/some-video'
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
     expect(parseNebulaUrl(value)).toEqual(expected)
   })
 
   it('should return the slug for the www host', () => {
-    const value = 'https://www.nebula.tv/realengineering'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'realengineering' }
+    const value = 'https://www.nebula.tv/alicescience'
+    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
 
     expect(parseNebulaUrl(value)).toEqual(expected)
   })
 
-  it('should return undefined for the home page', () => {
-    expect(parseNebulaUrl('https://nebula.tv/')).toBeUndefined()
+  it('should return explore for the home page', () => {
+    const expected: NebulaUrl = { kind: 'explore' }
+
+    expect(parseNebulaUrl('https://nebula.tv/')).toEqual(expected)
   })
 
-  it('should return undefined for videos pages', () => {
-    expect(parseNebulaUrl('https://nebula.tv/videos')).toBeUndefined()
-    expect(
-      parseNebulaUrl('https://nebula.tv/videos/realengineering-why-ships-float'),
-    ).toBeUndefined()
+  it('should return explore for videos pages', () => {
+    const expected: NebulaUrl = { kind: 'explore' }
+
+    expect(parseNebulaUrl('https://nebula.tv/videos')).toEqual(expected)
+    expect(parseNebulaUrl('https://nebula.tv/videos/alicescience-why-ships-float')).toEqual(
+      expected,
+    )
   })
 
-  it('should return undefined for explore pages', () => {
-    expect(parseNebulaUrl('https://nebula.tv/explore')).toBeUndefined()
+  it('should return explore with the category of an explore page', () => {
+    const expected: NebulaUrl = { kind: 'explore', category: 'Science' }
+
+    expect(parseNebulaUrl('https://nebula.tv/explore?category=Science')).toEqual(expected)
   })
 
-  it('should return undefined for explore pages in any case', () => {
-    expect(parseNebulaUrl('https://nebula.tv/Explore')).toBeUndefined()
-  })
+  it('should return explore for explore pages in any case', () => {
+    const expected: NebulaUrl = { kind: 'explore' }
 
-  it('should return undefined for excluded paths', () => {
-    expect(parseNebulaUrl('https://nebula.tv/login')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/about')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/classes')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/library')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/originals')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/pricing')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/privacy')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/search')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/settings')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/signup')).toBeUndefined()
-    expect(parseNebulaUrl('https://nebula.tv/terms')).toBeUndefined()
-  })
-
-  it('should return undefined for a capitalized excluded path', () => {
-    expect(parseNebulaUrl('https://nebula.tv/Login')).toBeUndefined()
+    expect(parseNebulaUrl('https://nebula.tv/Explore')).toEqual(expected)
   })
 
   it('should return undefined for another host', () => {
-    expect(parseNebulaUrl('https://example.com/realengineering')).toBeUndefined()
+    expect(parseNebulaUrl('https://example.com/alicescience')).toBeUndefined()
   })
 
   it('should return undefined for an invalid URL', () => {
@@ -82,19 +75,30 @@ describe('nebulaHandler', () => {
 
   describe('resolve', () => {
     it('should return free and Plus feeds for channel', () => {
-      const value = 'https://nebula.tv/realengineering'
+      const value = 'https://nebula.tv/alicescience'
       const expected = [
         {
-          uri: 'https://rss.nebula.app/video/channels/realengineering.rss',
+          uri: 'https://rss.nebula.app/video/channels/alicescience.rss',
           hint: { key: 'nebula:videos', label: 'Videos' },
         },
         {
-          uri: 'https://rss.nebula.app/video/channels/realengineering.rss?plus=true',
+          uri: 'https://rss.nebula.app/video/channels/alicescience.rss?plus=true',
           hint: { key: 'nebula:videos-plus', label: 'Videos (Plus)' },
         },
       ]
 
       expect(nebulaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a channel slug as the page writes it', async () => {
+      const value = 'https://nebula.tv/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rss.nebula.app/video/channels/alice+bob.rss',
+        hint: { key: 'nebula:videos', label: 'Videos' },
+      }
+      const [videosFeed] = await nebulaHandler.resolve(value)
+
+      expect(videosFeed).toEqual(expected)
     })
 
     it('should return global feeds for root path', () => {
@@ -249,15 +253,15 @@ describe('nebulaHandler', () => {
       expect(nebulaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should lowercase the category query value', () => {
+    it('should keep the category query value case', () => {
       const value = 'https://nebula.tv/explore?category=Science'
       const expected = [
         {
-          uri: 'https://rss.nebula.app/video/categories/science.rss',
+          uri: 'https://rss.nebula.app/video/categories/Science.rss',
           hint: { key: 'nebula:category', label: 'Category' },
         },
         {
-          uri: 'https://rss.nebula.app/video/categories/science.rss?plus=true',
+          uri: 'https://rss.nebula.app/video/categories/Science.rss?plus=true',
           hint: { key: 'nebula:category-plus', label: 'Category (Plus)' },
         },
         {
@@ -281,8 +285,60 @@ describe('nebulaHandler', () => {
       expect(nebulaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for excluded paths', () => {
-      expect(nebulaHandler.resolve('https://nebula.tv/login')).toEqual([])
+    it('should escape a slash in the category', () => {
+      const value = 'https://nebula.tv/explore/videos?category=science%2Ftech'
+      const expected = [
+        {
+          uri: 'https://rss.nebula.app/video/categories/science%2Ftech.rss',
+          hint: { key: 'nebula:category', label: 'Category' },
+        },
+        {
+          uri: 'https://rss.nebula.app/video/categories/science%2Ftech.rss?plus=true',
+          hint: { key: 'nebula:category-plus', label: 'Category (Plus)' },
+        },
+        {
+          uri: 'https://rss.nebula.app/video.rss',
+          hint: { key: 'nebula:videos-all', label: 'All Videos' },
+        },
+        {
+          uri: 'https://rss.nebula.app/video.rss?plus=true',
+          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
+        },
+        {
+          uri: 'https://rss.nebula.app/video/categories/originals.rss',
+          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
+        },
+        {
+          uri: 'https://rss.nebula.app/video/channels.rss',
+          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
+        },
+      ]
+
+      expect(nebulaHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the videos hint for a channel feed', () => {
+      const value = 'https://rss.nebula.app/video/channels/alice-film-club.rss'
+      const expected: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
+
+      expect(nebulaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a channel feed as itself', async () => {
+      const value = 'https://rss.nebula.app/video/channels/alice-film-club.rss'
+      const hint: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
+      const result = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [nebulaHandler],
+        baseUrl: value,
+      })
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(result).toEqual(expected)
     })
   })
 })

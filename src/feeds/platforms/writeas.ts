@@ -1,74 +1,34 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { writeas } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['write.as', 'www.write.as']
-
-const tagRegex = /^\/([^/]+)\/tag:([^/]+)/i
-
-const excludedPaths = [
-  'about',
-  'api',
-  'blog',
-  'docs',
-  'legal',
-  'login',
-  'me',
-  'pricing',
-  'privacy',
-  'settings',
-  'signup',
-  'terms',
-]
+const feeds = withHintLabels(writeas.feeds)
 
 export const writeasHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return writeas.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = writeas.pages.readUrl(url)
 
-    // Tag page: /{user}/tag:{tag}
-    const tagMatch = pathname.match(tagRegex)
-
-    if (tagMatch?.[1] && tagMatch?.[2]) {
-      const username = tagMatch[1]
-      const tag = tagMatch[2]
-
-      uris.push({
-        uri: `https://write.as/${username}/tag:${tag}/feed/`,
-        hint: composeHint('writeas:tag'),
-      })
-      uris.push({
-        uri: `https://write.as/${username}/feed/`,
-        hint: composeHint('writeas:blog'),
-      })
-
-      return uris
-    }
-
-    const pathSegments = getPathSegments(url)
-
-    if (pathSegments.length === 0) {
+    if (!page) {
       return []
     }
 
-    const username = pathSegments[0]
+    const { values, rawValues } = page
 
-    if (isAnyOf(username, excludedPaths)) {
-      return []
+    if (page.key === 'tag') {
+      return [
+        feeds.getFeedEntry('tag', { values, rawValues }),
+        feeds.getFeedEntry('blog', { values, rawValues }),
+      ]
     }
 
-    return [
-      {
-        uri: `https://write.as/${username}/feed/`,
-        hint: composeHint('writeas:blog'),
-      },
-    ]
+    return [feeds.getFeedEntry('blog', { values, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

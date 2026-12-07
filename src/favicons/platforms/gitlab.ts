@@ -1,48 +1,14 @@
-import { isHostOf, isNonEmptyString } from 'trousse'
-import type { FetchFnResponse } from '../../common/types.js'
+import { parseUrl } from 'trousse'
+import { gitlab as gitlabFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  hosts,
-  isGitlabHeaders,
-  isGitlabHtml,
-  parseGitlabUrl,
-} from '../../feeds/platforms/gitlab.js'
+import { gitlabHandler as gitlabFeedHandler, parseGitlabUrl } from '../../feeds/platforms/gitlab.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'gitlab'
 
-const getAvatarUrl = (response: FetchFnResponse): string | undefined => {
-  const data = parseResponseJson(response)
-
-  // Users API returns an array, groups API returns an object.
-  const entry = Array.isArray(data) ? data[0] : data
-
-  if (isNonEmptyString(entry?.avatar_url)) {
-    return entry.avatar_url
-  }
-}
-
 export const gitlabHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!parseGitlabUrl(url)) {
-      return false
-    }
-
-    if (isHostOf(url, hosts)) {
-      return true
-    }
-
-    if (content && isGitlabHtml(content)) {
-      return true
-    }
-
-    if (headers && isGitlabHeaders(headers)) {
-      return true
-    }
-
-    return false
-  },
+  match: gitlabFeedHandler.match,
 
   resolve: (url) => {
     const namespace = parseGitlabUrl(url)?.namespace
@@ -60,17 +26,32 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const { origin } = new URL(ref.url)
+  const parsedUrl = parseUrl(ref.url)
 
-  const encodedName = encodeURIComponent(ref.id)
-  const userResponse = await context.fetchFn(`${origin}/api/v4/users?username=${encodedName}`)
-  const userAvatarUrl = getAvatarUrl(userResponse)
+  if (!parsedUrl) {
+    return
+  }
+
+  const values = {
+    scheme: parsedUrl.protocol.slice(0, -1),
+    host: parsedUrl.host,
+    namespace: ref.id,
+  }
+  const userApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'user' })
+  const groupApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'group' })
+
+  if (!userApi || !groupApi) {
+    return []
+  }
+
+  const userResponse = await context.fetchFn(userApi.uri)
+  const userAvatarUrl = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
 
   if (userAvatarUrl) {
     return [userAvatarUrl]
   }
 
-  const groupResponse = await context.fetchFn(`${origin}/api/v4/groups/${encodedName}`)
+  const groupResponse = await context.fetchFn(groupApi.uri)
 
   // The groups API answers 404 for a private group or a name that is no group, as the users API
   // answers an empty list for a name that is no user: nothing public to show.
@@ -78,7 +59,7 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const groupAvatarUrl = getAvatarUrl(groupResponse)
+  const groupAvatarUrl = getPointedUrl(parseResponseJson(groupResponse), groupApi.pointers)
 
   if (groupAvatarUrl) {
     return [groupAvatarUrl]

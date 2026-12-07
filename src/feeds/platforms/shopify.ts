@@ -1,34 +1,48 @@
-import { getPathSegments, isAnyOf } from 'trousse'
+import { includesAnyOf } from 'trousse'
+import { shopify } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const shopifyRegex = /shopify/i
+const feeds = withHintLabels(shopify.feeds)
 
 export const isShopifyHeaders = (headers: Headers): boolean => {
-  return shopifyRegex.test(headers.get('powered-by') ?? '')
-}
-
-const getBlogHandle = (url: string): string | undefined => {
-  const segments = getPathSegments(url)
-
-  return isAnyOf(segments[0], 'blogs') ? segments[1] : undefined
+  return includesAnyOf(headers.get('powered-by'), 'shopify')
 }
 
 export const shopifyHandler: PlatformHandler = {
-  match: (url, _content, headers) => {
-    return Boolean(headers && isShopifyHeaders(headers)) && Boolean(getBlogHandle(url))
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { headers: isShopifyHeaders }, url)) {
+      return false
+    }
+
+    return shopify.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const handle = getBlogHandle(url)
+    const page = shopify.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!handle) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    return [{ uri: `${origin}/blogs/${handle}.atom`, hint: composeHint('shopify:blog') }]
+    // A localized page builds the feed of the unlocalized blog.
+    const { rawValues } = page
+
+    if (page.key === 'blog-tag') {
+      const { handle, tag } = page.values
+
+      return [
+        pageFeeds.getFeedEntry('blog', { values: { handle }, rawValues }),
+        pageFeeds.getFeedEntry('blog-tag', { values: { handle, tag }, rawValues }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('blog', { values: { handle: page.values.handle }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

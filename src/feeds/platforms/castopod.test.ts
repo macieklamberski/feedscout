@@ -15,6 +15,12 @@ describe('castopodHandler', () => {
       expect(castopodHandler.match('https://example.org/@podcast', content)).toBe(true)
     })
 
+    it('should match a theme colors stylesheet spelled in uppercase', () => {
+      const value = '<link rel="stylesheet" type="text/css" href="/Themes/Colors" />'
+
+      expect(castopodHandler.match('https://example.org/@podcast', value)).toBe(true)
+    })
+
     it('should not match a podcast page without the stylesheet', () => {
       const value = '<link rel="stylesheet" href="/assets/styles/index.css">'
 
@@ -29,14 +35,34 @@ describe('castopodHandler', () => {
       expect(castopodHandler.match('https://example.org/', content)).toBe(false)
     })
 
+    it('should not match a page with a malformed stylesheet link', () => {
+      const value = '<link rel="stylesheet" href="http://[podcast/themes/colors">'
+
+      expect(castopodHandler.match('https://example.org/@podcast', value)).toBe(false)
+    })
+
+    it('should not match a stylesheet on another host', () => {
+      const value = '<link rel="stylesheet" href="https://cdn.example.net/themes/colors">'
+
+      expect(castopodHandler.match('https://example.org/@podcast', value)).toBe(false)
+    })
+
+    it('should not match a page outside the install root the stylesheet names', () => {
+      const value = '<link rel="stylesheet" href="/podcasts/themes/colors">'
+
+      expect(castopodHandler.match('https://example.org/other/@podcast', value)).toBe(false)
+    })
+
+    it('should not match a page url without an origin', () => {
+      const value = '<link rel="stylesheet" href="https://example.org/themes/colors">'
+
+      expect(castopodHandler.match('foo://example.org/@podcast', value)).toBe(false)
+    })
+
     it('should not match a remote actor', () => {
       const value = 'https://example.org/@alice@example.com'
 
       expect(castopodHandler.match(value, content)).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(castopodHandler.match('not-a-url', content)).toBe(false)
     })
   })
 
@@ -89,7 +115,9 @@ describe('castopodHandler', () => {
     })
 
     it('should return nothing without the stylesheet', () => {
-      expect(castopodHandler.resolve('https://example.org/@podcast', '<html></html>')).toEqual([])
+      expect(castopodHandler.resolve('https://example.org/@podcast', '<html></html>')).toHaveLength(
+        0,
+      )
     })
   })
 })

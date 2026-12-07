@@ -1,45 +1,40 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { ghost } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['ghost.io']
-const tagRegex = /^\/tag\/([^/]+)/i
-const authorRegex = /^\/author\/([^/]+)/i
+const feeds = withHintLabels(ghost.feeds)
 
 export const ghostHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return ghost.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = ghost.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    // Tag page: /tag/{slug}
-    const tagMatch = pathname.match(tagRegex)
-
-    if (tagMatch?.[1]) {
-      uris.push({
-        uri: `${origin}/tag/${tagMatch[1]}/rss/`,
-        hint: composeHint('ghost:tag'),
-      })
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    // Author page: /author/{slug}
-    const authorMatch = pathname.match(authorRegex)
-
-    if (authorMatch?.[1]) {
-      uris.push({
-        uri: `${origin}/author/${authorMatch[1]}/rss/`,
-        hint: composeHint('ghost:author'),
-      })
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
     }
 
-    uris.push({ uri: `${origin}/rss/`, hint: composeHint('ghost:blog') })
+    if (page.key === 'author') {
+      return [
+        pageFeeds.getFeedEntry('author', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

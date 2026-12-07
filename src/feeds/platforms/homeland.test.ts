@@ -34,13 +34,13 @@ describe('homelandHandler', () => {
     it('should not match without content', () => {
       expect(homelandHandler.match('https://example.org/topics')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(homelandHandler.match('not-a-url', homelandHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should return empty array for a URL that does not parse', () => {
+      expect(homelandHandler.resolve('not-a-url')).toHaveLength(0)
+    })
+
     it('should return the node and topics feeds for a node page', () => {
       const value = 'https://example.org/topics/node41'
       const expected = [

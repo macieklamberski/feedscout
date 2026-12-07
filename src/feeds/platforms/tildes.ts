@@ -1,54 +1,62 @@
-import { isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { tildes } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: group, tag.
+// Handler needed for: topics.
 
-const hosts = ['tildes.net', 'www.tildes.net']
-const groupRegex = /^\/~([^/]+)/
+const feeds = withHintLabels(tildes.feeds)
 
 export const tildesHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return tildes.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname, searchParams } = new URL(url)
-    const groupMatch = pathname.match(groupRegex)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = tildes.pages.readUrl(url)
 
-    // Tildes' feed views honour the ?tag= query (forces order=NEW server-side).
-    const tag = searchParams.get('tag')
-    const tagSuffix = tag ? `?tag=${encodeURIComponent(tag)}` : ''
-
-    if (groupMatch?.[1]) {
-      const group = groupMatch[1]
-
-      uris.push({
-        uri: `https://tildes.net/~${group}/topics.rss${tagSuffix}`,
-        hint: composeHint('tildes:group', 'rss'),
-      })
-      uris.push({
-        uri: `https://tildes.net/~${group}/topics.atom${tagSuffix}`,
-        hint: composeHint('tildes:group', 'atom'),
-      })
-
-      return uris
+    if (!page) {
+      return []
     }
 
-    // Global home feed only for root path.
-    if (pathname === '/') {
-      uris.push({
-        uri: `https://tildes.net/topics.rss${tagSuffix}`,
-        hint: composeHint('tildes:topics', 'rss'),
-      })
-      uris.push({
-        uri: `https://tildes.net/topics.atom${tagSuffix}`,
-        hint: composeHint('tildes:topics', 'atom'),
-      })
+    const { values, rawValues } = page
+    const { tag } = values
+
+    // The site-wide topics feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (page.key === 'group') {
+      if (tag) {
+        return [
+          feeds.getFeedEntry('group-tag', { values, rawValues, format: 'rss' }),
+          feeds.getFeedEntry('group-tag', { values, rawValues, format: 'atom' }),
+          feeds.getFeedEntry('topics', { format: 'rss' }),
+          feeds.getFeedEntry('topics', { format: 'atom' }),
+        ]
+      }
+
+      return [
+        feeds.getFeedEntry('group', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('group', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
+      ]
     }
 
-    return uris
+    if (tag) {
+      return [
+        feeds.getFeedEntry('tag', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('tag', { values, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('topics', { format: 'rss' }),
+        feeds.getFeedEntry('topics', { format: 'atom' }),
+      ]
+    }
+
+    return [
+      feeds.getFeedEntry('topics', { format: 'rss' }),
+      feeds.getFeedEntry('topics', { format: 'atom' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

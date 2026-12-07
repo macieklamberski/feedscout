@@ -1,55 +1,49 @@
-import { isHostOf, isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { bearblog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (guess, html).
-// Handler needed for: home.
+// Generic finds: posts.
+// Handler needed for: discover.
 
-const domains = ['bearblog.dev']
-const apexHosts = ['bearblog.dev', 'www.bearblog.dev']
+const feeds = withHintLabels(bearblog.feeds)
 
 export const bearblogHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains) || isHostOf(url, apexHosts)
+    return bearblog.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, searchParams } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = bearblog.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    // Apex bearblog.dev exposes the platform-wide trending discovery feed.
-    if (isHostOf(url, apexHosts)) {
-      uris.push({
-        uri: 'https://bearblog.dev/discover/feed/',
-        hint: composeHint('bearblog:discover', 'atom'),
-      })
-      uris.push({
-        uri: 'https://bearblog.dev/discover/feed/?type=rss',
-        hint: composeHint('bearblog:discover', 'rss'),
-      })
-
-      return uris
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    // Tag filter via ?q= query param.
-    const tag = searchParams.get('q')
-
-    if (tag) {
-      uris.push({
-        uri: `${origin}/feed/?q=${encodeURIComponent(tag)}`,
-        hint: composeHint('bearblog:tag', 'atom'),
-      })
-      uris.push({
-        uri: `${origin}/feed/?type=rss&q=${encodeURIComponent(tag)}`,
-        hint: composeHint('bearblog:tag', 'rss'),
-      })
+    if (page.key === 'discover') {
+      return [
+        pageFeeds.getFeedEntry('discover', { format: 'atom' }),
+        pageFeeds.getFeedEntry('discover', { format: 'rss' }),
+      ]
     }
 
-    uris.push({ uri: `${origin}/feed/`, hint: composeHint('bearblog:posts', 'atom') })
-    uris.push({ uri: `${origin}/feed/?type=rss`, hint: composeHint('bearblog:posts', 'rss') })
+    if (page.values.tag) {
+      const params = { values: page.values, rawValues: page.rawValues }
 
-    return uris
+      return [
+        pageFeeds.getFeedEntry('tag', { ...params, format: 'atom' }),
+        pageFeeds.getFeedEntry('tag', { ...params, format: 'rss' }),
+        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+      ]
+    }
+
+    return [
+      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

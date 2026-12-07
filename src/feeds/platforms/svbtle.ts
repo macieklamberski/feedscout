@@ -1,11 +1,11 @@
-import { isHostOf } from 'trousse'
+import { svbtle } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMetaContent } from '../../common/utils.js'
+import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-// `www.svbtle.com/feed` answers 200 with an HTML page, and `svbtle.com/{user}/feed` does not exist.
-const excludedHosts = ['svbtle.com', 'www.svbtle.com']
+const feeds = withHintLabels(svbtle.feeds)
 
 export const isSvbtleHtml = (content: string): boolean => {
   return (
@@ -15,21 +15,25 @@ export const isSvbtleHtml = (content: string): boolean => {
 }
 
 export const svbtleHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!URL.canParse(url) || isHostOf(url, excludedHosts)) {
+  match: (url, content, headers) => {
+    // `www.svbtle.com/feed` answers 200 with an HTML page, and `svbtle.com/{user}/feed` does not
+    // exist.
+    if (svbtle.pages.readUrl(url)?.key === 'platform') {
       return false
     }
 
-    return Boolean(content) && isSvbtleHtml(content ?? '')
+    return hasMarker(content, headers, { html: isSvbtleHtml }, url)
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (isHostOf(url, excludedHosts)) {
+    if (!pageFeeds || svbtle.pages.readUrl(url)?.key === 'platform') {
       return []
     }
 
-    return [{ uri: `${origin}/feed`, hint: composeHint('svbtle:posts') }]
+    return [pageFeeds.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

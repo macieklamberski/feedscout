@@ -1,17 +1,18 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { fluxbb } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getScriptDirectory, hasElementWithId } from '../../common/utils.js'
+import { hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers board, forum, topic.
-
-const forumPathRegex = /\/viewforum\.php$/i
-const topicPathRegex = /\/viewtopic\.php$/i
+// Generic finds: forum, topic.
+// Handler needed for: posts.
 
 // Each id of a pair alone is a plausible id on an unrelated page.
 const templateIds = ['brdheader', 'brdmain']
 // `header.php` and `footer.php` print these whatever template the board uses.
 const coreIds = ['brdmenu', 'brdfooter']
+
+const feeds = withHintLabels(fluxbb.feeds)
 
 export const isFluxbbHtml = (content: string): boolean => {
   return (
@@ -21,30 +22,42 @@ export const isFluxbbHtml = (content: string): boolean => {
 }
 
 export const fluxbbHandler: PlatformHandler = {
-  match: (url, content) => {
-    return URL.canParse(url) && Boolean(content) && isFluxbbHtml(content ?? '')
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isFluxbbHtml }, url)) {
+      return false
+    }
+
+    return fluxbb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname, searchParams } = new URL(url)
-    const boardPath = getScriptDirectory(pathname)
-    const feedUrl = `${origin}${boardPath}/extern.php?action=feed`
-    const id = searchParams.get('id')
-    const uris: Array<DiscoverUriEntry> = []
+    const page = fluxbb.pages.readUrl(url, { isAnyHost: true })
 
-    if (id && forumPathRegex.test(pathname)) {
-      uris.push({ uri: `${feedUrl}&fid=${id}&type=atom`, hint: composeHint('fluxbb:forum') })
+    if (!page) {
+      return []
     }
 
-    if (id && topicPathRegex.test(pathname)) {
-      uris.push({ uri: `${feedUrl}&tid=${id}&type=atom`, hint: composeHint('fluxbb:topic') })
+    const { values, rawValues } = page
+
+    if (page.key === 'forum') {
+      return [
+        feeds.getFeedEntry('forum', { values, rawValues }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      ]
     }
 
-    uris.push(
-      { uri: `${feedUrl}&type=RSS`, hint: composeHint('fluxbb:posts', 'rss') },
-      { uri: `${feedUrl}&type=atom`, hint: composeHint('fluxbb:posts', 'atom') },
-    )
+    if (page.key === 'topic') {
+      return [
+        feeds.getFeedEntry('topic', { values, rawValues }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      ]
+    }
 
-    return uris
+    return [
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      feeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+    ]
   },
 }

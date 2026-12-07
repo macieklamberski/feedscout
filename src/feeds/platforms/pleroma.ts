@@ -1,51 +1,71 @@
-import { parseUrl } from 'trousse'
+import { resolveUrl } from 'trousse'
+import { pleroma } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement, getScriptText, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers profile.
+// Generic finds: posts.
+// Handler adds formats for: posts (rss).
 
-const profileRegex = /^\/users\/([^/]+)/i
-const pleromaApiRegex = /\/api\/pleroma\//i
+export type PleromaUrl = { kind: 'profile'; username: string }
 
-export const isPleromaHtml = (content: string): boolean => {
-  return pleromaApiRegex.test(content)
+const apiPath = '/api/pleroma/'
+
+const feeds = withHintLabels(pleroma.feeds)
+
+// The frontend preloads its config from the API, and older releases inline that response in the
+// `initial-results` script, keyed by its path.
+export const isPleromaHtml = (content: string, url?: string): boolean => {
+  const preload = findElement(content, (element) => {
+    const href = resolveUrl(element.attribs.href ?? '', url) ?? ''
+
+    return (
+      element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
+    )
+  })
+
+  if (preload) {
+    return true
+  }
+
+  return getScriptText(content, 'initial-results')?.includes(`"${apiPath}`) ?? false
+}
+
+// The frontend serves the same profile at /users/{name}, /{name} and /@{name}.
+export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
+  const page = pleroma.pages.readUrl(url, { isAnyHost: true })
+
+  if (page?.key !== 'profile') {
+    return
+  }
+
+  return { kind: 'profile', username: page.values.username }
 }
 
 export const pleromaHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!content || !isPleromaHtml(content)) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isPleromaHtml }, url)) {
       return false
     }
 
-    const parsedUrl = parseUrl(url)
-
-    if (!parsedUrl) {
-      return false
-    }
-
-    const { pathname } = parsedUrl
-
-    return profileRegex.test(pathname)
+    return parsePleromaUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const match = pathname.match(profileRegex)
+    const parsed = parsePleromaUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!match?.[1]) {
+    if (!parsed || !pageFeeds) {
       return []
     }
 
+    const params = { username: parsed.username }
+    const rawValues = pleroma.pages.readUrl(url, { isAnyHost: true })?.rawValues
+
     return [
-      {
-        uri: `${origin}/users/${match[1]}/feed.atom`,
-        hint: composeHint('pleroma:posts', 'atom'),
-      },
-      {
-        uri: `${origin}/users/${match[1]}/feed.rss`,
-        hint: composeHint('pleroma:posts', 'rss'),
-      },
+      pageFeeds.getFeedEntry('posts', { values: params, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values: params, rawValues, format: 'rss' }),
     ]
   },
 }

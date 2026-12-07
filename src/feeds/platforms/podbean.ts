@@ -1,39 +1,33 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { podbean } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: podcast.
+// Handler needed for: latest.
 
-const domains = ['podbean.com']
-
-// Reserved Podbean subdomains that aren't user shows. Without this guard, hitting
-// podbean.com corporate/infra hosts produces feed.podbean.com/{reserved}/feed.xml
-// URLs that resolve to real but unrelated user-owned shows (e.g. "The www's Podcast").
-const reservedSlugs = ['www', 'feed', 'pbcdn1', 'sponsorship', 'podads', 'help', 'blog', 'support']
+const feeds = withHintLabels(podbean.feeds)
 
 export const podbeanHandler: PlatformHandler = {
+  // The feed host serves every show by path, so it names no show.
   match: (url) => {
-    const slug = getSubdomain(url, domains)
-
-    if (!slug) {
-      return false
-    }
-
-    return !isAnyOf(slug, reservedSlugs)
+    return podbean.pages.readUrl(url)?.key === 'podcast'
   },
 
   resolve: (url) => {
-    const slug = getSubdomain(url, domains)
+    const page = podbean.pages.readUrl(url)
 
-    if (!slug) {
+    if (page?.key !== 'podcast') {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `https://feed.podbean.com/${slug}/feed.xml`,
-        hint: composeHint('podbean:podcast'),
-      },
+      feeds.getFeedEntry('podcast', { values, rawValues }),
+      feeds.getFeedEntry('latest', { values, rawValues }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

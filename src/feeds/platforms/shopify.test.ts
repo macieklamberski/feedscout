@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { isShopifyHeaders, shopifyHandler } from './shopify.js'
 
 const shopifyHeaders = new Headers({ 'powered-by': 'Shopify' })
@@ -50,11 +53,63 @@ describe('shopifyHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for a page outside a blog', () => {
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
+    })
+
     it('should return the blog feed', () => {
       const value = 'https://example.com/blogs/news'
       const expected = [
         {
           uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the bare blog feed for a market page', () => {
+      const value = 'https://example.com/en-us/blogs/news/a-post'
+      const expected = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the bare blog feed under a three-letter language', () => {
+      const value = 'https://example.com/fil/blogs/news'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array under a well-formed code that names no language', () => {
+      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toHaveLength(0)
+    })
+
+    it('should return empty array for a format with no handle', () => {
+      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toHaveLength(0)
+    })
+
+    it('should return empty array for the blogs index', () => {
+      expect(shopifyHandler.resolve('https://example.com/blogs')).toHaveLength(0)
+    })
+
+    it('should return the bare blog feed for a language, script and country folder', () => {
+      const value = 'https://example.com/zh-hant-hk/blogs/videos/a-post'
+      const expected = [
+        {
+          uri: 'https://example.com/blogs/videos.atom',
           hint: { key: 'shopify:blog', label: 'Blog' },
         },
       ]
@@ -74,8 +129,110 @@ describe('shopifyHandler', () => {
       expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the blog feed itself for a blog feed', () => {
+      const value = 'https://example.com/blogs/news.atom'
+      const expected = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the bare blog feed for a market blog feed', () => {
+      const value = 'https://example.com/en-us/blogs/news.atom'
+      const expected = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the blog and tag feeds for a blog tag page', () => {
+      const value = 'https://example.com/blogs/news/tagged/travel'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.com/blogs/news/tagged/travel.atom',
+          hint: { key: 'shopify:blog-tag', label: 'Tag' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the blog and tag feeds for a blog tag feed', () => {
+      const value = 'https://example.com/blogs/news/tagged/travel.atom'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.com/blogs/news/tagged/travel.atom',
+          hint: { key: 'shopify:blog-tag', label: 'Tag' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a combined tag as the page writes it', async () => {
+      const value = 'https://example.com/blogs/news/tagged/travel+food'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
+        hint: { key: 'shopify:blog-tag', label: 'Tag' },
+      }
+      const [, tagFeed] = await shopifyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
+    it('should return an empty array for a collection feed', () => {
+      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom')).toHaveLength(0)
+    })
+
     it('should return an empty array for the store root', () => {
-      expect(shopifyHandler.resolve('https://example.com/')).toEqual([])
+      expect(shopifyHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the hint for a tagged collection feed under a market folder', () => {
+      const value = 'https://example.myshopify.com/en-us/collections/all/blue.atom'
+      const expected: DiscoverUriHint = {
+        key: 'shopify:collection-tag',
+        label: 'Tagged products',
+      }
+
+      expect(shopifyHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a market blog feed as itself', async () => {
+      const value = 'http://example.myshopify.com/fr/blogs/news.atom'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://example.myshopify.com/fr/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+      const uris = await discoverUrisFromPlatform(undefined, undefined, {
+        ...defaultPlatformOptions,
+        handlers: [shopifyHandler],
+        baseUrl: value,
+      })
+
+      expect(uris).toEqual(expected)
     })
   })
 })

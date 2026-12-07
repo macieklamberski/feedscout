@@ -1,25 +1,39 @@
-import { isHostOf } from 'trousse'
+import { art19 } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['art19.com', 'www.art19.com']
-const showPathRegex = /^\/shows\/([^/]+)/i
+export type Art19Url = { kind: 'show'; slug: string }
+
+const feeds = withHintLabels(art19.feeds)
+
+export const parseArt19Url = (url: string): Art19Url | undefined => {
+  const page = art19.pages.readUrl(url)
+
+  if (page?.key !== 'show') {
+    return
+  }
+
+  return { kind: 'show', slug: page.values.slug }
+}
 
 export const art19Handler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && showPathRegex.test(new URL(url).pathname)
+    return parseArt19Url(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const slug = pathname.match(showPathRegex)?.[1]
+    const parsed = parseArt19Url(url)
 
-    if (!slug) {
+    if (!parsed) {
       return []
     }
 
-    return [{ uri: `https://rss.art19.com/${slug}`, hint: composeHint('art19:show') }]
+    const rawValues = art19.pages.readUrl(url)?.rawValues
+
+    return [feeds.getFeedEntry('show', { values: { slug: parsed.slug }, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

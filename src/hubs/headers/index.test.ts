@@ -71,7 +71,7 @@ describe('discoverHubsFromHeaders', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when no Link header present', () => {
@@ -82,7 +82,7 @@ describe('discoverHubsFromHeaders', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should handle case-insensitive rel attribute', () => {
@@ -137,7 +137,7 @@ describe('discoverHubsFromHeaders', () => {
       defaultResolveUrlFn,
     )
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should handle quoted rel values', () => {

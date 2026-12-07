@@ -1,70 +1,94 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { includesAnyOf, parseUrl } from 'trousse'
+import { peertube } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement, hasMarker } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: channel, channel-podcast, instance.
+// Handler needed for: account.
 
-export type PeertubeUrl = { kind: 'channel' | 'account'; name: string }
-
-const peertubeRegex = /peertube/i
-const channelPathRegex = /^\/c\/([^/]+)/i
-const accountPathRegex = /^\/a\/([^/]+)/i
+const feeds = withHintLabels(peertube.feeds)
 
 export const isPeertubeHeaders = (headers: Headers): boolean => {
-  return peertubeRegex.test(headers.get('x-powered-by') ?? '')
+  return includesAnyOf(headers.get('x-powered-by'), 'peertube')
 }
 
-export const parsePeertubeUrl = (url: string): PeertubeUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | undefined => {
+  const feedUrl = parseUrl(href, parsedUrl)
 
-  if (!parsedUrl) {
+  if (feedUrl?.origin !== parsedUrl.origin) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const channel = pathname.match(channelPathRegex)?.[1]
+  const feed = peertube.feeds.readUrl(feedUrl.href, { isAnyHost: true })
 
-  if (channel) {
-    return { kind: 'channel', name: channel }
+  if (feed?.key !== 'channel-podcast') {
+    return
   }
 
-  const account = pathname.match(accountPathRegex)?.[1]
+  return feed.values.channelId
+}
 
-  if (account) {
-    return { kind: 'account', name: account }
-  }
+// The podcast feed takes only the numeric channel id, which the channel page carries in its link
+// to that feed. An instance too old to serve the feed links none.
+const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): string | undefined => {
+  const link = findElement(content, (element) => {
+    return (
+      element.name === 'link' && readPodcastFeedId(element.attribs.href, parsedUrl) !== undefined
+    )
+  })
+
+  return readPodcastFeedId(link?.attribs.href, parsedUrl)
 }
 
 export const peertubeHandler: PlatformHandler = {
-  match: (url, _content, headers) => {
-    return Boolean(parseUrl(url)) && Boolean(headers && isPeertubeHeaders(headers))
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+      return false
+    }
+
+    return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url) => {
-    const { origin } = new URL(url)
-    const parsed = parsePeertubeUrl(url)
-    const uris: Array<DiscoverUriEntry> = []
+  resolve: (url, content) => {
+    const parsedUrl = parseUrl(url)
+    const page = peertube.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (parsed?.kind === 'channel') {
-      uris.push({
-        uri: `${origin}/feeds/videos.xml?videoChannelName=${parsed.name}`,
-        hint: composeHint('peertube:channel'),
-      })
+    if (!parsedUrl || !page || !pageFeeds) {
+      return []
     }
 
-    if (parsed?.kind === 'account') {
-      uris.push({
-        uri: `${origin}/feeds/videos.xml?accountName=${parsed.name}`,
-        hint: composeHint('peertube:account'),
-      })
+    const { rawValues } = page
+
+    if (page.key === 'channel') {
+      const params = {
+        name: page.values.name,
+        channelId: getPodcastChannelId(parsedUrl, content),
+      }
+
+      if (!params.channelId) {
+        return [
+          pageFeeds.getFeedEntry('channel', { values: params, rawValues }),
+          pageFeeds.getFeedEntry('instance'),
+        ]
+      }
+
+      return [
+        pageFeeds.getFeedEntry('channel', { values: params, rawValues }),
+        pageFeeds.getFeedEntry('channel-podcast', { values: params }),
+        pageFeeds.getFeedEntry('instance'),
+      ]
     }
 
-    uris.push({
-      uri: `${origin}/feeds/videos.xml`,
-      hint: composeHint('peertube:instance'),
-    })
+    if (page.key === 'account') {
+      return [
+        pageFeeds.getFeedEntry('account', { values: page.values, rawValues }),
+        pageFeeds.getFeedEntry('instance'),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('instance')]
   },
 }

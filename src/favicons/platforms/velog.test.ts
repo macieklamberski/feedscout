@@ -18,8 +18,7 @@ const createResponse = (thumbnail: unknown): string => {
   return JSON.stringify({ data: { user: { profile: { thumbnail } } } })
 }
 
-const apiUrl =
-  'https://v2.velog.io/graphql?query=%7Buser%28username%3A%22alice%22%29%7Bprofile%7Bthumbnail%7D%7D%7D'
+const apiUrl = 'https://v2.velog.io/graphql?query={user(username:%22alice%22){profile{thumbnail}}}'
 
 const ref: DiscoverRef = {
   platform: 'velog',
@@ -130,7 +129,7 @@ describe('velogHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array for the home page', async () => {
-        expect(await velogHandler.resolve('https://velog.io/', profileHtml)).toEqual([])
+        expect(await velogHandler.resolve('https://velog.io/', profileHtml)).toHaveLength(0)
       })
     })
 
@@ -142,9 +141,9 @@ describe('velogHandler', () => {
         expect(await velogHandler.resolve(url, placeholderHtml)).toEqual(expected)
       })
 
-      it('should return a ref instead of an image on another host', async () => {
+      it('should keep an image on another host as it is', async () => {
         const url = 'https://velog.io/@alice'
-        const expected = [{ platform: 'velog', id: 'alice', url }]
+        const expected = [{ uri: 'https://example.com/images/alice/profile/0f3c/avatar.png' }]
 
         expect(await velogHandler.resolve(url, otherHostHtml)).toEqual(expected)
       })
@@ -159,6 +158,23 @@ describe('velogEnricher', () => {
     })
 
     expect(await velogEnricher(ref, context)).toEqual([squareAvatar])
+  })
+
+  it('should return square avatar for a thumbnail under the profiles path', async () => {
+    const context = createContext({
+      [apiUrl]: createResponse('https://velog.velcdn.com/profiles/alice/thumbnail/0f3c.png'),
+    })
+    const expected = [
+      'https://velog.velcdn.com/cdn-cgi/image/width=256,height=256,fit=cover/profiles/alice/thumbnail/0f3c.png',
+    ]
+
+    expect(await velogEnricher(ref, context)).toEqual(expected)
+  })
+
+  it('should return empty array for a ref with no username', async () => {
+    const value: DiscoverRef = { ...ref, id: '' }
+
+    expect(await velogEnricher(value, createContext({}))).toHaveLength(0)
   })
 
   it('should return undefined for a ref of another platform', async () => {
@@ -176,58 +192,60 @@ describe('velogEnricher', () => {
       [apiUrl]: createResponse('https://velog.velcdn.com/images/user-thumbnail.png'),
     })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should return empty array for a thumbnail on another host', async () => {
+  it('should keep a thumbnail on another host as it is', async () => {
     const context = createContext({
       [apiUrl]: createResponse('https://example.com/images/alice/profile/0f3c/avatar.png'),
     })
+    const expected = ['https://example.com/images/alice/profile/0f3c/avatar.png']
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toEqual(expected)
   })
 
-  it('should return empty array for a thumbnail outside the images path', async () => {
+  it('should keep a thumbnail outside the images path as it is', async () => {
     const context = createContext({
       [apiUrl]: createResponse('https://velog.velcdn.com/static/alice/avatar.png'),
     })
+    const expected = ['https://velog.velcdn.com/static/alice/avatar.png']
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toEqual(expected)
   })
 
   it('should return empty array when thumbnail is null', async () => {
     const context = createContext({ [apiUrl]: createResponse(null) })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
   it('should return empty array when user is unknown', async () => {
     const context = createContext({ [apiUrl]: JSON.stringify({ data: { user: null } }) })
 
-    expect(await velogEnricher(ref, context)).toEqual([])
+    expect(await velogEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should reject when API returns invalid JSON', async () => {
+  it('should reject when API returns invalid JSON', () => {
     const context = createContext({ [apiUrl]: 'not json' })
     const throwing = () => velogEnricher(ref, context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => velogEnricher(ref, { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => velogEnricher(ref, createContext({}))
     const expected =
-      'Unexpected status 404 from https://v2.velog.io/graphql?query=%7Buser%28username%3A%22alice%22%29%7Bprofile%7Bthumbnail%7D%7D%7D'
+      'Unexpected status 404 from https://v2.velog.io/graphql?query={user(username:%22alice%22){profile{thumbnail}}}'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

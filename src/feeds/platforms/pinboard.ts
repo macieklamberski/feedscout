@@ -1,86 +1,122 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { pinboard } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: bookmarks, popular, recent, user-tag.
 
-const hosts = ['pinboard.in', 'www.pinboard.in']
+export type PinboardUrl =
+  | { kind: 'userTag'; username: string; tags: Array<string> }
+  | { kind: 'userSource'; username: string; tags: Array<string>; source: string }
+  | { kind: 'user'; username: string }
+  | { kind: 'tag'; tags: Array<string> }
+  | { kind: 'recent' }
+  | { kind: 'popular' }
 
-const userRegex = /^u:(.+)$/i
-const tagRegex = /^t:(.+)$/i
-const recentRegex = /^\/recent\/?$/i
+const feeds = withHintLabels(pinboard.feeds)
+
+// A tag is read as its `t:{tag}` segment, which the feed rows take as written.
+export const parsePinboardUrl = (url: string): PinboardUrl | undefined => {
+  const page = pinboard.pages.readUrl(url)
+
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'source') {
+    const { username, tags = [], source } = page.values
+
+    return { kind: 'userSource', username, tags, source }
+  }
+
+  if (page.key === 'user-tag') {
+    return { kind: 'userTag', username: page.values.username, tags: page.values.tags }
+  }
+
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username }
+  }
+
+  if (page.key === 'tag') {
+    return { kind: 'tag', tags: page.values.tags }
+  }
+
+  if (page.key === 'recent') {
+    return { kind: 'recent' }
+  }
+
+  return { kind: 'popular' }
+}
 
 export const pinboardHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return parsePinboardUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const [first, ...rest] = getPathSegments(url)
-    const username = first?.match(userRegex)?.[1]
+    const parsed = parsePinboardUrl(url)
 
-    // User bookmarks, narrowed by one or more tags: /u:{user}/t:{tag}/t:{tag}/.
-    if (username) {
-      const tags: Array<string> = []
+    if (!parsed) {
+      return []
+    }
 
-      for (const segment of rest) {
-        const tag = segment.match(tagRegex)?.[1]
+    const rawValues = pinboard.pages.readUrl(url)?.rawValues
 
-        if (tag) {
-          tags.push(tag)
-        }
-      }
-
-      if (tags.length > 0) {
-        const tagPath = tags.map((tag) => `t:${tag}/`).join('')
-
-        return [
-          {
-            uri: `https://feeds.pinboard.in/rss/u:${username}/${tagPath}`,
-            hint: composeHint('pinboard:tag'),
+    // The recent and popular lists need no value from the page, so every page builds them after its
+    // own feeds.
+    if (parsed.kind === 'userTag') {
+      return [
+        feeds.getFeedEntry('user-tag', {
+          values: {
+            username: parsed.username,
+            tags: parsed.tags,
           },
-        ]
-      }
-
-      return [
-        {
-          uri: `https://feeds.pinboard.in/rss/u:${username}/`,
-          hint: composeHint('pinboard:bookmarks'),
-        },
+          rawValues,
+        }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
-    // Site-wide tag feed: /t:{tag}/. It answered 500 on 2026-09-26 while Pinboard's search
-    // backend was down, and validation drops it until the backend is back.
-    const siteTags = [first, ...rest].map((segment) => segment?.match(tagRegex)?.[1])
-
-    if (siteTags.length > 0 && siteTags.every(Boolean)) {
-      const tagPath = siteTags.map((tag) => `t:${tag}/`).join('')
-
+    if (parsed.kind === 'userSource') {
       return [
-        {
-          uri: `https://feeds.pinboard.in/rss/${tagPath}`,
-          hint: composeHint('pinboard:tag'),
-        },
+        feeds.getFeedEntry('source', {
+          values: {
+            username: parsed.username,
+            tags: parsed.tags,
+            source: parsed.source,
+          },
+          rawValues,
+        }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
-    if (recentRegex.test(pathname)) {
+    if (parsed.kind === 'user') {
       return [
-        {
-          uri: 'https://feeds.pinboard.in/rss/recent/',
-          hint: composeHint('pinboard:recent'),
-        },
+        feeds.getFeedEntry('bookmarks', { values: { username: parsed.username }, rawValues }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
       ]
     }
 
-    return [
-      {
-        uri: 'https://feeds.pinboard.in/rss/popular/',
-        hint: composeHint('pinboard:popular'),
-      },
-    ]
+    // It answered 500 on 2026-09-26 while Pinboard's search backend was down, and validation
+    // drops it until the backend is back.
+    if (parsed.kind === 'tag') {
+      return [
+        feeds.getFeedEntry('tag', { values: { tags: parsed.tags }, rawValues }),
+        feeds.getFeedEntry('recent'),
+        feeds.getFeedEntry('popular'),
+      ]
+    }
+
+    if (parsed.kind === 'recent') {
+      return [feeds.getFeedEntry('recent'), feeds.getFeedEntry('popular')]
+    }
+
+    return [feeds.getFeedEntry('popular'), feeds.getFeedEntry('recent')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,13 +1,15 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { discuz, discuzLegacy } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getCookieNames, hasMetaContent } from '../../common/utils.js'
+import { getCookieNames, getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers board.
-// Handler needed for: home.
+// Handler needed for: board, site.
 
-const boardPathRegex = /\/forum-(\d+)-/i
-const numericRegex = /^\d+$/
+const legacyGeneratorRegex = /^Discuz! (?:Archiver )?\d/i
+
+const feeds = withHintLabels(discuz.feeds)
+const legacyFeeds = withHintLabels(discuzLegacy.feeds)
 
 export const isDiscuzHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Discuz!')
@@ -18,51 +20,53 @@ export const isDiscuzHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => name.endsWith('_saltkey'))
 }
 
-const getBoardId = (url: string): string | undefined => {
-  const { pathname, searchParams } = new URL(url)
-  const queryId = searchParams.get('fid')
-
-  if (queryId && numericRegex.test(queryId)) {
-    return queryId
+// Discuz! 7 and older print a version without the X, as in `Discuz! 7.2` or `Discuz! 5.5.0 with
+// Templates 5.5.0`, or `Discuz! Archiver 7.2` on the archiver, and serve their feeds from `rss.php`
+// in the install directory. On them `forum.php?mod=rss` answers 404.
+const isLegacyDiscuz = (content: string | undefined): boolean => {
+  if (!content) {
+    return false
   }
 
-  return pathname.match(boardPathRegex)?.[1]
+  return legacyGeneratorRegex.test(getMetaContent(content, 'generator') ?? '')
 }
 
 export const discuzHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!URL.canParse(url)) {
+    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders }, url)) {
       return false
     }
 
-    if (content && isDiscuzHtml(content)) {
-      return true
-    }
-
-    if (headers && isDiscuzHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return discuz.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url) => {
-    const { origin } = new URL(url)
-    const boardId = getBoardId(url)
-    const uris: Array<DiscoverUriEntry> = []
+  resolve: (url, content) => {
+    // Discuz! pages sit in the install directory, such as `/forum/`, beside `forum.php` or
+    // `rss.php`, except the archiver, served from `archiver/` inside it. The read names that
+    // directory as the base.
+    const page = discuz.pages.readUrl(url, { isAnyHost: true })
 
-    if (boardId) {
-      uris.push({
-        uri: `${origin}/forum.php?mod=rss&fid=${boardId}`,
-        hint: composeHint('discuz:board'),
-      })
+    if (!page) {
+      return []
     }
 
-    uris.push({
-      uri: `${origin}/forum.php?mod=rss`,
-      hint: composeHint('discuz:site'),
-    })
+    const { values } = page
 
-    return uris
+    if (isLegacyDiscuz(content)) {
+      if (page.key === 'board') {
+        return [
+          legacyFeeds.getFeedEntry('board', { values }),
+          legacyFeeds.getFeedEntry('site', { values }),
+        ]
+      }
+
+      return [legacyFeeds.getFeedEntry('site', { values })]
+    }
+
+    if (page.key === 'board') {
+      return [feeds.getFeedEntry('board', { values }), feeds.getFeedEntry('site', { values })]
+    }
+
+    return [feeds.getFeedEntry('site', { values })]
   },
 }

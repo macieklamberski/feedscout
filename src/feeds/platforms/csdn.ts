@@ -1,36 +1,26 @@
-import { isHostOf } from 'trousse'
+import { csdn } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: blog.
 
-const hosts = ['blog.csdn.net']
-
-const userRegex = /^\/([^/]+)/
+const feeds = withHintLabels(csdn.feeds)
 
 export const csdnHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return csdn.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const userMatch = pathname.match(userRegex)
-    const username = userMatch?.[1]
+    const page = csdn.pages.readUrl(url)
 
-    if (!username) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: [
-          `https://rss.csdn.net/${username}/rss/map`,
-          `https://blog.csdn.net/${username}/rss/list`,
-        ],
-        hint: composeHint('csdn:blog'),
-      },
-    ]
+    return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

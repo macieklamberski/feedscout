@@ -1,54 +1,39 @@
-import { isHostOf } from 'trousse'
+import { atypon } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Unmeasured, bot wall.
 
-const hosts = [
-  'ascelibrary.org',
-  'dl.acm.org',
-  'epubs.siam.org',
-  'journals.sagepub.com',
-  'onlinelibrary.wiley.com',
-  'pubsonline.informs.org',
-  'www.healthaffairs.org',
-  'www.journals.uchicago.edu',
-  'www.liebertpub.com', // Redirects every journal path to journals.sagepub.com
-  'www.nejm.org',
-  'www.science.org',
-  'www.tandfonline.com',
-]
-const wileyHost = 'onlinelibrary.wiley.com'
-
-const journalRegex = /^\/(?:toc|journals?|loi|home)\/(\w+)(?:\/|$)/i
+const feeds = withHintLabels(atypon.feeds)
 
 export const atyponHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && journalRegex.test(new URL(url).pathname)
+    return atypon.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, host, pathname } = new URL(url)
-    const code = pathname.match(journalRegex)?.[1]
+    const page = atypon.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!code) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const uris = [
-      {
-        uri: `${origin}/action/showFeed?type=etoc&feed=rss&jc=${code}`,
-        hint: composeHint('atypon:journal'),
-      },
-    ]
+    const params = { values: page.values, rawValues: page.rawValues }
 
-    if (host === wileyHost) {
-      uris.push({
-        uri: `${origin}/feed/${code}/most-cited`,
-        hint: composeHint('atypon:most-cited'),
-      })
+    if (page.key === 'wiley-journal') {
+      return [
+        pageFeeds.getFeedEntry('journal', { ...params, format: 'rss' }),
+        pageFeeds.getFeedEntry('ahead-of-print', { ...params, format: 'rdf' }),
+        pageFeeds.getFeedEntry('most-cited', { ...params, format: 'rss' }),
+      ]
     }
 
-    return uris
+    return [
+      pageFeeds.getFeedEntry('journal', { ...params, format: 'rdf' }),
+      pageFeeds.getFeedEntry('ahead-of-print', { ...params, format: 'rdf' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

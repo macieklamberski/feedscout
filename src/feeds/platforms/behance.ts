@@ -1,82 +1,38 @@
-import { isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { behance } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, bot wall.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: projects.
+// Handler needed for: portfolio.
 
-export type BehanceUrl = { kind: 'profile'; username: string }
-
-const hosts = ['behance.net', 'www.behance.net']
-// User profile: /{username} or /{username}/appreciated.
-const userRegex = /^\/([a-zA-Z0-9_-]+)(?:\/(appreciated))?\/?$/i
-const homeRegex = /^\/(?:galleries\/?)?$/i
-const excludedPaths = [
-  'search',
-  'galleries',
-  'curated',
-  'features',
-  'live',
-  'joblist',
-  'hire',
-  'blog',
-  'about',
-  'privacy',
-  'tos',
-  'help',
-  'onboarding',
-  'settings',
-  'notifications',
-  'messages',
-  'adobe',
-]
-
-export const parseBehanceUrl = (url: string): BehanceUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const username = parsedUrl.pathname.match(userRegex)?.[1]
-
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
-  }
-
-  return { kind: 'profile', username }
-}
+const feeds = withHintLabels(behance.feeds)
 
 export const behanceHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return behance.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
+    const page = behance.pages.readUrl(url)
 
-    // Homepage: featured projects. The page's own FeedBurner link serves the same items.
-    if (homeRegex.test(pathname)) {
-      return [
-        {
-          uri: 'https://www.behance.net/feeds/projects',
-          hint: composeHint('behance:projects'),
-        },
-      ]
+    if (!page) {
+      return []
     }
 
-    const username = parseBehanceUrl(url)?.username
+    // The featured projects feed needs no value from the page, so every page builds it after its
+    // own feeds.
+    if (page.key !== 'profile') {
+      return [feeds.getFeedEntry('projects')]
+    }
 
     // The appreciated page gets the portfolio feed: Behance ignores
     // `content=appreciated` and serves the user's own projects for it.
-    if (username) {
-      return [
-        {
-          uri: `https://www.behance.net/feeds/user?username=${username}`,
-          hint: composeHint('behance:portfolio'),
-        },
-      ]
-    }
-
-    return []
+    return [
+      feeds.getFeedEntry('portfolio', { values: page.values, rawValues: page.rawValues }),
+      feeds.getFeedEntry('projects'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

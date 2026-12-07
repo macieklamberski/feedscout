@@ -1,46 +1,26 @@
-import { isHostOf } from 'trousse'
+import { soundon } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: podcast.
 
-const hosts = ['player.soundon.fm']
-
-const idRegex = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
-const podcastRegex = /^\/p\/([^/]+)(?:\/|$)/i
-const embedRegex = /^\/embed\/?$/i
-
-const getPodcastId = (url: string): string | undefined => {
-  const { pathname, searchParams } = new URL(url)
-  const id = embedRegex.test(pathname)
-    ? searchParams.get('podcast')
-    : pathname.match(podcastRegex)?.[1]
-
-  if (!id || !idRegex.test(id)) {
-    return
-  }
-
-  return id
-}
+const feeds = withHintLabels(soundon.feeds)
 
 export const soundonHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && !!getPodcastId(url)
+    return soundon.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const id = getPodcastId(url)
+    const page = soundon.pages.readUrl(url)
 
-    if (!id) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://feeds.soundon.fm/podcasts/${id}.xml`,
-        hint: composeHint('soundon:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

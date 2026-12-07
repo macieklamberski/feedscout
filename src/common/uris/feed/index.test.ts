@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { omitEmpty } from 'trousse'
+import { trimArray } from 'trousse'
 import { discoverUrisFromFeed } from './index.js'
 
 describe('discoverUrisFromFeed', () => {
@@ -16,7 +16,7 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'atom') {
-          return omitEmpty([feed.icon])
+          return trimArray([feed.icon])
         }
         return []
       },
@@ -37,7 +37,7 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'json') {
-          return omitEmpty([feed.favicon, feed.icon])
+          return trimArray([feed.favicon, feed.icon])
         }
         return []
       },
@@ -67,7 +67,7 @@ describe('discoverUrisFromFeed', () => {
       },
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when extractUrls returns undefined', () => {
@@ -79,14 +79,14 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'json') {
-          return omitEmpty([feed.favicon, feed.icon])
+          return trimArray([feed.favicon, feed.icon])
         }
 
         return []
       },
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
@@ -94,7 +94,7 @@ describe('discoverUrisFromFeed', () => {
       extractUrls: () => ['should-not-reach'],
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty string content', () => {
@@ -102,7 +102,7 @@ describe('discoverUrisFromFeed', () => {
       extractUrls: () => ['should-not-reach'],
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should filter out empty and undefined values', () => {
@@ -115,7 +115,7 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'json') {
-          return omitEmpty([feed.favicon, feed.icon])
+          return trimArray([feed.favicon, feed.icon])
         }
         return []
       },

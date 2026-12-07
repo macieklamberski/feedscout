@@ -1,43 +1,34 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { learnku } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers community.
+// Generic finds: site.
+// Handler needed for: community.
 
-const hosts = ['learnku.com', 'www.learnku.com']
-const excludedPaths = ['search', 'login', 'register', 'settings', 'notifications', 'users', 'api']
-
-const getCommunity = (url: string): string | undefined => {
-  const [first] = getPathSegments(url)
-
-  if (!first || isAnyOf(first, excludedPaths)) {
-    return
-  }
-
-  return first
-}
+const feeds = withHintLabels(learnku.feeds)
 
 export const learnkuHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return learnku.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const community = getCommunity(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = learnku.pages.readUrl(url)
 
-    if (community) {
-      uris.push({
-        uri: `${origin}/${community}/feed`,
-        hint: composeHint('learnku:community'),
-      })
+    if (!page) {
+      return []
     }
 
-    uris.push({ uri: `${origin}/feed`, hint: composeHint('learnku:site') })
+    if (page.key === 'community') {
+      return [
+        feeds.getFeedEntry('community', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('site'),
+      ]
+    }
 
-    return uris
+    return [feeds.getFeedEntry('site')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

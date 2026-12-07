@@ -1,101 +1,70 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { qiita } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: organization, posts, tag.
+// Handler needed for: popular, zine.
 
-const hosts = ['qiita.com', 'www.qiita.com']
-
-const tagRegex = /^\/tags\/([^/]+)/i
-const organizationRegex = /^\/organizations\/([^/]+)/i
-const popularItemsRegex = /^\/popular-items(\/|$)/i
-const officialColumnsRegex = /^\/official-columns(\/|$)/i
-
-const excludedPaths = [
-  'about',
-  'api',
-  'login',
-  'official-columns',
-  'organizations',
-  'popular-items',
-  'privacy',
-  'search',
-  'settings',
-  'signup',
-  'tags',
-  'terms',
-  'trend',
-]
+const feeds = withHintLabels(qiita.feeds)
 
 export const qiitaHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return qiita.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
+    const page = qiita.pages.readUrl(url)
 
-    // Tag page: /tags/{tag}
-    const tagMatch = pathname.match(tagRegex)
-
-    if (tagMatch?.[1]) {
-      return [
-        {
-          uri: `https://qiita.com/tags/${tagMatch[1]}/feed.atom`,
-          hint: composeHint('qiita:tag'),
-        },
-      ]
-    }
-
-    // Organization page: /organizations/{org}
-    const orgMatch = pathname.match(organizationRegex)
-
-    if (orgMatch?.[1]) {
-      return [
-        {
-          uri: `https://qiita.com/organizations/${orgMatch[1]}/activities.atom`,
-          hint: composeHint('qiita:organization'),
-        },
-      ]
-    }
-
-    // Popular items page
-    if (popularItemsRegex.test(pathname)) {
-      return [
-        {
-          uri: 'https://qiita.com/popular-items/feed.atom',
-          hint: composeHint('qiita:popular'),
-        },
-      ]
-    }
-
-    // Qiita Zine (official columns).
-    if (officialColumnsRegex.test(pathname)) {
-      return [
-        {
-          uri: 'https://qiita.com/official-columns/feed/',
-          hint: composeHint('qiita:zine'),
-        },
-      ]
-    }
-
-    const pathSegments = getPathSegments(url)
-
-    if (pathSegments.length === 0) {
+    if (!page) {
       return []
     }
 
-    const username = pathSegments[0]
+    const { values, rawValues } = page
 
-    if (isAnyOf(username, excludedPaths)) {
-      return []
+    // The popular items and Qiita Zine feeds need no value from the page, so every page builds them
+    // after its own feeds.
+    if (page.key === 'tag') {
+      return [
+        feeds.getFeedEntry('tag', { values, rawValues }),
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
+      ]
+    }
+
+    if (page.key === 'organization') {
+      return [
+        feeds.getFeedEntry('organization', { values, rawValues }),
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
+      ]
+    }
+
+    if (page.key === 'popularItems') {
+      return [
+        feeds.getFeedEntry('popular'),
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
+      ]
+    }
+
+    if (page.key === 'officialColumns') {
+      return [
+        feeds.getFeedEntry('zine', { format: 'rss' }),
+        feeds.getFeedEntry('zine', { format: 'atom' }),
+        feeds.getFeedEntry('popular'),
+      ]
     }
 
     return [
-      {
-        uri: `https://qiita.com/${username}/feed.atom`,
-        hint: composeHint('qiita:posts'),
-      },
+      feeds.getFeedEntry('posts', { values, rawValues }),
+      feeds.getFeedEntry('popular'),
+      feeds.getFeedEntry('zine', { format: 'rss' }),
+      feeds.getFeedEntry('zine', { format: 'atom' }),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

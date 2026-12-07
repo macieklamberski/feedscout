@@ -1,15 +1,35 @@
+import { resolveUrl } from 'trousse'
+import { grav } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getCookieNames, hasMetaContent } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Handler needed for: page.
 
-const trailingSlashRegex = /\/$/
-const gravAssetRegex = /\/user\/(?:themes|plugins)\//
 const gravCookieRegex = /^grav-site-[0-9a-f]+$/
 
+const assetTags = ['link', 'script']
+
+const feeds = withHintLabels(grav.feeds)
+
 // `GravCMS` in full, since the value is compared as a prefix and `Grav` matches `Gravity Forms`.
-export const isGravHtml = (content: string): boolean => {
-  return hasMetaContent(content, 'generator', 'GravCMS') || gravAssetRegex.test(content)
+export const isGravHtml = (content: string, url?: string): boolean => {
+  if (hasMetaContent(content, 'generator', 'GravCMS')) {
+    return true
+  }
+
+  const asset = findElement(content, (element) => {
+    if (!assetTags.includes(element.name)) {
+      return false
+    }
+
+    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+
+    return grav.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
+  })
+
+  return asset !== undefined
 }
 
 export const isGravHeaders = (headers: Headers): boolean => {
@@ -18,30 +38,35 @@ export const isGravHeaders = (headers: Headers): boolean => {
 
 export const gravHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!URL.canParse(url)) {
+    if (!hasMarker(content, headers, { html: isGravHtml, headers: isGravHeaders }, url)) {
       return false
     }
 
-    if (content && isGravHtml(content)) {
-      return true
-    }
-
-    if (headers && isGravHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return grav.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    // The site root has no path to suffix, so its feed is `/.rss`.
-    const pagePath =
-      pathname === '/' ? `${origin}/` : `${origin}${pathname}`.replace(trailingSlashRegex, '')
+    const page = grav.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
+
+    if (!page || !pageFeeds) {
+      return []
+    }
+
+    // Grav serves `/blog.html` as the `/blog` page, whose feed is `/blog.rss`, and pages a listing
+    // with a `page:{n}` parameter.
+    if (page.key === 'page') {
+      const { values, rawValues } = page
+
+      return [
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('page', { values, rawValues, format: 'atom' }),
+      ]
+    }
 
     return [
-      { uri: `${pagePath}.rss`, hint: composeHint('grav:page', 'rss') },
-      { uri: `${pagePath}.atom`, hint: composeHint('grav:page', 'atom') },
+      pageFeeds.getFeedEntry('page', { format: 'rss' }),
+      pageFeeds.getFeedEntry('page', { format: 'atom' }),
     ]
   },
 }

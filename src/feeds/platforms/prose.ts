@@ -1,41 +1,41 @@
-import { isHostOf, isSubdomainOf } from 'trousse'
+import { prose } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['prose.sh']
-const apexHosts = ['prose.sh', 'www.prose.sh']
+const feeds = withHintLabels(prose.feeds)
 
 export const proseHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains) || isHostOf(url, apexHosts)
+    return prose.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, searchParams } = new URL(url)
+    const page = prose.pages.readUrl(url)
+
+    if (!page) {
+      return []
+    }
 
     // Apex prose.sh is the platform-wide discovery firehose, not a per-blog feed.
-    if (isHostOf(url, apexHosts)) {
-      return [
-        {
-          uri: 'https://prose.sh/rss',
-          hint: composeHint('prose:discovery'),
-        },
-      ]
+    if (page.key === 'home') {
+      return [feeds.getFeedEntry('discovery')]
     }
 
-    const tag = searchParams.get('tag')
+    const pageFeeds = feeds.forSite(url)
 
-    if (tag) {
-      return [
-        {
-          uri: `${origin}/rss?tag=${encodeURIComponent(tag)}`,
-          hint: composeHint('prose:tag'),
-        },
-      ]
+    if (!pageFeeds) {
+      return []
     }
 
-    return [{ uri: `${origin}/rss`, hint: composeHint('prose:blog') }]
+    // `www` is a Prose user like any other, so `www.prose.sh` is a blog.
+    if (page.key === 'tag') {
+      return [pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

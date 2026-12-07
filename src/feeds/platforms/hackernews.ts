@@ -1,39 +1,40 @@
-import { isHostOf } from 'trousse'
+import { hackernews } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers home, news, show (guess, html).
-// Handler needed for: shownew.
+// Generic finds: front.
+// Handler needed for: front-full, show.
 
-const hosts = ['news.ycombinator.com']
-
-const showRegex = /^\/show(?:new)?\/?$/i
+const feeds = withHintLabels(hackernews.feeds)
 
 export const hackernewsHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return hackernews.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
+    const page = hackernews.pages.readUrl(url)
 
-    // Show HN section.
-    if (showRegex.test(pathname)) {
+    if (!page) {
+      return []
+    }
+
+    // Every feed needs no value from the page, so every page builds them, its own first.
+    if (page.key === 'show') {
       return [
-        {
-          uri: 'https://news.ycombinator.com/showrss',
-          hint: composeHint('hackernews:show'),
-        },
+        feeds.getFeedEntry('show'),
+        feeds.getFeedEntry('front'),
+        feeds.getFeedEntry('front-full'),
       ]
     }
 
-    // Default: front page feed.
     return [
-      {
-        uri: 'https://news.ycombinator.com/rss',
-        hint: composeHint('hackernews:front'),
-      },
+      feeds.getFeedEntry('front'),
+      feeds.getFeedEntry('show'),
+      feeds.getFeedEntry('front-full'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

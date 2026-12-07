@@ -1,28 +1,26 @@
+import { coerceArray, isAnyOf } from 'trousse'
+import { deviantart } from 'urlatlas'
+import { deviantart as deviantartFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseDeviantartUrl } from '../../feeds/platforms/deviantart.js'
+
+// The tag and daily deviation pages have no owner.
+const ownerKeys = ['favourites', 'folder', 'journal', 'profile']
 
 export const deviantartHandler: PlatformHandler = {
   match: (url) => {
-    const kind = parseDeviantartUrl(url)?.kind
-
-    return kind !== undefined && kind !== 'tag'
+    return isAnyOf(deviantart.pages.readUrl(url)?.key, ownerKeys)
   },
 
   resolve: (url) => {
-    const parsed = parseDeviantartUrl(url)
+    const page = deviantart.pages.readUrl(url)
 
-    if (!parsed || parsed.kind === 'tag' || parsed.username.length < 2) {
+    if (!page || !('username' in page.values)) {
       return []
     }
 
-    const username = parsed.username.toLowerCase()
+    const values = { username: page.values.username }
+    const icons = deviantartFavicons.getFaviconSpellings('icon', { values })
 
-    const uri: Array<string> = [
-      `https://a.deviantart.net/avatars-big/${username[0]}/${username[1]}/${username}.jpg`,
-      `https://a.deviantart.net/avatars-big/${username[0]}/${username[1]}/${username}.gif`,
-      `https://a.deviantart.net/avatars-big/${username[0]}/${username[1]}/${username}.png`,
-    ]
-
-    return uri.map((value) => ({ uri: value }))
+    return coerceArray(icons?.uri).map((uri) => ({ uri }))
   },
 }

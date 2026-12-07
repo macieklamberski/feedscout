@@ -1,20 +1,34 @@
-import { isHostOf, isSubdomainOf } from 'trousse'
+import { pagecord } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['pagecord.com']
-const excludedHosts = ['www.pagecord.com']
+const feeds = withHintLabels(pagecord.feeds)
 
 export const pagecordHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains) && !isHostOf(url, excludedHosts)
+    return pagecord.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const page = pagecord.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    return [{ uri: `${origin}/feed.xml`, hint: composeHint('pagecord:blog') }]
+    if (!page || !pageFeeds) {
+      return []
+    }
+
+    // A page filtered by `?tag=` links the feed under the same filter.
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

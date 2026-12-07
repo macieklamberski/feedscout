@@ -67,13 +67,13 @@ describe('discoverHubsFromHtml', () => {
     const html = '<link rel="self" href="https://example.com/feed.xml">'
     const value = discoverHubsFromHtml(html, 'https://example.com/', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
     const value = discoverHubsFromHtml('', 'https://example.com/', defaultResolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return all hubs when multiple hubs present', () => {

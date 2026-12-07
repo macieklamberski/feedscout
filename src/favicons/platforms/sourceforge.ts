@@ -1,18 +1,23 @@
+import { sourceforge } from 'urlatlas'
+import { sourceforge as sourceforgeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseSourceforgeUrl } from '../../feeds/platforms/sourceforge.js'
 
 export const sourceforgeHandler: PlatformHandler = {
   match: (url) => {
-    return parseSourceforgeUrl(url) !== undefined
+    return sourceforge.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const project = parseSourceforgeUrl(url)?.project
+    const page = sourceforge.pages.readUrl(url)
+    const icon = sourceforgeFavicons.getFaviconUrl('icon', {
+      values: { project: page?.values.project },
+      rawValues: page?.rawValues,
+    })
 
-    if (!project) {
+    if (!icon) {
       return []
     }
 
-    return [{ uri: `https://a.fsdn.com/allura/p/${project}/icon` }]
+    return [{ uri: icon }]
   },
 }

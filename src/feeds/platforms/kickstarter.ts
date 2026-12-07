@@ -1,40 +1,44 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { kickstarter } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers discover (guess, html).
-// Handler needed for: home, project.
+// Generic finds: updates.
+// Handler needed for: projects.
 
-const hosts = ['kickstarter.com', 'www.kickstarter.com']
+const feeds = withHintLabels(kickstarter.feeds)
 
 export const kickstarterHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return kickstarter.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const pathSegments = getPathSegments(url)
+    const page = kickstarter.pages.readUrl(url)
 
-    // Project page: kickstarter.com/projects/{creator}/{project}
-    if (pathSegments.length >= 3 && isAnyOf(pathSegments[0], 'projects')) {
-      const creator = pathSegments[1]
-      const project = pathSegments[2]
+    if (!page) {
+      return []
+    }
 
+    // The new projects feed needs no value from the page, so every page builds it after its own
+    // feeds.
+    if (page.key === 'project') {
       return [
-        {
-          uri: `https://www.kickstarter.com/projects/${creator}/${project}/posts.atom`,
-          hint: composeHint('kickstarter:updates'),
-        },
+        feeds.getFeedEntry('updates', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('projects'),
+      ]
+    }
+
+    if (page.key === 'page') {
+      return [
+        feeds.getFeedEntry('page', { values: page.values, rawValues: page.rawValues }),
+        feeds.getFeedEntry('projects'),
       ]
     }
 
     // Homepage or discover pages - return global new projects feed.
-    return [
-      {
-        uri: 'https://www.kickstarter.com/projects/feed.atom',
-        hint: composeHint('kickstarter:projects'),
-      },
-    ]
+    return [feeds.getFeedEntry('projects')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

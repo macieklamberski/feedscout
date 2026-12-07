@@ -1,34 +1,29 @@
-import { isHostOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { audioboom } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['audioboom.com', 'www.audioboom.com']
-const channelRegex = /^\/channels\/(\d+)/i
+const feeds = withHintLabels(audioboom.feeds)
 
 export const audioboomHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return audioboom.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const match = pathname.match(channelRegex)
+    const page = audioboom.pages.readUrl(url)
 
-    if (!match?.[1]) {
+    if (!page) {
       return []
     }
 
-    const channelId = match[1]
-    const uris: Array<DiscoverUriEntry> = []
+    if (page.key === 'playlist') {
+      return [feeds.getFeedEntry('playlist', { values: page.values, rawValues: page.rawValues })]
+    }
 
-    uris.push({
-      uri: `https://audioboom.com/channels/${channelId}.rss`,
-      hint: composeHint('audioboom:podcast'),
-    })
-
-    return uris
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

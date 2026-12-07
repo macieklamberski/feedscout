@@ -1,38 +1,28 @@
-import { isAnyOf, isHostOf, isNonEmptyString, parseUrl } from 'trousse'
+import { isAnyOf } from 'trousse'
+import { velog as velogFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement } from '../../common/utils.js'
 import { parseVelogUrl } from '../../feeds/platforms/velog.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'velog'
 
-const imageHosts = ['images.velog.io', 'velog.velcdn.com']
-
-// Velog shows this image for every user who has not uploaded an avatar.
-const placeholderRegex = /\/images\/user-thumbnail\.png$/
-
-const getSquareAvatar = (value: unknown): string | undefined => {
-  if (!isNonEmptyString(value) || placeholderRegex.test(value) || !isHostOf(value, imageHosts)) {
+// Velog serves the raw upload, which is not always square, and shows a placeholder for every user
+// who has not uploaded an avatar.
+const getSquareAvatar = (value: string | undefined): string | undefined => {
+  if (!value || velogFavicons.readUrl(value)?.key === 'placeholder') {
     return
   }
 
-  const parsedUrl = parseUrl(value)
-
-  if (!parsedUrl?.pathname.startsWith('/images/')) {
-    return
-  }
-
-  // Velog serves the raw upload, which is not always square. The prefix is a Cloudflare crop on
-  // velog's image host that velog's own client does not use.
-  return `https://velog.velcdn.com/cdn-cgi/image/width=256,height=256,fit=cover${parsedUrl.pathname}`
+  return velogFavicons.getMainFaviconUrl(value) ?? value
 }
 
 const findProfileImageSrc = (content: string | undefined): string | undefined => {
   const image = findElement(content, (element) => {
     return (
       element.name === 'img' &&
-      isAnyOf(element.attribs.alt ?? '', ['profile']) &&
+      isAnyOf(element.attribs.alt, 'profile') &&
       Boolean(element.attribs.src)
     )
   })
@@ -42,20 +32,20 @@ const findProfileImageSrc = (content: string | undefined): string | undefined =>
 
 export const velogHandler: PlatformHandler = {
   match: (url) => {
-    return parseVelogUrl(url) !== undefined
+    return parseVelogUrl(url)?.kind === 'user'
   },
 
   resolve: (url, content) => {
-    const username = parseVelogUrl(url)?.username
+    const parsed = parseVelogUrl(url)
 
-    if (!username) {
+    if (parsed?.kind !== 'user') {
       return []
     }
 
     const avatar = getSquareAvatar(findProfileImageSrc(content))
 
     if (!avatar) {
-      return [{ platform, id: username, url }]
+      return [{ platform, id: parsed.username, url }]
     }
 
     return [{ uri: avatar }]
@@ -67,12 +57,14 @@ export const velogEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const query = new URLSearchParams({
-    query: `{user(username:${JSON.stringify(ref.id)}){profile{thumbnail}}}`,
-  })
-  const response = await context.fetchFn(`https://v2.velog.io/graphql?${query}`)
-  const data = parseResponseJson(response)
-  const avatar = getSquareAvatar(data?.data?.user?.profile?.thumbnail)
+  const api = velogFavicons.getFaviconEntry('api', { values: { username: ref.id } })
+
+  if (!api) {
+    return []
+  }
+
+  const response = await context.fetchFn(api.uri)
+  const avatar = getSquareAvatar(getPointedUrl(parseResponseJson(response), api.pointers))
 
   if (avatar) {
     return [avatar]

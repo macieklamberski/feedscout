@@ -1,18 +1,27 @@
+import { isAnyOf } from 'trousse'
+import { githubGist } from 'urlatlas'
+import { githubGist as githubGistFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseGithubGistUrl } from '../../feeds/platforms/githubGist.js'
+
+// Pages with an owner: the discover page has none.
+const ownerKeys = ['user', 'starred', 'forks']
 
 export const githubGistHandler: PlatformHandler = {
   match: (url) => {
-    return parseGithubGistUrl(url) !== undefined
+    return isAnyOf(githubGist.pages.readUrl(url)?.key, ownerKeys)
   },
 
   resolve: (url) => {
-    const username = parseGithubGistUrl(url)?.username
+    const page = githubGist.pages.readUrl(url)
+    const uri = githubGistFavicons.getFaviconUrl('icon', {
+      values: page?.values,
+      rawValues: page?.rawValues,
+    })
 
-    if (!username) {
+    if (!uri) {
       return []
     }
 
-    return [{ uri: `https://github.com/${username}.png` }]
+    return [{ uri }]
   },
 }

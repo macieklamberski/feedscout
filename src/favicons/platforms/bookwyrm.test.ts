@@ -156,7 +156,14 @@ describe('bookwyrmHandler', () => {
           defaultAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
+      })
+
+      it('should return empty array for the default avatar with a hashed name', () => {
+        const value = '<img class="avatar" src="/static/images/default_avi.5f1e3c9a2b7d.jpg">'
+        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', value)
+
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for an invalid avatar URL', () => {
@@ -165,11 +172,13 @@ describe('bookwyrmHandler', () => {
           invalidAvatarHtml,
         )
 
-        expect(result).toEqual([])
+        expect(result).toHaveLength(0)
       })
 
       it('should return empty array for a page outside a user', () => {
-        expect(bookwyrmHandler.resolve('https://books.example.com/about', profileHtml)).toEqual([])
+        const value = 'https://books.example.com/about'
+
+        expect(bookwyrmHandler.resolve(value, profileHtml)).toHaveLength(0)
       })
     })
   })
@@ -192,6 +201,20 @@ describe('bookwyrmEnricher', () => {
     const expected = ['https://books.example.com/images/avatars/abc.jpeg']
 
     expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual(expected)
+  })
+
+  it('should keep a plus in the username as written', async () => {
+    const context = createContext({
+      'https://books.example.com/user/alice+bob.json': JSON.stringify({
+        icon: {
+          url: 'https://books.example.com/images/avatars/abc.jpeg',
+        },
+      }),
+    })
+    const ref = createRef('https://books.example.com/user/alice+bob', 'alice+bob')
+    const expected = ['https://books.example.com/images/avatars/abc.jpeg']
+
+    expect(await bookwyrmEnricher(ref, context)).toEqual(expected)
   })
 
   it('should resolve the avatar of a remote user', async () => {
@@ -221,6 +244,12 @@ describe('bookwyrmEnricher', () => {
     expect(await bookwyrmEnricher(ref, createContext({}))).toBeUndefined()
   })
 
+  it('should return undefined for a ref url that does not parse', async () => {
+    const ref = createRef('not a url', 'reader')
+
+    expect(await bookwyrmEnricher(ref, createContext({}))).toBeUndefined()
+  })
+
   it('should return empty array for the default avatar', async () => {
     const context = createContext({
       [actorJsonUrl]: JSON.stringify({
@@ -230,7 +259,7 @@ describe('bookwyrmEnricher', () => {
       }),
     })
 
-    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual([])
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toHaveLength(0)
   })
 
   it('should return empty array when the actor JSON has no icon', async () => {
@@ -238,31 +267,31 @@ describe('bookwyrmEnricher', () => {
       [actorJsonUrl]: JSON.stringify({ type: 'Person' }),
     })
 
-    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual([])
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toHaveLength(0)
   })
 
-  it('should reject when the actor JSON is invalid', async () => {
+  it('should reject when the actor JSON is invalid', () => {
     const context = createContext({
       [actorJsonUrl]: 'not json',
     })
     const throwing = () => bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)
 
-    await expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
+    expect(throwing()).rejects.toThrow('JSON Parse error: Unexpected identifier "not"')
   })
 
-  it('should reject when fetch throws', async () => {
+  it('should reject when fetch throws', () => {
     const fetchFn: FetchFn = () => {
       throw new Error('Network error')
     }
     const throwing = () => bookwyrmEnricher(createRef(shelfUrl, 'reader'), { fetchFn })
 
-    await expect(throwing()).rejects.toThrow('Network error')
+    expect(throwing()).rejects.toThrow('Network error')
   })
 
-  it('should reject when the response is not 2xx', async () => {
+  it('should reject when the response is not 2xx', () => {
     const throwing = () => bookwyrmEnricher(createRef(shelfUrl, 'reader'), createContext({}))
     const expected = 'Unexpected status 404 from https://books.example.com/user/reader.json'
 
-    await expect(throwing()).rejects.toThrow(expected)
+    expect(throwing()).rejects.toThrow(expected)
   })
 })

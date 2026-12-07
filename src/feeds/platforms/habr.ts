@@ -1,88 +1,92 @@
-import { getAnyOf, getPathSegments, isHostOf, parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { habr } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: articles, company, hub, news, user.
+// Handler needed for: hub-posts.
 
-export type HabrUrl =
-  | { kind: 'hub'; hub: string }
-  | { kind: 'user'; username: string }
-  | { kind: 'company'; company: string }
-
-const hosts = ['habr.com', 'www.habr.com']
-
-const hubRegex = /^(?:\/[a-z]{2})?\/hubs?\/([^/]+)/i
-const userRegex = /^(?:\/[a-z]{2})?\/users\/([^/]+)/i
-const companyRegex = /^(?:\/[a-z]{2})?\/compan(?:y|ies)\/([^/]+)/i
-
-const languages = ['ru', 'en']
-
-const getLanguage = (url: string): string => {
-  const [first] = getPathSegments(url)
-
-  return getAnyOf(first, languages) ?? 'ru'
-}
-
-export const parseHabrUrl = (url: string): HabrUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  const hub = pathname.match(hubRegex)?.[1]
-
-  if (hub) {
-    return { kind: 'hub', hub }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (username) {
-    return { kind: 'user', username }
-  }
-
-  const company = pathname.match(companyRegex)?.[1]
-
-  if (company) {
-    return { kind: 'company', company }
-  }
-}
+const feeds = withHintLabels(habr.feeds)
 
 export const habrHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return habr.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    if (!isHostOf(url, hosts)) {
+    const page = habr.pages.readUrl(url)
+
+    if (!page) {
       return []
     }
 
-    const { origin } = new URL(url)
-    const parsed = parseHabrUrl(url)
-    const base = `${origin}/${getLanguage(url)}/rss`
-    const uris: Array<DiscoverUriEntry> = []
+    const { rawValues } = page
 
-    if (parsed?.kind === 'hub') {
-      uris.push({ uri: `${base}/hub/${parsed.hub}/`, hint: composeHint('habr:hub') })
+    if (page.key === 'hub') {
+      const params = { hub: page.values.hub }
+
+      return [
+        feeds.getFeedEntry('hub', { values: params, rawValues }),
+        feeds.getFeedEntry('hub-posts', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
     }
 
-    if (parsed?.kind === 'user') {
-      uris.push({ uri: `${base}/users/${parsed.username}/posts/`, hint: composeHint('habr:user') })
+    if (page.key === 'user') {
+      const params = { username: page.values.username }
+
+      return [
+        feeds.getFeedEntry('user', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
     }
 
-    if (parsed?.kind === 'company') {
-      uris.push({
-        uri: `${base}/companies/${parsed.company}/articles/`,
-        hint: composeHint('habr:company'),
-      })
+    if (page.key === 'company') {
+      const params = { company: page.values.company }
+
+      return [
+        feeds.getFeedEntry('company', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
     }
 
-    uris.push({ uri: `${base}/articles/`, hint: composeHint('habr:articles') })
+    if (page.key === 'article') {
+      const params = { post: page.values.post }
 
-    return uris
+      if (page.values.company) {
+        return [
+          feeds.getFeedEntry('comments', { values: params }),
+          feeds.getFeedEntry('company', {
+            values: { company: page.values.company },
+            rawValues,
+          }),
+          feeds.getFeedEntry('articles'),
+          feeds.getFeedEntry('news'),
+        ]
+      }
+
+      return [
+        feeds.getFeedEntry('comments', { values: params }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
+    }
+
+    if (page.key === 'flow') {
+      const params = { flow: page.values.flow }
+
+      return [
+        feeds.getFeedEntry('flow', { values: params, rawValues }),
+        feeds.getFeedEntry('articles'),
+        feeds.getFeedEntry('news'),
+      ]
+    }
+
+    return [feeds.getFeedEntry('articles'), feeds.getFeedEntry('news')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

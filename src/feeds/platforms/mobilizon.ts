@@ -1,10 +1,13 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { mobilizon } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: group.
+// Handler needed for: instance.
 
-const groupPathRegex = /^\/@([^/]+)/
+const feeds = withHintLabels(mobilizon.feeds)
 
 // The page is a JavaScript shell, and this notice is the only text the server renders on every page.
 export const isMobilizonHtml = (content: string): boolean => {
@@ -12,27 +15,29 @@ export const isMobilizonHtml = (content: string): boolean => {
 }
 
 export const mobilizonHandler: PlatformHandler = {
-  match: (url, content) => {
-    return URL.canParse(url) && Boolean(content) && isMobilizonHtml(content ?? '')
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isMobilizonHtml }, url)) {
+      return false
+    }
+
+    return mobilizon.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const group = pathname.match(groupPathRegex)?.[1]
-    const uris: Array<DiscoverUriEntry> = []
+    const page = mobilizon.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (group) {
-      uris.push({
-        uri: `${origin}/@${group}/feed/atom`,
-        hint: composeHint('mobilizon:group'),
-      })
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    uris.push({
-      uri: `${origin}/feed/instance/atom`,
-      hint: composeHint('mobilizon:instance'),
-    })
+    if (page.key === 'group') {
+      return [
+        pageFeeds.getFeedEntry('group', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('instance'),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('instance')]
   },
 }

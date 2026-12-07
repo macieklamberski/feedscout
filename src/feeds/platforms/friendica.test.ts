@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { friendicaHandler, isFriendicaHeaders, isFriendicaHtml } from './friendica.js'
 
 const friendicaHtml =
@@ -46,10 +47,18 @@ describe('friendicaHandler', () => {
       expect(friendicaHandler.match('https://example.com/Profile/admin', friendicaHtml)).toBe(true)
     })
 
+    it('should return true for the /u/ spelling of a profile URL with Friendica content', () => {
+      expect(friendicaHandler.match('https://example.com/u/alice', friendicaHtml)).toBe(true)
+    })
+
+    it('should return true for the /~ spelling of a profile URL with Friendica content', () => {
+      expect(friendicaHandler.match('https://example.com/~alice', friendicaHtml)).toBe(true)
+    })
+
     it('should return true for profile URL with Friendica headers', () => {
-      expect(
-        friendicaHandler.match('https://example.com/profile/admin', '', friendicaHeaders),
-      ).toBe(true)
+      const value = 'https://example.com/profile/admin'
+
+      expect(friendicaHandler.match(value, '', friendicaHeaders)).toBe(true)
     })
 
     it('should return false without content or headers', () => {
@@ -67,13 +76,20 @@ describe('friendicaHandler', () => {
     it('should return false for non-profile paths', () => {
       expect(friendicaHandler.match('https://example.com/about', friendicaHtml)).toBe(false)
     })
-
-    it('should return false for invalid URL', () => {
-      expect(friendicaHandler.match('not-a-url', friendicaHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://example.com/profile/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/feed/c+plus',
+        hint: { key: 'friendica:posts', label: 'Posts' },
+      }
+      const [usernameFeed] = await friendicaHandler.resolve(value)
+
+      expect(usernameFeed).toEqual(expected)
+    })
+
     it('should return posts/comments/replies/activity feeds for profile', () => {
       const value = 'https://example.com/profile/admin'
       const expected = [
@@ -123,7 +139,7 @@ describe('friendicaHandler', () => {
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(friendicaHandler.resolve('https://example.com/about')).toEqual([])
+      expect(friendicaHandler.resolve('https://example.com/about')).toHaveLength(0)
     })
   })
 })

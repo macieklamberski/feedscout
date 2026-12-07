@@ -1,35 +1,33 @@
-import { isHostOf } from 'trousse'
+import { syosetu } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers author.
+// Generic finds: activity.
+// Handler needed for: all-novels, author.
 
-const hosts = ['mypage.syosetu.com']
-const writerIdRegex = /^\/(\d+)/
+const feeds = withHintLabels(syosetu.feeds)
 
 export const syosetuHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && writerIdRegex.test(new URL(url).pathname)
+    return syosetu.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const writerId = pathname.match(writerIdRegex)?.[1]
+    const page = syosetu.pages.readUrl(url)
 
-    if (!writerId) {
+    if (!page) {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `https://api.syosetu.com/writernovel/${writerId}.Atom`,
-        hint: composeHint('syosetu:author'),
-      },
-      {
-        uri: `https://api.syosetu.com/writer/${writerId}.Atom`,
-        hint: composeHint('syosetu:activity'),
-      },
+      feeds.getFeedEntry('author', { values, rawValues }),
+      feeds.getFeedEntry('activity', { values, rawValues }),
+      feeds.getFeedEntry('all-novels'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

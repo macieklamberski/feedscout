@@ -1,19 +1,25 @@
-import { isSubdomainOf } from 'trousse'
+import { hashnode } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['hashnode.dev', 'hashnode.com']
+const feeds = withHintLabels(hashnode.feeds)
 
 export const hashnodeHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return hashnode.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
+    const pageFeeds = feeds.forSite(url)
 
-    return [{ uri: `${origin}/rss.xml`, hint: composeHint('hashnode:blog') }]
+    if (!hashnode.pages.readUrl(url) || !pageFeeds) {
+      return []
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

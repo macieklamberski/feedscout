@@ -2,11 +2,18 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { isMediawikiHtml, mediawikiHandler } from './mediawiki.js'
 
+const pageUrl = 'https://example.com/wiki/Main_Page'
 const rsdLink = '<link rel="EditURI" type="application/rsd+xml" href="/w/api.php?action=rsd">'
 
 describe('isMediawikiHtml', () => {
   it('should return true for the RSD link to api.php', () => {
-    expect(isMediawikiHtml(rsdLink)).toBe(true)
+    expect(isMediawikiHtml(rsdLink, pageUrl)).toBe(true)
+  })
+
+  it('should return true for the RSD link spelled in uppercase', () => {
+    const value = '<link rel="EditURI" type="application/rsd+xml" href="/w/API.php?ACTION=RSD">'
+
+    expect(isMediawikiHtml(value, pageUrl)).toBe(true)
   })
 
   it('should return false for the WordPress RSD link', () => {
@@ -39,13 +46,21 @@ describe('mediawikiHandler', () => {
     it('should not match without content', () => {
       expect(mediawikiHandler.match('https://example.org/wiki/Main_Page')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(mediawikiHandler.match('not-a-url', rsdLink)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should return empty array for an RSD href that does not parse', () => {
+      const content = rsdLink.replace('/w/api.php', 'https://exa mple.org/w/api.php')
+
+      expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', content)).toHaveLength(0)
+    })
+
+    it('should return empty array for a page URL that does not parse', () => {
+      const value = 'not-a-url'
+
+      expect(mediawikiHandler.resolve(value, rsdLink)).toHaveLength(0)
+    })
+
     it('should return the history and recent changes feeds for an article', () => {
       const value = 'https://example.org/wiki/Atom_(web_standard)'
       const content = `
@@ -54,11 +69,11 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?title=Atom_%28web_standard%29&action=history&feed=atom',
+          uri: 'https://example.org/w/index.php?title=Atom_(web_standard)&action=history&feed=atom',
           hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
         },
         {
-          uri: 'https://example.org/w/index.php?title=Special%3ARecentChanges&feed=atom',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -73,7 +88,7 @@ describe('mediawikiHandler', () => {
         <script>RLCONF={"wgCanonicalNamespace":"Help","wgNamespaceNumber":12,"wgPageName":"Help:Contents"};</script>
       `
       const expected: DiscoverUriEntry = {
-        uri: 'https://example.org/index.php?title=Help%3AContents&action=history&feed=atom',
+        uri: 'https://example.org/index.php?title=Help:Contents&action=history&feed=atom',
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
@@ -87,7 +102,7 @@ describe('mediawikiHandler', () => {
         <script>RLCONF={"wgPageName":"AC\\/DC_\\"Live\\""};</script>
       `
       const expected: DiscoverUriEntry = {
-        uri: 'https://example.org/w/index.php?title=AC%2FDC_%22Live%22&action=history&feed=atom',
+        uri: 'https://example.org/w/index.php?title=AC/DC_%22Live%22&action=history&feed=atom',
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
@@ -102,7 +117,7 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?title=Special%3ARecentChanges&feed=atom',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -114,7 +129,7 @@ describe('mediawikiHandler', () => {
       const value = 'https://example.org/wiki/Main_Page'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?title=Special%3ARecentChanges&feed=atom',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -133,7 +148,7 @@ describe('mediawikiHandler', () => {
       `
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.org/w/index.php?title=Special%3ARecentChanges&feed=atom',
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
           hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
         },
       ]
@@ -142,7 +157,7 @@ describe('mediawikiHandler', () => {
     })
 
     it('should return no feeds without the RSD link', () => {
-      expect(mediawikiHandler.resolve('https://example.org/wiki/Main_Page', '')).toEqual([])
+      expect(mediawikiHandler.resolve('https://example.org/wiki/Main_Page', '')).toHaveLength(0)
     })
   })
 })

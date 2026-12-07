@@ -1,65 +1,63 @@
-import { decodeSegment, isHostOf, parseUrl } from 'trousse'
+import { decodeSegment, isString } from 'trousse'
+import { velog } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: posts, trending.
 
-export type VelogUrl = { kind: 'user'; username: string }
+export type VelogUrl = { kind: 'user'; username: string } | { kind: 'home' }
 
-export const hosts = ['velog.io', 'www.velog.io']
-const userRegex = /^\/@([^/]+)/
+export const hosts = velog.hosts.exact
+
+const feeds = withHintLabels(velog.feeds)
 
 export const parseVelogUrl = (url: string): VelogUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = velog.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const match = parsedUrl.pathname.match(userRegex)
+  if (page.key !== 'user') {
+    return { kind: 'home' }
+  }
 
-  if (!match?.[1]) {
+  const rawUsername = page.rawValues?.username
+
+  // A malformed escape, such as `%E0%A4%A`, names no user.
+  if (!isString(rawUsername) || !decodeSegment(rawUsername)) {
     return
   }
 
-  const username = decodeSegment(match[1])
-
-  if (!username) {
-    return
-  }
-
-  return { kind: 'user', username }
+  return { kind: 'user', username: page.values.username }
 }
 
 export const velogHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return parseVelogUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const username = parseVelogUrl(url)?.username
+    const parsed = parseVelogUrl(url)
 
-    if (username) {
+    if (!parsed) {
+      return []
+    }
+
+    // The trending feed needs no value from the page, so every page builds it after its own feeds.
+    if (parsed.kind === 'user') {
       return [
-        {
-          uri: `https://v2.velog.io/rss/${encodeURIComponent(username)}`,
-          hint: composeHint('velog:posts'),
-        },
+        feeds.getFeedEntry('posts', {
+          values: { username: parsed.username },
+          rawValues: velog.pages.readUrl(url)?.rawValues,
+        }),
+        feeds.getFeedEntry('trending'),
       ]
     }
 
-    // Homepage: trending posts feed.
-    if (pathname === '/') {
-      return [
-        {
-          uri: 'https://v2.velog.io/rss',
-          hint: composeHint('velog:trending'),
-        },
-      ]
-    }
-
-    return []
+    return [feeds.getFeedEntry('trending')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

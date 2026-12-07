@@ -1,35 +1,25 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { cnblogs } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['cnblogs.com', 'www.cnblogs.com']
-const excludedPaths = ['news', 'aggsite', 'question', 'ing', 'search', 'kb', 'sitehome', 'util']
-
-const getUsername = (url: string): string | undefined => {
-  const [first] = getPathSegments(url)
-
-  if (!first || isAnyOf(first, excludedPaths)) {
-    return
-  }
-
-  return first
-}
+const feeds = withHintLabels(cnblogs.feeds)
 
 export const cnblogsHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && Boolean(getUsername(url))
+    return cnblogs.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const username = getUsername(url)
+    const page = cnblogs.pages.readUrl(url)
 
-    if (!username) {
+    if (!page) {
       return []
     }
 
-    return [{ uri: `${origin}/${username}/rss`, hint: composeHint('cnblogs:posts') }]
+    return [feeds.getFeedEntry('posts', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

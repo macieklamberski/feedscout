@@ -1,101 +1,142 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { getAnyOf, isPresent } from 'trousse'
+import { wordpress } from 'urlatlas'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import {
+  type PlatformFeedParams,
+  type PlatformFeedTable,
+  withHintLabels,
+} from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { digitsRegex, findElement, hasClass } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog.
+// Generic finds: author, category, comments, post-comments, posts, tag.
+// Handler adds formats for: author (rdf), category (atom, rdf), comments (atom), post-comments (atom), posts (atom, rdf), tag (atom, rdf).
 
-const domains = ['wordpress.com']
-const categoryRegex = /^\/category\/([^/]+)/i
-const tagRegex = /^\/tag\/([^/]+)/i
-const authorRegex = /^\/author\/([^/]+)/i
-const yearRegex = /^\/(\d{4})\/?$/
-const yearMonthRegex = /^\/(\d{4})\/(\d{2})\/?$/
-const dayRegex = /^\/(\d{4})\/(\d{2})\/(\d{2})\/?$/
-const trailingSlashRegex = /\/$/
-const feedSegmentRegex = /\/feed(?:\/|$)/i
+export type WordpressFeedKey = Parameters<typeof wordpress.feeds.getFeedEntry>[0]
 
-// The route word is emitted as listed, so a capitalized path still yields the canonical feed.
-const archives: Array<{ regex: RegExp; hintKey: string; route?: string }> = [
-  { regex: categoryRegex, hintKey: 'wordpress:category', route: 'category' },
-  { regex: tagRegex, hintKey: 'wordpress:tag', route: 'tag' },
-  { regex: authorRegex, hintKey: 'wordpress:author', route: 'author' },
-  { regex: dayRegex, hintKey: 'wordpress:date-archive' },
-  { regex: yearMonthRegex, hintKey: 'wordpress:date-archive' },
-  { regex: yearRegex, hintKey: 'wordpress:date-archive' },
-]
+// A page read from a WordPress table, so a WP Engine site reads the same.
+export type WordpressPage = {
+  key: string
+  values: PlatformFeedParams
+  rawValues?: PlatformFeedParams
+}
 
-// WordPress serves every feed of a page both under its /feed/ path and as a ?feed= query.
-const getFeedEntries = (base: string, key: string): Array<DiscoverUriEntry> => {
-  return [
-    {
-      uri: [`${base}/feed/`, `${base}/?feed=rss`, `${base}/feed/rss2/`, `${base}/?feed=rss2`],
-      hint: composeHint(key, 'rss'),
-    },
-    {
-      uri: [`${base}/feed/atom/`, `${base}/?feed=atom`],
-      hint: composeHint(key, 'atom'),
-    },
-    {
-      uri: [`${base}/feed/rdf/`, `${base}/?feed=rdf`],
-      hint: composeHint(key, 'rdf'),
-    },
+const archiveKeys = ['category', 'tag', 'author', 'date-archive'] as const
+
+const feeds = withHintLabels(wordpress.feeds)
+
+// urlatlas reads any path outside the route words as a post, so a renamed category base or a
+// custom taxonomy, as `/topics/tech/`, reads as one too. A path opening with digits, a year or a
+// post id, is a post on any site, since a category base or a taxonomy names itself in words.
+const isPostPath = (post: PlatformFeedParams[string]): boolean => {
+  return Array.isArray(post) && digitsRegex.test(post[0] ?? '')
+}
+
+// Any other path is a post only on a page WordPress marks with the `single` body class, which a
+// feed URL alone cannot show, so it gets no post comments hint.
+const isSinglePostPage = (content: string | undefined): boolean => {
+  const body = findElement(content, (element) => element.name === 'body')
+
+  return hasClass(body, 'single')
+}
+
+export const getWordpressFeedHint = (
+  rawFeeds: typeof wordpress.feeds,
+  url: string,
+): DiscoverUriHint | undefined => {
+  const feed = rawFeeds.readUrl(url)
+
+  if (feed?.key === 'post-comments' && !isPostPath(feed.values.post)) {
+    return
+  }
+
+  return withHintLabels(rawFeeds).getFeedHint(url)
+}
+
+const dropHint = (entry: DiscoverUriEntry): DiscoverUriEntry => {
+  return { uri: entry.uri }
+}
+
+export const composeWordpressFeeds = (
+  pageFeeds: PlatformFeedTable<WordpressFeedKey>,
+  page: WordpressPage,
+  content: string | undefined,
+): Array<DiscoverUriEntry | undefined> => {
+  const { key, values, rawValues } = page
+  const archiveKey = getAnyOf(key, archiveKeys)
+
+  // The site-wide feeds, which every page gets after its own.
+  const siteFeeds = [
+    pageFeeds.getFeedSpellings('posts', { values, format: 'rss' }),
+    pageFeeds.getFeedSpellings('posts', { values, format: 'atom' }),
+    pageFeeds.getFeedSpellings('posts', { values, format: 'rdf' }),
+    pageFeeds.getFeedSpellings('comments', { values, format: 'rss' }),
+    pageFeeds.getFeedSpellings('comments', { values, format: 'atom' }),
   ]
+
+  if (archiveKey) {
+    return [
+      pageFeeds.getFeedSpellings(archiveKey, { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedSpellings(archiveKey, { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedSpellings(archiveKey, { values, rawValues, format: 'rdf' }),
+      ...siteFeeds,
+    ]
+  }
+
+  if (key === 'post') {
+    const postFeeds = [
+      pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedSpellings('post-comments', { values, rawValues, format: 'atom' }),
+    ]
+
+    const isPost = isPostPath(values.post) || isSinglePostPage(content)
+
+    return [...(isPost ? postFeeds : postFeeds.filter(isPresent).map(dropHint)), ...siteFeeds]
+  }
+
+  return siteFeeds
+}
+
+const readWordpressPage = (url: string) => {
+  const page = wordpress.pages.readUrl(url)
+
+  if (page?.key === 'platform-feed') {
+    return
+  }
+
+  return page
 }
 
 export const wordpressHandler: PlatformHandler = {
-  match: (url) => {
-    return isSubdomainOf(url, domains)
+  match: (url, content) => {
+    if (!readWordpressPage(url)) {
+      return false
+    }
+
+    // An unregistered {name}.home.blog redirects to home.blog, whose every page links its feed.
+    const platformFeedLink = findElement(content, (element) => {
+      return (
+        element.name === 'link' &&
+        element.attribs.rel === 'alternate' &&
+        wordpress.pages.readUrl(element.attribs.href ?? '')?.key === 'platform-feed'
+      )
+    })
+
+    return platformFeedLink === undefined
   },
 
-  resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
-    let archiveMatched = false
+  resolve: (url, content) => {
+    const page = readWordpressPage(url)
 
-    for (const { regex, hintKey, route } of archives) {
-      const archiveMatch = pathname.match(regex)
-
-      if (!archiveMatch) {
-        continue
-      }
-
-      archiveMatched = true
-      const archivePath = route
-        ? `/${route}/${archiveMatch[1]}`
-        : archiveMatch[0].replace(trailingSlashRegex, '')
-      uris.push(...getFeedEntries(`${origin}${archivePath}`, hintKey))
+    if (!page) {
+      return []
     }
 
-    // Post page: any non-root, non-archive, non-feed path.
-    if (!archiveMatched && pathname !== '/' && !feedSegmentRegex.test(pathname)) {
-      const base = `${origin}${pathname.replace(trailingSlashRegex, '')}`
+    return composeWordpressFeeds(feeds, page, content)
+  },
 
-      uris.push(...getFeedEntries(base, 'wordpress:post-comments'))
-    }
-
-    uris.push(...getFeedEntries(origin, 'wordpress:posts'))
-
-    // The site-wide comments feed takes its query form from the site root, not /comments.
-    uris.push({
-      uri: [
-        `${origin}/comments/feed/`,
-        `${origin}/?feed=comments-rss`,
-        `${origin}/comments/feed/rss2/`,
-        `${origin}/?feed=comments-rss2`,
-      ],
-      hint: composeHint('wordpress:comments', 'rss'),
-    })
-    uris.push({
-      uri: [`${origin}/comments/feed/atom/`, `${origin}/?feed=comments-atom`],
-      hint: composeHint('wordpress:comments', 'atom'),
-    })
-    uris.push({
-      uri: [`${origin}/comments/feed/rdf/`, `${origin}/?feed=comments-rdf`],
-      hint: composeHint('wordpress:comments', 'rdf'),
-    })
-
-    return uris
+  getFeedHint: (url) => {
+    return getWordpressFeedHint(wordpress.feeds, url)
   },
 }

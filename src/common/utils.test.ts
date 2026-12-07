@@ -6,22 +6,124 @@ import {
   findDescendant,
   findElement,
   findElements,
+  getBrandDomainRegex,
   getCookieNames,
+  getHostOrigin,
   getJsonLd,
   getMetaContent,
+  getNumericId,
   getScriptDirectory,
   getScriptText,
+  getTenantSubdomain,
   hasAnyMeta,
   hasClass,
   hasElementWithId,
+  hasMarker,
   hasMetaContent,
   isOfAllowedMimeType,
+  isRootOfPage,
   matchesAnyOfLinkSelectors,
   normalizeMimeType,
+  type PageMarkers,
   processConcurrently,
+  releaseParsedPage,
   toPositiveInteger,
   withTextBody,
 } from './utils.js'
+
+const idRegex = /\/topic\/(?<id>[^/]+)/
+const exampleDomainRegex = /^example\.(?:com|co\.[a-z]{2}|[a-z]{2})$/
+
+describe('getNumericId', () => {
+  it('should return an id of digits', () => {
+    expect(getNumericId('/topic/123', idRegex)).toBe('123')
+  })
+
+  it('should return undefined for an id with a letter', () => {
+    expect(getNumericId('/topic/123abc', idRegex)).toBeUndefined()
+  })
+
+  it('should return undefined when the regex does not match', () => {
+    expect(getNumericId('/category/123', idRegex)).toBeUndefined()
+  })
+
+  it('should return undefined for an undefined value', () => {
+    expect(getNumericId(undefined, idRegex)).toBeUndefined()
+  })
+})
+
+describe('getBrandDomainRegex', () => {
+  const regex = getBrandDomainRegex('example')
+
+  it('should match the brand under a two-letter country domain', () => {
+    const value = 'example.de'
+
+    expect(regex.test(value)).toBe(true)
+  })
+
+  it('should match the brand under a longer top-level domain', () => {
+    const value = 'example.cat'
+
+    expect(regex.test(value)).toBe(true)
+  })
+
+  it('should match the brand under a co. country second level', () => {
+    const value = 'example.co.uk'
+
+    expect(regex.test(value)).toBe(true)
+  })
+
+  it('should match the brand under a com. country second level', () => {
+    const value = 'example.com.br'
+
+    expect(regex.test(value)).toBe(true)
+  })
+
+  it('should not match a one-letter top-level domain', () => {
+    const value = 'example.x'
+
+    expect(regex.test(value)).toBe(false)
+  })
+
+  it('should not match a second level other than co. or com.', () => {
+    const value = 'example.org.uk'
+
+    expect(regex.test(value)).toBe(false)
+  })
+
+  it('should not match the brand as the end of a longer label', () => {
+    const value = 'myexample.com'
+
+    expect(regex.test(value)).toBe(false)
+  })
+
+  it('should not match the brand under a subdomain', () => {
+    const value = 'alice.example.com'
+
+    expect(regex.test(value)).toBe(false)
+  })
+
+  it('should match a brand with a hyphen', () => {
+    const hyphenRegex = getBrandDomainRegex('my-example')
+    const value = 'my-example.fr'
+
+    expect(hyphenRegex.test(value)).toBe(true)
+  })
+
+  it('should read a dot in the brand as a literal dot', () => {
+    const dotRegex = getBrandDomainRegex('example.blog')
+    const value = 'examplexblog.fr'
+
+    expect(dotRegex.test(value)).toBe(false)
+  })
+
+  it('should give the tenant subdomain under a country second level', () => {
+    const value = 'https://alice.example.com.br/'
+    const expected = 'alice'
+
+    expect(getTenantSubdomain(value, [regex])).toBe(expected)
+  })
+})
 
 describe('composeHint', () => {
   it('should return hint with key and label for valid key', () => {
@@ -55,7 +157,9 @@ describe('composeHint', () => {
   })
 
   it('should not return format when no format is given', () => {
-    expect(composeHint('youtube:all')).not.toHaveProperty('format')
+    const expected: DiscoverUriHint = { key: 'youtube:all', label: 'All uploads' }
+
+    expect(composeHint('youtube:all')).toEqual(expected)
   })
 
   it('should return undefined label for unknown key', () => {
@@ -413,7 +517,7 @@ describe('processConcurrently', () => {
 
     await processConcurrently(items, processFn, { concurrency: 2 })
 
-    expect(processed).toEqual([])
+    expect(processed).toHaveLength(0)
   })
 
   it('should process single item', async () => {
@@ -538,7 +642,7 @@ describe('processConcurrently', () => {
 
     await processConcurrently(items, processFn, { concurrency: 0 })
 
-    expect(processed).toEqual([])
+    expect(processed).toHaveLength(0)
   })
 
   it.todo('should not process items when concurrency is negative', () => {
@@ -564,7 +668,180 @@ describe('getCookieNames', () => {
   })
 
   it('should return an empty array without Set-Cookie', () => {
-    expect(getCookieNames(new Headers())).toEqual([])
+    expect(getCookieNames(new Headers())).toHaveLength(0)
+  })
+})
+
+describe('getTenantSubdomain', () => {
+  const domains = ['example.com']
+
+  it('should return the subdomain of a tenant', () => {
+    expect(getTenantSubdomain('https://alice.example.com/', domains)).toBe('alice')
+  })
+
+  it('should return undefined for the bare domain', () => {
+    expect(getTenantSubdomain('https://example.com/', domains)).toBeUndefined()
+  })
+
+  it('should return undefined for a nested subdomain', () => {
+    expect(getTenantSubdomain('https://blog.alice.example.com/', domains)).toBeUndefined()
+  })
+
+  it('should return undefined for www in any case', () => {
+    expect(getTenantSubdomain('https://WWW.example.com/', domains)).toBeUndefined()
+  })
+
+  it('should return a service-like label as the tenant', () => {
+    expect(getTenantSubdomain('https://api.example.com/', domains)).toBe('api')
+  })
+
+  it('should return undefined for another domain', () => {
+    expect(getTenantSubdomain('https://alice.example.org/', domains)).toBeUndefined()
+  })
+
+  describe('with a domain pattern', () => {
+    const patternDomains = ['example.net', exampleDomainRegex]
+
+    it('should return the subdomain under a domain the pattern matches', () => {
+      const value = 'https://alice.example.co.uk/'
+      const expected = 'alice'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
+    })
+
+    it('should return the subdomain under a plain domain beside the pattern', () => {
+      const value = 'https://alice.example.net/'
+      const expected = 'alice'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
+    })
+
+    it('should return the subdomain on a port', () => {
+      const value = 'https://alice.example.de:8080/'
+      const expected = 'alice'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
+    })
+
+    it('should return undefined for www', () => {
+      const value = 'https://www.example.co.uk/'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
+    })
+
+    it('should return undefined for the apex', () => {
+      const value = 'https://example.co.uk/'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
+    })
+
+    it('should return undefined for a nested subdomain', () => {
+      const value = 'https://blog.alice.example.co.uk/'
+
+      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
+    })
+  })
+})
+
+describe('isRootOfPage', () => {
+  it('should return true for a root at the origin', () => {
+    expect(isRootOfPage('https://example.com', 'https://example.com/a-post/')).toBe(true)
+  })
+
+  it('should return true for a root with a trailing slash', () => {
+    expect(isRootOfPage('https://example.com/blog/', 'https://example.com/blog/a-post')).toBe(true)
+  })
+
+  it('should return true for the root itself', () => {
+    expect(isRootOfPage('https://example.com/blog', 'https://example.com/blog')).toBe(true)
+  })
+
+  it('should return true across the www prefix', () => {
+    expect(isRootOfPage('https://www.example.com/blog', 'https://example.com/blog/')).toBe(true)
+  })
+
+  it('should return false for a root on another host', () => {
+    expect(isRootOfPage('https://cdn.example.net', 'https://example.com/a-post')).toBe(false)
+  })
+
+  it('should return false for a page outside the root', () => {
+    expect(isRootOfPage('https://example.com/blog', 'https://example.com/shop/')).toBe(false)
+  })
+
+  it('should return false for a page sharing only a prefix of the root segment', () => {
+    expect(isRootOfPage('https://example.com/blog', 'https://example.com/blogs/a-post')).toBe(false)
+  })
+
+  it('should return false for an invalid url', () => {
+    expect(isRootOfPage('http://[example', 'https://example.com/')).toBe(false)
+  })
+})
+
+describe('getHostOrigin', () => {
+  it('should return the origin of a host', () => {
+    expect(getHostOrigin('alice.example.com')).toBe('https://alice.example.com')
+  })
+
+  it('should return the origin of a host in any case', () => {
+    expect(getHostOrigin('Alice.example.com')).toBe('https://alice.example.com')
+  })
+
+  it('should return undefined for a value with a path in it', () => {
+    expect(getHostOrigin('open/x')).toBeUndefined()
+  })
+
+  it('should return undefined for a value with userinfo in it', () => {
+    expect(getHostOrigin('alice@example.org.example.com')).toBeUndefined()
+  })
+
+  it('should return undefined for a value with a port in it', () => {
+    expect(getHostOrigin('alice:8080')).toBeUndefined()
+  })
+
+  it('should return undefined for a host with an empty label', () => {
+    expect(getHostOrigin('...example.com')).toBeUndefined()
+  })
+
+  it('should return undefined for a value the URL parser refuses', () => {
+    expect(getHostOrigin('a b.example.com')).toBeUndefined()
+  })
+
+  it('should return the origin of a tenant label ending with a hyphen', () => {
+    const value = 'alice-.livejournal.com'
+    const expected = 'https://alice-.livejournal.com'
+
+    expect(getHostOrigin(value)).toBe(expected)
+  })
+
+  it('should return the origin of a tenant label starting with a hyphen', () => {
+    const value = '-alice.tumblr.com'
+    const expected = 'https://-alice.tumblr.com'
+
+    expect(getHostOrigin(value)).toBe(expected)
+  })
+
+  it('should return undefined for a label longer than 63 characters', () => {
+    const value = `${'a'.repeat(64)}.example.com`
+
+    expect(getHostOrigin(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a comma in a label', () => {
+    const value = 'alice,bob.example.com'
+
+    expect(getHostOrigin(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a tilde in a label', () => {
+    const value = 'alice~bob.example.com'
+
+    expect(getHostOrigin(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a domain with a final dot', () => {
+    const value = 'social.example.com.'
+
+    expect(getHostOrigin(value)).toBeUndefined()
   })
 })
 
@@ -575,6 +852,14 @@ describe('getScriptDirectory', () => {
 
   it('should return the directory of a script with a capitalized extension', () => {
     expect(getScriptDirectory('/forums/index.PHP')).toBe('/forums')
+  })
+
+  it('should return the directory of a script that carries path info', () => {
+    expect(getScriptDirectory('/forum/app.php/help/faq')).toBe('/forum')
+  })
+
+  it('should return the directory of a rewritten HTML page', () => {
+    expect(getScriptDirectory('/forum/some-topic-t123.html')).toBe('/forum')
   })
 
   it('should return a directory without its trailing slash', () => {
@@ -618,6 +903,39 @@ describe('hasAnyMeta', () => {
     const value = '<meta name="generator" content="pixelfed">'
 
     expect(hasAnyMeta(value, [])).toBe(false)
+  })
+})
+
+describe('hasMarker', () => {
+  const markers: PageMarkers = {
+    html: (content) => content.includes('marker'),
+    headers: (headers) => headers.has('x-marker'),
+  }
+
+  it('should return true when the markup carries the marker', () => {
+    expect(hasMarker('<div class="marker"></div>', undefined, markers)).toBe(true)
+  })
+
+  it('should return true when the headers carry the marker', () => {
+    const value = new Headers({ 'x-marker': '1' })
+
+    expect(hasMarker(undefined, value, markers)).toBe(true)
+  })
+
+  it('should return false when neither carries the marker', () => {
+    const value = new Headers({ 'x-other': '1' })
+
+    expect(hasMarker('<div></div>', value, markers)).toBe(false)
+  })
+
+  it('should return false without content or headers', () => {
+    expect(hasMarker(undefined, undefined, markers)).toBe(false)
+  })
+
+  it('should skip a check the platform has no marker for', () => {
+    const value = new Headers({ 'x-marker': '1' })
+
+    expect(hasMarker('<div class="marker"></div>', value, {})).toBe(false)
   })
 })
 
@@ -693,9 +1011,9 @@ describe('hasMetaContent', () => {
   })
 
   it('should return false when meta tag is absent', () => {
-    expect(
-      hasMetaContent('<html><body>Mastodon generator</body></html>', 'generator', 'Mastodon'),
-    ).toBe(false)
+    const value = '<html><body>Mastodon generator</body></html>'
+
+    expect(hasMetaContent(value, 'generator', 'Mastodon')).toBe(false)
   })
 
   it('should return false for empty HTML', () => {
@@ -858,6 +1176,19 @@ describe('findDescendant', () => {
   })
 })
 
+describe('releaseParsedPage', () => {
+  it('should drop the parsed page so the same content is parsed again', () => {
+    const value = '<p id="card"></p>'
+    const cached = findElement(value, (element) => element.attribs.id === 'card')
+
+    expect(findElement(value, (element) => element.attribs.id === 'card')).toBe(cached)
+
+    releaseParsedPage()
+
+    expect(findElement(value, (element) => element.attribs.id === 'card')).not.toBe(cached)
+  })
+})
+
 describe('findElement', () => {
   it('should return the first element passing the test', () => {
     const value = `
@@ -935,7 +1266,7 @@ describe('findElements', () => {
   })
 
   it('should return an empty array when no element passes the test', () => {
-    expect(findElements('<p>Text</p>', (element) => element.name === 'img')).toEqual([])
+    expect(findElements('<p>Text</p>', (element) => element.name === 'img')).toHaveLength(0)
   })
 })
 
@@ -1061,11 +1392,11 @@ describe('getJsonLd', () => {
   it('should skip scripts of another type', () => {
     const value = '<script type="application/json">{"@type":"Person"}</script>'
 
-    expect(getJsonLd(value)).toEqual([])
+    expect(getJsonLd(value)).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
-    expect(getJsonLd('')).toEqual([])
+    expect(getJsonLd('')).toHaveLength(0)
   })
 })
 

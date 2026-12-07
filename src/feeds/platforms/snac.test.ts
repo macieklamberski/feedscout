@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { isSnacHtml, snacHandler } from './snac.js'
 
 const snacHtml = '<meta name="generator" content="snac/2.95"/>'
@@ -49,13 +50,13 @@ describe('snacHandler', () => {
     it('should not match without content', () => {
       expect(snacHandler.match('https://example.org/alice')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(snacHandler.match('not-a-url', snacHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should return empty array for the root', () => {
+      expect(snacHandler.resolve('https://snac.example/')).toHaveLength(0)
+    })
+
     it('should build the feed from the page path, not the origin', () => {
       const value = 'https://example.org/snac/alice'
       const expected = [
@@ -63,6 +64,17 @@ describe('snacHandler', () => {
       ]
 
       expect(snacHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a user as the page writes it', async () => {
+      const value = 'https://example.org/snac/alice+bob'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/snac/alice+bob.rss',
+        hint: { key: 'snac:posts', label: 'Posts' },
+      }
+      const [postsFeed] = await snacHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
     })
 
     it('should drop a trailing slash', () => {
@@ -111,7 +123,12 @@ describe('snacHandler', () => {
     })
 
     it('should return an empty array for the origin root', () => {
-      expect(snacHandler.resolve('https://example.org/')).toEqual([])
+      expect(snacHandler.resolve('https://example.org/')).toHaveLength(0)
+    })
+    it('should return an empty array for a url without an origin', () => {
+      const value = 'web+snac://example.org/alice'
+
+      expect(snacHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

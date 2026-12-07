@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
 import { spreakerHandler } from './spreaker.js'
 
 describe('spreakerHandler', () => {
@@ -6,7 +9,7 @@ describe('spreakerHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.spreaker.com/podcast/spreaker-live-show--1433865'],
       [true, 'https://spreaker.com/podcast/my-show--12345'],
-      [true, 'https://spreaker.com'],
+      [false, 'https://spreaker.com'],
       [false, 'https://example.com'],
     ]
 
@@ -20,6 +23,10 @@ describe('spreakerHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should return empty array for a URL outside Spreaker', () => {
+      expect(spreakerHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
     it('should return feed URL for podcast', () => {
       const value = 'https://www.spreaker.com/podcast/spreaker-live-show--1433865'
       const expected = [
@@ -59,19 +66,19 @@ describe('spreakerHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://www.spreaker.com/'
 
-      expect(spreakerHandler.resolve(value)).toEqual([])
+      expect(spreakerHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for paths without podcast ID', () => {
       const value = 'https://www.spreaker.com/podcast/my-show'
 
-      expect(spreakerHandler.resolve(value)).toEqual([])
+      expect(spreakerHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array when the podcast ID runs into letters', () => {
       const value = 'https://www.spreaker.com/podcast/my-show--12345x'
 
-      expect(spreakerHandler.resolve(value)).toEqual([])
+      expect(spreakerHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return feed URL for bare /show/{id} numeric path', () => {
@@ -108,6 +115,30 @@ describe('spreakerHandler', () => {
       ]
 
       expect(spreakerHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://www.spreaker.com/show/12345/episodes/feed'
+      const expected: DiscoverUriHint = { key: 'spreaker:podcast', label: 'Podcast' }
+
+      expect(spreakerHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('as a feed URL input', () => {
+    it('should return a show feed as given', async () => {
+      const value = 'https://www.spreaker.com/show/12345/episodes/feed'
+      const hint: DiscoverUriHint = { key: 'spreaker:podcast', label: 'Podcast' }
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [spreakerHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,32 +1,25 @@
-import { isHostOf } from 'trousse'
+import { paragraph } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['paragraph.com', 'www.paragraph.com']
-const userRegex = /^\/@([^/]+)/
+const feeds = withHintLabels(paragraph.feeds)
 
 export const paragraphHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return paragraph.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const userMatch = pathname.match(userRegex)
+    const page = paragraph.pages.readUrl(url)
 
-    if (!userMatch?.[1]) {
+    if (!page) {
       return []
     }
 
-    const username = userMatch[1]
-
-    return [
-      {
-        uri: `https://api.paragraph.com/blogs/rss/@${username}`,
-        hint: composeHint('paragraph:blog'),
-      },
-    ]
+    return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

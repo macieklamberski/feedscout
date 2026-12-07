@@ -1,90 +1,58 @@
-import { getPathSegments, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { gitlab } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMetaContent } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers group (guess, html), partly covers commits, project, tree.
+// Generic finds: branch-commits.
+// Handler needed for: activity, issues, merge-requests, releases, tags.
 
 export type GitlabUrl =
   | { kind: 'namespace'; namespace: string }
   | { kind: 'project'; namespace: string; projectPath: string; branch?: string }
 
-export const hosts = ['gitlab.com', 'www.gitlab.com']
-// GitLab names may contain dots, so only the feed suffix is cut off.
-const feedSuffixRegex = /\.atom$/i
-const excludedPaths = [
-  'explore',
-  'dashboard',
-  'projects',
-  'groups',
-  'search',
-  'admin',
-  'help',
-  'assets',
-  'users',
-  'api',
-  'jwt',
-  'oauth',
-  'profile',
-  'snippets',
-  'abuse_reports',
-  'invites',
-  'import',
-  'uploads',
-  'robots.txt',
-  'sitemap',
-  '-',
-]
+const feeds = withHintLabels(gitlab.feeds)
 
+// Every GitLab page prints its frontend config through the gon gem and loads its bundles from
+// /assets/webpack/. The og:site_name is operator-set text, which any page can carry.
 export const isGitlabHtml = (content: string): boolean => {
-  return hasMetaContent(content, 'og:site_name', 'GitLab')
+  return content.includes('window.gon={}') && content.includes('/assets/webpack/')
 }
 
 export const isGitlabHeaders = (headers: Headers): boolean => {
   return headers.has('x-gitlab-meta')
 }
 
-// Legacy project URLs put the feature straight after the project path, with no
-// `-` separator. A project can itself be named `tree`, so never cut at the
-// second segment.
-const legacyFeaturePaths = ['tree', 'commits']
-
-const splitProjectPath = (pathSegments: Array<string>): [Array<string>, Array<string>] => {
-  const dashIndex = pathSegments.indexOf('-')
-
-  if (dashIndex !== -1) {
-    return [pathSegments.slice(0, dashIndex), pathSegments.slice(dashIndex + 1)]
-  }
-
-  const featureIndex = pathSegments.findIndex((segment, index) => {
-    return index > 1 && isAnyOf(segment, legacyFeaturePaths)
-  })
-
-  if (featureIndex === -1) {
-    return [pathSegments, []]
-  }
-
-  return [pathSegments.slice(0, featureIndex), pathSegments.slice(featureIndex)]
-}
-
 export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
-  const [projectSegments, featureSegments] = splitProjectPath(getPathSegments(url))
-  const [first, ...rest] = projectSegments
-  const namespace = first?.replace(feedSuffixRegex, '')
+  const page = gitlab.pages.readUrl(url, { isAnyHost: true })
 
-  if (!namespace || isAnyOf(namespace, excludedPaths)) {
+  if (!page) {
     return
   }
 
-  if (rest.length === 0) {
-    return { kind: 'namespace', namespace }
+  // A group or user page and its tabs sit under /groups/ or /users/, before the account name.
+  if (page.key === 'group') {
+    return { kind: 'namespace', namespace: page.values.group.join('/') }
   }
 
-  const projectPath = [namespace, ...rest].join('/')
+  if (page.key === 'user') {
+    return { kind: 'namespace', namespace: page.values.user }
+  }
+
+  if (page.key === 'namespace') {
+    return { kind: 'namespace', namespace: page.values.namespace }
+  }
+
+  if (page.key === 'platform') {
+    return
+  }
+
+  const [namespace] = page.values.project
+  const projectPath = page.values.project.join('/')
 
   // Branch commits or tree page: .../-/(commits|tree)/{branch}.
-  if (isAnyOf(featureSegments[0], legacyFeaturePaths) && featureSegments[1]) {
-    return { kind: 'project', namespace, projectPath, branch: featureSegments[1] }
+  if (page.key === 'branch') {
+    return { kind: 'project', namespace, projectPath, branch: page.values.branch }
   }
 
   return { kind: 'project', namespace, projectPath }
@@ -92,78 +60,64 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 
 export const gitlabHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    const parsed = parseGitlabUrl(url)
-
-    if (!parsed) {
+    if (!parseGitlabUrl(url)) {
       return false
     }
 
-    if (isHostOf(url, hosts)) {
-      return true
+    const ownPage = gitlab.pages.readUrl(url)
+
+    // GitLab's own subdomains, such as about.gitlab.com, are its marketing and docs sites.
+    if (ownPage) {
+      return ownPage.key !== 'platform'
     }
 
-    // `og:site_name` is operator-set text, so a self-hosted match also needs a
-    // project path or the `/-/` separator.
-    if (parsed.kind === 'namespace' && !parseUrl(url)?.pathname.includes('/-/')) {
-      return false
-    }
-
-    if (content && isGitlabHtml(content)) {
-      return true
-    }
-
-    if (headers && isGitlabHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders }, url)
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
     const parsed = parseGitlabUrl(url)
+    const page = feeds.forSite(url)
 
-    // User or group page: gitlab.com/{namespace}.
-    if (parsed?.kind === 'namespace') {
-      return [{ uri: `${origin}/${parsed.namespace}.atom`, hint: composeHint('gitlab:activity') }]
-    }
-
-    if (parsed?.kind !== 'project') {
+    if (!parsed || !page) {
       return []
     }
 
-    // Project page: gitlab.com/{group}/{subgroup...}/{project}.
-    const { projectPath, branch } = parsed
-    const repoFeeds = [
-      {
-        uri: `${origin}/${projectPath}/-/releases.atom`,
-        hint: composeHint('gitlab:releases'),
-      },
-      {
-        uri: `${origin}/${projectPath}/-/tags?format=atom`,
-        hint: composeHint('gitlab:tags'),
-      },
-      {
-        uri: `${origin}/${projectPath}/-/issues.atom`,
-        hint: composeHint('gitlab:issues'),
-      },
-      {
-        uri: `${origin}/${projectPath}/-/merge_requests.atom`,
-        hint: composeHint('gitlab:merge-requests'),
-      },
-      {
-        uri: `${origin}/${projectPath}.atom`,
-        hint: composeHint('gitlab:activity'),
-      },
-    ]
+    const rawValues = gitlab.pages.readUrl(url)?.rawValues
 
-    if (branch) {
-      repoFeeds.unshift({
-        uri: `${origin}/${projectPath}/-/commits/${branch}?format=atom`,
-        hint: composeHint('gitlab:branch-commits'),
-      })
+    // User or group page: gitlab.com/{namespace}.
+    if (parsed.kind === 'namespace') {
+      return [
+        page.getFeedEntry('activity', {
+          values: { path: parsed.namespace.split('/') },
+          rawValues: { path: rawValues?.group ?? rawValues?.user ?? rawValues?.namespace },
+        }),
+      ]
     }
 
-    return repoFeeds
+    // Project page: gitlab.com/{group}/{subgroup...}/{project}.
+    const project = parsed.projectPath.split('/')
+    const { branch } = parsed
+    const projectRawValues = { ...rawValues, path: rawValues?.project }
+
+    if (branch) {
+      return [
+        page.getFeedEntry('branch-commits', { values: { project, branch }, rawValues }),
+        page.getFeedEntry('releases', { values: { project }, rawValues }),
+        page.getFeedEntry('tags', { values: { project }, rawValues }),
+        page.getFeedEntry('issues', { values: { project }, rawValues }),
+        page.getFeedEntry('merge-requests', { values: { project }, rawValues }),
+        page.getFeedEntry('activity', { values: { path: project }, rawValues: projectRawValues }),
+      ]
+    }
+
+    return [
+      page.getFeedEntry('releases', { values: { project }, rawValues }),
+      page.getFeedEntry('tags', { values: { project }, rawValues }),
+      page.getFeedEntry('issues', { values: { project }, rawValues }),
+      page.getFeedEntry('merge-requests', { values: { project }, rawValues }),
+      page.getFeedEntry('activity', { values: { path: project }, rawValues: projectRawValues }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

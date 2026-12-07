@@ -1,30 +1,35 @@
-import { isHostOf } from 'trousse'
+import { omnystudio } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, no public page.
+// Discoverability: Discoverable without handler.
 
-const hosts = ['omny.fm', 'www.omny.fm']
-const showPathRegex = /^\/shows\/([^/]+)/i
+const feeds = withHintLabels(omnystudio.feeds)
 
 export const omnystudioHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts) && showPathRegex.test(new URL(url).pathname)
+    return omnystudio.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const slug = pathname.match(showPathRegex)?.[1]
+    const page = omnystudio.pages.readUrl(url)
 
-    if (!slug) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `${origin}/shows/${slug}/playlists/podcast.rss`,
-        hint: composeHint('omnystudio:show'),
-      },
-    ]
+    const { values, rawValues } = page
+
+    // Playlist page: omny.fm/shows/{show}/playlists/{playlist}.
+    if (page.key === 'playlist') {
+      return [
+        feeds.getFeedEntry('playlist', { values, rawValues }),
+        feeds.getFeedEntry('show', { values, rawValues }),
+      ]
+    }
+
+    return [feeds.getFeedEntry('show', { values, rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

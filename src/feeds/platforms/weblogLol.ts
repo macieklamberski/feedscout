@@ -1,25 +1,29 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { weblogLol } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['weblog.lol']
+const feeds = withHintLabels(weblogLol.feeds)
 
 export const weblogLolHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return weblogLol.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = feeds.forSite(url)
 
-    uris.push({ uri: `${origin}/rss.xml`, hint: composeHint('weblog-lol:posts', 'rss') })
-    uris.push({ uri: `${origin}/atom.xml`, hint: composeHint('weblog-lol:posts', 'atom') })
-    uris.push({ uri: `${origin}/feed.json`, hint: composeHint('weblog-lol:posts', 'json') })
+    if (!weblogLol.pages.readUrl(url) || !page) {
+      return []
+    }
 
-    return uris
+    return [
+      page.getFeedEntry('posts', { format: 'rss' }),
+      page.getFeedEntry('posts', { format: 'atom' }),
+      page.getFeedEntry('posts', { format: 'json' }),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,122 +1,91 @@
-import { getAnyOf, isHostOf, parseUrl } from 'trousse'
+import { lobsters } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers comments, domain, home, newest, tag, top (guess, html).
-// Handler needed for: user.
+// Generic finds: domain, stories, tag, top.
+// Handler needed for: comments, newest.
 
-export type LobstersUrl =
-  | { kind: 'tag'; tags: string }
-  | { kind: 'domain'; domain: string }
-  | { kind: 'user'; username: string }
-
-const hosts = ['lobste.rs']
-const tagRegex = /^\/t\/([a-zA-Z0-9,_-]+)/i
-const domainRegex = /^\/domains\/([^/]+)/i
-const userRegex = /^\/~([a-zA-Z0-9_-]+)/i
-const topRegex = /^\/top(?:\/(1d|3d|1w|1m|1y))?\/?$/i
-const newestRegex = /^\/newest\/?$/i
-const commentsRegex = /^\/comments\/?$/i
-
-const topPeriods = ['1d', '3d', '1w', '1m', '1y']
-
-export const parseLobstersUrl = (url: string): LobstersUrl | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
-    return
-  }
-
-  const { pathname } = parsedUrl
-  // A comma joins several tags: /t/{tag1},{tag2}.
-  const tags = pathname.match(tagRegex)?.[1]
-
-  if (tags) {
-    return { kind: 'tag', tags }
-  }
-
-  const domain = pathname.match(domainRegex)?.[1]
-
-  if (domain) {
-    return { kind: 'domain', domain }
-  }
-
-  const username = pathname.match(userRegex)?.[1]
-
-  if (username) {
-    return { kind: 'user', username }
-  }
-}
+const feeds = withHintLabels(lobsters.feeds)
 
 export const lobstersHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return lobsters.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const parsed = parseLobstersUrl(url)
+    const page = lobsters.pages.readUrl(url)
 
-    if (parsed?.kind === 'tag') {
-      return [{ uri: `https://lobste.rs/t/${parsed.tags}.rss`, hint: composeHint('lobsters:tag') }]
+    if (!page) {
+      return []
     }
 
-    if (parsed?.kind === 'domain') {
+    const { rawValues } = page
+
+    // The site-wide stories, newest and comments feeds need no value from the page, so every page
+    // builds them after its own feeds.
+    // A comma joins several tags: /t/{tag1},{tag2}.
+    if (page.key === 'tag') {
       return [
-        {
-          uri: `https://lobste.rs/domains/${parsed.domain}.rss`,
-          hint: composeHint('lobsters:domain'),
-        },
+        feeds.getFeedEntry('tag', { values: page.values, rawValues }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
       ]
     }
 
-    if (parsed?.kind === 'user') {
+    if (page.key === 'domain') {
       return [
-        {
-          uri: `https://lobste.rs/~${parsed.username}/stories.rss`,
-          hint: composeHint('lobsters:stories'),
-        },
+        feeds.getFeedEntry('domain', { values: page.values, rawValues }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
       ]
     }
 
-    const topMatch = pathname.match(topRegex)
-
-    // Top page, all time or for a period: /top or /top/{period}.
-    if (topMatch) {
-      const period = getAnyOf(topMatch[1], topPeriods)
-
-      if (period) {
-        return [
-          {
-            uri: `https://lobste.rs/top/${period}/rss`,
-            hint: composeHint('lobsters:top'),
-          },
-        ]
-      }
-
-      return [{ uri: 'https://lobste.rs/top/rss', hint: composeHint('lobsters:top') }]
-    }
-
-    // Newest page.
-    if (newestRegex.test(pathname)) {
-      return [{ uri: 'https://lobste.rs/newest.rss', hint: composeHint('lobsters:newest') }]
-    }
-
-    // Comments page.
-    if (commentsRegex.test(pathname)) {
+    if (page.key === 'user') {
       return [
-        {
-          uri: 'https://lobste.rs/comments.rss',
-          hint: composeHint('lobsters:comments'),
-        },
+        feeds.getFeedEntry('user-stories', { values: page.values, rawValues }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
       ]
     }
 
-    // Homepage or other pages - return main feed.
+    // The top page without a period redirects to the one-week page.
+    if (page.key === 'top') {
+      const variant = page.values.period ? undefined : 'default-period'
+
+      return [
+        feeds.getFeedEntry('top', { values: page.values, rawValues, variant }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
+      ]
+    }
+
+    if (page.key === 'newest') {
+      return [
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('comments'),
+      ]
+    }
+
+    if (page.key === 'comments') {
+      return [
+        feeds.getFeedEntry('comments'),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+      ]
+    }
+
     return [
-      { uri: 'https://lobste.rs/rss', hint: composeHint('lobsters:stories') },
-      { uri: 'https://lobste.rs/comments.rss', hint: composeHint('lobsters:comments') },
+      feeds.getFeedEntry('stories'),
+      feeds.getFeedEntry('newest'),
+      feeds.getFeedEntry('comments'),
     ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

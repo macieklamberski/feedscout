@@ -1,40 +1,42 @@
-import { getSubdomain } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { fireside } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['fireside.fm']
-
-// Fireside's own services, not shows.
-const excludedSubdomains = ['app', 'assets', 'blog', 'feeds', 'help', 'media', 'status', 'www']
+const feeds = withHintLabels(fireside.feeds)
 
 export const firesideHandler: PlatformHandler = {
   match: (url) => {
-    const slug = getSubdomain(url, domains)
-
-    return slug !== undefined && !excludedSubdomains.includes(slug)
+    return fireside.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const slug = getSubdomain(url, domains)
+    const page = fireside.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if (!slug) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const uris: Array<DiscoverUriEntry> = []
+    const { values, rawValues } = page
 
-    uris.push({
-      uri: `https://feeds.fireside.fm/${slug}/rss`,
-      hint: composeHint('fireside:podcast', 'rss'),
-    })
-    uris.push({
-      uri: `https://${slug}.fireside.fm/json`,
-      hint: composeHint('fireside:podcast', 'json'),
-    })
+    // A tag page, /tags/{tag}, has a feed of the episodes with that tag.
+    if (values.tag) {
+      return [
+        pageFeeds.getFeedEntry('tag', { values, rawValues }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+        pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+        pageFeeds.getFeedEntry('blog'),
+      ]
+    }
 
-    return uris
+    return [
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('podcast', { values, rawValues, format: 'json' }),
+      pageFeeds.getFeedEntry('blog'),
+    ]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

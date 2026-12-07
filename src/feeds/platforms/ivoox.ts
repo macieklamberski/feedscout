@@ -1,39 +1,52 @@
-import { isHostOf } from 'trousse'
+import { ivoox } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: podcast.
 
-const hosts = ['ivoox.com', 'www.ivoox.com']
+export type IvooxPage = { kind: 'podcast' | 'episode'; podcastId: string }
 
-const podcastRegex = /_sq_f(\d+)_\d+\.html$/i
-const episodeRegex = /_rf_\d+_\d+\.html$/i
-// An episode page names its show in the JSON-LD `partOfSeries`, among links to other shows.
-const partOfSeriesRegex = /"partOfSeries":\{[^}]*_sq_f(\d+)_/
+// An episode page names its show's url in the JSON-LD `partOfSeries`, among links to other shows.
+const partOfSeriesRegex = /"partOfSeries":\{[^{}]*?"(?:url|@id)":"([^"]+)"/
+
+const feeds = withHintLabels(ivoox.feeds)
+
+export const getIvooxPage = (url: string, content: string | undefined): IvooxPage | undefined => {
+  const page = ivoox.pages.readUrl(url)
+
+  if (!page) {
+    return
+  }
+
+  if (page.key === 'podcast') {
+    return { kind: 'podcast', podcastId: page.values.podcastId }
+  }
+
+  const seriesUrl = content?.match(partOfSeriesRegex)?.[1]
+  const series = ivoox.pages.readUrl(seriesUrl ?? '')
+
+  if (series?.key !== 'podcast') {
+    return
+  }
+
+  return { kind: 'episode', podcastId: series.values.podcastId }
+}
 
 export const ivooxHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return ivoox.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const { pathname } = new URL(url)
-    let podcastId = pathname.match(podcastRegex)?.[1]
+    const page = getIvooxPage(url, content)
 
-    if (!podcastId && episodeRegex.test(pathname)) {
-      podcastId = content?.match(partOfSeriesRegex)?.[1]
-    }
-
-    if (!podcastId) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://feeds.ivoox.com/feed_fg_f${podcastId}_filtro_1.xml`,
-        hint: composeHint('ivoox:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { podcastId: page.podcastId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

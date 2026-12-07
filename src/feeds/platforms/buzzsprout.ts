@@ -1,35 +1,25 @@
-import { getPathSegments, isHostOf } from 'trousse'
+import { buzzsprout } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['buzzsprout.com', 'www.buzzsprout.com']
-const numericRegex = /^\d+$/
+const feeds = withHintLabels(buzzsprout.feeds)
 
 export const buzzsproutHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return buzzsprout.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const pathSegments = getPathSegments(url)
+    const page = buzzsprout.pages.readUrl(url)
 
-    if (pathSegments.length === 0) {
+    if (!page) {
       return []
     }
 
-    const podcastId = pathSegments[0]
-
-    if (!numericRegex.test(podcastId)) {
-      return []
-    }
-
-    return [
-      {
-        uri: `https://rss.buzzsprout.com/${podcastId}.rss`,
-        hint: composeHint('buzzsprout:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

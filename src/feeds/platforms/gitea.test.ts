@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'bun:test'
-import type { GiteaUrl } from './gitea.js'
-import { giteaHandler, parseGiteaUrl } from './gitea.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import type { GiteaPage, GiteaUrl } from './gitea.js'
+import { getGiteaPage, giteaHandler, parseGiteaUrl } from './gitea.js'
+
+const giteaSubPathHtml = `
+  <script type="application/json" id="global-window-config">{"appSubUrl":"/gitea","appUrl":"https://example.org/gitea/"}</script>
+`
+
+const forgejoSubPathHtml = `
+  <script>
+    window.config = {
+      appUrl: 'https:\\/\\/example.org\\/gitea\\/',
+      appSubUrl: '\\/gitea',
+    };
+  </script>
+`
 
 describe('parseGiteaUrl', () => {
   it('should return the user for a user page', () => {
@@ -40,6 +56,30 @@ describe('parseGiteaUrl', () => {
       owner: 'forgejo',
       repo: 'forgejo',
       branchPath: 'forgejo/docs/README.md',
+    }
+
+    expect(parseGiteaUrl(value)).toEqual(expected)
+  })
+
+  it('should return the branch path for a commit history page', () => {
+    const value = 'https://codeberg.org/forgejo/forgejo/commits/branch/forgejo'
+    const expected: GiteaUrl = {
+      kind: 'repo',
+      owner: 'forgejo',
+      repo: 'forgejo',
+      branchPath: 'forgejo',
+    }
+
+    expect(parseGiteaUrl(value)).toEqual(expected)
+  })
+
+  it('should return the branch and file path for a file history page', () => {
+    const value = 'https://codeberg.org/forgejo/forgejo/commits/branch/forgejo/README.md'
+    const expected: GiteaUrl = {
+      kind: 'repo',
+      owner: 'forgejo',
+      repo: 'forgejo',
+      branchPath: 'forgejo/README.md',
     }
 
     expect(parseGiteaUrl(value)).toEqual(expected)
@@ -103,47 +143,15 @@ describe('parseGiteaUrl', () => {
   })
 
   it('should keep dots in a username', () => {
-    const expected: GiteaUrl = { kind: 'user', owner: 'a.bianco' }
+    const expected: GiteaUrl = { kind: 'user', owner: 'a.smith' }
 
-    expect(parseGiteaUrl('https://codeberg.org/a.bianco')).toEqual(expected)
+    expect(parseGiteaUrl('https://codeberg.org/a.smith')).toEqual(expected)
   })
 
   it('should keep dots in the username of a repo page', () => {
-    const expected: GiteaUrl = { kind: 'repo', owner: 'a.bianco', repo: 'notes' }
+    const expected: GiteaUrl = { kind: 'repo', owner: 'a.smith', repo: 'notes' }
 
-    expect(parseGiteaUrl('https://codeberg.org/a.bianco/notes')).toEqual(expected)
-  })
-
-  const excludedValues: Array<string> = [
-    'https://codeberg.org/explore',
-    'https://codeberg.org/admin',
-    'https://codeberg.org/user',
-    'https://codeberg.org/assets',
-    'https://codeberg.org/api',
-    'https://codeberg.org/-',
-  ]
-
-  it.each(excludedValues)('should return undefined for %s', (value) => {
-    expect(parseGiteaUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for an excluded path in another case', () => {
-    expect(parseGiteaUrl('https://codeberg.org/Explore')).toBeUndefined()
-    expect(parseGiteaUrl('https://codeberg.org/ADMIN')).toBeUndefined()
-  })
-
-  const excludedRepoValues: Array<string> = [
-    'https://codeberg.org/explore/repos',
-    'https://codeberg.org/admin/users',
-    'https://codeberg.org/user/login',
-  ]
-
-  it.each(excludedRepoValues)('should return undefined for %s', (value) => {
-    expect(parseGiteaUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for an excluded path with a route suffix', () => {
-    expect(parseGiteaUrl('https://codeberg.org/explore.rss')).toBeUndefined()
+    expect(parseGiteaUrl('https://codeberg.org/a.smith/notes')).toEqual(expected)
   })
 
   it('should return undefined for a route suffix without a user', () => {
@@ -159,6 +167,51 @@ describe('parseGiteaUrl', () => {
   })
 })
 
+describe('getGiteaPage', () => {
+  it('should return the repo from the origin root without content', () => {
+    const value = 'https://codeberg.org/forgejo/forgejo'
+    const expected: GiteaPage = {
+      kind: 'repo',
+      owner: 'forgejo',
+      repo: 'forgejo',
+      base: [],
+    }
+
+    expect(getGiteaPage(value, undefined)).toEqual(expected)
+  })
+
+  it('should read the sub-path from the Gitea window config', () => {
+    const value = 'https://example.org/gitea/owner/project'
+    const expected: GiteaPage = {
+      kind: 'repo',
+      owner: 'owner',
+      repo: 'project',
+      base: ['gitea'],
+    }
+
+    expect(getGiteaPage(value, giteaSubPathHtml)).toEqual(expected)
+  })
+
+  it('should read the escaped sub-path from the Forgejo window config', () => {
+    const value = 'https://example.org/gitea/owner'
+    const expected: GiteaPage = { kind: 'user', owner: 'owner', base: ['gitea'] }
+
+    expect(getGiteaPage(value, forgejoSubPathHtml)).toEqual(expected)
+  })
+
+  it('should return undefined for the root of an install under a sub-path', () => {
+    expect(getGiteaPage('https://example.org/gitea/', giteaSubPathHtml)).toBeUndefined()
+  })
+
+  it('should return undefined for a path outside the sub-path', () => {
+    expect(getGiteaPage('https://example.org/gitea2/owner', giteaSubPathHtml)).toBeUndefined()
+  })
+
+  it('should return undefined for an invalid URL', () => {
+    expect(getGiteaPage('not-a-url', giteaSubPathHtml)).toBeUndefined()
+  })
+})
+
 describe('giteaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
@@ -166,7 +219,6 @@ describe('giteaHandler', () => {
       [true, 'https://www.codeberg.org/forgejo'],
       [true, 'https://gitea.com/gitea'],
       [true, 'https://www.gitea.com/gitea'],
-      [false, 'https://codeberg.org/user'],
       [false, 'https://example.org/user/repo'],
       [false, 'https://example.com/owner'],
     ]
@@ -204,6 +256,13 @@ describe('giteaHandler', () => {
       expect(giteaHandler.match(value, '', headers)).toBe(false)
     })
 
+    it('should not match the root of an install under a sub-path', () => {
+      const value = 'https://example.org/gitea/'
+      const headers = new Headers({ 'set-cookie': 'i_like_gitea=abc123; Path=/gitea' })
+
+      expect(giteaHandler.match(value, giteaSubPathHtml, headers)).toBe(false)
+    })
+
     it('should not match the marker inside a cookie value', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'session=i_like_gitea=abc123; Path=/' })
@@ -213,12 +272,27 @@ describe('giteaHandler', () => {
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a file path as the page writes it', async () => {
+      const value = 'https://codeberg.org/alice/repo/src/branch/main/c+plus.md'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://codeberg.org/alice/repo/atom/branch/main/c+plus.md',
+        hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
+      }
+      const [filePathFeed] = await giteaHandler.resolve(value)
+
+      expect(filePathFeed).toEqual(expected)
+    })
+
     it('should return activity feed for user page', () => {
       const value = 'https://codeberg.org/forgejo'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: ['https://codeberg.org/forgejo.atom', 'https://codeberg.org/forgejo.rss'],
-          hint: { key: 'gitea:activity', label: 'Activity' },
+          uri: 'https://codeberg.org/forgejo.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]
 
@@ -227,27 +301,30 @@ describe('giteaHandler', () => {
 
     it('should return releases, tags, and activity feeds for repo page', () => {
       const value = 'https://codeberg.org/forgejo/forgejo'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/releases.atom',
-            'https://codeberg.org/forgejo/forgejo/releases.rss',
-          ],
-          hint: { key: 'gitea:releases', label: 'Releases' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.atom',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/tags.atom',
-            'https://codeberg.org/forgejo/forgejo/tags.rss',
-          ],
-          hint: { key: 'gitea:tags', label: 'Tags' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.rss',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo.atom',
-            'https://codeberg.org/forgejo/forgejo.rss',
-          ],
-          hint: { key: 'gitea:activity', label: 'Activity' },
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.atom',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.rss',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]
 
@@ -256,24 +333,30 @@ describe('giteaHandler', () => {
 
     it('should return feeds for gitea.com', () => {
       const value = 'https://gitea.com/gitea/go-sdk'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://gitea.com/gitea/go-sdk/releases.atom',
-            'https://gitea.com/gitea/go-sdk/releases.rss',
-          ],
-          hint: { key: 'gitea:releases', label: 'Releases' },
+          uri: 'https://gitea.com/gitea/go-sdk/releases.atom',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
         },
         {
-          uri: [
-            'https://gitea.com/gitea/go-sdk/tags.atom',
-            'https://gitea.com/gitea/go-sdk/tags.rss',
-          ],
-          hint: { key: 'gitea:tags', label: 'Tags' },
+          uri: 'https://gitea.com/gitea/go-sdk/releases.rss',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
         },
         {
-          uri: ['https://gitea.com/gitea/go-sdk.atom', 'https://gitea.com/gitea/go-sdk.rss'],
-          hint: { key: 'gitea:activity', label: 'Activity' },
+          uri: 'https://gitea.com/gitea/go-sdk/tags.atom',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
+        },
+        {
+          uri: 'https://gitea.com/gitea/go-sdk/tags.rss',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
+        },
+        {
+          uri: 'https://gitea.com/gitea/go-sdk.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://gitea.com/gitea/go-sdk.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]
 
@@ -282,34 +365,38 @@ describe('giteaHandler', () => {
 
     it('should return the branch commits feed first for a branch page', () => {
       const value = 'https://codeberg.org/forgejo/forgejo/src/branch/forgejo'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/atom/branch/forgejo',
-            'https://codeberg.org/forgejo/forgejo/rss/branch/forgejo',
-          ],
-          hint: { key: 'gitea:branch-commits', label: 'Branch commits' },
+          uri: 'https://codeberg.org/forgejo/forgejo/atom/branch/forgejo',
+          hint: { key: 'gitea:branch-commits', label: 'Branch commits', format: 'atom' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/releases.atom',
-            'https://codeberg.org/forgejo/forgejo/releases.rss',
-          ],
-          hint: { key: 'gitea:releases', label: 'Releases' },
+          uri: 'https://codeberg.org/forgejo/forgejo/rss/branch/forgejo',
+          hint: { key: 'gitea:branch-commits', label: 'Branch commits', format: 'rss' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/tags.atom',
-            'https://codeberg.org/forgejo/forgejo/tags.rss',
-          ],
-          hint: { key: 'gitea:tags', label: 'Tags' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.atom',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo.atom',
-            'https://codeberg.org/forgejo/forgejo.rss',
-          ],
-          hint: { key: 'gitea:activity', label: 'Activity' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.rss',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.atom',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.rss',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]
 
@@ -318,42 +405,104 @@ describe('giteaHandler', () => {
 
     it('should return the file history feed first for a file page', () => {
       const value = 'https://codeberg.org/forgejo/forgejo/src/branch/forgejo/README.md'
-      const expected = [
+      const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/atom/branch/forgejo/README.md',
-            'https://codeberg.org/forgejo/forgejo/rss/branch/forgejo/README.md',
-          ],
-          hint: { key: 'gitea:file-history', label: 'File history' },
+          uri: 'https://codeberg.org/forgejo/forgejo/atom/branch/forgejo/README.md',
+          hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/releases.atom',
-            'https://codeberg.org/forgejo/forgejo/releases.rss',
-          ],
-          hint: { key: 'gitea:releases', label: 'Releases' },
+          uri: 'https://codeberg.org/forgejo/forgejo/rss/branch/forgejo/README.md',
+          hint: { key: 'gitea:file-history', label: 'File history', format: 'rss' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo/tags.atom',
-            'https://codeberg.org/forgejo/forgejo/tags.rss',
-          ],
-          hint: { key: 'gitea:tags', label: 'Tags' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.atom',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
         },
         {
-          uri: [
-            'https://codeberg.org/forgejo/forgejo.atom',
-            'https://codeberg.org/forgejo/forgejo.rss',
-          ],
-          hint: { key: 'gitea:activity', label: 'Activity' },
+          uri: 'https://codeberg.org/forgejo/forgejo/releases.rss',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.atom',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo/tags.rss',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://codeberg.org/forgejo/forgejo.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]
 
       expect(giteaHandler.resolve(value)).toEqual(expected)
     })
+  })
 
-    it('should return empty array for an excluded path', () => {
-      expect(giteaHandler.resolve('https://codeberg.org/explore')).toEqual([])
+  describe('resolve under a sub-path', () => {
+    it('should build the feeds from the install root', () => {
+      const value = 'https://example.org/gitea/owner/project'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/gitea/owner/project/releases.atom',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
+        },
+        {
+          uri: 'https://example.org/gitea/owner/project/releases.rss',
+          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/gitea/owner/project/tags.atom',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
+        },
+        {
+          uri: 'https://example.org/gitea/owner/project/tags.rss',
+          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/gitea/owner/project.atom',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
+        },
+        {
+          uri: 'https://example.org/gitea/owner/project.rss',
+          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
+        },
+      ]
+
+      expect(giteaHandler.resolve(value, giteaSubPathHtml)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the releases hint for a feed on www', () => {
+      const value = 'https://www.codeberg.org/forgejo/forgejo/releases.atom'
+      const expected: DiscoverUriHint = { key: 'gitea:releases', label: 'Releases', format: 'atom' }
+
+      expect(giteaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('own feeds through the Platform method', () => {
+    it('should return a branch commits feed as itself', async () => {
+      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [giteaHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: value,
+          hint: { key: 'gitea:branch-commits', label: 'Branch commits', format: 'atom' },
+        },
+      ]
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,47 +1,56 @@
-import { getPathSegments, isSubdomainOf } from 'trousse'
+import { parseUrl } from 'trousse'
+import { wix } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMetaContent } from '../../common/utils.js'
+import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['wixsite.com']
+const feeds = withHintLabels(wix.feeds)
 
 export const isWixHtml = (content: string): boolean => {
-  return (
-    hasMetaContent(content, 'generator', 'Wix.com') || content.includes('static.parastorage.com')
-  )
+  if (hasMetaContent(content, 'generator', 'Wix.com')) {
+    return true
+  }
+
+  const script = findElement(content, (element) => {
+    return (
+      element.name === 'script' && wix.pages.readUrl(element.attribs.src ?? '')?.key === 'asset'
+    )
+  })
+
+  return script !== undefined
 }
 
 export const isWixHeaders = (headers: Headers): boolean => {
   return headers.has('x-wix-request-id')
 }
 
-// A free site lives under a path on `{account}.wixsite.com`, whose root answers 404.
-const getSiteUrl = (url: string): string => {
-  const { origin } = new URL(url)
-  const [site] = getPathSegments(url)
-
-  return isSubdomainOf(url, domains) && site ? `${origin}/${site}` : origin
-}
-
 export const wixHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!URL.canParse(url)) {
+    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
       return false
     }
 
-    if (content && isWixHtml(content)) {
-      return true
-    }
-
-    if (headers && isWixHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return parseUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    return [{ uri: `${getSiteUrl(url)}/blog-feed.xml`, hint: composeHint('wix:blog') }]
+    const page = wix.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    // A free site lives under a path on `{account}.wixsite.com` or `{account}.wixstudio.com`, whose
+    // root answers 404.
+    if (page?.key === 'freeSite') {
+      return [pageFeeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
+    }
+
+    return [pageFeeds.getFeedEntry('blog')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { isMobilizonHtml, mobilizonHandler } from './mobilizon.js'
 
 const mobilizonHtml =
@@ -28,13 +29,13 @@ describe('mobilizonHandler', () => {
     it('should not match without content', () => {
       expect(mobilizonHandler.match('https://example.org/@group')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(mobilizonHandler.match('not-a-url', mobilizonHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should return empty array for a URL that does not parse', () => {
+      expect(mobilizonHandler.resolve('not-a-url')).toHaveLength(0)
+    })
+
     it('should return the group and instance feeds for a group page', () => {
       const value = 'https://example.org/@group'
       const expected = [
@@ -49,6 +50,17 @@ describe('mobilizonHandler', () => {
       ]
 
       expect(mobilizonHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://example.org/@board+games'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/@board+games/feed/atom',
+        hint: { key: 'mobilizon:group', label: 'Group' },
+      }
+      const [groupFeed] = await mobilizonHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {

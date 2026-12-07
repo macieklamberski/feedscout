@@ -1,11 +1,13 @@
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { homeland } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getCookieNames, hasMetaContent } from '../../common/utils.js'
+import { getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers topics (html), partly covers node.
+// Generic finds: topics.
+// Handler needed for: node.
 
-const nodePathRegex = /\/topics\/node(\d+)(?:\/|$)/i
+const feeds = withHintLabels(homeland.feeds)
 
 export const isHomelandHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'Homeland')
@@ -17,35 +19,28 @@ export const isHomelandHeaders = (headers: Headers): boolean => {
 
 export const homelandHandler: PlatformHandler = {
   match: (url, content, headers) => {
-    if (!URL.canParse(url)) {
+    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders }, url)) {
       return false
     }
 
-    if (content && isHomelandHtml(content)) {
-      return true
-    }
-
-    if (headers && isHomelandHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return homeland.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const node = pathname.match(nodePathRegex)?.[1]
-    const uris: Array<DiscoverUriEntry> = []
+    const page = homeland.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (node) {
-      uris.push({
-        uri: `${origin}/topics/node${node}/feed`,
-        hint: composeHint('homeland:node'),
-      })
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    uris.push({ uri: `${origin}/topics/feed`, hint: composeHint('homeland:topics') })
+    if (page.key === 'node') {
+      return [
+        pageFeeds.getFeedEntry('node', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('topics'),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('topics')]
   },
 }

@@ -1,34 +1,26 @@
-import { isHostOf } from 'trousse'
+import { ximalaya } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: album.
 
-const hosts = ['www.ximalaya.com', 'ximalaya.com']
-
-// Match /album/{id} (canonical) or /{userid}/album/{id} (legacy form).
-const albumRegex = /(?:^|\/)album\/(\d+)/i
+const feeds = withHintLabels(ximalaya.feeds)
 
 export const ximalayaHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return ximalaya.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { pathname } = new URL(url)
-    const albumMatch = pathname.match(albumRegex)
-    const id = albumMatch?.[1]
+    const page = ximalaya.pages.readUrl(url)
 
-    if (!id) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://www.ximalaya.com/album/${id}.xml`,
-        hint: composeHint('ximalaya:album'),
-      },
-    ]
+    return [feeds.getFeedEntry('album', { values: page.values, rawValues: page.rawValues })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

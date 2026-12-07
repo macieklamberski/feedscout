@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { hubzillaHandler, isHubzillaHtml } from './hubzilla.js'
 
 const hubzillaHtml = '<meta name="generator" content="hubzilla" />'
@@ -47,13 +48,20 @@ describe('hubzillaHandler', () => {
     it('should not match without content', () => {
       expect(hubzillaHandler.match('https://example.org/channel/alice')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(hubzillaHandler.match('not-a-url', hubzillaHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should keep the plus of a channel as the page writes it', async () => {
+      const value = 'https://example.org/channel/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/feed/c+plus',
+        hint: { key: 'hubzilla:channel', label: 'Channel' },
+      }
+      const [channelFeed] = await hubzillaHandler.resolve(value)
+
+      expect(channelFeed).toEqual(expected)
+    })
+
     it('should return the channel feed', () => {
       const value = 'https://example.org/channel/alice'
       const expected = [
@@ -67,7 +75,7 @@ describe('hubzillaHandler', () => {
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(hubzillaHandler.resolve('https://example.org/')).toEqual([])
+      expect(hubzillaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
   })
 })

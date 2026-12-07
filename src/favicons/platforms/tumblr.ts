@@ -1,3 +1,4 @@
+import { tumblr as tumblrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { parseTumblrUrl, tumblrHandler as tumblrFeedHandler } from '../../feeds/platforms/tumblr.js'
 
@@ -6,11 +7,12 @@ export const tumblrHandler: PlatformHandler = {
 
   resolve: (url) => {
     const blog = parseTumblrUrl(url)?.blog
+    const icon = tumblrFavicons.getFaviconUrl('icon', { values: { blog } })
 
-    if (!blog) {
+    if (!icon) {
       return []
     }
 
-    return [{ uri: `https://api.tumblr.com/v2/blog/${blog}/avatar/512` }]
+    return [{ uri: icon }]
   },
 }

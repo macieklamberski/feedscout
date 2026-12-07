@@ -76,17 +76,24 @@ describe('mybbHandler', () => {
     it('should not match another page', () => {
       expect(mybbHandler.match('https://example.com/', '<html></html>', new Headers())).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(mybbHandler.match('not-a-url', mybbHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
+    it('should return empty array for a URL that does not parse', () => {
+      expect(mybbHandler.resolve('not-a-url')).toHaveLength(0)
+    })
+
     it('should build the board feeds from the root path', () => {
       const value = 'https://example.com/community/index.php'
 
       expect(mybbHandler.resolve(value, mybbHtml)).toEqual(boardFeeds)
+    })
+
+    it('should build the board feeds from a root path with a trailing slash', () => {
+      const value = 'https://example.com/community/index.php'
+      const content = '<script>var rootpath = "https://example.com/community/";</script>'
+
+      expect(mybbHandler.resolve(value, content)).toEqual(boardFeeds)
     })
 
     it('should build the board feeds from the page directory without a root path', () => {

@@ -1,11 +1,13 @@
-import { parseUrl } from 'trousse'
+import { misskey } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasAnyMeta, hasElementWithId } from '../../common/utils.js'
+import { hasAnyMeta, hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: posts.
 
-const profileRegex = /^\/@([^/.]+)/
+const feeds = withHintLabels(misskey.feeds)
+
 const metaMarkers: Array<[string, string]> = [
   ['application-name', 'Misskey'],
   ['application-name', 'Sharkey'], // Fork, same feed routes
@@ -16,43 +18,28 @@ export const isMisskeyHtml = (content: string): boolean => {
 }
 
 export const misskeyHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!content || !isMisskeyHtml(content)) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isMisskeyHtml }, url)) {
       return false
     }
 
-    const parsedUrl = parseUrl(url)
-
-    if (!parsedUrl) {
-      return false
-    }
-
-    const { pathname } = parsedUrl
-
-    return profileRegex.test(pathname)
+    return misskey.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const match = pathname.match(profileRegex)
+    const page = misskey.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!match?.[1]) {
+    if (!page || !pageFeeds) {
       return []
     }
 
+    const { values, rawValues } = page
+
     return [
-      {
-        uri: `${origin}/@${match[1]}.atom`,
-        hint: composeHint('misskey:posts', 'atom'),
-      },
-      {
-        uri: `${origin}/@${match[1]}.rss`,
-        hint: composeHint('misskey:posts', 'rss'),
-      },
-      {
-        uri: `${origin}/@${match[1]}.json`,
-        hint: composeHint('misskey:posts', 'json'),
-      },
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rss' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'json' }),
     ]
   },
 }

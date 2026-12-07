@@ -1,15 +1,30 @@
-import { isSubdomainOf } from 'trousse'
+import { wpengine } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { wordpressHandler } from './wordpress.js'
+import { composeWordpressFeeds, getWordpressFeedHint } from './wordpress.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog.
+// Generic finds: comments, post-comments.
+// Handler needed for: posts.
 
-const domains = ['wpenginepowered.com', 'wpengine.com']
+const feeds = withHintLabels(wpengine.feeds)
 
 export const wpengineHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return wpengine.pages.readUrl(url) !== undefined
   },
-  resolve: wordpressHandler.resolve,
+
+  resolve: (url, content) => {
+    const page = wpengine.pages.readUrl(url)
+
+    if (!page) {
+      return []
+    }
+
+    return composeWordpressFeeds(feeds, page, content)
+  },
+
+  getFeedHint: (url) => {
+    return getWordpressFeedHint(wpengine.feeds, url)
+  },
 }

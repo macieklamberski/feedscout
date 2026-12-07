@@ -1,28 +1,22 @@
-import { getAnyOf, isAnyOf, isHostOf, parseUrl } from 'trousse'
+import { getAnyOf } from 'trousse'
+import { hatenaBookmark } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: bookmarks, hot-category, new-category.
+// Handler needed for: hot, new, search, site.
 
 export type HatenaBookmarkUrl =
-  | { kind: 'search'; searchType: string }
-  | { kind: 'site'; site: string }
-  | { kind: 'user'; username: string }
+  | { kind: 'hotentry'; category?: string }
+  | { kind: 'entrylist'; category?: string }
+  | { kind: 'search'; query: string; params: Record<string, string | undefined> }
+  | { kind: 'site'; site: Array<string>; sort?: string }
+  | { kind: 'user'; username: string; tag?: string }
+  | { kind: 'home' }
 
-const hosts = ['b.hatena.ne.jp']
-
-const listRegex = /^\/(hotentry|entrylist)(?:\/([a-z]+))?\/?$/i
-const searchRegex = /^\/search\/(tag|text|title)\/?$/i
-const siteRegex = /^\/site\/([^/].*)/i
-
-// A Hatena ID: 3 to 32 characters, starting with a letter and ending with a letter or digit.
-// The user feed at /{id}.rss carries the ID too.
-const userRegex = /^\/([a-zA-Z][a-zA-Z0-9_-]{1,30}[a-zA-Z0-9])(?:\.rss)?(?:\/|$)/i
-
-const bookmarkLists = ['hotentry', 'entrylist']
-
+// The `all` category is the whole list, which its page links as the bare feed.
 const categories = [
-  'all',
   'economics',
   'entertainment',
   'fun',
@@ -34,119 +28,133 @@ const categories = [
   'social',
 ]
 
-const searchTypes = ['tag', 'text', 'title']
-
-// Reserved first segments that are site sections, not usernames.
-const excludedPaths = [
-  'articles',
-  'config',
-  'entry',
-  'entrylist',
-  'guide',
-  'help',
-  'hotentry',
-  'images',
-  'login',
-  'my',
-  'q',
-  'register',
-  'search',
-  'site',
-]
+const feeds = withHintLabels(hatenaBookmark.feeds)
 
 export const parseHatenaBookmarkUrl = (url: string): HatenaBookmarkUrl | undefined => {
-  const parsedUrl = parseUrl(url)
+  const page = hatenaBookmark.pages.readUrl(url)
 
-  if (!parsedUrl || !isHostOf(parsedUrl, hosts)) {
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-  const searchType = getAnyOf(pathname.match(searchRegex)?.[1], searchTypes)
+  // An unknown category falls back to the whole list.
+  if (page.key === 'hotentry' || page.key === 'entrylist') {
+    const category = 'category' in page.values ? page.values.category : undefined
 
-  if (searchType) {
-    return { kind: 'search', searchType }
+    return { kind: page.key, category: getAnyOf(category, categories) }
   }
 
-  const site = pathname.match(siteRegex)?.[1]
+  // The old search path answers 301 to /q/{query}, with `target` set for a text or title search.
+  // A search without a query lands on the home page.
+  if (page.key === 'search') {
+    const { target, sort, users, date_range, safe } = page.values
+    const query = 'query' in page.values ? page.values.query?.join('/') : page.values.q
 
-  if (site) {
-    return { kind: 'site', site }
+    if (!query) {
+      return { kind: 'home' }
+    }
+
+    return { kind: 'search', query, params: { target, sort, users, date_range, safe } }
   }
 
-  const username = pathname.match(userRegex)?.[1]
-
-  if (!username || isAnyOf(username, excludedPaths)) {
-    return
+  if (page.key === 'site') {
+    return { kind: 'site', site: page.values.site ?? [], sort: page.values.sort }
   }
 
-  return { kind: 'user', username }
+  // A user page filtered by tag links the feed of that tag.
+  if (page.key === 'user') {
+    return { kind: 'user', username: page.values.username, tag: page.values.tag }
+  }
+
+  return { kind: 'home' }
 }
 
 export const hatenaBookmarkHandler: PlatformHandler = {
   match: (url) => {
-    return isHostOf(url, hosts)
+    return parseHatenaBookmarkUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname, searchParams } = new URL(url)
-    const listMatch = pathname.match(listRegex)
-
-    // Hot and new entry listings, site-wide or per category.
-    if (listMatch?.[1]) {
-      const [, rawList, rawCategory] = listMatch
-      const list = getAnyOf(rawList, bookmarkLists)
-      const category = getAnyOf(rawCategory, categories)
-      const isHot = list === 'hotentry'
-      // An unknown category falls back to the whole list.
-      const suffix = category ? `/${category}` : ''
-
-      return [
-        {
-          uri: `${origin}/${list}${suffix}.rss`,
-          hint: composeHint(isHot ? 'hatena-bookmark:hot' : 'hatena-bookmark:new'),
-        },
-      ]
-    }
-
     const parsed = parseHatenaBookmarkUrl(url)
 
+    if (!parsed) {
+      return []
+    }
+
+    // The hot and new entry lists need no value from the page, so every page builds them after its
+    // own feeds.
+    if (parsed.kind === 'hotentry') {
+      const { category } = parsed
+
+      if (!category) {
+        return [feeds.getFeedEntry('hot'), feeds.getFeedEntry('new')]
+      }
+
+      return [
+        feeds.getFeedEntry('hot-category', { values: { category } }),
+        feeds.getFeedEntry('hot'),
+        feeds.getFeedEntry('new'),
+      ]
+    }
+
+    if (parsed.kind === 'entrylist') {
+      const { category } = parsed
+
+      if (!category) {
+        return [feeds.getFeedEntry('new'), feeds.getFeedEntry('hot')]
+      }
+
+      return [
+        feeds.getFeedEntry('new-category', { values: { category } }),
+        feeds.getFeedEntry('hot'),
+        feeds.getFeedEntry('new'),
+      ]
+    }
+
     // Search and per-site listings answer with RSS when `mode=rss` is set.
-    searchParams.set('mode', 'rss')
-
-    if (parsed?.kind === 'search') {
+    if (parsed.kind === 'search') {
       return [
-        {
-          uri: `${origin}/search/${parsed.searchType}?${searchParams}`,
-          hint: composeHint('hatena-bookmark:search'),
-        },
+        feeds.getFeedEntry('search', {
+          values: { ...parsed.params, query: parsed.query },
+          rawValues: hatenaBookmark.pages.readUrl(url)?.rawValues,
+        }),
+        feeds.getFeedEntry('hot'),
+        feeds.getFeedEntry('new'),
       ]
     }
 
-    if (parsed?.kind === 'site') {
+    if (parsed.kind === 'site') {
       return [
-        {
-          uri: `${origin}/site/${parsed.site}?${searchParams}`,
-          hint: composeHint('hatena-bookmark:site'),
-        },
+        feeds.getFeedEntry('site', {
+          values: { site: parsed.site, sort: parsed.sort },
+          rawValues: hatenaBookmark.pages.readUrl(url)?.rawValues,
+        }),
+        feeds.getFeedEntry('hot'),
+        feeds.getFeedEntry('new'),
       ]
     }
 
-    // User bookmarks: /{username} or /{username}/bookmark.
-    if (parsed?.kind === 'user') {
+    // User bookmarks: /{username} or /{username}/bookmark, with an optional tag.
+    if (parsed.kind === 'user') {
+      const { username, tag } = parsed
+
+      if (tag) {
+        return [
+          feeds.getFeedEntry('user-tag', { values: { username, tag } }),
+          feeds.getFeedEntry('hot'),
+          feeds.getFeedEntry('new'),
+        ]
+      }
+
       return [
-        {
-          uri: `${origin}/${parsed.username}/bookmark.rss`,
-          hint: composeHint('hatena-bookmark:bookmarks'),
-        },
+        feeds.getFeedEntry('bookmarks', { values: { username } }),
+        feeds.getFeedEntry('hot'),
+        feeds.getFeedEntry('new'),
       ]
     }
 
-    return [
-      {
-        uri: `${origin}/hotentry.rss`,
-        hint: composeHint('hatena-bookmark:hot'),
-      },
-    ]
+    return [feeds.getFeedEntry('hot'), feeds.getFeedEntry('new')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

@@ -1,41 +1,56 @@
-import { getSubdomain, isAnyOf } from 'trousse'
+import { transistor } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const domains = ['transistor.fm']
+export type TransistorPage = { kind: 'show'; slug: string }
 
-// The show page links its feed, and the feed slug is not always the subdomain.
-const feedSlugRegex = /https:\/\/feeds\.transistor\.fm\/([\w-]+)/
+const feeds = withHintLabels(transistor.feeds)
 
-// Reserved Transistor subdomains that aren't user shows. Without this guard the
-// handler emits feeds.transistor.fm/{www|share|support|...} URLs that 404.
-const reservedSlugs = ['www', 'feeds', 'share', 'support', 'help', 'developers', 'api', 'cdn']
+const readFeedSlug = (href: string | undefined): string | undefined => {
+  const feed = transistor.feeds.readUrl(href ?? '')
+
+  if (feed?.key !== 'podcast') {
+    return
+  }
+
+  return feed.values.slug
+}
+
+export const getTransistorPage = (
+  url: string,
+  content: string | undefined,
+): TransistorPage | undefined => {
+  const page = transistor.pages.readUrl(url)
+
+  if (!page) {
+    return
+  }
+
+  // The show page links its feed, and the feed slug is not always the subdomain.
+  const feedLink = findElement(content, (element) => {
+    return readFeedSlug(element.attribs.href) !== undefined
+  })
+
+  return { kind: 'show', slug: readFeedSlug(feedLink?.attribs.href) ?? page.values.slug }
+}
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    const slug = getSubdomain(url, domains)
-
-    if (!slug) {
-      return false
-    }
-
-    return !isAnyOf(slug, reservedSlugs)
+    return transistor.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
-    const slug = content?.match(feedSlugRegex)?.[1] ?? getSubdomain(url, domains)
+    const page = getTransistorPage(url, content)
 
-    if (!slug) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://feeds.transistor.fm/${slug}`,
-        hint: composeHint('transistor:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { slug: page.slug } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

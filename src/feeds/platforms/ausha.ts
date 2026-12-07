@@ -1,38 +1,41 @@
-import { getPathSegments, isAnyOf, isHostOf } from 'trousse'
+import { ausha } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers smartlink, smartlinkEpisode (html).
-// Handler needed for: episode, show.
+// Handler needed for: podcast.
 
-const hosts = ['podcast.ausha.co', 'smartlink.ausha.co']
+export type AushaPage = { kind: 'show'; feedId: string }
 
 // The feed id is opaque: show and episode pages carry it only in the markup.
-const feedIdRegex = /feed\.ausha\.co\/(\w+)/
+const feedIdRegex = /feed\.ausha\.co\/(\w+)/i
 
-const excludedPaths = [
-  'c', // Channel pages, which list several shows
-]
+const feeds = withHintLabels(ausha.feeds)
+
+export const getAushaPage = (url: string, content: string | undefined): AushaPage | undefined => {
+  const feedId = content?.match(feedIdRegex)?.[1]
+
+  if (!ausha.pages.readUrl(url) || !feedId) {
+    return
+  }
+
+  return { kind: 'show', feedId }
+}
 
 export const aushaHandler: PlatformHandler = {
   match: (url) => {
-    if (!isHostOf(url, hosts)) {
-      return false
-    }
-
-    const [slug] = getPathSegments(url)
-
-    return !!slug && !isAnyOf(slug, excludedPaths)
+    return ausha.pages.readUrl(url) !== undefined
   },
 
-  resolve: (_url, content) => {
-    const id = content?.match(feedIdRegex)?.[1]
+  resolve: (url, content) => {
+    const page = getAushaPage(url, content)
 
-    if (!id) {
+    if (!page) {
       return []
     }
 
-    return [{ uri: `https://feed.ausha.co/${id}`, hint: composeHint('ausha:podcast') }]
+    return [feeds.getFeedEntry('podcast', { values: { feedId: page.feedId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

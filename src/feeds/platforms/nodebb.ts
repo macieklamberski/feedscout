@@ -1,47 +1,73 @@
-import { parseUrl } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { includesAnyOf } from 'trousse'
+import { nodebb } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils.js'
 
-// Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: category, topic.
+// Handler needed for: popular, recent.
 
-const nodebbRegex = /nodebb/i
-const categoryRegex = /\/category\/(\d+)/i
-const topicRegex = /\/topic\/(\d+)/i
+// The page config prints the install's sub-path, such as `/forum`, and an empty one at the root.
+const relativePathRegex = /"relative_path":"(?<relativePath>\/[^"]*)"/
+
+const feeds = withHintLabels(nodebb.feeds)
 
 export const isNodebbHeaders = (headers: Headers): boolean => {
-  return nodebbRegex.test(headers.get('x-powered-by') ?? '')
+  return includesAnyOf(headers.get('x-powered-by'), 'nodebb')
+}
+
+export const getNodebbBase = (content: string | undefined): string => {
+  return content?.match(relativePathRegex)?.groups?.relativePath ?? ''
 }
 
 export const nodebbHandler: PlatformHandler = {
-  match: (url, _content, headers) => {
-    return Boolean(parseUrl(url)) && Boolean(headers && isNodebbHeaders(headers))
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
+      return false
+    }
+
+    return nodebb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const categoryId = pathname.match(categoryRegex)?.[1]
-    const topicId = pathname.match(topicRegex)?.[1]
-    const uris: Array<DiscoverUriEntry> = []
+  resolve: (url, content) => {
+    const page = nodebb.pages.readUrl(url, { isAnyHost: true, base: getNodebbBase(content) })
 
-    if (topicId) {
-      uris.push({
-        uri: `${origin}/topic/${topicId}.rss`,
-        hint: composeHint('nodebb:topic'),
-      })
+    if (!page) {
+      return []
     }
 
-    if (categoryId) {
-      uris.push({
-        uri: `${origin}/category/${categoryId}.rss`,
-        hint: composeHint('nodebb:category'),
-      })
+    const { scheme, host, base } = page.values
+    const site = { scheme, host, base }
+
+    if (page.key === 'topic' && page.values.categoryId) {
+      return [
+        feeds.getFeedEntry('topic', { values: { ...site, topicId: page.values.topicId } }),
+        feeds.getFeedEntry('category', { values: { ...site, categoryId: page.values.categoryId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
+      ]
     }
 
-    uris.push({ uri: `${origin}/recent.rss`, hint: composeHint('nodebb:recent') })
-    uris.push({ uri: `${origin}/popular.rss`, hint: composeHint('nodebb:popular') })
+    if (page.key === 'topic') {
+      return [
+        feeds.getFeedEntry('topic', { values: { ...site, topicId: page.values.topicId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
+      ]
+    }
 
-    return uris
+    if (page.key === 'category') {
+      return [
+        feeds.getFeedEntry('category', { values: { ...site, categoryId: page.values.categoryId } }),
+        feeds.getFeedEntry('recent', { values: site }),
+        feeds.getFeedEntry('popular', { values: site }),
+      ]
+    }
+
+    return [
+      feeds.getFeedEntry('recent', { values: site }),
+      feeds.getFeedEntry('popular', { values: site }),
+    ]
   },
 }

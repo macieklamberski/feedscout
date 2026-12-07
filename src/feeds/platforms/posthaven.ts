@@ -1,35 +1,35 @@
-import { isSubdomainOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { posthaven } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog (html), partly covers tag.
+// Generic finds: posts.
+// Handler needed for: tag.
 
-const domains = ['posthaven.com']
-const tagRegex = /^\/tag\/([^/]+)/i
+const feeds = withHintLabels(posthaven.feeds)
 
 export const posthavenHandler: PlatformHandler = {
   match: (url) => {
-    return isSubdomainOf(url, domains)
+    return posthaven.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const { origin, pathname } = new URL(url)
-    const uris: Array<DiscoverUriEntry> = []
+    const page = posthaven.pages.readUrl(url)
+    const pageFeeds = feeds.forSite(url)
 
-    // Tag page: /tag/{tag} — Posthaven serves an undocumented per-tag Atom feed.
-    const tagMatch = pathname.match(tagRegex)
-
-    if (tagMatch?.[1]) {
-      uris.push({
-        uri: `${origin}/tag/${tagMatch[1]}.atom`,
-        hint: composeHint('posthaven:tag'),
-      })
+    if (!page || !pageFeeds) {
+      return []
     }
 
-    uris.push({ uri: `${origin}/posts.atom`, hint: composeHint('posthaven:posts') })
+    if (page.key === 'tag') {
+      return [
+        pageFeeds.getFeedEntry('tag', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('posts'),
+      ]
+    }
 
-    return uris
+    return [pageFeeds.getFeedEntry('posts')]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

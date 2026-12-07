@@ -1,39 +1,57 @@
-import { isHostOf } from 'trousse'
+import { spotifyForCreators } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const hosts = ['creators.spotify.com']
+export type SpotifyForCreatorsPage = { kind: 'show'; stationId: string }
 
-const showRegex = /^\/pod\/(?:show|profile)\/[^/]+(?:\/|$)/i
-// The page's alternate link omits `/s/` and ends on an HTML page. A show without RSS
-// carries a `stationId` but no feed link, and its `/s/` feed answers 404. Generic discovery
-// finds the feed only where the page also shows a visible `/s/` link, on 2 of the 4 shows
-// measured, so the block above holds for those shows alone.
-const feedUrlRegex = /anchor\.fm\/(?:s\/)?([\da-f]+)\/podcast\/rss/
+const feeds = withHintLabels(spotifyForCreators.feeds)
+
+const readStationId = (href: string | undefined): string | undefined => {
+  const page = spotifyForCreators.pages.readUrl(href ?? '')
+
+  if (page?.key !== 'station') {
+    return
+  }
+
+  return page.values.stationId
+}
+
+export const getSpotifyForCreatorsPage = (
+  url: string,
+  content: string | undefined,
+): SpotifyForCreatorsPage | undefined => {
+  // The alternate link omits `/s/` and ends on HTML, and a show without RSS answers 404 on `/s/`.
+  // Only 2 of the 4 shows measured also show a visible `/s/` link, which generic discovery reads,
+  // so the block above holds for those shows alone.
+  const feedLink = findElement(content, (element) => {
+    return readStationId(element.attribs.href) !== undefined
+  })
+  const stationId = readStationId(feedLink?.attribs.href)
+
+  if (spotifyForCreators.pages.readUrl(url)?.key !== 'show' || !stationId) {
+    return
+  }
+
+  return { kind: 'show', stationId }
+}
 
 export const spotifyForCreatorsHandler: PlatformHandler = {
   match: (url) => {
-    if (!isHostOf(url, hosts)) {
-      return false
-    }
-
-    return showRegex.test(new URL(url).pathname)
+    return spotifyForCreators.pages.readUrl(url)?.key === 'show'
   },
 
-  resolve: (_url, content) => {
-    const stationId = content?.match(feedUrlRegex)?.[1]
+  resolve: (url, content) => {
+    const page = getSpotifyForCreatorsPage(url, content)
 
-    if (!stationId) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://anchor.fm/s/${stationId}/podcast/rss`,
-        hint: composeHint('spotify-for-creators:podcast'),
-      },
-    ]
+    return [feeds.getFeedEntry('podcast', { values: { stationId: page.stationId } })]
   },
+
+  getFeedHint: feeds.getFeedHint,
 }

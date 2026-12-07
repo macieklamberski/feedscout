@@ -1,7 +1,68 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
-import { anyWordMatchesAnyOf, isAnyOf } from 'trousse'
-import locales from './locales.json' with { type: 'json' }
+import {
+  anyWordMatchesAnyOf,
+  decodePercent,
+  escapeRegex,
+  getSubdomain,
+  isAnyOf,
+  isHostname,
+  isInteger,
+  isLooseMatch,
+  isString,
+  parseUrl,
+  startsWithAnyOf,
+  stripWww,
+} from 'trousse'
+import locales from '../locales.json' with { type: 'json' }
 import type { DiscoverUriHint, FetchFn } from './types.js'
+
+export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
+
+type ParsedPage = {
+  document: ReturnType<typeof parseDocument>
+  metas: Array<Element>
+}
+
+export type PageMarkers = {
+  html?: (content: string, url?: string) => boolean
+  headers?: (headers: Headers) => boolean
+}
+
+type ProcessConcurrentlyOptions = {
+  concurrency: number
+  shouldStop?: () => boolean
+}
+
+export const digitsRegex = /^\d+$/
+export const alphanumericOrHyphenRegex = /^[A-Za-z0-9-]+$/
+export const hexRegex = /^[0-9a-f]+$/i
+export const hexOrHyphenRegex = /^[0-9a-f-]+$/i
+export const wordRegex = /^\w+$/
+export const wordOrHyphenRegex = /^[\w-]+$/
+export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
+export const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
+export const formatSuffixRegex = /\.[a-z]+$/i
+
+// A brand's domain under any top-level domain of two or more letters, or under a `co.` or `com.`
+// country second level, as `blogspot.de`, `blogspot.cat`, `blogspot.co.uk` and `blogspot.com.br`.
+export const getBrandDomainRegex = (brand: string): RegExp => {
+  return new RegExp(`^${escapeRegex(brand)}\\.(?:[a-z]{2,}|(?:co|com)\\.[a-z]{2})$`)
+}
+
+// The `id` group the regex reads from the value, when it is all digits.
+export const getNumericId = (value: string | undefined, regex: RegExp): string | undefined => {
+  const id = value?.match(regex)?.groups?.id
+
+  if (id && digitsRegex.test(id)) {
+    return id
+  }
+}
+
+// An encoded slash belongs to its part, so the raw spelling splits before it decodes.
+export const decodeSegments = (value: string): Array<string> => {
+  return value.split('/').map((segment) => decodePercent(segment))
+}
 
 export const composeHint = (key: string, format?: DiscoverUriHint['format']): DiscoverUriHint => {
   const label = locales.hints[key as keyof typeof locales.hints]
@@ -25,7 +86,7 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
   return async (url, options) => {
     const response = await fetchFn(url, options)
 
-    if (typeof response.body === 'string') {
+    if (isString(response.body)) {
       return response
     }
 
@@ -38,7 +99,7 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
 
 // Coerce to a positive integer, falling back when missing or invalid (NaN, < 1, non-integer).
 export const toPositiveInteger = (value: number | undefined, fallback: number): number => {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : fallback
+  return isInteger(value) && value >= 1 ? value : fallback
 }
 
 export const normalizeMimeType = (type: string): string => {
@@ -60,13 +121,6 @@ export const isOfAllowedMimeType = (
   return isAnyOf(type, allowedTypes, normalizeMimeType)
 }
 
-export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
-
-type ParsedPage = {
-  document: ReturnType<typeof parseDocument>
-  metas: Array<Element>
-}
-
 let lastParsedContent: string | undefined
 let lastParsedPage: ParsedPage | undefined
 
@@ -86,6 +140,12 @@ const getParsedPage = (content: string): ParsedPage => {
   }
 
   return lastParsedPage
+}
+
+// The single-slot cache would otherwise hold the last page's DOM until another page is parsed.
+export const releaseParsedPage = (): void => {
+  lastParsedContent = undefined
+  lastParsedPage = undefined
 }
 
 export const findElement = (
@@ -143,7 +203,7 @@ export const getScriptText = (content: string, id: string): string | undefined =
 
 export const getJsonLd = (content: string): Array<unknown> => {
   const scripts = DomUtils.findAll((element) => {
-    return element.name === 'script' && isAnyOf(element.attribs.type ?? '', ['application/ld+json'])
+    return element.name === 'script' && isAnyOf(element.attribs.type, 'application/ld+json')
   }, getParsedPage(content).document.children)
   const blocks: Array<unknown> = []
 
@@ -163,19 +223,14 @@ const isMetaWithKey = (element: Element, key: string): boolean => {
     return false
   }
 
-  return name?.toLowerCase() === key || property?.toLowerCase() === key
+  return isAnyOf(name, key) || isAnyOf(property, key)
 }
 
 // Check if HTML contains a meta tag matching a name or property attribute with the given
 // content value (case-insensitive prefix match).
 export const hasMetaContent = (content: string, name: string, value: string): boolean => {
-  const key = name.toLowerCase()
-  const lowercasedValue = value.toLowerCase()
-
   return getParsedPage(content).metas.some((meta) => {
-    return (
-      isMetaWithKey(meta, key) && meta.attribs.content.toLowerCase().startsWith(lowercasedValue)
-    )
+    return isMetaWithKey(meta, name) && startsWithAnyOf(meta.attribs.content, value)
   })
 }
 
@@ -188,8 +243,65 @@ export const getCookieNames = (headers: Headers): Array<string> => {
   return Array.from(cookies.matchAll(cookieNameRegex), (match) => match[1])
 }
 
-const scriptSegmentRegex = /\/[^/]*\.php$/i
+// A script takes path info, as in `/app.php/help/faq`, and a rewritten page is an HTML file.
+const scriptSegmentRegex = /\/[^/]*\.(?:php(?:\/.*)?|html?)$/i
 const trailingSlashRegex = /\/$/
+
+// The subdomain a platform gives one of its users: a single label other than `www`, which is the
+// platform's own site everywhere.
+export const getTenantSubdomain = (
+  url: string | URL,
+  domains: Array<string | RegExp>,
+): string | undefined => {
+  const subdomain = getSubdomain(url, domains)
+
+  if (!subdomain || subdomain.includes('.')) {
+    return
+  }
+
+  if (isAnyOf(subdomain, 'www')) {
+    return
+  }
+
+  return subdomain
+}
+
+// A URL used as a marker names the site only on the page's own host and under a root that holds
+// the page.
+export const isRootOfPage = (rootUrl: string, url: string): boolean => {
+  const parsedRootUrl = parseUrl(rootUrl)
+  const parsedUrl = parseUrl(url)
+
+  if (!parsedRootUrl || !parsedUrl) {
+    return false
+  }
+
+  if (stripWww(parsedRootUrl.hostname) !== stripWww(parsedUrl.hostname)) {
+    return false
+  }
+
+  const rootPath = parsedRootUrl.pathname.replace(trailingSlashRegex, '')
+
+  return `${parsedUrl.pathname}/`.startsWith(`${rootPath}/`)
+}
+
+// A value written into a host passes only when the parsed URL keeps it as the whole host, so
+// `a@b.example` or `open/x` cuts no other host out of it. The URL parser also keeps `a,b.example`
+// and `a~b.example`, and a final dot spells the host a second way. A label may start or end with
+// `-`, as live tenants on LiveJournal and Tumblr do.
+export const getHostOrigin = (host: string): string | undefined => {
+  const parsedUrl = parseUrl(`https://${host}`)
+
+  if (!parsedUrl || !isLooseMatch(parsedUrl.hostname, host)) {
+    return
+  }
+
+  if (!isHostname(parsedUrl.hostname) || parsedUrl.hostname.endsWith('.')) {
+    return
+  }
+
+  return parsedUrl.origin
+}
 
 export const getScriptDirectory = (pathname: string): string => {
   return pathname.replace(scriptSegmentRegex, '').replace(trailingSlashRegex, '')
@@ -199,11 +311,27 @@ export const hasAnyMeta = (content: string, markers: Array<[string, string]>): b
   return markers.some(([name, value]) => hasMetaContent(content, name, value))
 }
 
+// Whether the page carries a platform's marker in its markup or its response headers.
+export const hasMarker = (
+  content: string | undefined,
+  headers: Headers | undefined,
+  markers: PageMarkers,
+  url?: string,
+): boolean => {
+  if (content && markers.html?.(content, url)) {
+    return true
+  }
+
+  if (headers && markers.headers?.(headers)) {
+    return true
+  }
+
+  return false
+}
+
 // Read the content value of the first meta tag with the given name or property attribute.
 export const getMetaContent = (content: string, name: string): string | undefined => {
-  const key = name.toLowerCase()
-
-  return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, key))?.attribs.content
+  return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }
 
 export const matchesAnyOfLinkSelectors = (
@@ -226,21 +354,18 @@ export const matchesAnyOfLinkSelectors = (
 
 export const processConcurrently = async <T>(
   items: Array<T>,
-  processFn: (item: T) => Promise<void>,
-  options: {
-    concurrency: number
-    shouldStop?: () => boolean
-  },
+  processFn: (item: T, index: number) => Promise<void>,
+  options: ProcessConcurrentlyOptions,
 ): Promise<void> => {
   let index = 0
 
   const runWorker = async (): Promise<void> => {
     while (index < items.length && !options.shouldStop?.()) {
-      const item = items[index++]
+      const itemIndex = index++
 
       // processFn reports its own errors, so one failure does not stop the others.
       try {
-        await processFn(item)
+        await processFn(items[itemIndex], itemIndex)
       } catch {}
     }
   }

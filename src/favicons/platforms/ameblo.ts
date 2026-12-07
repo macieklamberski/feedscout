@@ -1,12 +1,23 @@
-import { isNonEmptyString } from 'trousse'
+import { isHttpUrl, isNonEmptyString, parseJson } from 'trousse'
+import { ameblo } from 'urlatlas'
+import { ameblo as amebloFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseAmebloUrl } from '../../feeds/platforms/ameblo.js'
 
 const initDataPrefix = 'window.INIT_DATA='
 
+type AmebloInitData = {
+  bloggerState?: { bloggerMap?: Record<string, { profile?: { image_filepath?: unknown } }> }
+}
+
+const getProfileImage = (initData: string, username: string): unknown => {
+  const blogger = parseJson<AmebloInitData>(initData)?.bloggerState?.bloggerMap?.[username]
+
+  return blogger?.profile?.image_filepath
+}
+
 export const amebloHandler: PlatformHandler = {
   match: (url) => {
-    return parseAmebloUrl(url) !== undefined
+    return ameblo.pages.readUrl(url) !== undefined
   },
 
   resolve: (url, content) => {
@@ -14,7 +25,7 @@ export const amebloHandler: PlatformHandler = {
       return []
     }
 
-    const username = parseAmebloUrl(url)?.username
+    const username = ameblo.pages.readUrl(url)?.values.username
     const start = content.indexOf(initDataPrefix)
     // The same inline script assigns more globals right after INIT_DATA.
     const end = content.indexOf(';window.', start)
@@ -23,18 +34,18 @@ export const amebloHandler: PlatformHandler = {
       return []
     }
 
-    const initData = JSON.parse(content.slice(start + initDataPrefix.length, end))
-    const image = initData?.bloggerState?.bloggerMap?.[username]?.profile?.image_filepath
+    const image = getProfileImage(content.slice(start + initDataPrefix.length, end), username)
 
-    if (!isNonEmptyString(image)) {
+    if (!isNonEmptyString(image) || !isHttpUrl(image)) {
       return []
     }
 
-    // The uploaded profile image keeps its original aspect ratio. The `cpd` parameter makes
-    // the image server return a square crop of the given size.
-    const icon = new URL(image)
-    icon.searchParams.set('cpd', '200')
+    if (amebloFavicons.readUrl(image)?.key === 'placeholder') {
+      return []
+    }
 
-    return [{ uri: icon.href }]
+    // The uploaded profile image keeps its original aspect ratio, and the main favicon URL asks
+    // the image server for a square crop.
+    return [{ uri: amebloFavicons.getMainFaviconUrl(image) ?? image }]
   },
 }

@@ -1,92 +1,56 @@
-import { getAnyOf, getPathSegments, isAnyOf } from 'trousse'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { bookwyrm } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, hasMetaContent } from '../../common/utils.js'
+import { hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers profile, shelf.
-
-export type BookwyrmUrl =
-  | { kind: 'profile'; username: string }
-  | { kind: 'shelf'; username: string; section: string; shelf: string }
-  | { kind: 'subpage'; username: string }
+// Generic finds: activity, shelf.
+// Handler needed for: comments, quotes, reviews.
 
 // The trailing boundary keeps sibling repositories such as `bookwyrm-docs` out.
-const sourceLinkRegex = /github\.com\/bookwyrm-social\/bookwyrm(?![\w-])/
+const sourceLinkRegex = /github\.com\/bookwyrm-social\/bookwyrm(?![\w-])/i
 
-const shelfSections = ['shelf', 'books']
+const feeds = withHintLabels(bookwyrm.feeds)
 
 export const isBookwyrmHtml = (content: string): boolean => {
   return sourceLinkRegex.test(content) || hasMetaContent(content, 'generator', 'BookWyrm')
 }
 
-export const parseBookwyrmUrl = (url: string): BookwyrmUrl | undefined => {
-  const [prefix, username, section, shelf] = getPathSegments(url)
-
-  if (!isAnyOf(prefix, 'user') || !username) {
-    return
-  }
-
-  if (!section) {
-    return { kind: 'profile', username }
-  }
-
-  const shelfSection = getAnyOf(section, shelfSections)
-
-  if (shelfSection && shelf) {
-    return { kind: 'shelf', username, section: shelfSection, shelf }
-  }
-
-  return { kind: 'subpage', username }
-}
-
 export const bookwyrmHandler: PlatformHandler = {
-  match: (url, content) => {
-    if (!content || !isBookwyrmHtml(content)) {
+  match: (url, content, headers) => {
+    if (!hasMarker(content, headers, { html: isBookwyrmHtml }, url)) {
       return false
     }
 
-    return parseBookwyrmUrl(url) !== undefined
+    return bookwyrm.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const { origin } = new URL(url)
-    const parsed = parseBookwyrmUrl(url)
+    const page = bookwyrm.pages.readUrl(url, { isAnyHost: true })
+    const pageFeeds = feeds.forSite(url)
 
-    if (!parsed) {
+    if (!page || !pageFeeds) {
       return []
     }
 
-    const { username } = parsed
-    const uris: Array<DiscoverUriEntry> = []
+    const { values, rawValues } = page
 
-    // Shelf page: /user/{username}/(shelf|books)/{shelf-id}, so the shelf feed goes first.
-    if (parsed.kind === 'shelf') {
-      uris.push({
-        uri: `${origin}/user/${username}/${parsed.section}/${parsed.shelf}/rss`,
-        hint: composeHint('bookwyrm:shelf'),
-      })
+    // A shelf page gets its shelf feed first.
+    if (page.key === 'shelf') {
+      return [
+        pageFeeds.getFeedEntry('shelf', { values, rawValues }),
+        pageFeeds.getFeedEntry('activity', { values, rawValues }),
+        pageFeeds.getFeedEntry('reviews', { values, rawValues }),
+        pageFeeds.getFeedEntry('quotes', { values, rawValues }),
+        pageFeeds.getFeedEntry('comments', { values, rawValues }),
+      ]
     }
 
-    uris.push(
-      {
-        uri: `${origin}/user/${username}/rss`,
-        hint: composeHint('bookwyrm:activity'),
-      },
-      {
-        uri: `${origin}/user/${username}/rss-reviews`,
-        hint: composeHint('bookwyrm:reviews'),
-      },
-      {
-        uri: `${origin}/user/${username}/rss-quotes`,
-        hint: composeHint('bookwyrm:quotes'),
-      },
-      {
-        uri: `${origin}/user/${username}/rss-comments`,
-        hint: composeHint('bookwyrm:comments'),
-      },
-    )
-
-    return uris
+    return [
+      pageFeeds.getFeedEntry('activity', { values, rawValues }),
+      pageFeeds.getFeedEntry('reviews', { values, rawValues }),
+      pageFeeds.getFeedEntry('quotes', { values, rawValues }),
+      pageFeeds.getFeedEntry('comments', { values, rawValues }),
+    ]
   },
 }

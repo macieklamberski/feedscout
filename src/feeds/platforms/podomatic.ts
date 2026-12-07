@@ -1,53 +1,41 @@
-import { getSubdomain, isHostOf, parseUrl } from 'trousse'
+import { isPresent } from 'trousse'
+import { podomatic } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, podomatic.com no longer resolves in DNS, from any resolver.
+// Discoverability: Discoverable without handler.
 
-const domains = ['podomatic.com']
-const hosts = ['podomatic.com', 'www.podomatic.com']
-const directoryPathRegex = /^\/podcasts\/([^/]+)/i
-const excludedSubdomains = ['www', 'api', 'assets', 'static']
+export type PodomaticUrl = { kind: 'podcast'; show: string }
 
-const getShow = (url: string): string | undefined => {
-  const parsedUrl = parseUrl(url)
+const feeds = withHintLabels(podomatic.feeds)
 
-  if (!parsedUrl) {
+export const parsePodomaticUrl = (url: string): PodomaticUrl | undefined => {
+  const page = podomatic.pages.readUrl(url)
+
+  if (!page) {
     return
   }
 
-  const { pathname } = parsedUrl
-
-  if (isHostOf(url, hosts)) {
-    return pathname.match(directoryPathRegex)?.[1]
-  }
-
-  const subdomain = getSubdomain(url, domains)
-
-  if (!subdomain) {
-    return
-  }
-
-  return excludedSubdomains.includes(subdomain) ? undefined : subdomain
+  return { kind: 'podcast', show: page.values.show }
 }
 
 export const podomaticHandler: PlatformHandler = {
   match: (url) => {
-    return Boolean(getShow(url))
+    return parsePodomaticUrl(url) !== undefined
   },
 
   resolve: (url) => {
-    const show = getShow(url)
+    const page = podomatic.pages.readUrl(url)
 
-    if (!show) {
+    if (!page) {
       return []
     }
 
-    return [
-      {
-        uri: `https://${show}.podomatic.com/rss2.xml`,
-        hint: composeHint('podomatic:show'),
-      },
-    ]
+    // A show has its own subdomain, where the directory page of the show redirects.
+    return [feeds.getFeedEntry('show', { values: page.values, rawValues: page.rawValues })].filter(
+      isPresent,
+    )
   },
+
+  getFeedHint: feeds.getFeedHint,
 }
