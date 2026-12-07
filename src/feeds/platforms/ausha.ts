@@ -1,19 +1,18 @@
 import { ausha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findTextUrlValue } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: podcast.
 
 export type AushaPage = { kind: 'show'; feedId: string }
 
-// The feed id is opaque: show and episode pages carry it only in the markup.
-const feedIdRegex = /feed\.ausha\.co\/(\w+)/i
-
 const feeds = withHintLabels(ausha.feeds)
 
 export const getAushaPage = (url: string, content: string | undefined): AushaPage | undefined => {
-  const feedId = content?.match(feedIdRegex)?.[1]
+  // The feed id is opaque: show and episode pages carry it only in the markup.
+  const feedId = findTextUrlValue(content, (href) => ausha.feeds.readUrl(href)?.values.feedId)
 
   if (!ausha.pages.readUrl(url) || !feedId) {
     return

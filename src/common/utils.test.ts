@@ -6,6 +6,7 @@ import {
   findDescendant,
   findElement,
   findElements,
+  findTextUrlValue,
   getBrandDomainRegex,
   getCookieNames,
   getHostOrigin,
@@ -1155,6 +1156,58 @@ describe('getMetaContent', () => {
     expect(getMetaContent(first, 'generator')).toBe('Drupal')
     expect(getMetaContent(second, 'generator')).toBe('Joomla')
     expect(getMetaContent(first, 'generator')).toBe('Drupal')
+  })
+})
+
+describe('findTextUrlValue', () => {
+  const feedPrefix = 'https://feeds.example.com/'
+
+  const readFeedId = (url: string): string | undefined => {
+    if (!url.startsWith(feedPrefix)) {
+      return
+    }
+
+    return url.slice(feedPrefix.length)
+  }
+
+  it('should return the value read from a URL in an attribute', () => {
+    const value = '<a href="https://feeds.example.com/abc123">RSS</a>'
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should return the value read from a URL in a JSON value', () => {
+    const value = '{"key":"rss","url":"https://feeds.example.com/abc123","position":0}'
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should skip a URL the read refuses', () => {
+    const value = `
+      <a href="https://example.com/feed">RSS</a>
+      <a href="https://feeds.example.com/abc123">RSS</a>
+    `
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should return undefined when the read refuses every URL', () => {
+    const value = '<a href="https://example.com/feed">RSS</a>'
+
+    expect(findTextUrlValue(value, readFeedId)).toBeUndefined()
+  })
+
+  it('should return undefined without content', () => {
+    expect(findTextUrlValue(undefined, readFeedId)).toBeUndefined()
+  })
+
+  it('should read a long run of slashes in linear time', () => {
+    const value = `https:${'/'.repeat(200_000)}`
+
+    expect(findTextUrlValue(value, readFeedId)).toBeUndefined()
   })
 })
 

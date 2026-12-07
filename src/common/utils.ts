@@ -334,6 +334,25 @@ export const getMetaContent = (content: string, name: string): string | undefine
   return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }
 
+// An http or https URL printed in raw text, as in an attribute, a script or a JSON value. It ends
+// at whitespace, a quote, an angle bracket or a backslash.
+const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
+
+// The first value the read returns for a URL in the text, such as a feed id read through a
+// platform's feed table.
+export const findTextUrlValue = <T>(
+  content: string | undefined,
+  read: (url: string) => T | undefined,
+): T | undefined => {
+  for (const [url] of content?.matchAll(textUrlRegex) ?? []) {
+    const value = read(url)
+
+    if (value !== undefined) {
+      return value
+    }
+  }
+}
+
 export const matchesAnyOfLinkSelectors = (
   rel: string,
   type: string | undefined,
