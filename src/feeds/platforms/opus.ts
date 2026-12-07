@@ -1,12 +1,8 @@
-import { decodeSegment, getOrigin, isAnyOf, parseUrl, resolveUrl, startsWithAnyOf } from 'trousse'
+import { getOrigin, parseUrl, resolveUrl, startsWithAnyOf } from 'trousse'
+import { opus } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  composeHint,
-  digitsRegex,
-  findElements,
-  hasMarker,
-  isRootOfPage,
-} from '../../common/utils.js'
+import { composeHint, findElements, hasMarker, isRootOfPage } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,22 +11,9 @@ export type OpusPage = { kind: 'collection' | 'search'; feedUrl: string }
 // Every OPUS 4 layout ships the core `frontdoorutil.js` under the install root, as in
 // `/opus4/layouts/opus4-zwi2/js/frontdoorutil.js`, whatever the layout is named.
 const assetRootRegex = /["']([^"'\s]*?)\/layouts\/[^/"'\s]+\/js\/frontdoorutil\.js/i
-const searchPathRegex = /^\/solrsearch\/index\/search\/(.+)$/i
 const trailingSlashRegex = /\/$/
-const urlencodeExtrasRegex = /[!'()*~]/g
-const encodedSpaceRegex = /%20/g
 
-// OPUS drops these from the search parameters when it prints the page's feed link.
-const excludedParams = ['rows', 'start', 'sortfield', 'sortorder', 'browsing']
-
-// OPUS spells its link parameters with PHP's `urlencode`, so `*:*` becomes `%2A%3A%2A`.
-const encodeParam = (value: string): string => {
-  return encodeURIComponent(value)
-    .replace(urlencodeExtrasRegex, (character) => {
-      return `%${character.charCodeAt(0).toString(16).toUpperCase()}`
-    })
-    .replace(encodedSpaceRegex, '+')
-}
+const feeds = withHintLabels(opus.feeds)
 
 // The platform method collapses `//` in the page url, which drops an empty facet and shifts the
 // parameters after it, so the page's own feed link wins over the url built from the page url.
@@ -79,48 +62,30 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
     return
   }
 
-  const { pathname } = parsedUrl
   const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
-  const searchPath = pathname.slice(rootPath.length).match(searchPathRegex)?.[1]
+  const base = rootPath.split('/').filter(Boolean)
+  const linkedFeedUrl = getLinkedFeedUrl(parsedUrl, content, rootPath)
 
-  if (!searchPath) {
+  if (linkedFeedUrl) {
+    // The table refuses an empty facet, as `yearfq//`, and only a search carries facets.
+    const kind = opus.feeds.readUrl(linkedFeedUrl, { isAnyHost: true, base })?.key ?? 'search'
+
+    return { kind, feedUrl: linkedFeedUrl }
+  }
+
+  const page = opus.pages.readUrl(url, { isAnyHost: true, base })
+
+  if (page?.key !== 'collection' && page?.key !== 'search') {
     return
   }
 
-  // Zend trims the path and reads its segments in pairs, so an empty facet keeps its place.
-  const segments = searchPath.replace(trailingSlashRegex, '').split('/')
-  const values: Record<string, string> = {}
-  const params: Array<string> = []
+  const feedUrl = feeds.getFeedUrl(page.key, { values: page.values, rawValues: page.rawValues })
 
-  for (let index = 0; index < segments.length; index += 2) {
-    const [keySegment, valueSegment] = segments.slice(index, index + 2)
-    const key = decodeSegment(keySegment)
-    // Zend reads a `+` in a path parameter as a space.
-    const value = decodeSegment(valueSegment?.replaceAll('+', ' ') ?? '')
-
-    if (key === undefined || value === undefined) {
-      return
-    }
-
-    if (isAnyOf(key, excludedParams)) {
-      continue
-    }
-
-    values[key.toLowerCase()] = value
-    params.push(`${encodeParam(key)}/${encodeParam(value)}`)
+  if (!feedUrl) {
+    return
   }
 
-  const feedUrl =
-    getLinkedFeedUrl(parsedUrl, content, rootPath) ??
-    `${origin}${rootPath}/rss/index/index/${params.join('/')}`
-
-  if (isAnyOf(values.searchtype, 'collection') && digitsRegex.test(values.id ?? '')) {
-    return { kind: 'collection', feedUrl }
-  }
-
-  if (isAnyOf(values.searchtype, 'simple') && values.query) {
-    return { kind: 'search', feedUrl }
-  }
+  return { kind: page.key, feedUrl }
 }
 
 export const opusHandler: PlatformHandler = {
