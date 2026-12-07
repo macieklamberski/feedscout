@@ -14,12 +14,6 @@ type Avatar = {
 
 const platform = 'peertube'
 
-// The id prefix names the `api` row variant.
-const apiVariants: Record<string, string> = {
-  c: 'channel',
-  a: 'account',
-}
-
 const getProfileId = (url: string): string | undefined => {
   const page = peertube.pages.readUrl(url, { isAnyHost: true })
 
@@ -69,18 +63,15 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const [kind, name] = ref.id.split('/')
-  const variant = apiVariants[kind]
-
-  if (!variant) {
+  // The page key names the `api` row variant.
+  if (page.key !== 'channel' && page.key !== 'account') {
     return []
   }
 
-  const values = { scheme: page.values.scheme, host: page.values.host, name }
   const api = peertubeFavicons.getFaviconEntry('api', {
-    values,
+    values: page.values,
     rawValues: page.rawValues,
-    variant,
+    variant: page.key,
   })
   const [pointer] = api?.pointers ?? []
 

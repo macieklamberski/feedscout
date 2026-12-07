@@ -40,9 +40,13 @@ export const dailymotionEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const [kind, name] = ref.id.split('/')
-  const values = kind === 'playlist' ? { id: name } : { username: name }
-  const api = dailymotionFavicons.getFaviconEntry('api', { values })
+  const page = dailymotion.pages.readUrl(ref.url)
+
+  if (page?.key !== 'playlist' && page?.key !== 'user') {
+    return []
+  }
+
+  const api = dailymotionFavicons.getFaviconEntry('api', { values: page.values })
 
   if (!api) {
     return []
