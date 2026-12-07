@@ -39,8 +39,6 @@ export type DspacePage =
   | { kind: LegacyKind; feeds: Array<LegacyFeed> }
 
 const transferStateEntityRegex = /&([aglqs]);/g
-const legacyFeedPathRegex =
-  /\/feed\/(?<format>rss_1\.0|rss_2\.0|atom_1\.0)\/(?<scope>site|[^/]+\/[^/]+)$/i
 const generatorRegex = /^DSpace\b/
 
 // Angular before 16 escapes the transfer state with these entities, and later versions print JSON.
@@ -50,12 +48,6 @@ const transferStateEntities: Record<string, string> = {
   l: '<',
   q: '"',
   s: "'",
-}
-
-const legacyFormats: Record<string, LegacyFormat> = {
-  'atom_1.0': 'atom',
-  'rss_1.0': 'rdf',
-  'rss_2.0': 'rss',
 }
 
 // The JSPUI titles a scoped link with the kind in fixed English, and the XMLUI names the page's
@@ -121,19 +113,24 @@ const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
   const legacyLinks: Array<LegacyLink> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)
-    const { format, scope } = feedUrl?.pathname.match(legacyFeedPathRegex)?.groups ?? {}
+    // The table reads a printed link in any case, and builds it in lowercase, the spelling legacy
+    // installs serve.
+    const feed = dspace.feeds.readUrl(parseUrl(link.attribs.href, url)?.href ?? '', {
+      isAnyHost: true,
+    })
 
-    if (!feedUrl || !format || !scope) {
+    if (feed?.row.variant !== 'legacy') {
       continue
     }
 
-    legacyLinks.push({
-      uri: feedUrl.href,
-      format: legacyFormats[format.toLowerCase()],
-      scope,
-      title: link.attribs.title,
-    })
+    const { format, variant } = feed.row
+    const uri = dspace.feeds.getFeedUrl(feed.key, { values: feed.values, format, variant })
+
+    if (!uri) {
+      continue
+    }
+
+    legacyLinks.push({ uri, format, scope: feed.key, title: link.attribs.title })
   }
 
   return legacyLinks

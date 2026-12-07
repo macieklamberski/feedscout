@@ -437,12 +437,12 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, xmluiCollectionHtml)).toEqual(expected)
   })
 
-  it('should keep the case of a feed link with an uppercase route word', () => {
+  it('should write a feed link with an uppercase route word in lowercase', () => {
     const value = 'https://example.com/'
     const content = '<link rel="alternate" href="/Feed/RSS_2.0/Site">'
     const expected: DspacePage = {
       kind: 'legacyHome',
-      feeds: [{ uri: 'https://example.com/Feed/RSS_2.0/Site', format: 'rss' }],
+      feeds: [{ uri: 'https://example.com/feed/rss_2.0/site', format: 'rss' }],
     }
 
     expect(getDspacePage(value, content)).toEqual(expected)
