@@ -77,6 +77,18 @@ describe('peertubeHandler', () => {
         expect(peertubeHandler.resolve('https://example.com/a/alice', value)).toEqual(expected)
       })
 
+      it('should drop the query from an og:image avatar', () => {
+        const value = `
+          <meta
+            property="og:image"
+            content="https://example.com/lazy-static/avatars/abc.png?v=2"
+          />
+        `
+        const expected = [{ uri: 'https://example.com/lazy-static/avatars/abc.png' }]
+
+        expect(peertubeHandler.resolve('https://example.com/c/news', value)).toEqual(expected)
+      })
+
       it('should return a channel ref without content', () => {
         const url = 'https://example.com/c/news'
         const expected = [createRef(url, 'c/news')]
