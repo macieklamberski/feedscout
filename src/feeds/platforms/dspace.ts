@@ -113,23 +113,18 @@ const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
   const legacyLinks: Array<LegacyLink> = []
 
   for (const link of links) {
-    // The table reads a printed link in any case, and builds it in lowercase, the spelling legacy
-    // installs serve.
-    const feed = dspace.feeds.readUrl(parseUrl(link.attribs.href, url)?.href ?? '', {
-      isAnyHost: true,
-    })
+    // The table reads a printed link in any case, and its main URL is lowercase, the spelling
+    // legacy installs serve.
+    const href = parseUrl(link.attribs.href, url)?.href ?? ''
+    const feed = dspace.feeds.readUrl(href, { isAnyHost: true })
+    const format = feed?.row.variant === 'legacy' ? feed.row.format : undefined
+    const uri = format && dspace.feeds.getMainFeedUrl(href, { isAnyHost: true })
 
-    const legacyFeed = feed?.row.variant === 'legacy' ? feed : undefined
-    const { format, variant } = legacyFeed?.row ?? {}
-    const uri =
-      legacyFeed &&
-      dspace.feeds.getFeedUrl(legacyFeed.key, { values: legacyFeed.values, format, variant })
-
-    if (!legacyFeed || !format || !uri) {
+    if (!feed || !format || !uri) {
       continue
     }
 
-    legacyLinks.push({ uri, format, scope: legacyFeed.key, title: link.attribs.title })
+    legacyLinks.push({ uri, format, scope: feed.key, title: link.attribs.title })
   }
 
   return legacyLinks
