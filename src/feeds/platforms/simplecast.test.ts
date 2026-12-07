@@ -205,7 +205,9 @@ describe('simplecastEnricher', () => {
       const requests: Array<Request> = []
       const context = createContext({ [searchUrl]: { body: JSON.stringify({}) } }, requests)
 
-      expect(await simplecastEnricher(aliceRef, context)).toEqual([])
+      const value = await simplecastEnricher(aliceRef, context)
+
+      expect(value).toHaveLength(0)
       expect(requests.map((request) => request.url)).toEqual([searchUrl])
     })
 
@@ -215,7 +217,9 @@ describe('simplecastEnricher', () => {
         [podcastUrl]: { body: JSON.stringify({ feed_url: '' }) },
       })
 
-      expect(await simplecastEnricher(aliceRef, context)).toEqual([])
+      const value = await simplecastEnricher(aliceRef, context)
+
+      expect(value).toHaveLength(0)
     })
   })
 })

@@ -888,8 +888,8 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(result).toEqual([])
-      expect(requestedUrls).toEqual([])
+      expect(result).toHaveLength(0)
+      expect(requestedUrls).toHaveLength(0)
     })
   })
 
