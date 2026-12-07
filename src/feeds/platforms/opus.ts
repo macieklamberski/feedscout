@@ -75,17 +75,15 @@ export const getOpusPage = (url: string, content: string | undefined): OpusPage 
 
   const page = opus.pages.readUrl(url, { isAnyHost: true, base })
 
-  if (page?.key !== 'collection' && page?.key !== 'search') {
+  const kind = page?.key === 'collection' || page?.key === 'search' ? page.key : undefined
+  const feedUrl =
+    kind && feeds.getFeedUrl(kind, { values: page?.values, rawValues: page?.rawValues })
+
+  if (!kind || !feedUrl) {
     return
   }
 
-  const feedUrl = feeds.getFeedUrl(page.key, { values: page.values, rawValues: page.rawValues })
-
-  if (!feedUrl) {
-    return
-  }
-
-  return { kind: page.key, feedUrl }
+  return { kind, feedUrl }
 }
 
 export const opusHandler: PlatformHandler = {
