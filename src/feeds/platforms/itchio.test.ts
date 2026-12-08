@@ -74,6 +74,12 @@ describe('parseItchioUrl', () => {
     expect(parseItchioUrl('https://itch.io/games/newest')).toEqual(expected)
   })
 
+  it('should return the featured sort for the featured games page', () => {
+    const expected: ItchioUrl = { kind: 'games', sort: 'featured' }
+
+    expect(parseItchioUrl('https://itch.io/games/featured')).toEqual(expected)
+  })
+
   it('should return the games page', () => {
     const expected: ItchioUrl = { kind: 'games' }
 
@@ -96,6 +102,12 @@ describe('parseItchioUrl', () => {
     const expected: ItchioUrl = { kind: 'section', section: 'tools' }
 
     expect(parseItchioUrl('https://itch.io/tools')).toEqual(expected)
+  })
+
+  it('should return the section for the game mods page', () => {
+    const expected: ItchioUrl = { kind: 'section', section: 'game-mods' }
+
+    expect(parseItchioUrl('https://itch.io/game-mods')).toEqual(expected)
   })
 
   it('should return the home page for any other page', () => {

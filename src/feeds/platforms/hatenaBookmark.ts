@@ -15,19 +15,6 @@ export type HatenaBookmarkUrl =
   | { kind: 'user'; username: string; tag?: string }
   | { kind: 'home' }
 
-// The `all` category is the whole list, which its page links as the bare feed.
-const categories = [
-  'economics',
-  'entertainment',
-  'fun',
-  'game',
-  'general',
-  'it',
-  'knowledge',
-  'life',
-  'social',
-]
-
 const feeds = withHintLabels(hatenaBookmark.feeds)
 
 export const parseHatenaBookmarkUrl = (url: string): HatenaBookmarkUrl | undefined => {
@@ -41,7 +28,7 @@ export const parseHatenaBookmarkUrl = (url: string): HatenaBookmarkUrl | undefin
   if (page.key === 'hotentry' || page.key === 'entrylist') {
     const category = 'category' in page.values ? page.values.category : undefined
 
-    return { kind: page.key, category: getAnyOf(category, categories) }
+    return { kind: page.key, category: getAnyOf(category, hatenaBookmark.values.category) }
   }
 
   // The old search path answers 301 to /q/{query}, with `target` set for a text or title search.
