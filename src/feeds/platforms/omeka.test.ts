@@ -169,7 +169,7 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: ['biblioteca'],
-      query: 'tags=poes%C3%ADa',
+      query: { tags: 'poesía' },
     }
 
     expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
@@ -190,7 +190,7 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: [],
-      query: 'collection=2',
+      query: { collection: '2' },
     }
 
     expect(getOmekaPage('https://example.com/items/browse?collection=2', omekaHtml)).toEqual(
@@ -204,8 +204,11 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: [],
-      query:
-        'advanced%5B0%5D%5Belement_id%5D=50&advanced%5B0%5D%5Btype%5D=contains&advanced%5B0%5D%5Bterms%5D=letter',
+      query: {
+        'advanced[0][element_id]': '50',
+        'advanced[0][type]': 'contains',
+        'advanced[0][terms]': 'letter',
+      },
     }
 
     expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
@@ -217,7 +220,7 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: [],
-      query: 'tags=Blacksburg&sort_field=Dublin+Core%2CTitle',
+      query: { tags: 'Blacksburg', sort_field: 'Dublin Core,Title' },
     }
 
     expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
@@ -228,7 +231,7 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: [],
-      query: 'tags=Blacksburg',
+      query: { tags: 'Blacksburg' },
     }
 
     expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
@@ -238,7 +241,7 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = {
       kind: 'browse',
       base: [],
-      query: 'tags=1931',
+      query: { tags: '1931' },
     }
 
     expect(getOmekaPage('https://example.com/items?tags=1931', omekaHtml)).toEqual(expected)
@@ -303,6 +306,22 @@ describe('omekaHandler', () => {
       ]
 
       expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
+    })
+
+    it('should form-encode the query of a browse page in its own order', () => {
+      const value = 'https://example.com/items/browse?tags=art,design&search=old%20maps&page=2'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=rss2',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=atom',
+          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'atom' },
+        },
+      ]
+
+      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
     })
 
     it('should return the items feeds for a browse page with only a sort', () => {

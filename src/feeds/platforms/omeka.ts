@@ -1,5 +1,6 @@
 import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
 import { omeka } from 'urlatlas'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
@@ -7,29 +8,17 @@ import { composeHint, type Element, findElement, hasMarker } from '../../common/
 // Discoverability: Discoverable without handler.
 
 export type OmekaPage =
-  | { kind: 'browse'; base: Array<string>; query: string }
+  | { kind: 'browse'; base: Array<string>; query: OmekaBrowseQuery }
   | { kind: 'item'; base: Array<string>; id: string }
   | { kind: 'tag'; base: Array<string>; tag: string }
   | { kind: 'page'; base: Array<string> }
 
-// Omeka drops these from the browse query when it prints the page's feed links.
-const excludedQueryParams = ['page', 'submit_search', 'output']
+type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
+type OmekaBrowseQuery = NonNullable<Extract<OmekaUrlPage, { key: 'browse' }>['values']['query']>
+
+const browseFormats = ['rss', 'atom'] as const
 
 const feeds = withHintLabels(omeka.feeds)
-
-const getBrowseQuery = (searchParams: URLSearchParams): string => {
-  const queryParams = new URLSearchParams()
-
-  for (const [name, value] of searchParams) {
-    if (!isAnyOf(name, excludedQueryParams)) {
-      queryParams.append(name, value)
-    }
-  }
-
-  return queryParams.toString()
-}
-
-type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
 
 // Omeka Classic serves plugin views and core scripts from under the install root, as in
 // `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
@@ -92,13 +81,11 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
     return { kind: 'tag', base, tag: page.values.tag }
   }
 
-  const query = getBrowseQuery(parsedUrl.searchParams)
-
-  if (page.key !== 'browse' || !query) {
+  if (page.key !== 'browse' || !page.values.query) {
     return { kind: 'page', base }
   }
 
-  return { kind: 'browse', base, query }
+  return { kind: 'browse', base, query: page.values.query }
 }
 
 export const omekaHandler: PlatformHandler = {
@@ -120,18 +107,22 @@ export const omekaHandler: PlatformHandler = {
 
     const { base } = page
 
-    const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
+    if (page.kind === 'browse') {
+      const values = { base, query: page.query }
+      const entries: Array<DiscoverUriEntry> = []
 
-    if (page.kind === 'browse' && browseUrl) {
-      const rssUrl = `${browseUrl}?${page.query}&output=rss2`
-      // The table reads every browse URL, as the items feed or, with a filter, the filtered one.
-      const feedKey = omeka.feeds.readUrl(rssUrl, { isAnyHost: true, base })?.key ?? 'items'
-      const key = `omeka:${feedKey}`
+      for (const format of browseFormats) {
+        const uri = pageFeeds.getFeedUrl('items', { values, format })
+        // The table builds every browse feed as `items` and reads one with a filter as
+        // `filtered-items`.
+        const feedKey = omeka.feeds.readUrl(uri ?? '', { isAnyHost: true, base })?.key ?? 'items'
 
-      return [
-        { uri: rssUrl, hint: composeHint(key, 'rss') },
-        { uri: `${browseUrl}?${page.query}&output=atom`, hint: composeHint(key, 'atom') },
-      ]
+        if (uri) {
+          entries.push({ uri, hint: composeHint(`omeka:${feedKey}`, format) })
+        }
+      }
+
+      return entries
     }
 
     if (page.kind === 'tag') {
