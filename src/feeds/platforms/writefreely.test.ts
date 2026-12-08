@@ -343,6 +343,23 @@ describe('writefreelyHandler', () => {
       expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
     })
 
+    it('should fall back to the blog name when the blog title links a post', () => {
+      const value = 'https://example.org/alice/a-post'
+      const content = '<h1 id="blog-title"><a href="/bob/another-post">Blog</a></h1>'
+      const expected = [
+        {
+          uri: 'https://example.org/alice/feed/',
+          hint: { key: 'writefreely:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.org/read/feed/',
+          hint: { key: 'writefreely:reader', label: 'Reader' },
+        },
+      ]
+
+      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+    })
+
     it('should build the blog feed of a single-user instance from its root', () => {
       const value = 'https://example.org/'
       const content = '<h1 id="blog-title"><a href="/">Blog</a></h1>'

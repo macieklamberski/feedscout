@@ -2,8 +2,6 @@ import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
   decodePercent,
-  escapeRegex,
-  getSubdomain,
   isAnyOf,
   isHostname,
   isInteger,
@@ -35,29 +33,12 @@ type ProcessConcurrentlyOptions = {
 
 export const digitsRegex = /^\d+$/
 export const alphanumericOrHyphenRegex = /^[A-Za-z0-9-]+$/
-export const hexRegex = /^[0-9a-f]+$/i
 export const hexOrHyphenRegex = /^[0-9a-f-]+$/i
 export const wordRegex = /^\w+$/
 export const wordOrHyphenRegex = /^[\w-]+$/
 export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
-export const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
 export const formatSuffixRegex = /\.[a-z]+$/i
-
-// A brand's domain under any top-level domain of two or more letters, or under a `co.` or `com.`
-// country second level, as `blogspot.de`, `blogspot.cat`, `blogspot.co.uk` and `blogspot.com.br`.
-export const getBrandDomainRegex = (brand: string): RegExp => {
-  return new RegExp(`^${escapeRegex(brand)}\\.(?:[a-z]{2,}|(?:co|com)\\.[a-z]{2})$`)
-}
-
-// The `id` group the regex reads from the value, when it is all digits.
-export const getNumericId = (value: string | undefined, regex: RegExp): string | undefined => {
-  const id = value?.match(regex)?.groups?.id
-
-  if (id && digitsRegex.test(id)) {
-    return id
-  }
-}
 
 // An encoded slash belongs to its part, so the raw spelling splits before it decodes.
 export const decodeSegments = (value: string): Array<string> => {
@@ -246,25 +227,6 @@ export const getCookieNames = (headers: Headers): Array<string> => {
 // A script takes path info, as in `/app.php/help/faq`, and a rewritten page is an HTML file.
 const scriptSegmentRegex = /\/[^/]*\.(?:php(?:\/.*)?|html?)$/i
 const trailingSlashRegex = /\/$/
-
-// The subdomain a platform gives one of its users: a single label other than `www`, which is the
-// platform's own site everywhere.
-export const getTenantSubdomain = (
-  url: string | URL,
-  domains: Array<string | RegExp>,
-): string | undefined => {
-  const subdomain = getSubdomain(url, domains)
-
-  if (!subdomain || subdomain.includes('.')) {
-    return
-  }
-
-  if (isAnyOf(subdomain, 'www')) {
-    return
-  }
-
-  return subdomain
-}
 
 // A URL used as a marker names the site only on the page's own host and under a root that holds
 // the page.
