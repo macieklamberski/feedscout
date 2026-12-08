@@ -1,6 +1,7 @@
 import { sapoBlogs } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -44,10 +45,14 @@ export const getSapoBlogsPage = (
     return parsed
   }
 
-  const postLinkRegex = new RegExp(`ditemid=${parsed.postId}(?!\\d)`)
-
   // The endpoint answers an empty channel for a made-up post id, so only a linked post counts.
-  if (!postLinkRegex.test(content ?? '')) {
+  const link = findElement(content, (element) => {
+    const feed = sapoBlogs.feeds.readUrl(element.attribs.href ?? '')
+
+    return feed?.key === 'post-comments' && feed.values.postId === parsed.postId
+  })
+
+  if (!link) {
     return { kind: 'blog', blog: parsed.blog }
   }
 
