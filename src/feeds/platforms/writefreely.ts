@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
 import { writefreely } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -10,12 +10,10 @@ import { findDescendant, findElement, hasMarker, hasMetaContent } from '../../co
 
 export type WritefreelyPage = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 
-const blogPathRegex = /^\/(?:[^/]+\/)?$/
-
 const feeds = withHintLabels(writefreely.feeds)
 
-// A single-user instance serves its one blog at the root, and the blog title links to it.
-const getBlogPath = (content: string | undefined): string | undefined => {
+// A blog title links the blog's root, which on a single-user instance is the instance root.
+const readBlogLink = (url: string, content: string | undefined) => {
   const title = findElement(content, (element) => element.attribs.id === 'blog-title')
 
   if (!title) {
@@ -23,12 +21,17 @@ const getBlogPath = (content: string | undefined): string | undefined => {
   }
 
   const href = findDescendant(title, (element) => element.name === 'a')?.attribs.href
+  const link = parseUrl(href, url)
 
-  if (!href || !blogPathRegex.test(href)) {
+  if (!link || link.origin !== getOrigin(url)) {
     return
   }
 
-  return href
+  const page = writefreely.pages.readUrl(link.href, { isAnyHost: true })
+
+  if (page?.key === 'home' || page?.row.variant === 'root') {
+    return page
+  }
 }
 
 export const isWritefreelyHtml = (content: string, url?: string): boolean => {
@@ -51,17 +54,15 @@ const getWritefreelyPage = (
   content: string | undefined,
 ): WritefreelyPage | undefined => {
   const page = writefreely.pages.readUrl(url, { isAnyHost: true })
-  const blogPath = getBlogPath(content)
+  const blogLink = readBlogLink(url, content)
 
   // The root of a single-user instance is its blog, and a multi-user root redirects to /signup or
   // /read, so only a blog title linking the root names a blog there.
-  if (!page || (page.key === 'home' && blogPath !== '/')) {
+  if (!page || (page.key === 'home' && blogLink?.key !== 'home')) {
     return
   }
 
-  const blogPage = blogPath
-    ? writefreely.pages.readUrl(parseUrl(blogPath, url)?.href ?? '', { isAnyHost: true })
-    : page
+  const blogPage = blogLink ?? page
   const isBlog = blogPage?.key === 'blog' || blogPage?.key === 'tag'
   const isTag = page.key === 'tag'
 
