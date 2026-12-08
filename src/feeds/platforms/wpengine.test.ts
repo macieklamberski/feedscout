@@ -52,6 +52,7 @@ describe('wpengineHandler', () => {
             'https://example.wpengine.com/resources/?feed=rss',
             'https://example.wpengine.com/resources/feed/rss2/',
             'https://example.wpengine.com/resources/?feed=rss2',
+            'https://example.wpengine.com/resources/feed/rss/',
           ],
           hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
         },

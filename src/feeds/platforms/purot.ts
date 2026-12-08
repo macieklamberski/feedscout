@@ -2,7 +2,7 @@ import { isHostOf, resolveUrl } from 'trousse'
 import { purot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page-activity, page-changes, page-discussions, recent-changes.
@@ -14,12 +14,10 @@ export type PurotPage =
   | { kind: 'wiki'; wiki: string }
   | { kind: 'page'; wiki: string; page: string }
 
-const domains = purot.hosts.tenant
-
 const feeds = withHintLabels(purot.feeds)
 
 export const parsePurotUrl = (url: string): PurotUrl | undefined => {
-  const wiki = getTenantSubdomain(url, domains)
+  const wiki = purot.pages.readUrl(url)?.values.wiki
 
   if (!wiki) {
     return
