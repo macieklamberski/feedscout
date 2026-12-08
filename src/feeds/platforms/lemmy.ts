@@ -17,28 +17,6 @@ export type LemmyUrl =
 
 export type LemmyPage = LemmyUrl
 
-const validSorts = [
-  'Active',
-  'Hot',
-  'New',
-  'Old',
-  'TopHour',
-  'TopSixHour',
-  'TopTwelveHour',
-  'TopDay',
-  'TopWeek',
-  'TopMonth',
-  'TopThreeMonths',
-  'TopSixMonths',
-  'TopNineMonths',
-  'TopYear',
-  'TopAll',
-  'Controversial',
-  'Scaled',
-  'MostComments',
-  'NewComments',
-]
-
 const feeds = withHintLabels(lemmy.feeds)
 
 export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
@@ -77,7 +55,7 @@ export const getLemmyPage = (url: string, content: string | undefined): LemmyPag
   const linkSort = feedUrl
     ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
     : undefined
-  const sort = getAnyOf(parsed.sort, validSorts) ?? getAnyOf(linkSort, validSorts)
+  const sort = getAnyOf(parsed.sort, lemmy.values.sort) ?? getAnyOf(linkSort, lemmy.values.sort)
 
   return { ...parsed, sort }
 }

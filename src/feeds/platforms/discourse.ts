@@ -8,8 +8,6 @@ import { findElement, hasElementWithId, hasMarker, hasMetaContent } from '../../
 // Generic finds: category, top, topic.
 // Handler needed for: activity, latest, posts.
 
-const validTopPeriods = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'all']
-
 const feeds = withHintLabels(discourse.feeds)
 
 export const isDiscourseHtml = (content: string): boolean => {
@@ -86,7 +84,7 @@ export const discourseHandler: PlatformHandler = {
 
     // The table checks only the shape of a period, so one Discourse does not serve is dropped.
     if (page.key === 'top') {
-      const period = getAnyOf(page.values.period, validTopPeriods)
+      const period = getAnyOf(page.values.period, discourse.values.period)
 
       return [
         pageFeeds.getFeedEntry('top', { values: { ...values, period } }),

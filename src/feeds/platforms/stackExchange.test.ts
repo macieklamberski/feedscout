@@ -422,32 +422,6 @@ describe('stackExchangeHandler', () => {
           },
         ],
       ],
-      [
-        'https://stackoverflow.com/questions/tagged/javascript?sort=creation',
-        [
-          {
-            uri: 'https://stackoverflow.com/feeds/tag/javascript?sort=creation',
-            hint: { key: 'stackexchange:tag', label: 'Tag' },
-          },
-          {
-            uri: 'https://stackoverflow.com/feeds',
-            hint: { key: 'stackexchange:newest', label: 'Newest questions' },
-          },
-        ],
-      ],
-      [
-        'https://stackoverflow.com/questions/tagged/javascript?sort=month',
-        [
-          {
-            uri: 'https://stackoverflow.com/feeds/tag/javascript?sort=month',
-            hint: { key: 'stackexchange:tag', label: 'Tag' },
-          },
-          {
-            uri: 'https://stackoverflow.com/feeds',
-            hint: { key: 'stackexchange:newest', label: 'Newest questions' },
-          },
-        ],
-      ],
     ]
 
     it.each(allowedSortValues)(
@@ -489,27 +463,11 @@ describe('stackExchangeHandler', () => {
       expect(stackExchangeHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should pass through hot sort', () => {
+    it('should drop a sort the tag feed serves in the active order', () => {
       const value = 'https://stackoverflow.com/questions/tagged/javascript?sort=hot'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://stackoverflow.com/feeds/tag/javascript?sort=hot',
-          hint: { key: 'stackexchange:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://stackoverflow.com/feeds',
-          hint: { key: 'stackexchange:newest', label: 'Newest questions' },
-        },
-      ]
-
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should pass through week sort', () => {
-      const value = 'https://stackoverflow.com/questions/tagged/javascript?sort=week'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://stackoverflow.com/feeds/tag/javascript?sort=week',
+          uri: 'https://stackoverflow.com/feeds/tag/javascript',
           hint: { key: 'stackexchange:tag', label: 'Tag' },
         },
         {
