@@ -2,6 +2,7 @@ import { getAnyOf, isPresent } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
+  type PlatformFeedOptions,
   type PlatformFeedParams,
   type PlatformFeedTable,
   withHintLabels,
@@ -58,6 +59,28 @@ const dropHint = (entry: DiscoverUriEntry): DiscoverUriEntry => {
   return { uri: entry.uri }
 }
 
+// WordPress marks its front page with the `home` body class. An install under a sub-path, as
+// `/resources/`, has its front page there, and urlatlas reads that path as a post.
+const isFrontPage = (content: string | undefined): boolean => {
+  const body = findElement(content, (element) => element.name === 'body')
+
+  return hasClass(body, 'home')
+}
+
+// The site-wide feeds, which every page gets after its own.
+const composeSiteFeeds = (
+  pageFeeds: PlatformFeedTable<WordpressFeedKey>,
+  options: PlatformFeedOptions,
+): Array<DiscoverUriEntry | undefined> => {
+  return [
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'rss' }),
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'atom' }),
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'rdf' }),
+    pageFeeds.getFeedSpellings('comments', { ...options, format: 'rss' }),
+    pageFeeds.getFeedSpellings('comments', { ...options, format: 'atom' }),
+  ]
+}
+
 export const composeWordpressFeeds = (
   pageFeeds: PlatformFeedTable<WordpressFeedKey>,
   page: WordpressPage,
@@ -66,14 +89,7 @@ export const composeWordpressFeeds = (
   const { key, values, rawValues } = page
   const archiveKey = getAnyOf(key, archiveKeys)
 
-  // The site-wide feeds, which every page gets after its own.
-  const siteFeeds = [
-    pageFeeds.getFeedSpellings('posts', { values, format: 'rss' }),
-    pageFeeds.getFeedSpellings('posts', { values, format: 'atom' }),
-    pageFeeds.getFeedSpellings('posts', { values, format: 'rdf' }),
-    pageFeeds.getFeedSpellings('comments', { values, format: 'rss' }),
-    pageFeeds.getFeedSpellings('comments', { values, format: 'atom' }),
-  ]
+  const siteFeeds = composeSiteFeeds(pageFeeds, { values })
 
   if (archiveKey) {
     return [
@@ -82,6 +98,14 @@ export const composeWordpressFeeds = (
       pageFeeds.getFeedSpellings(archiveKey, { values, rawValues, format: 'rdf' }),
       ...siteFeeds,
     ]
+  }
+
+  // The path of the front page is the install's root, so its feeds are the site feeds under it.
+  if (key === 'post' && isFrontPage(content)) {
+    return composeSiteFeeds(pageFeeds, {
+      values: { ...values, base: values.post },
+      variant: 'site',
+    })
   }
 
   if (key === 'post') {
