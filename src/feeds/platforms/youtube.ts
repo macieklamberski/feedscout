@@ -78,7 +78,7 @@ const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> 
       // The bare UU list is the channel's uploads, the second spelling of the channel feed.
       uri: [
         feeds.getFeedUrl('all', { values: { channelId } }),
-        getPlaylistEntry(`UU${channel}`)?.uri,
+        feeds.getFeedUrl('all', { values: { channel } }),
       ].filter(isString),
       hint: composeHint('youtube:all'),
     },
