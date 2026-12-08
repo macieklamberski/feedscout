@@ -8,7 +8,6 @@ import {
   findElements,
   findTextUrlValue,
   getCookieNames,
-  getHostOrigin,
   getJsonLd,
   getMetaContent,
   getScriptDirectory,
@@ -607,74 +606,6 @@ describe('isRootOfPage', () => {
 
   it('should return false for an invalid url', () => {
     expect(isRootOfPage('http://[example', 'https://example.com/')).toBe(false)
-  })
-})
-
-describe('getHostOrigin', () => {
-  it('should return the origin of a host', () => {
-    expect(getHostOrigin('alice.example.com')).toBe('https://alice.example.com')
-  })
-
-  it('should return the origin of a host in any case', () => {
-    expect(getHostOrigin('Alice.example.com')).toBe('https://alice.example.com')
-  })
-
-  it('should return undefined for a value with a path in it', () => {
-    expect(getHostOrigin('open/x')).toBeUndefined()
-  })
-
-  it('should return undefined for a value with userinfo in it', () => {
-    expect(getHostOrigin('alice@example.org.example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a value with a port in it', () => {
-    expect(getHostOrigin('alice:8080')).toBeUndefined()
-  })
-
-  it('should return undefined for a host with an empty label', () => {
-    expect(getHostOrigin('...example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a value the URL parser refuses', () => {
-    expect(getHostOrigin('a b.example.com')).toBeUndefined()
-  })
-
-  it('should return the origin of a tenant label ending with a hyphen', () => {
-    const value = 'alice-.livejournal.com'
-    const expected = 'https://alice-.livejournal.com'
-
-    expect(getHostOrigin(value)).toBe(expected)
-  })
-
-  it('should return the origin of a tenant label starting with a hyphen', () => {
-    const value = '-alice.tumblr.com'
-    const expected = 'https://-alice.tumblr.com'
-
-    expect(getHostOrigin(value)).toBe(expected)
-  })
-
-  it('should return undefined for a label longer than 63 characters', () => {
-    const value = `${'a'.repeat(64)}.example.com`
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a comma in a label', () => {
-    const value = 'alice,bob.example.com'
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a tilde in a label', () => {
-    const value = 'alice~bob.example.com'
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a domain with a final dot', () => {
-    const value = 'social.example.com.'
-
-    expect(getHostOrigin(value)).toBeUndefined()
   })
 })
 

@@ -2,7 +2,6 @@ import { escapeRegex, getOrigin, isPresent } from 'trousse'
 import { substack } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: newsletter.
@@ -83,7 +82,9 @@ const getPublicationOrigin = (
   username: string,
 ): string | undefined => {
   const { subdomain, customDomain } = content?.match(publicationRegex)?.groups ?? {}
-  const customOrigin = customDomain ? getHostOrigin(customDomain) : undefined
+  const customOrigin = getOrigin(
+    substack.feeds.getFeedUrl('newsletter', { values: { customDomain } }),
+  )
 
   if (customOrigin) {
     return customOrigin
