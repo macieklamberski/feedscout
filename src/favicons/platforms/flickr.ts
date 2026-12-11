@@ -8,7 +8,7 @@ const backgroundImageRegex = /background-image:\s*url\(\s*["']?([^)"'#]+)/i
 
 // Pages that show the owner's avatar. Tag pages carry other users' icons, and single photo
 // and album pages carry none.
-const ownerKeys = ['photostream', 'favorites', 'albums', 'galleries']
+const ownerKeys = ['photostream', 'favorites', 'albums', 'galleries', 'profile']
 
 const isOwnerAvatar = (element: Element): boolean => {
   return hasClass(element, 'avatar') && hasClass(element.parent, 'avatar-container')
