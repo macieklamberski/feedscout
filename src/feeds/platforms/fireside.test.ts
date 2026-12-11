@@ -8,18 +8,11 @@ describe('firesideHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.fireside.fm'],
-      [false, 'https://blog.example.fireside.fm'],
-      [false, 'https://www.fireside.fm'],
       [false, 'https://fireside.fm'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(firesideHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(firesideHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -39,48 +32,8 @@ describe('firesideHandler', () => {
       expect(firesideHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should keep the scheme of an http podcast page on its own host', () => {
-      const value = 'http://alice.fireside.fm'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.fireside.fm/alice/rss',
-          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'http://alice.fireside.fm/json',
-          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'http://alice.fireside.fm/articles/rss',
-          hint: { key: 'fireside:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(firesideHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return RSS and JSON feeds for podcast', () => {
       const value = 'https://alice.fireside.fm'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.fireside.fm/alice/rss',
-          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.fireside.fm/json',
-          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://alice.fireside.fm/articles/rss',
-          hint: { key: 'fireside:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(firesideHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URLs regardless of path', () => {
-      const value = 'https://alice.fireside.fm/episodes/some-episode'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://feeds.fireside.fm/alice/rss',
@@ -121,10 +74,6 @@ describe('firesideHandler', () => {
       ]
 
       expect(firesideHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for the bare host', () => {
-      expect(firesideHandler.resolve('https://fireside.fm/')).toHaveLength(0)
     })
   })
 

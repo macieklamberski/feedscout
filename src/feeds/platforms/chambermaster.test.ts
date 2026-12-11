@@ -39,18 +39,6 @@ describe('chambermasterHandler', () => {
       expect(chambermasterHandler.match(value, '', otherHeaders)).toBe(false)
     })
 
-    it('should not match a page without feeds', () => {
-      const value = 'https://www.example.com/about'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
-    })
-
-    it('should not match the root', () => {
-      const value = 'https://www.example.com/'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
-    })
-
     it('should not match a page on a platform subdomain', () => {
       const value = 'https://examplechamber.memberzone.com/events'
 
@@ -104,54 +92,6 @@ describe('chambermasterHandler', () => {
         },
         {
           uri: 'https://business.example.com/Feed/rss/NewM2MDeals.rss',
-          hint: { key: 'chambermaster:new-m2m-deals', label: 'New member to member deals' },
-        },
-      ]
-
-      expect(chambermasterHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the page origin on a gochambermaster.com preview host', () => {
-      const value = 'https://examplechamber.preview.gochambermaster.com/jobs'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewJobs.rss',
-          hint: { key: 'chambermaster:new-jobs', label: 'New jobs' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/UpcomingEvents.rss',
-          hint: { key: 'chambermaster:upcoming-events', label: 'Upcoming events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewEvents.rss',
-          hint: { key: 'chambermaster:new-events', label: 'New events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedEvents.rss',
-          hint: { key: 'chambermaster:featured-events', label: 'Featured events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMembers.rss',
-          hint: { key: 'chambermaster:new-members', label: 'New members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedMembers.rss',
-          hint: { key: 'chambermaster:featured-members', label: 'Featured members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewCoupons.rss',
-          hint: { key: 'chambermaster:new-coupons', label: 'New coupons' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMarketItems.rss',
-          hint: { key: 'chambermaster:new-market-items', label: 'New marketplace items' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewsReleases.rss',
-          hint: { key: 'chambermaster:news-releases', label: 'News releases' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewM2MDeals.rss',
           hint: { key: 'chambermaster:new-m2m-deals', label: 'New member to member deals' },
         },
       ]

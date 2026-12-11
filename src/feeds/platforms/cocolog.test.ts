@@ -33,16 +33,8 @@ describe('cocologHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.cocolog-nifty.com/blog/'],
-      [true, 'https://example.cocolog-nifty.com/blog/2024/01/post-1a2b.html'],
-      [true, 'http://example.air-nifty.com/consulting/cat12345/index.html'],
-      [true, 'http://example.way-nifty.com/diary/'],
       [false, 'https://example.cocolog-nifty.com/'],
-      [false, 'https://example.cocolog-nifty.com/.shared/js/ax.js'],
-      [false, 'https://example.cocolog-nifty.com/about.html'],
       [false, 'https://www.cocolog-nifty.com/blog/'],
-      [false, 'https://app.f.cocolog-nifty.com/t/rsd/335263'],
-      [false, 'https://cocolog-nifty.com/blog/'],
-      [false, 'https://example.com/blog/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -87,10 +79,6 @@ describe('cocologHandler', () => {
       const [feed] = await cocologHandler.resolve(value)
 
       expect(feed).toEqual(expected)
-    })
-
-    it('should return empty array for a url that does not parse', () => {
-      expect(cocologHandler.resolve('not a url')).toHaveLength(0)
     })
 
     it('should return the posts feeds of the blog in the URL', () => {

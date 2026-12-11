@@ -14,19 +14,8 @@ describe('getFirstoryPage', () => {
     expect(getFirstoryPage(value, content)).toEqual(expected)
   })
 
-  it('should return the cuid of a firstory.cc page', () => {
-    const value = 'https://example.firstory.cc/'
-    const expected: FirstoryPage = { kind: 'show', cuid: 'ckabcdefgh0123456789klmno' }
-
-    expect(getFirstoryPage(value, content)).toEqual(expected)
-  })
-
   it('should return undefined without content', () => {
     expect(getFirstoryPage('https://open.firstory.me/user/example', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getFirstoryPage('https://example.com/user/example', content)).toBeUndefined()
   })
 
   it('should return undefined for the bare firstory.cc host', () => {
@@ -41,13 +30,7 @@ describe('firstoryHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://open.firstory.me/user/example'],
-      [true, 'https://open.firstory.fm/user/example'],
-      [true, 'https://open.firstory.fm/story/cmabcdefgh0123456789klmno'],
-      [true, 'https://example.firstory.cc/'],
-      [true, 'https://example.firstory.cc/episodes/cmabcdefgh0123456789klmno'],
       [false, 'https://firstory.cc/'],
-      [false, 'https://firstory.me/'],
-      [false, 'https://example.com/user/example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

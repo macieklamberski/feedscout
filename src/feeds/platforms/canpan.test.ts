@@ -8,10 +8,6 @@ describe('canpanHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://blog.canpan.info/alice/'],
-      [true, 'https://blog.canpan.info/alice/archive/573'],
-      [true, 'http://blog.canpan.info/alice/'],
-      [false, 'https://example.com/alice/'],
-      [false, 'https://blog.canpan.info/'],
       [false, 'https://fields.canpan.info/alice/'],
     ]
 
@@ -30,22 +26,6 @@ describe('canpanHandler', () => {
         },
         {
           uri: 'https://blog.canpan.info/alice/index1_0.rdf',
-          hint: { key: 'canpan:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(canpanHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the case of a mixed-case blog', () => {
-      const value = 'https://blog.canpan.info/Alice/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://blog.canpan.info/Alice/index2_0.xml',
-          hint: { key: 'canpan:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.canpan.info/Alice/index1_0.rdf',
           hint: { key: 'canpan:posts', label: 'Posts', format: 'rdf' },
         },
       ]

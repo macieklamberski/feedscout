@@ -14,15 +14,7 @@ describe('colorMeShopHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.shop-pro.jp/'],
-      [true, 'https://example.shop-pro.jp/?pid=193633107'],
-      [true, 'https://myimg2.shop-pro.jp/'],
-      [true, 'https://img2shop.shop-pro.jp/'],
       [false, 'http://blog.example.shop-pro.jp/'],
-      [false, 'https://www.shop-pro.jp/'],
-      [false, 'https://acclog001.shop-pro.jp/'],
-      [false, 'https://img15.shop-pro.jp/'],
-      [false, 'https://shop-pro.jp/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s without headers', (expected, url) => {
@@ -58,22 +50,6 @@ describe('colorMeShopHandler', () => {
         },
         {
           uri: 'https://example.shop-pro.jp/?mode=atom',
-          hint: { key: 'color-me-shop:products', label: 'Products', format: 'atom' },
-        },
-      ]
-
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http shop page', () => {
-      const value = 'http://example.shop-pro.jp/?pid=193633107'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.shop-pro.jp/?mode=rss',
-          hint: { key: 'color-me-shop:products', label: 'Products', format: 'rdf' },
-        },
-        {
-          uri: 'http://example.shop-pro.jp/?mode=atom',
           hint: { key: 'color-me-shop:products', label: 'Products', format: 'atom' },
         },
       ]

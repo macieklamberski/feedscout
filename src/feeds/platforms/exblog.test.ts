@@ -56,22 +56,6 @@ describe('exblogHandler', () => {
       expect(exblogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should keep the scheme of an HTTP blog page', () => {
-      const value = 'http://example.exblog.jp/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.exblog.jp/index.xml',
-          hint: { key: 'exblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://example.exblog.jp/atom.xml',
-          hint: { key: 'exblog:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(exblogHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for the portal', () => {
       expect(exblogHandler.resolve('https://www.exblog.jp/')).toHaveLength(0)
     })

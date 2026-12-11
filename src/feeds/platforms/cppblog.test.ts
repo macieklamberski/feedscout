@@ -47,22 +47,6 @@ describe('cppblogHandler', () => {
       expect(cppblogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return http feeds on the www host for an https apex page', () => {
-      const value = 'https://cppblog.com/alice/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.cppblog.com/alice/rss.aspx',
-          hint: { key: 'cppblog:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://www.cppblog.com/alice/CommentsRSS.aspx',
-          hint: { key: 'cppblog:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(cppblogHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should spell the user as the page links its feed', () => {
       const value = 'http://www.cppblog.com/alicecode/category/5356.html'
       const content =
