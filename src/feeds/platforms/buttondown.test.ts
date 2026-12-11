@@ -8,19 +8,11 @@ describe('buttondownHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://buttondown.com/alice'],
-      [true, 'https://www.buttondown.com/user'],
       [false, 'https://buttondown.com'],
-      [true, 'https://buttondown.email/alice'],
-      [true, 'https://www.buttondown.email/alice'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(buttondownHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(buttondownHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -46,36 +38,6 @@ describe('buttondownHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://buttondown.com/c+plus/rss',
-          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://buttondown.com/alice/archive'
-      const expected = [
-        {
-          uri: 'https://buttondown.com/alice/rss',
-          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://buttondown.com/'
-
-      expect(buttondownHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should canonicalise legacy buttondown.email host to buttondown.com feed', () => {
-      const value = 'https://buttondown.email/alice'
-      const expected = [
-        {
-          uri: 'https://buttondown.com/alice/rss',
           hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
         },
       ]

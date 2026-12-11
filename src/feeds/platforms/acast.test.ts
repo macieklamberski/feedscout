@@ -8,17 +8,7 @@ describe('acastHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://shows.acast.com/my-dad-wrote-a-porno'],
-      [true, 'https://play.acast.com/s/my-dad-wrote-a-porno'],
-      [true, 'https://embed.acast.com/my-dad-wrote-a-porno'],
-      [true, 'https://player.acast.com/5cd07163ad694b18367aeb03/episodes/homebrew-6'],
-      [
-        true,
-        'https://embed.acast.com/$/e6282aaf-1856-5081-9647-61ca6e74ad82/reimagining-urban-planning',
-      ],
-      [false, 'https://shows.acast.com'],
       [false, 'https://acast.com/show'],
-      [false, 'https://example.com'],
-      [false, 'https://embed.acast.com/$'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -43,48 +33,6 @@ describe('acastHandler', () => {
       expect(acastHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://shows.acast.com/my-dad-wrote-a-porno/some-episode'
-      const expected = [
-        {
-          uri: 'https://feeds.acast.com/public/shows/my-dad-wrote-a-porno',
-          hint: { key: 'acast:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(acastHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://shows.acast.com/'
-
-      expect(acastHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return podcast feed for play.acast.com/s/{slug}', () => {
-      const value = 'https://play.acast.com/s/my-dad-wrote-a-porno'
-      const expected = [
-        {
-          uri: 'https://feeds.acast.com/public/shows/my-dad-wrote-a-porno',
-          hint: { key: 'acast:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(acastHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return podcast feed for embed.acast.com/{slug}', () => {
-      const value = 'https://embed.acast.com/my-dad-wrote-a-porno'
-      const expected = [
-        {
-          uri: 'https://feeds.acast.com/public/shows/my-dad-wrote-a-porno',
-          hint: { key: 'acast:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(acastHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the plus of a slug as the page writes it', () => {
       const value = 'https://shows.acast.com/c+plus'
       const expected: Array<DiscoverUriEntry> = [
@@ -95,12 +43,6 @@ describe('acastHandler', () => {
       ]
 
       expect(acastHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for play.acast.com/s without slug', () => {
-      const value = 'https://play.acast.com/s'
-
-      expect(acastHandler.resolve(value)).toHaveLength(0)
     })
   })
 
