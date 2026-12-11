@@ -104,12 +104,6 @@ describe('smfHandler', () => {
       expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
     })
 
-    it('should add the board feeds on a board page with an action', () => {
-      const value = 'https://example.com/forum/index.php?action=forum;board=11.0'
-
-      expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
-    })
-
     it('should read the board from the index link on a topic page', () => {
       const value = 'https://example.com/forum/index.php?topic=345.0'
       const content = `

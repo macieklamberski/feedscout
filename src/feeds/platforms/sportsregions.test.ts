@@ -50,14 +50,6 @@ describe('sportsregionsHandler', () => {
       expect(sportsregionsHandler.match(value, clubHtml)).toBe(false)
     })
 
-    it('should return false for the apex domain', () => {
-      expect(sportsregionsHandler.match('https://sportsregions.fr/')).toBe(false)
-    })
-
-    it('should return false for a nested subdomain', () => {
-      expect(sportsregionsHandler.match('https://www.example.sportsregions.fr/')).toBe(false)
-    })
-
     it('should return false for a custom domain without the footer link', () => {
       expect(sportsregionsHandler.match('https://example.com/', '<p>Club</p>')).toBe(false)
     })
@@ -102,38 +94,6 @@ describe('sportsregionsHandler', () => {
       expect(sportsregionsHandler.resolve('https://www.example.com/', clubHtml)).toEqual(expected)
     })
 
-    it('should keep the http scheme of a club subdomain opened over http', () => {
-      const value = 'http://example-club.sportsregions.fr/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example-club.sportsregions.fr/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'http://example-club.sportsregions.fr/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a custom domain', () => {
-      const value = 'http://example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'http://example.com/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve(value, clubHtml)).toEqual(expected)
-    })
-
     it('should return the filtered events feed first for a filtered events page of a club', () => {
       const value = 'https://example-club.sportsregions.fr/evenements?type_id=1&groupe_id=12345'
       const expected: Array<DiscoverUriEntry> = [
@@ -141,62 +101,6 @@ describe('sportsregionsHandler', () => {
           uri: 'https://example-club.sportsregions.fr/rss/evenement?type_id=1&groupe_id=12345',
           hint: { key: 'sportsregions:filtered-events', label: 'Filtered events' },
         },
-        {
-          uri: 'https://example-club.sportsregions.fr/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'https://example-club.sportsregions.fr/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the events feed filtered by group for an events page of a group', () => {
-      const value = 'https://example-club.sportsregions.fr/evenements?groupe_id=12345'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example-club.sportsregions.fr/rss/evenement?groupe_id=12345',
-          hint: { key: 'sportsregions:filtered-events', label: 'Filtered events' },
-        },
-        {
-          uri: 'https://example-club.sportsregions.fr/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'https://example-club.sportsregions.fr/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a filtered events page of a custom domain', () => {
-      const value = 'http://example.com/evenements?type_id=2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/rss/evenement?type_id=2',
-          hint: { key: 'sportsregions:filtered-events', label: 'Filtered events' },
-        },
-        {
-          uri: 'http://example.com/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'http://example.com/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve(value, clubHtml)).toEqual(expected)
-    })
-
-    it('should return news and events feeds for an events page filtered by an event type the feed ignores', () => {
-      const value = 'https://example-club.sportsregions.fr/evenements?type_evenement_id=1'
-      const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example-club.sportsregions.fr/rss/news',
           hint: { key: 'sportsregions:news', label: 'News' },

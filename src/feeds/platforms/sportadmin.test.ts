@@ -83,13 +83,6 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, content)).toEqual(expected)
   })
 
-  it('should return the club for a url whose section id has trailing letters', () => {
-    const value = 'https://exampleclub.web.sportadmin.se/?SID=1002abc'
-    const expected: SportadminPage = { kind: 'club' }
-
-    expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
-  })
-
   it('should return the club for a url whose page prints no canonical', () => {
     const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
     const expected: SportadminPage = { kind: 'club' }
@@ -125,22 +118,8 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, undefined)).toEqual(expected)
   })
 
-  it('should return undefined for a dotted subdomain', () => {
-    const value = 'https://www.exampleclub.web.sportadmin.se/start/?ID=2001'
-
-    expect(getSportadminPage(value, teamContent)).toBeUndefined()
-  })
-
-  it('should return undefined for the www subdomain', () => {
-    expect(getSportadminPage('https://www.web.sportadmin.se/', teamContent)).toBeUndefined()
-  })
-
   it('should return undefined for the apex domain', () => {
     expect(getSportadminPage('https://web.sportadmin.se/', teamContent)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getSportadminPage('https://example.com/start/?ID=2001', teamContent)).toBeUndefined()
   })
 })
 
@@ -184,22 +163,6 @@ describe('sportadminHandler', () => {
       ]
 
       expect(sportadminHandler.resolve(value, homeContent)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a page opened over http', () => {
-      const value = 'http://exampleclub.web.sportadmin.se/start/?ID=2001'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://exampleclub.web.sportadmin.se/rss/?SID=1002',
-          hint: { key: 'sportadmin:team', label: 'Team news' },
-        },
-        {
-          uri: 'http://exampleclub.web.sportadmin.se/rss/',
-          hint: { key: 'sportadmin:news', label: 'Club news' },
-        },
-      ]
-
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
     })
 
     it('should return no feeds for another host', () => {

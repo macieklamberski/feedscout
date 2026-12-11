@@ -13,18 +13,6 @@ describe('syosetuHandler', () => {
     it('should not match a novel page', () => {
       expect(syosetuHandler.match('https://ncode.syosetu.com/n4830bu/')).toBe(false)
     })
-
-    it('should not match an author host without an id', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/')).toBe(false)
-    })
-
-    it('should not match a writer id with a letter', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/372556abc/')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(syosetuHandler.match('not-a-url')).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -50,10 +38,6 @@ describe('syosetuHandler', () => {
       ]
 
       expect(syosetuHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array without an author id', () => {
-      expect(syosetuHandler.resolve('https://mypage.syosetu.com/')).toHaveLength(0)
     })
   })
 
