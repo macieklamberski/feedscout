@@ -1,9 +1,15 @@
-import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
+import { isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { omeka } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
+import {
+  composeHint,
+  type Element,
+  findElement,
+  hasMarker,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -29,7 +35,7 @@ const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | un
     return
   }
 
-  const asset = omeka.pages.readUrl(resolveUrl(href, url) ?? '', { isAnyHost: true })
+  const asset = omeka.pages.readUrl(repairAndResolveUrl(href, url) ?? '', { isAnyHost: true })
 
   if (asset?.key !== 'asset') {
     return

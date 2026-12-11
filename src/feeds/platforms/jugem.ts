@@ -1,8 +1,8 @@
-import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { jugem } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -16,7 +16,7 @@ const domains = jugem.hosts.tenant
 const feeds = withHintLabels(jugem.feeds)
 
 const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): boolean => {
-  const resolvedUrl = resolveUrl(assetUrl ?? '', url) ?? ''
+  const resolvedUrl = repairAndResolveUrl(assetUrl ?? '', url) ?? ''
 
   if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
     return true

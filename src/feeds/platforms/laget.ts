@@ -1,8 +1,8 @@
-import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { laget } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: news.
@@ -21,7 +21,10 @@ export const isLagetHtml = (content: string): boolean => {
     }
 
     // A protocol-relative source takes its scheme from the base, and a relative one reads no asset.
-    const source = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', 'https://laget.se')
+    const source = repairAndResolveUrl(
+      element.attribs.href ?? element.attribs.src ?? '',
+      'https://laget.se',
+    )
 
     return source !== undefined && laget.pages.readUrl(source)?.key === 'asset'
   })

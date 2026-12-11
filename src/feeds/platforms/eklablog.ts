@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { eklablog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -13,7 +12,7 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 const feeds = withHintLabels(eklablog.feeds)
 
 const isConnectScript = (src: string | undefined): boolean => {
-  return eklablog.pages.readUrl(resolveUrl(src ?? '') ?? '')?.key === 'connect'
+  return eklablog.pages.readUrl(repairAndResolveUrl(src ?? '') ?? '')?.key === 'connect'
 }
 
 // Every blog page loads the login ping script from connect.eklablog.com, on a custom domain too.

@@ -10,9 +10,9 @@ import {
   videoExtensions,
 } from 'trousse'
 import {
+  composeResolveUrlFn,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
-  defaultResolveUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
 import type { DiscoverEnrichFn, DiscoverInput, DiscoverResult } from '../common/types.js'
@@ -65,13 +65,17 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       methods: options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess'],
       fetchFn,
       extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: options.resolveUrlFn ?? defaultResolveUrlFn,
+      resolveUrlFn: composeResolveUrlFn(options),
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,
       acceptHeader,
     },
     {
-      platform: { ...defaultPlatformOptions, enrichFn: getEnrichFn() },
+      platform: {
+        ...defaultPlatformOptions,
+        enrichFn: getEnrichFn(),
+        matchUrlFn: options.matchUrlFn,
+      },
       feed: defaultFeedOptions,
       html: defaultHtmlOptions,
       headers: defaultHeadersOptions,

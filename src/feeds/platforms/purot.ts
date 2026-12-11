@@ -1,8 +1,8 @@
-import { isHostOf, resolveUrl } from 'trousse'
+import { isHostOf } from 'trousse'
 import { purot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page-activity, page-changes, page-discussions, recent-changes.
@@ -29,7 +29,7 @@ export const parsePurotUrl = (url: string): PurotUrl | undefined => {
 // A profile page links its user's feeds even when it answers "User not found", and a real profile
 // redirects to the home page, so only a page changes link on the page's host names a page.
 const readPageLink = (href: string | undefined, url: string): string | undefined => {
-  const feed = purot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '')
+  const feed = purot.feeds.readUrl(repairAndResolveUrl(href ?? '', url) ?? '')
 
   if (feed?.key !== 'page-changes' || !isHostOf(url, feed.values.host)) {
     return

@@ -1,4 +1,4 @@
-import { getOrigin, resolveUrl } from 'trousse'
+import { getOrigin } from 'trousse'
 import { typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -9,6 +9,7 @@ import {
   hasMarker,
   hasMetaContent,
   isRootOfPage,
+  repairAndResolveUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -26,7 +27,7 @@ type TypechoFeedKey = Parameters<typeof feeds.getFeedSpellings>[0]
 type TypechoSiteFeeds = NonNullable<ReturnType<typeof feeds.forSite>>
 
 const getAssetUrl = (element: Element, url: string | undefined): string | undefined => {
-  return resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+  return repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
 }
 
 const isAssetUrl = (assetUrl: string | undefined): boolean => {

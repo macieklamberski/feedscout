@@ -1,8 +1,8 @@
-import { parseUrl, resolveUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news.
@@ -20,7 +20,7 @@ const readLayoutSectionId = (href: string | undefined, url: string): string | un
     return
   }
 
-  const page = sportadmin.pages.readUrl(resolveUrl(href, url) ?? '')
+  const page = sportadmin.pages.readUrl(repairAndResolveUrl(href, url) ?? '')
 
   if (page?.key !== 'layout') {
     return

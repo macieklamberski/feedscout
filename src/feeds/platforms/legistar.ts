@@ -1,8 +1,14 @@
-import { getOrigin, resolveUrl } from 'trousse'
+import { getOrigin } from 'trousse'
 import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElements, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  composeHint,
+  findElements,
+  getCookieNames,
+  hasMarker,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -47,7 +53,7 @@ const getFeedUrl = (url: string, content: string | undefined, feedUrl: string): 
   })
 
   for (const link of links) {
-    const href = resolveUrl(link.attribs.href ?? '', url)
+    const href = repairAndResolveUrl(link.attribs.href ?? '', url)
 
     if (href && isSameFeed(href, feedUrl)) {
       return href

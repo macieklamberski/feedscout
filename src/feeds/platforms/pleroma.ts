@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getScriptText, hasMarker } from '../../common/utils.js'
+import { findElement, getScriptText, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -18,7 +17,7 @@ const feeds = withHintLabels(pleroma.feeds)
 // `initial-results` script, keyed by its path.
 export const isPleromaHtml = (content: string, url?: string): boolean => {
   const preload = findElement(content, (element) => {
-    const href = resolveUrl(element.attribs.href ?? '', url) ?? ''
+    const href = repairAndResolveUrl(element.attribs.href ?? '', url) ?? ''
 
     return (
       element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'

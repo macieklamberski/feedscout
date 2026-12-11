@@ -1,9 +1,11 @@
 import { parseFeed } from 'feedsmith'
-import { defaultResolveUrlFn } from '../common/discover/defaults.js'
+import { composeResolveUrlFn } from '../common/discover/defaults.js'
 import { attempt, getFeedSiteUrl } from '../common/discover/utils.js'
 import type { DiscoverExtractFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
+
+const resolveUrlFn = composeResolveUrlFn({})
 
 export const defaultExtractFn: DiscoverExtractFn<FeedResult> = ({ content, url, status }) => {
   // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
@@ -16,7 +18,7 @@ export const defaultExtractFn: DiscoverExtractFn<FeedResult> = ({ content, url, 
     const { format, feed } = parsed
     const rawSiteUrl = getFeedSiteUrl(parsed)
     const siteUrl = rawSiteUrl
-      ? attempt(() => defaultResolveUrlFn(rawSiteUrl, url), undefined, 'resolveUrlFn', undefined)
+      ? attempt(() => resolveUrlFn(rawSiteUrl, url), undefined, 'resolveUrlFn', undefined)
       : undefined
 
     switch (format) {

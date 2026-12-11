@@ -10,7 +10,12 @@ import type {
   FetchFn,
   FetchFnOptions,
 } from '../types.js'
-import { defaultFetchFn, defaultResolveSiteUrlFn, defaultResolveUrlFn } from './defaults.js'
+import {
+  composeResolveUrlFn,
+  defaultFetchFn,
+  defaultResolveSiteUrlFn,
+  defaultResolveUrlFn,
+} from './defaults.js'
 import {
   attempt,
   getFeedSiteUrl,
@@ -1526,12 +1531,24 @@ describe('defaultResolveUrlFn', () => {
     expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
+  it('should keep an HTML entity in the URL', () => {
+    const value = '/feed?format=rss&amp;lang=en'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed?format=rss&amp;lang=en'
+
+    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+})
+
+describe('composeResolveUrlFn', () => {
+  const resolveUrlFn = composeResolveUrlFn({})
+
   it('should decode an HTML entity in the URL', () => {
     const value = '/feed?format=rss&amp;lang=en'
     const baseUrl = 'https://example.com'
     const expected = 'https://example.com/feed?format=rss&lang=en'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
   it('should convert a feed protocol to https', () => {
@@ -1539,7 +1556,7 @@ describe('defaultResolveUrlFn', () => {
     const baseUrl = 'https://example.com'
     const expected = 'https://example.com/rss.xml'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
   it('should repair a malformed http protocol', () => {
@@ -1547,7 +1564,53 @@ describe('defaultResolveUrlFn', () => {
     const baseUrl = 'https://example.com'
     const expected = 'http://example.com/feed.xml'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should drop a URL of another scheme', () => {
+    const value = 'javascript:void(0)'
+    const baseUrl = 'https://example.com'
+
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should drop a relative URL a custom resolveUrlFn returns', () => {
+    const customResolveUrlFn = composeResolveUrlFn({ resolveUrlFn: (url) => url })
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should pass the URL as written to a custom resolveUrlFn with no repairUrlFn', () => {
+    const customResolveUrlFn = composeResolveUrlFn({
+      resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
+    })
+    const value = '/feed?format=rss&amp;lang=en'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed?format=rss&amp;lang=en'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should repair before a custom resolveUrlFn when a repairUrlFn is given', () => {
+    const customResolveUrlFn = composeResolveUrlFn({
+      repairUrlFn: (url) => url.replaceAll('&amp;', '&'),
+      resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
+    })
+    const value = '/feed?format=rss&amp;lang=en'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed?format=rss&lang=en'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should run a custom repairUrlFn before the default resolveUrlFn', () => {
+    const customResolveUrlFn = composeResolveUrlFn({ repairUrlFn: (url) => url })
+    const value = 'feed://example.com/rss.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
   })
 })
 

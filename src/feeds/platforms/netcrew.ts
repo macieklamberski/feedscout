@@ -1,9 +1,8 @@
 import { DomUtils } from 'htmlparser2'
-import { resolveUrl } from 'trousse'
 import { netcrew } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
@@ -13,7 +12,7 @@ const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 const feeds = withHintLabels(netcrew.feeds)
 
 const readAssetKey = (href: string | undefined, url: string | undefined): string | undefined => {
-  return netcrew.pages.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })?.key
+  return netcrew.pages.readUrl(repairAndResolveUrl(href ?? '', url) ?? '', { isAnyHost: true })?.key
 }
 
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles

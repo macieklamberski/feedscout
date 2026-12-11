@@ -1,6 +1,7 @@
 import type { MaybePromise } from 'trousse'
 import type {
   DiscoverEnrichFn,
+  DiscoverMatchUrlFn,
   DiscoverRef,
   DiscoverUriEntry,
   DiscoverUriHint,
@@ -32,4 +33,5 @@ export type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
+  matchUrlFn?: DiscoverMatchUrlFn
 }

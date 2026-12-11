@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { dokuwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: namespace-pages, recent-changes.
@@ -25,7 +24,9 @@ const getInstallUrl = (url: string, content?: string, headers?: Headers): string
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
   })
-  const startUrl = startLink?.attribs.href ? resolveUrl(startLink.attribs.href, url) : undefined
+  const startUrl = startLink?.attribs.href
+    ? repairAndResolveUrl(startLink.attribs.href, url)
+    : undefined
 
   if (startUrl) {
     return startUrl
@@ -37,7 +38,7 @@ const getInstallUrl = (url: string, content?: string, headers?: Headers): string
     return
   }
 
-  return resolveUrl(cookiePath, url)
+  return repairAndResolveUrl(cookiePath, url)
 }
 
 const getDokuwikiPage = (url: string, content?: string, headers?: Headers): DokuwikiPage => {

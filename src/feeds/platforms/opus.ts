@@ -1,8 +1,14 @@
-import { getOrigin, parseUrl, resolveUrl, startsWithAnyOf } from 'trousse'
+import { getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElements, hasMarker, isRootOfPage } from '../../common/utils.js'
+import {
+  composeHint,
+  findElements,
+  hasMarker,
+  isRootOfPage,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -29,7 +35,7 @@ const getLinkedFeedUrl = (
   })
 
   for (const link of links) {
-    const feedUrl = parseUrl(resolveUrl(link.attribs.href ?? '', href))
+    const feedUrl = parseUrl(repairAndResolveUrl(link.attribs.href ?? '', href))
 
     if (!feedUrl) {
       continue

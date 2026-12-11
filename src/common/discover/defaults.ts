@@ -8,12 +8,20 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
+  isHttpUrl,
   parseUrl,
+  repairUrl,
   resolveUrl,
   subtitleExtensions,
   videoExtensions,
 } from 'trousse'
-import type { DiscoverResolveSiteUrlFn, DiscoverResolveUrlFn, FetchFn } from '../types.js'
+import type {
+  ComposeResolveUrlFn,
+  DiscoverRepairUrlFn,
+  DiscoverResolveSiteUrlFn,
+  DiscoverResolveUrlFn,
+  FetchFn,
+} from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -53,12 +61,33 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
+export const defaultRepairUrlFn: DiscoverRepairUrlFn = repairUrl
+
 export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
   // resolveUrl answers nothing for a URL of another scheme or one that does not parse. URL resolves
-  // the first, so discovery can drop a `javascript:` link or a relative link on a `file:` page, and
-  // throws on the second, so a malformed URL reaches onError.
+  // the first, which the guard drops, and throws on the second, so a malformed URL reaches onError.
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
-  return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
+  return parseUrl(resolveUrl(url, baseUrl))?.href ?? new URL(url, baseUrl).href
+}
+
+// Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
+export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+  // TODO: Drop in the next major. A custom resolveUrlFn written for trousse 3 repairs on its own,
+  // so the default repair would decode entities twice.
+  const isRepairOff = hooks.resolveUrlFn !== undefined && hooks.repairUrlFn === undefined
+  const repairUrlFn = hooks.repairUrlFn ?? defaultRepairUrlFn
+
+  return (url, baseUrl) => {
+    const repairedUrl = isRepairOff ? url : repairUrlFn(url, baseUrl)
+    const resolvedUrl = resolveUrlFn(repairedUrl, baseUrl)
+
+    if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
+      return
+    }
+
+    return resolvedUrl
+  }
 }
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons

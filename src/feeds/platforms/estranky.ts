@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { estranky } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -20,7 +19,7 @@ export const isEstrankyHtml = (content: string, url?: string): boolean => {
     }
 
     // A template loads some assets by a protocol-relative url.
-    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+    const assetUrl = repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
 
     return estranky.pages.readUrl(assetUrl ?? '')?.key === 'asset'
   })

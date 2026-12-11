@@ -1,12 +1,4 @@
-import {
-  encodePathSegment,
-  getPathSegments,
-  isAnyOf,
-  isPresent,
-  isString,
-  parseUrl,
-  resolveUrl,
-} from 'trousse'
+import { encodePathSegment, getPathSegments, isAnyOf, isPresent, isString, parseUrl } from 'trousse'
 import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -19,6 +11,7 @@ import {
   getMetaContent,
   hasClass,
   hasMarker,
+  repairAndResolveUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -80,7 +73,10 @@ const readRevisionsRepository = (
   url: string,
   base: Array<string>,
 ): string | undefined => {
-  const feed = redmine.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true, base })
+  const feed = redmine.feeds.readUrl(repairAndResolveUrl(href ?? '', url) ?? '', {
+    isAnyHost: true,
+    base,
+  })
 
   if (feed?.key !== 'revisions') {
     return
@@ -119,7 +115,7 @@ const getAlternateHrefs = (url: string, content: string | undefined): Array<stri
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
-  return links.map((link) => resolveUrl(link.attribs.href ?? '', url)).filter(isPresent)
+  return links.map((link) => repairAndResolveUrl(link.attribs.href ?? '', url)).filter(isPresent)
 }
 
 // Redmine spells an alternate link from the request it sees, so an install behind a TLS proxy

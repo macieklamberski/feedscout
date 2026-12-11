@@ -15,7 +15,9 @@ import type {
   DiscoverProgress,
   FetchFn,
   DiscoverExtractFn,
+  DiscoverRepairUrlFn,
   DiscoverResolveUrlFn,
+  DiscoverMatchUrlFn,
   DiscoverResolveSiteUrlFn,
   DiscoverOnProgressFn,
   DiscoverStep,
@@ -66,7 +68,9 @@ type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> =
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
+  repairUrlFn?: DiscoverRepairUrlFn
   resolveUrlFn?: DiscoverResolveUrlFn
+  matchUrlFn?: DiscoverMatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
@@ -116,6 +120,7 @@ Options for `discoverHubs`:
 type DiscoverHubsOptions = {
   methods?: DiscoverHubsMethodsConfig
   fetchFn?: FetchFn
+  repairUrlFn?: DiscoverRepairUrlFn
   resolveUrlFn?: DiscoverResolveUrlFn
   onError?: DiscoverOnErrorFn
 }
@@ -336,7 +341,7 @@ type DiscoverErrorContext = {
 
 - `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
-- `resolveUrlFn`: The URL resolution function threw. The URL is kept as discovered.
+- `resolveUrlFn`: The URL repair or resolution function threw. The URL is kept as discovered.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
 - `extractFn`: The extractor threw on the input content. The input is not returned as a result, and the methods run.
 - `platformHandler`: A platform handler threw from its `match` or `resolve`. That handler is skipped and the next one is tried. The URL is the page's.
@@ -393,12 +398,28 @@ The `status` is the HTTP status of the fetched URL. It is not set when the extra
 
 ## URL Resolution Types
 
+### DiscoverRepairUrlFn
+
+Custom URL repair function type. It runs before `resolveUrlFn` and returns the repaired URL:
+
+```typescript
+type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+```
+
 ### DiscoverResolveUrlFn
 
-Custom URL resolution function type. Return `undefined` to keep the URL as discovered:
+Custom URL resolution function type. It receives the repaired URL and only resolves it. Return `undefined` to keep the URL as discovered. A result that is not an absolute http(s) URL counts as `undefined`:
 
 ```typescript
 type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+```
+
+### DiscoverMatchUrlFn
+
+Gives platform handlers the page URL they match. See [Platform Matching](/customization/url-resolution#platform-matching):
+
+```typescript
+type DiscoverMatchUrlFn = (url: string) => string
 ```
 
 ### DiscoverResolveSiteUrlFn
@@ -424,10 +445,11 @@ type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
+  matchUrlFn?: DiscoverMatchUrlFn
 }
 ```
 
-`requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`matchUrlFn` gives the handlers the page URL they match, see [DiscoverMatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 

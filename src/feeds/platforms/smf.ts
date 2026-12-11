@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { smf } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board.
@@ -50,7 +49,7 @@ const getBoardId = (url: string, content: string): string | undefined => {
     return
   }
 
-  return readBoardId(resolveUrl(href, url))
+  return readBoardId(repairAndResolveUrl(href, url))
 }
 
 const getSmfPage = (url: string, content: string | undefined): SmfPage | undefined => {
@@ -61,7 +60,7 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const script = smf.pages.readUrl(resolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
+  const script = smf.pages.readUrl(repairAndResolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
 
   if (!script) {
     return

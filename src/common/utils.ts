@@ -6,6 +6,8 @@ import {
   isInteger,
   isString,
   parseUrl,
+  repairUrl,
+  resolveUrl,
   startsWithAnyOf,
   stripWww,
 } from 'trousse'
@@ -37,6 +39,11 @@ export const wordOrHyphenRegex = /^[\w-]+$/
 export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 // A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
 export const formatSuffixRegex = /\.[a-z]+$/i
+
+// A link as a page writes it, repaired and resolved against the page URL.
+export const repairAndResolveUrl = (url: string, baseUrl?: string): string | undefined => {
+  return parseUrl(resolveUrl(repairUrl(url, baseUrl), baseUrl))?.href
+}
 
 // An encoded slash belongs to its part, so the raw spelling splits before it decodes.
 export const decodeSegments = (value: string): Array<string> => {

@@ -44,6 +44,7 @@ All options are optional. When not provided, sensible defaults are used.
 | `methods` | `DiscoverMethodsConfig` | `['html', 'headers', 'guess']` | Which methods to use |
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
 | `extractFn` | `DiscoverExtractFn` | feedsmith | Custom OPML extraction function |
+| `repairUrlFn` | `DiscoverRepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
 | `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution function |
 | `resolveSiteUrlFn` | `DiscoverResolveSiteUrlFn` | site link from feed | Resolves the site URL to scan when the input is a feed |
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |

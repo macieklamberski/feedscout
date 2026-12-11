@@ -290,6 +290,35 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  it('should pass handlers the page URL as a custom matchUrlFn gives it', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: (url) => {
+        receivedUrls.push(`match:${url}`)
+
+        return true
+      },
+      resolve: (url) => {
+        receivedUrls.push(`resolve:${url}`)
+
+        return []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/r//programming///hot',
+      handlers: [handler],
+      matchUrlFn: (url: string) => url,
+    }
+
+    await discoverUrisFromPlatform(undefined, undefined, options)
+    const expected = [
+      'match:https://example.com/r//programming///hot',
+      'resolve:https://example.com/r//programming///hot',
+    ]
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
   it('should keep repeated slashes in the query string', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {

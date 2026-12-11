@@ -1,8 +1,8 @@
-import { isString, parseJson, parseUrl, resolveUrl, stripWww } from 'trousse'
+import { isString, parseJson, parseUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { findElement, hasMarker, hasMetaContent, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog.
@@ -21,7 +21,7 @@ const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR
 const feeds = withHintLabels(hubspot.feeds)
 
 const readFeedLink = (url: string, href: string | undefined) => {
-  return hubspot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+  return hubspot.feeds.readUrl(repairAndResolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
 }
 
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
@@ -35,7 +35,7 @@ const getBlogBase = (url: string, content: string | undefined): Array<string> | 
     )
   })
   const feed = readFeedLink(url, link?.attribs.href)
-  const feedUrl = parseUrl(resolveUrl(link?.attribs.href ?? '', url))
+  const feedUrl = parseUrl(repairAndResolveUrl(link?.attribs.href ?? '', url))
   const pageUrl = parseUrl(url)
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {

@@ -33,7 +33,18 @@ export type LinkSelector = {
   types?: Array<string>
 }
 
+export type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+
 export type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+
+export type DiscoverMatchUrlFn = (url: string) => string
+
+export type DiscoverUrlHooks = {
+  repairUrlFn?: DiscoverRepairUrlFn
+  resolveUrlFn?: DiscoverResolveUrlFn
+}
+
+export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => DiscoverResolveUrlFn
 
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
@@ -201,7 +212,9 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
+  repairUrlFn?: DiscoverRepairUrlFn
   resolveUrlFn?: DiscoverResolveUrlFn
+  matchUrlFn?: DiscoverMatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean

@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { blogspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, post-comments, posts.
@@ -23,7 +22,7 @@ export const isBlogspotHtml = (content: string, url?: string): boolean => {
       return false
     }
 
-    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+    const scriptUrl = repairAndResolveUrl(element.attribs.src ?? '', url)
 
     return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
   })
@@ -32,7 +31,7 @@ export const isBlogspotHtml = (content: string, url?: string): boolean => {
 }
 
 const readPostId = (href: string | undefined, url: string): string | undefined => {
-  const feedUrl = href && resolveUrl(href, url)
+  const feedUrl = href && repairAndResolveUrl(href, url)
   const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
   if (feed?.key !== 'post-comments') {

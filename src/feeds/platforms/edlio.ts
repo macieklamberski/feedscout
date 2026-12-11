@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { edlio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news-category.
@@ -18,7 +17,7 @@ export const isEdlioHtml = (content: string, url?: string): boolean => {
       return false
     }
 
-    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+    const scriptUrl = repairAndResolveUrl(element.attribs.src ?? '', url)
 
     return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -27,7 +26,7 @@ export const isEdlioHtml = (content: string, url?: string): boolean => {
 }
 
 const readFeedUrl = (href: string | undefined, url: string) => {
-  return edlio.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+  return edlio.feeds.readUrl(repairAndResolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
 }
 
 // The news page links its category's feed, which serves only that category's news, so the

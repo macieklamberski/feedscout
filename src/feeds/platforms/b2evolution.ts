@@ -1,4 +1,3 @@
-import { resolveUrl } from 'trousse'
 import { b2evolution } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -8,6 +7,7 @@ import {
   getCookieNames,
   hasMarker,
   hasMetaContent,
+  repairAndResolveUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -76,7 +76,10 @@ const getB2evolutionPage = (
 
   // A feed link up to its skin, as `/index.php?blog=2&`, names the blog. A skin repeated in front
   // of it is no part of that, and a relative link is read against the page.
-  const feedUrl = resolveUrl(`${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`, url)
+  const feedUrl = repairAndResolveUrl(
+    `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`,
+    url,
+  )
   const feedValues = feedUrl && b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
 
   if (!feedValues) {

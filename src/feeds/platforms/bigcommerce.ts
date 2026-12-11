@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { bigcommerce } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog, category-new-products, category-popular-products, new-products, popular-products, search.
@@ -20,7 +19,7 @@ export const isBigcommerceHeaders = (headers: Headers): boolean => {
 }
 
 const readCategoryFeed = (href: string | undefined, url: string): string | undefined => {
-  const feedUrl = href && resolveUrl(href, url)
+  const feedUrl = href && repairAndResolveUrl(href, url)
   const feed = feedUrl ? bigcommerce.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
   if (feed?.key !== 'category-new-products' && feed?.key !== 'category-popular-products') {

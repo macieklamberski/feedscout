@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { goope } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -16,11 +15,11 @@ export type GoopeUrl = {
 const feeds = withHintLabels(goope.feeds)
 
 const isQrCode = (src: string | undefined): boolean => {
-  return goope.pages.readUrl(resolveUrl(src ?? '') ?? '')?.key === 'qr'
+  return goope.pages.readUrl(repairAndResolveUrl(src ?? '') ?? '')?.key === 'qr'
 }
 
 const isGoopeAsset = (href: string | undefined): boolean => {
-  return goope.pages.readUrl(resolveUrl(href ?? '') ?? '')?.key === 'asset'
+  return goope.pages.readUrl(repairAndResolveUrl(href ?? '') ?? '')?.key === 'asset'
 }
 
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon

@@ -1,8 +1,13 @@
-import { resolveUrl } from 'trousse'
 import { grav } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  getCookieNames,
+  hasMarker,
+  hasMetaContent,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: page.
@@ -24,7 +29,7 @@ export const isGravHtml = (content: string, url?: string): boolean => {
       return false
     }
 
-    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+    const assetUrl = repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
 
     return grav.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })

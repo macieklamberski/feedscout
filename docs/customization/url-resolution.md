@@ -4,7 +4,7 @@ title: "Customization: URL Resolution"
 
 # Customize URL Resolution
 
-Feedscout resolves discovered URLs before validation to ensure consistent results. You can provide a custom resolution function to change this behavior.
+Feedscout repairs each discovered URL with `repairUrlFn`, then resolves it with `resolveUrlFn`. Platform handlers recognize the page by the URL `matchUrlFn` gives them. You can replace any of the three.
 
 ## Default Behavior
 
@@ -20,7 +20,7 @@ By default, Feedscout resolves relative URLs against the base URL:
 // Resolved: https://example.com/rss
 ```
 
-It also repairs URLs a page often gets wrong:
+Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a page often gets wrong:
 
 ```typescript
 // HTML entities are decoded
@@ -38,9 +38,30 @@ It also repairs URLs a page often gets wrong:
 
 An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is kept as discovered and reported to `onError`.
 
+## Custom Repair
+
+Provide a `repairUrlFn` to change the repairs, or `(url) => url` to turn them off:
+
+```typescript
+import type { DiscoverRepairUrlFn } from 'feedscout'
+import { repairUrl } from 'trousse'
+
+const customRepair: DiscoverRepairUrlFn = (url, baseUrl) => {
+  return repairUrl(url.replace('/feeds/legacy/', '/feeds/'), baseUrl)
+}
+
+const feeds = await discoverFeeds(url, {
+  repairUrlFn: customRepair,
+})
+```
+
+```typescript
+type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+```
+
 ## Custom Resolution
 
-Provide a `resolveUrlFn` to customize URL resolution:
+Provide a `resolveUrlFn` to customize URL resolution. It receives the repaired URL, so it only has to resolve it:
 
 ```typescript
 import type { DiscoverResolveUrlFn } from 'feedscout'
@@ -75,9 +96,11 @@ const hubs = await discoverHubs(url, {
 type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery.
+Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase.
 
-A resolved URL with a scheme other than `http` or `https`, such as a `javascript:` or `mailto:` link, is dropped, since it cannot be fetched. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
+A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
+
+Until the next major version, passing `resolveUrlFn` without `repairUrlFn` turns the default repairs off, since a resolver written for trousse 3's `resolveUrl` already repairs. Pass `repairUrlFn: repairUrl` from trousse to keep them. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
 ## Use Cases
 
@@ -144,9 +167,25 @@ const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
 }
 ```
 
+## Platform Matching
+
+Platform handlers recognize a page by its URL. Provide a `matchUrlFn` to change the URL they see:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  matchUrlFn: (url) => url,
+})
+```
+
+```typescript
+type DiscoverMatchUrlFn = (url: string) => string
+```
+
+The URL `matchUrlFn` returns is only compared, never fetched. Until the next major version, the default collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`. `matchUrlFn` applies to `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+
 ## Combining with Other Options
 
-URL resolution works with `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons`, and `discoverHubs`:
+`repairUrlFn` and `resolveUrlFn` work with `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons`, and `discoverHubs`:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

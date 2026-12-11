@@ -1,4 +1,4 @@
-import { isAnyOf, isHttpUrl, isString, parseUrl, resolveUrl } from 'trousse'
+import { isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
 import { dspace } from 'urlatlas'
 import {
   type PlatformSite,
@@ -14,6 +14,7 @@ import {
   getScriptText,
   hasElementWithId,
   hasMarker,
+  repairAndResolveUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -87,7 +88,7 @@ export const isLegacyDspaceHtml = (content: string, url?: string): boolean => {
       return false
     }
 
-    const stylesheetUrl = resolveUrl(element.attribs.href ?? '', url)
+    const stylesheetUrl = repairAndResolveUrl(element.attribs.href ?? '', url)
 
     return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })

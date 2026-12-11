@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
@@ -22,12 +21,12 @@ const getRsdUrl = (content: string | undefined, url: string | undefined): string
       return false
     }
 
-    const rsdUrl = resolveUrl(element.attribs.href ?? '', url)
+    const rsdUrl = repairAndResolveUrl(element.attribs.href ?? '', url)
 
     return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return resolveUrl(link?.attribs.href ?? '', url)
+  return repairAndResolveUrl(link?.attribs.href ?? '', url)
 }
 
 export const isMediawikiHtml = (content: string, url?: string): boolean => {

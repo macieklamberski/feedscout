@@ -10,6 +10,7 @@ import {
 import { reportError } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
+  DiscoverMatchUrlFn,
   DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
@@ -33,7 +34,9 @@ const samePageOptions: NormalizeOptions = {
   normalizeEncoding: true,
 }
 
-const readPageUrl = (url: string): string => {
+// TODO: Drop this default in the next major, so a handler matches the page URL as the caller's
+// matchUrlFn gives it.
+export const defaultMatchUrlFn: DiscoverMatchUrlFn = (url) => {
   return trimUrlValues(normalizeUrl(url, { collapseSlashes: true }))
 }
 
@@ -77,7 +80,7 @@ export const discoverUrisFromPlatform = async (
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
-  const { baseUrl, requestedUrl, handlers, enrichFn } = options
+  const { baseUrl, requestedUrl, handlers, enrichFn, matchUrlFn = defaultMatchUrlFn } = options
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
 
@@ -93,7 +96,7 @@ export const discoverUrisFromPlatform = async (
     return [{ uri: baseUrl, hint: ownFeedHint }]
   }
 
-  const fetchedPageUrl = readPageUrl(baseUrl)
+  const fetchedPageUrl = matchUrlFn(baseUrl)
   const fetchedPage: PlatformPage = { url: fetchedPageUrl, content, headers }
   const candidatePages = [fetchedPage]
   let refsUrl = fetchedPageUrl
@@ -101,7 +104,7 @@ export const discoverUrisFromPlatform = async (
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl && isHttpUrl(requestedUrl)) {
-    const requestedPageUrl = readPageUrl(requestedUrl)
+    const requestedPageUrl = matchUrlFn(requestedUrl)
     const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
     const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
     const requestedHost = parseUrl(requestedPageUrl)?.hostname

@@ -1,8 +1,7 @@
-import { resolveUrl } from 'trousse'
 import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -12,7 +11,7 @@ const feeds = withHintLabels(ocnk.feeds)
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
 export const isOcnkHtml = (content: string, url?: string): boolean => {
   const script = findElement(content, (element) => {
-    const src = resolveUrl(element.attribs.src ?? '', url) ?? ''
+    const src = repairAndResolveUrl(element.attribs.src ?? '', url) ?? ''
 
     return (
       element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'

@@ -1,8 +1,8 @@
-import { resolveUrl, stripWww } from 'trousse'
+import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,7 +11,7 @@ export type CastopodPage = { scheme: string; host: string; base?: Array<string>;
 const feeds = withHintLabels(castopod.feeds)
 
 const readColorsLink = (href: string | undefined, url: string) => {
-  const linkUrl = href && resolveUrl(href, url)
+  const linkUrl = href && repairAndResolveUrl(href, url)
   const link = linkUrl ? castopod.pages.readUrl(linkUrl, { isAnyHost: true }) : undefined
 
   if (link?.key !== 'colors') {
