@@ -66,10 +66,11 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
 export const defaultRepairUrlFn: DiscoverRepairUrlFn = repairUrl
 
 export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
-  // resolveUrl answers nothing for a URL of another scheme or one that does not parse. URL resolves
-  // the first, which the guard drops, and throws on the second, so a malformed URL reaches onError.
+  // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
+  // one that does not parse. URL resolves the first, which the guard drops, and throws on the
+  // second, so a malformed URL reaches onError.
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
-  return parseUrl(resolveUrl(url, baseUrl))?.href ?? new URL(url, baseUrl).href
+  return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
 }
 
 const getRepairUrlFn = (hooks: DiscoverUrlHooks): DiscoverRepairUrlFn => {

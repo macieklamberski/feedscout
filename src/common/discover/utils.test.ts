@@ -1496,6 +1496,14 @@ describe('defaultResolveUrlFn', () => {
     expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
+  it('should keep an absolute URL as written', () => {
+    const value = 'https://Example.com/a b'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://Example.com/a b'
+
+    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
   it('should throw when base URL is undefined and URL is relative', () => {
     const throwing = () => defaultResolveUrlFn('/feed.xml', undefined)
 

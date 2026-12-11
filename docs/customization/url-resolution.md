@@ -20,6 +20,8 @@ By default, Feedscout resolves relative URLs against the base URL:
 // Resolved: https://example.com/rss
 ```
 
+An absolute URL is kept as written, so `https://Example.com/feed` does not become `https://example.com/feed`.
+
 Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a page often gets wrong:
 
 ```typescript

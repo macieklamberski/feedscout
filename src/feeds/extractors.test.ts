@@ -54,7 +54,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -79,7 +79,7 @@ describe('defaultExtractFn', () => {
       format: 'atom',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -108,7 +108,7 @@ describe('defaultExtractFn', () => {
       format: 'rdf',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -133,7 +133,7 @@ describe('defaultExtractFn', () => {
       format: 'json',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -175,7 +175,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -218,7 +218,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: largeDescription,
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -260,7 +260,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -302,7 +302,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
