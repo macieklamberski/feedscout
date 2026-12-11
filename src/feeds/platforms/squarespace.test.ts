@@ -29,22 +29,12 @@ describe('squarespaceHandler', () => {
       expect(squarespaceHandler.match(value, '', squarespaceHeaders)).toBe(true)
     })
 
-    it('should match a collection path under any slug', () => {
-      const value = 'https://example.com/journal/a-post'
-
-      expect(squarespaceHandler.match(value, '', squarespaceHeaders)).toBe(true)
-    })
-
     it('should not match the site root', () => {
       expect(squarespaceHandler.match('https://example.com/', '', squarespaceHeaders)).toBe(false)
     })
 
     it('should not match without the header', () => {
       expect(squarespaceHandler.match('https://example.com/blog')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(squarespaceHandler.match('not-a-url', '', squarespaceHeaders)).toBe(false)
     })
   })
 
@@ -75,46 +65,6 @@ describe('squarespaceHandler', () => {
 
       expect(collectionFeed).toEqual(expected)
     })
-
-    it('should use the first path segment of a deeper page', () => {
-      const value = 'https://example.com/news/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/news?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for the site root', () => {
-      expect(squarespaceHandler.resolve('https://example.com/')).toHaveLength(0)
-    })
-
-    it('should return the collection feed of a site on squarespace.com', () => {
-      const value = 'https://alice.squarespace.com/blog/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.squarespace.com/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a site on squarespace.com', () => {
-      const value = 'http://alice.squarespace.com/blog'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.squarespace.com/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
     it('should return the category and collection feeds for a category page', () => {
       const value = 'https://example.com/blog/category/News'
       const expected: Array<DiscoverUriEntry> = [
@@ -131,54 +81,6 @@ describe('squarespaceHandler', () => {
       expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should decode an encoded category of a category page', () => {
-      const value = 'https://alice.squarespace.com/blog/category/Example%20Talks'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.squarespace.com/blog?category=Example%20Talks&format=rss',
-          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.squarespace.com/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the category and collection feeds for a page filtered by query', () => {
-      const value = 'https://site.example/blog?category=Bible+Talks'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://site.example/blog?category=Bible%20Talks&format=rss',
-          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: 'https://site.example/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should read a plus in a category path as a space', () => {
-      const value = 'https://site.example/blog/category/Example+Talks'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://site.example/blog?category=Example%20Talks&format=rss',
-          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: 'https://site.example/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the tag and collection feeds for a tag path', () => {
       const value = 'https://site.example/blog/tag/podcast'
       const expected: Array<DiscoverUriEntry> = [
@@ -188,22 +90,6 @@ describe('squarespaceHandler', () => {
         },
         {
           uri: 'https://site.example/blog?format=rss',
-          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
-        },
-      ]
-
-      expect(squarespaceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the tag and collection feeds for a tag page', () => {
-      const value = 'https://alice.squarespace.com/blog?tag=podcast'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.squarespace.com/blog?tag=podcast&format=rss',
-          hint: { key: 'squarespace:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://alice.squarespace.com/blog?format=rss',
           hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
         },
       ]

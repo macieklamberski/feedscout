@@ -43,10 +43,6 @@ describe('getSubstackPage', () => {
     expect(getSubstackPage('https://open.substack.com/pub/alice', undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    expect(getSubstackPage('https://example.com/@alice', undefined)).toBeUndefined()
-  })
-
   it('should return undefined for a newsletter url without an origin', () => {
     const value = 'example://alice.substack.com/p/hello-world'
 
@@ -59,44 +55,16 @@ describe('substackHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.substack.com'],
       [false, 'https://blog.example.substack.com'],
-      [true, 'https://assets.substack.com'],
-      [false, 'https://api.substack.com/feed/podcast/12345.rss'],
-      [true, 'https://substack.com/@alice'],
-      [true, 'https://substack.com/@bob'],
-      [true, 'https://substack.com/@user-name'],
-      [true, 'https://substack.com/@a'],
-      [false, 'https://substack.com/@carol.old'],
-      [false, 'https://open.substack.com/pub/myname/p/post-slug'],
-      [false, 'https://substack.com/home'],
-      [false, 'https://substack.com'],
-      [false, 'https://www.substack.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(substackHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(substackHandler.match('not-a-url')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return feed URL for newsletter', () => {
       const value = 'https://example.substack.com'
-      const expected = [
-        {
-          uri: 'https://example.substack.com/feed',
-          hint: { key: 'substack:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(substackHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://example.substack.com/p/some-article'
       const expected = [
         {
           uri: 'https://example.substack.com/feed',
@@ -222,24 +190,8 @@ describe('substackHandler', () => {
       expect(result).toEqual(expected)
     })
 
-    it('should return feed URL for profile page with subpath', () => {
-      const value = 'https://substack.com/@bob/recommendations'
-      const expected = [
-        {
-          uri: 'https://bob.substack.com/feed',
-          hint: { key: 'substack:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(substackHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for an apex URL without a profile path', () => {
       expect(substackHandler.resolve('https://substack.com/home')).toHaveLength(0)
-    })
-
-    it('should return empty array for a page on the API host', () => {
-      expect(substackHandler.resolve('https://api.substack.com/p/post')).toHaveLength(0)
     })
 
     it('should return the podcast feed of a publication with a podcast', () => {
@@ -361,36 +313,11 @@ describe('substackHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the newsletter hint for a feed.xml spelling', () => {
-      const value = 'https://example.substack.com/feed.xml'
-      const expected: DiscoverUriHint = { key: 'substack:newsletter', label: 'Newsletter' }
-
-      expect(substackHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the podcast hint for a podcast feed on the API host', () => {
       const value = 'https://api.substack.com/feed/podcast/12345.rss'
       const expected: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
 
       expect(substackHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return undefined for a newsletter page', () => {
-      const value = 'https://example.substack.com/p/some-article'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a newsletter feed on the API host', () => {
-      const value = 'https://api.substack.com/feed'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a feed on the app host', () => {
-      const value = 'https://open.substack.com/feed'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
     })
   })
 

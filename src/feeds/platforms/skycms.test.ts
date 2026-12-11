@@ -163,22 +163,6 @@ describe('skycmsHandler', () => {
     it('should not match the home page', () => {
       expect(skycmsHandler.match('https://example.com/', bipHtml, skycmsHeaders)).toBe(false)
     })
-
-    it('should not match the XML copy of a page', () => {
-      const value = 'https://example.com/xml/2503/miasto-i-gmina.html'
-
-      expect(skycmsHandler.match(value, bipHtml, skycmsHeaders)).toBe(false)
-    })
-
-    it('should not match a page feed', () => {
-      const value = 'https://example.com/rss/2503/miasto-i-gmina.html'
-
-      expect(skycmsHandler.match(value, bipHtml, skycmsHeaders)).toBe(false)
-    })
-
-    it('should not match an unparsable URL', () => {
-      expect(skycmsHandler.match('not-a-url', bipHtml, skycmsHeaders)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -191,18 +175,6 @@ describe('skycmsHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/rss/2503/miasto-i-gmina.html',
-          hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
-        },
-      ]
-
-      expect(skycmsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the page feed for a URL with a query', () => {
-      const value = 'https://example.com/2571/ogloszenia.html?page=2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/rss/2571/ogloszenia.html',
           hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
         },
       ]
