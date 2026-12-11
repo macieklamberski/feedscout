@@ -220,6 +220,7 @@ import { shaarliHandler } from './platforms/shaarli.js'
 import { shinobiHandler } from './platforms/shinobi.js'
 import { shopifyHandler } from './platforms/shopify.js'
 import { shopserveHandler } from './platforms/shopserve.js'
+import { simplecastEnricher, simplecastHandler } from './platforms/simplecast.js'
 import { skycmsHandler } from './platforms/skycms.js'
 import { smeBlogHandler } from './platforms/smeBlog.js'
 import { smfHandler } from './platforms/smf.js'
@@ -276,6 +277,7 @@ import { yeswikiHandler } from './platforms/yeswiki.js'
 import { youtubeHandler } from './platforms/youtube.js'
 import { zenfolioHandler } from './platforms/zenfolio.js'
 import { zennHandler } from './platforms/zenn.js'
+import type { FeedEnricher } from './types.js'
 
 // text/plain names no feed format, so a link of that type is no feed hint.
 export const mimeTypes = [...feedMimeTypes, ...genericFeedMimeTypes]
@@ -603,6 +605,7 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     shinobiHandler,
     shopifyHandler,
     shopserveHandler,
+    simplecastHandler,
     skycmsHandler,
     smeBlogHandler,
     smfHandler,
@@ -661,3 +664,5 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     zennHandler,
   ],
 }
+
+export const defaultFeedEnrichers: Array<FeedEnricher> = [simplecastEnricher]

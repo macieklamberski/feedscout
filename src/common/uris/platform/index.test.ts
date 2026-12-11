@@ -6,6 +6,7 @@ import type {
   DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
+  DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
 import { withHintLabels } from './feeds.js'
@@ -645,6 +646,31 @@ describe('discoverUrisFromPlatform', () => {
       { uri: 'https://example.com/avatar.png' },
       { uri: 'https://cdn.example.com/alice.png' },
     ]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should label a URI from enrichFn with the hint of the handler that claims it', async () => {
+    const hint: DiscoverUriHint = {
+      key: 'example:podcast',
+      label: 'Podcast',
+    }
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ platform: 'example', id: 'alice', url: 'https://example.com/' }],
+      getFeedHint: (url) => {
+        if (url === 'https://feeds.example.com/alice') {
+          return hint
+        }
+      },
+    }
+    const enrichFn: DiscoverEnrichFn = () => ['https://feeds.example.com/alice']
+    const options = {
+      baseUrl: 'https://example.com',
+      handlers: [handler],
+      enrichFn,
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://feeds.example.com/alice', hint }]
 
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })

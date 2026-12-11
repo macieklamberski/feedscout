@@ -173,13 +173,13 @@ export const discoverUrisFromPlatform = async (
     return entries
   }
 
-  // Each ref is enriched on its own, so one that fails leaves the icons of the others.
+  // Each ref is enriched on its own, so one that fails leaves the URIs of the others.
   for (const ref of refs) {
     try {
       const uris = await enrichFn(ref)
 
       for (const uri of uris ?? []) {
-        entries.push({ uri })
+        entries.push({ uri, hint: getFeedHint(handlers, uri) })
       }
     } catch (error) {
       reportError(onError, error, { phase: 'enrichFn', url: refsUrl })
