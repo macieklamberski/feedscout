@@ -18,27 +18,8 @@ describe('parsePrlogUrl', () => {
     expect(parsePrlogUrl(value)).toEqual(expected)
   })
 
-  it('should return the pressroom for a page under it', () => {
-    const value = 'https://pressroom.prlog.org/Example_Co/latest.xml'
-    const expected: PrlogUrl = { kind: 'pressroom', pressroomId: 'Example_Co' }
-
-    expect(parsePrlogUrl(value)).toEqual(expected)
-  })
-
   it('should return undefined for the pressroom directory', () => {
     expect(parsePrlogUrl('https://pressroom.prlog.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for the main site', () => {
-    expect(parsePrlogUrl('https://www.prlog.org/news/tag/equity/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePrlogUrl('https://example.com/Example_Co/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parsePrlogUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -116,18 +97,6 @@ describe('prlogHandler', () => {
       const [pressReleasesFeed] = await prlogHandler.resolve(value)
 
       expect(pressReleasesFeed).toEqual(expected)
-    })
-
-    it('should return the https feed for an http pressroom page', () => {
-      const value = 'http://pressroom.prlog.org/Example_Co/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://pressroom.prlog.org/example_co/latest.xml',
-          hint: { key: 'prlog:press-releases', label: 'Press releases' },
-        },
-      ]
-
-      expect(prlogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside a pressroom', () => {

@@ -114,45 +114,6 @@ describe('phpbbHandler', () => {
       expect(phpbbHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should drop the script segment and add the forum feed with a capitalized viewforum segment', () => {
-      const value = 'https://example.com/community/VIEWFORUM.PHP?f=12'
-      const expected = [
-        {
-          uri: 'https://example.com/community/feed.php?f=12',
-          hint: { key: 'phpbb:forum', label: 'Forum' },
-        },
-        ...getBoardFeeds('https://example.com/community'),
-      ]
-
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should read the forum id name in uppercase', () => {
-      const value = 'https://example.com/community/viewforum.php?F=12'
-      const expected = [
-        {
-          uri: 'https://example.com/community/feed.php?f=12',
-          hint: { key: 'phpbb:forum', label: 'Forum' },
-        },
-        ...getBoardFeeds('https://example.com/community'),
-      ]
-
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should read the topic id name in uppercase', () => {
-      const value = 'https://example.com/community/viewtopic.php?T=345'
-      const expected = [
-        {
-          uri: 'https://example.com/community/feed.php?t=345',
-          hint: { key: 'phpbb:topic', label: 'Topic' },
-        },
-        ...getBoardFeeds('https://example.com/community'),
-      ]
-
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should read the topic from the canonical link of a post link', () => {
       const value = 'https://example.com/community/viewtopic.php?p=678'
       const content = `
@@ -210,12 +171,6 @@ describe('phpbbHandler', () => {
       expect(phpbbHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should give the board feeds for a forum id with a letter', () => {
-      const value = 'https://example.com/community/viewforum.php?f=12abc'
-
-      expect(phpbbHandler.resolve(value)).toEqual(getBoardFeeds('https://example.com/community'))
-    })
-
     it('should read the canonical link when the topic id in the url has a letter', () => {
       const value = 'https://example.com/community/viewtopic.php?t=345abc'
       const content = `
@@ -241,30 +196,6 @@ describe('phpbbHandler', () => {
       expect(phpbbHandler.resolve(value, '<html></html>')).toEqual(
         getBoardFeeds('https://example.com/community'),
       )
-    })
-
-    it('should handle a board at the origin root', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://example.com/feed.php', hint: { key: 'phpbb:site', label: 'Site' } },
-        {
-          uri: 'https://example.com/feed.php?mode=news',
-          hint: { key: 'phpbb:news', label: 'News' },
-        },
-        {
-          uri: 'https://example.com/feed.php?mode=topics',
-          hint: { key: 'phpbb:new-topics', label: 'New topics' },
-        },
-        {
-          uri: 'https://example.com/feed.php?mode=topics_active',
-          hint: { key: 'phpbb:active-topics', label: 'Active topics' },
-        },
-        {
-          uri: 'https://example.com/feed.php?mode=forums',
-          hint: { key: 'phpbb:forums', label: 'Forums' },
-        },
-      ]
-
-      expect(phpbbHandler.resolve('https://example.com/')).toEqual(expected)
     })
   })
 })

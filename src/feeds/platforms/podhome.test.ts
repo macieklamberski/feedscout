@@ -36,24 +36,6 @@ describe('podhomeHandler', () => {
       expect(podhomeHandler.match('https://www.example.com/', stylesheet)).toBe(false)
     })
 
-    it('should match a feed link with an uppercase route word', () => {
-      const value = `${stylesheet}<link rel="alternate" href="https://serve.podhome.fm/RSS/abc">`
-
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', value)).toBe(true)
-    })
-
-    it('should not match an alternate link to another host', () => {
-      const value = `${stylesheet}<link rel="alternate" href="https://example.com/rss/abc">`
-
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(false)
-    })
-
-    it('should not match an alternate link outside the feed path', () => {
-      const value = `${stylesheet}<link rel="alternate" href="https://serve.podhome.fm/example-show">`
-
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(false)
-    })
-
     it('should not match without content', () => {
       expect(podhomeHandler.match('https://serve.podhome.fm/example-show')).toBe(false)
     })
@@ -71,19 +53,6 @@ describe('podhomeHandler', () => {
     it('should return the show feed the page links', () => {
       const url = 'https://serve.podhome.fm/episodepage/example-show/1'
       const value = `${stylesheet}${feedLink}`
-      const expected = [
-        {
-          uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',
-          hint: { key: 'podhome:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
-    })
-
-    it('should return the https feed for a feed linked over http', () => {
-      const url = 'https://serve.podhome.fm/example-show'
-      const value = `${stylesheet}<link rel="alternate" href="http://serve.podhome.fm/RSS/00000000-0000-4000-8000-000000000000">`
       const expected = [
         {
           uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',

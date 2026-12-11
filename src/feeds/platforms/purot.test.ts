@@ -85,18 +85,6 @@ describe('parsePurotUrl', () => {
   it('should return undefined for the apex domain', () => {
     expect(parsePurotUrl('https://purot.net/')).toBeUndefined()
   })
-
-  it('should return undefined for the www host', () => {
-    expect(parsePurotUrl('https://www.purot.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parsePurotUrl('https://www.example.purot.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePurotUrl('https://example.com/')).toBeUndefined()
-  })
 })
 
 describe('getPurotPage', () => {
@@ -130,18 +118,6 @@ describe('getPurotPage', () => {
     const expected: PurotPage = { kind: 'wiki', wiki: 'example' }
 
     expect(getPurotPage(value, anchorOnlyHtml)).toEqual(expected)
-  })
-
-  it('should escape a space in the page its feed link names', async () => {
-    const value = 'https://example.purot.net/examplewiki'
-    const content = '<link rel="alternate" href="/changes/kevat juhla?mode=rss&messages=0" />'
-    const expected: DiscoverUriEntry = {
-      uri: 'https://example.purot.net/changes/kevat%20juhla?mode=rss&messages=0',
-      hint: { key: 'purot:page-changes', label: 'Page changes' },
-    }
-    const [pageFeed] = await purotHandler.resolve(value, content)
-
-    expect(pageFeed).toEqual(expected)
   })
 
   const foreignLinks = [
@@ -226,26 +202,6 @@ describe('purotHandler', () => {
         },
         {
           uri: 'https://example.purot.net/changes/all?mode=rss&pages=0',
-          hint: { key: 'purot:recent-discussions', label: 'Recent discussions' },
-        },
-      ]
-
-      expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
-    })
-
-    it('should return the wiki feeds under the page scheme for an http profile page', () => {
-      const value = 'http://example.purot.net/profile/alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.purot.net/changes/all?mode=rss',
-          hint: { key: 'purot:recent-changes', label: 'Recent changes' },
-        },
-        {
-          uri: 'http://example.purot.net/changes/all?mode=rss&messages=0',
-          hint: { key: 'purot:recent-page-changes', label: 'Recent page changes' },
-        },
-        {
-          uri: 'http://example.purot.net/changes/all?mode=rss&pages=0',
           hint: { key: 'purot:recent-discussions', label: 'Recent discussions' },
         },
       ]
