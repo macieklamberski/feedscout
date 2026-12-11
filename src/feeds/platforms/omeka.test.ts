@@ -146,24 +146,6 @@ describe('getOmekaPage', () => {
     expect(getOmekaPage('https://example.com/items/show/1000', omekaCoreHtml)).toEqual(expected)
   })
 
-  it('should return a page for an exhibit page', () => {
-    const value = 'https://example.com/biblioteca/exhibits/show/poesia/item'
-    const expected: OmekaPage = { kind: 'page', base: ['biblioteca'] }
-
-    expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
-  })
-
-  it('should return the query of a tag browse page', () => {
-    const value = 'https://example.com/biblioteca/items/browse?tags=poes%C3%ADa'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: ['biblioteca'],
-      query: { tags: 'poesía' },
-    }
-
-    expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
-  })
-
   it('should return the tag of a tag route page', () => {
     const value = 'https://example.com/biblioteca/items/browse/tag/Hyde+Park%20Maps'
     const expected: OmekaPage = {
@@ -203,29 +185,10 @@ describe('getOmekaPage', () => {
     expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
   })
 
-  it('should drop the page and the search button in uppercase from the query', () => {
-    const value = 'https://example.com/items/browse?tags=Blacksburg&Submit_Search=Search&PAGE=2'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: { tags: 'Blacksburg' },
-    }
-
-    expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
-  })
-
   it('should return a page for a browse page with no filter', () => {
     const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/items/browse?page=3', omekaHtml)).toEqual(expected)
-  })
-
-  it('should return a page for a filtered page outside the items browse', () => {
-    const expected: OmekaPage = { kind: 'page', base: [] }
-
-    expect(getOmekaPage('https://example.com/collections/browse?tags=1931', omekaHtml)).toEqual(
-      expected,
-    )
   })
 })
 

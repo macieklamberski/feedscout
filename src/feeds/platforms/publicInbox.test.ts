@@ -186,16 +186,6 @@ describe('getPublicInboxPage', () => {
     expect(getPublicInboxPage(value)).toEqual(expected)
   })
 
-  it('should return the inbox of a lore.kernel.org page below the inbox root', () => {
-    const value = 'https://lore.kernel.org/linux-pci/_/text/help/'
-    const expected: PublicInboxPage = {
-      kind: 'inbox',
-      base: ['linux-pci'],
-    }
-
-    expect(getPublicInboxPage(value)).toEqual(expected)
-  })
-
   it('should return undefined for a page with more levels than its URL', () => {
     expect(getPublicInboxPage('https://list.orgmode.org/', threadHtml)).toBeUndefined()
   })

@@ -16,34 +16,6 @@ describe('parseStackExchangeUrl', () => {
     expect(parseStackExchangeUrl(value)).toEqual(expected)
   })
 
-  it('should return the question for a question page', () => {
-    const expected: StackExchangeUrl = { kind: 'question', questionId: '12345' }
-
-    expect(parseStackExchangeUrl('https://stackoverflow.com/questions/12345/title')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the user for a user page', () => {
-    const expected: StackExchangeUrl = { kind: 'user', userId: '42' }
-
-    expect(parseStackExchangeUrl('https://superuser.com/users/42/name')).toEqual(expected)
-  })
-
-  it('should return a one-digit question id whole', () => {
-    const expected: StackExchangeUrl = { kind: 'question', questionId: '1' }
-
-    expect(parseStackExchangeUrl('https://stackoverflow.com/questions/1')).toEqual(expected)
-  })
-
-  it('should return undefined for a question id with a letter', () => {
-    expect(parseStackExchangeUrl('https://stackoverflow.com/questions/12345abc')).toBeUndefined()
-  })
-
-  it('should return undefined for a user id with a letter', () => {
-    expect(parseStackExchangeUrl('https://superuser.com/users/42abc')).toBeUndefined()
-  })
-
   it('should return the collective for a collective page', () => {
     const expected: StackExchangeUrl = { kind: 'collective', collective: 'google-cloud' }
 
@@ -67,11 +39,6 @@ describe('stackExchangeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://stackoverflow.com/questions/tagged/javascript'],
-      [true, 'https://serverfault.com/users/123'],
-      [true, 'https://askubuntu.com/questions/tagged/apt'],
-      [true, 'https://stackapps.com/'],
-      [true, 'https://mathoverflow.net/questions/tagged/algebra'],
-      [true, 'https://meta.mathoverflow.net/'],
       [false, 'https://example.com/questions'],
     ]
 

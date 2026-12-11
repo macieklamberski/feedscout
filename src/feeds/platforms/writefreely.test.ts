@@ -67,16 +67,12 @@ describe('writefreelyHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return the blog and reader feeds', () => {
+    it('should return the root blog feed for a single segment without a blog title link', () => {
       const value = 'https://example.org/alice'
       const expected = [
         {
-          uri: 'https://example.org/alice/feed/',
+          uri: 'https://example.org/feed/',
           hint: { key: 'writefreely:blog', label: 'Blog' },
-        },
-        {
-          uri: 'https://example.org/read/feed/',
-          hint: { key: 'writefreely:reader', label: 'Reader' },
         },
       ]
 

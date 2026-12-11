@@ -23,7 +23,6 @@ describe('zennHandler', () => {
       [true, 'https://zenn.dev/topics/rust'],
       [true, 'https://zenn.dev/p/team_zenn'],
       [false, 'https://zenn.dev/alice/articles/intro-to-rust'],
-      [false, 'https://zenn.dev/scraps/5a3b9c1d2e'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

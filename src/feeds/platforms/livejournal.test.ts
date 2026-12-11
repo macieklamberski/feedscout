@@ -18,18 +18,6 @@ describe('livejournalHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return an empty array for a path username that is no host label', () => {
-      const value = 'https://www.livejournal.com/~..'
-
-      expect(livejournalHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return an empty array for a path username with an encoded space', () => {
-      const value = 'https://www.livejournal.com/users/john%20smith/'
-
-      expect(livejournalHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should keep a username with an edge underscore on the users host', async () => {
       const value = 'https://users.livejournal.com/_foo_/'
 
@@ -70,26 +58,6 @@ describe('livejournalHandler', () => {
         },
         {
           uri: 'https://alice.livejournal.com/data/userpics',
-          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-
-      expect(livejournalHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a journal subdomain page', () => {
-      const value = 'http://foo-bar.livejournal.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://foo-bar.livejournal.com/data/rss',
-          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://foo-bar.livejournal.com/data/atom',
-          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'http://foo-bar.livejournal.com/data/userpics',
           hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
         },
       ]

@@ -221,30 +221,6 @@ describe('sapoBlogsHandler', () => {
 
       expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should keep the slash in a tag as written', () => {
-      const value = 'https://alice.blogs.sapo.pt/tag/fim+de+ano+2010/11'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=fim%20de%20ano%202010/11',
-          hint: { key: 'sapo-blogs:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/rss',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/atom',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
-          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

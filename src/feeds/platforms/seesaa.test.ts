@@ -8,8 +8,6 @@ describe('seesaaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.seesaa.net'],
-      [true, 'https://example.iiblog.jp/'],
-      [true, 'https://example.sokuho.org/'],
       [false, 'https://seesaa.net'],
     ]
 

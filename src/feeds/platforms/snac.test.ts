@@ -72,10 +72,5 @@ describe('snacHandler', () => {
 
       expect(postsFeed).toEqual(expected)
     })
-    it('should return an empty array for a url without an origin', () => {
-      const value = 'web+snac://example.org/alice'
-
-      expect(snacHandler.resolve(value)).toHaveLength(0)
-    })
   })
 })

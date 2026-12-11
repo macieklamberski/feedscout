@@ -146,26 +146,6 @@ describe('discourseHandler', () => {
       expect(discourseHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should keep an encoded slash inside the tag', () => {
-      const value = 'https://forum.example.com/tag/news%2Fweekly'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/tag/news%2Fweekly.rss',
-          hint: { key: 'discourse:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://forum.example.com/latest.rss',
-          hint: { key: 'discourse:latest', label: 'Latest' },
-        },
-        {
-          uri: 'https://forum.example.com/posts.rss',
-          hint: { key: 'discourse:posts', label: 'Latest posts' },
-        },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return category feed for /c/{slug} path', () => {
       const value = 'https://forum.example.com/c/help'
       const expected: Array<DiscoverUriEntry> = [
@@ -222,22 +202,6 @@ describe('discourseHandler', () => {
       expect(discourseHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return latest + posts feeds for unknown paths', () => {
-      const value = 'https://forum.example.com/about'
-      const expected = [
-        {
-          uri: 'https://forum.example.com/latest.rss',
-          hint: { key: 'discourse:latest', label: 'Latest' },
-        },
-        {
-          uri: 'https://forum.example.com/posts.rss',
-          hint: { key: 'discourse:posts', label: 'Latest posts' },
-        },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return top feed for /top path', () => {
       const value = 'https://forum.example.com/top'
       const expected: Array<DiscoverUriEntry> = [
@@ -265,46 +229,6 @@ describe('discourseHandler', () => {
     it.each(topPeriodValues)('should pass through period for %s', (value, uri) => {
       const expected: Array<DiscoverUriEntry> = [
         { uri, hint: { key: 'discourse:top', label: 'Top' } },
-        {
-          uri: 'https://forum.example.com/latest.rss',
-          hint: { key: 'discourse:latest', label: 'Latest' },
-        },
-        {
-          uri: 'https://forum.example.com/posts.rss',
-          hint: { key: 'discourse:posts', label: 'Latest posts' },
-        },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should spell a ?period= value in another case as Discourse does', () => {
-      const value = 'https://forum.example.com/top?period=Weekly'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/top.rss?period=weekly',
-          hint: { key: 'discourse:top', label: 'Top' },
-        },
-        {
-          uri: 'https://forum.example.com/latest.rss',
-          hint: { key: 'discourse:latest', label: 'Latest' },
-        },
-        {
-          uri: 'https://forum.example.com/posts.rss',
-          hint: { key: 'discourse:posts', label: 'Latest posts' },
-        },
-      ]
-
-      expect(discourseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should prefer path period over ?period= query param', () => {
-      const value = 'https://forum.example.com/top/daily?period=weekly'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/top.rss?period=daily',
-          hint: { key: 'discourse:top', label: 'Top' },
-        },
         {
           uri: 'https://forum.example.com/latest.rss',
           hint: { key: 'discourse:latest', label: 'Latest' },

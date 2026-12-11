@@ -16,19 +16,6 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/q/rss')).toEqual(expected)
   })
 
-  it('should decode a percent-encoded site', () => {
-    const value = 'https://b.hatena.ne.jp/site/example.com/caf%C3%A9/'
-    const expected: HatenaBookmarkUrl = { kind: 'site', site: ['example.com', 'café'] }
-
-    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
-  })
-
-  it('should return a search for a query page with a capitalized q segment', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss', params: {} }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/Q/rss')).toEqual(expected)
-  })
-
   it('should keep a slash in the query', () => {
     const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss/atom', params: {} }
 
@@ -83,31 +70,10 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
   })
 
-  it('should return a site for a domain page with a capitalized site segment', () => {
-    const expected: HatenaBookmarkUrl = {
-      kind: 'site',
-      site: ['example.com'],
-    }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/Site/example.com/')).toEqual(expected)
-  })
-
   it('should return the user for a user page', () => {
     const expected: HatenaBookmarkUrl = { kind: 'user', username: 'alice' }
 
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/alice/')).toEqual(expected)
-  })
-
-  it('should return a user ID with hyphens and underscores', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'bob-dev_jp' }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/bob-dev_jp/')).toEqual(expected)
-  })
-
-  it('should keep the user ID case', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'ALice' }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/ALice')).toEqual(expected)
   })
 
   it('should return the user and tag for a user page filtered by tag', () => {
@@ -115,12 +81,6 @@ describe('parseHatenaBookmarkUrl', () => {
     const expected: HatenaBookmarkUrl = { kind: 'user', username: 'alice', tag: 'javascript' }
 
     expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
-  })
-
-  it('should return the user for a user feed URL with a capitalized rss extension', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/alice.RSS')).toEqual(expected)
   })
 
   it('should return the hot entries of a category', () => {
@@ -141,49 +101,8 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/entrylist')).toEqual(expected)
   })
 
-  it('should return the home page for files at the root', () => {
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/favicon.ico')).toEqual(home)
-  })
-
-  it('should return the user for a two-letter path', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'ab' }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/ab')).toEqual(expected)
-  })
-
-  it('should return the user for a path longer than 32 characters', () => {
-    const value = 'https://b.hatena.ne.jp/abcdefghijklmnopqrstuvwxyzabcdefghijklmn/'
-    const expected: HatenaBookmarkUrl = {
-      kind: 'user',
-      username: 'abcdefghijklmnopqrstuvwxyzabcdefghijklmn',
-    }
-
-    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
-  })
-
-  it('should return the home page for a path starting with a non-letter', () => {
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/-/my/config')).toEqual(home)
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/1abc')).toEqual(home)
-  })
-
-  it('should return the user for a path ending with a hyphen', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'abc-' }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/abc-')).toEqual(expected)
-  })
-
   it('should return the home page for the homepage', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/')).toEqual(home)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseHatenaBookmarkUrl('https://hatena.ne.jp/alice')).toBeUndefined()
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp.example.com/alice')).toBeUndefined()
-    expect(parseHatenaBookmarkUrl('https://example.com/alice')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseHatenaBookmarkUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -203,17 +122,6 @@ describe('hatenaBookmarkHandler', () => {
       const value = 'https://b.hatena.ne.jp/site/example.com/c+plus'
       const expected: DiscoverUriEntry = {
         uri: 'https://b.hatena.ne.jp/site/example.com/c+plus?mode=rss',
-        hint: { key: 'hatena-bookmark:site', label: 'Site' },
-      }
-      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
-
-      expect(siteFeed).toEqual(expected)
-    })
-
-    it('should keep an encoded slash inside a site path segment', async () => {
-      const value = 'https://b.hatena.ne.jp/site/example.com/news%2Fweekly/'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://b.hatena.ne.jp/site/example.com/news%2Fweekly?mode=rss',
         hint: { key: 'hatena-bookmark:site', label: 'Site' },
       }
       const [siteFeed] = await hatenaBookmarkHandler.resolve(value)

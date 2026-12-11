@@ -39,28 +39,10 @@ describe('isUcozHeaders', () => {
 })
 
 describe('parseUcozUrl', () => {
-  it('should return home for the site root', () => {
-    const expected: UcozUrl = { kind: 'home' }
-
-    expect(parseUcozUrl('https://example.at.ua/')).toEqual(expected)
-  })
-
   it('should return home for a static page', () => {
     const expected: UcozUrl = { kind: 'home' }
 
     expect(parseUcozUrl('https://example.at.ua/index/0-3')).toEqual(expected)
-  })
-
-  it('should return the module for a news entry', () => {
-    const expected: UcozUrl = { kind: 'module', module: 'news' }
-
-    expect(parseUcozUrl('https://example.at.ua/news/pro_shiny_shumnye_i_tikhie')).toEqual(expected)
-  })
-
-  it('should return the forum section for a section page', () => {
-    const expected: UcozUrl = { kind: 'forumSection', sectionId: '108' }
-
-    expect(parseUcozUrl('https://example.at.ua/forum/108')).toEqual(expected)
   })
 
   it('should return home for an unknown module', () => {

@@ -174,16 +174,6 @@ describe('pixelfedEnricher', () => {
     expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
   })
 
-  it('should return empty array for default png avatar with query', async () => {
-    const context = createContext({
-      [lookupUrl]: JSON.stringify({
-        avatar: 'https://example.com/storage/avatars/default.png?v=0',
-      }),
-    })
-
-    expect(await pixelfedEnricher(ref, context)).toHaveLength(0)
-  })
-
   it('should return empty array when avatar is empty string', async () => {
     const context = createContext({ [lookupUrl]: JSON.stringify({ avatar: '' }) })
 

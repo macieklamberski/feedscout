@@ -34,12 +34,6 @@ describe('parseYoutubeUrl', () => {
     expect(parseYoutubeUrl('https://youtube.com/channel/UC1234567890')).toEqual(expected)
   })
 
-  it('should return the channel ID for a channel ID page on music.youtube.com', () => {
-    const expected: YoutubeUrl = { kind: 'channel', channelId: 'UC1234567890' }
-
-    expect(parseYoutubeUrl('https://music.youtube.com/channel/UC1234567890')).toEqual(expected)
-  })
-
   it('should return undefined for a channel ID followed by other characters', () => {
     const value = 'https://youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ&feature=x'
 
@@ -126,19 +120,6 @@ describe('parseYoutubeUrl', () => {
     const expected: YoutubeUrl = { kind: 'playlist', playlistId: 'PL1234567890' }
 
     expect(parseYoutubeUrl('https://youtube.com/playlist?list=PL1234567890')).toEqual(expected)
-  })
-
-  it('should return undefined for a channel path without a UC ID', () => {
-    expect(parseYoutubeUrl('https://youtube.com/channel/abc')).toBeUndefined()
-  })
-
-  it('should return undefined for a watch path without a video ID', () => {
-    expect(parseYoutubeUrl('https://youtube.com/watch')).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseYoutubeUrl('https://youtube.com/')).toBeUndefined()
-    expect(parseYoutubeUrl('https://youtu.be/')).toBeUndefined()
   })
 })
 

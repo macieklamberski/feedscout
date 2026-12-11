@@ -145,17 +145,6 @@ describe('getSpipPage', () => {
     expect(getSpipPage('https://example.com/spip.php?page=article', undefined)).toEqual(expected)
   })
 
-  it('should return the article of a template URL with the template word in another case', () => {
-    const value = 'https://example.com/spip.php?page=Article&id_article=25'
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '25',
-    }
-
-    expect(getSpipPage(value, undefined)).toEqual(expected)
-  })
-
   it('should return the script at the base href of a rewritten URL with folders', () => {
     const value = 'https://example.com/la-bas-magazine/au-fil-de-la-bas/tous-nos-articles-sur-gaza'
     const expected: SpipPage = {

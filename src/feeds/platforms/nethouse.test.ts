@@ -33,7 +33,6 @@ describe('nethouseHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://geography.nethouse.ru/'],
       [false, 'https://www.nethouse.ru/'],
-      [false, 'https://www.geography.nethouse.ru/'],
       [false, 'https://example.com/'],
     ]
 

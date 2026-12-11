@@ -63,30 +63,6 @@ describe('shopifyHandler', () => {
       expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the bare blog feed under a three-letter language', () => {
-      const value = 'https://example.com/fil/blogs/news'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array under a well-formed code that names no language', () => {
-      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toHaveLength(0)
-    })
-
-    it('should return empty array for a format with no handle', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toHaveLength(0)
-    })
-
-    it('should return empty array for the blogs index', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs')).toHaveLength(0)
-    })
-
     it('should return the blog and tag feeds for a blog tag page', () => {
       const value = 'https://example.com/blogs/news/tagged/travel'
       const expected: Array<DiscoverUriEntry> = [

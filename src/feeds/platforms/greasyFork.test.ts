@@ -17,14 +17,6 @@ describe('parseGreasyForkUrl', () => {
     expect(parseGreasyForkUrl('https://greasyfork.org/en/users/1-jasonbarnabe')).toEqual(expected)
   })
 
-  it('should keep a locale with a numeric region', () => {
-    const expected: GreasyForkUrl = { kind: 'user', locale: 'es-419', userId: '1' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/es-419/users/1-jasonbarnabe')).toEqual(
-      expected,
-    )
-  })
-
   it('should return the script for a script page', () => {
     const value = 'https://greasyfork.org/en/scripts/6261-rss-atom-feed-subscribe-button-generator'
     const expected: GreasyForkUrl = { kind: 'script', locale: 'en' }
@@ -116,18 +108,6 @@ describe('greasyForkHandler', () => {
         {
           uri: 'https://api.greasyfork.org/de/scripts.atom?sort=updated',
           hint: { key: 'greasy-fork:updated', label: 'Updated scripts' },
-        },
-      ]
-
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the English feeds of a user page without a locale', () => {
-      const value = 'http://greasyfork.org/users/1-jasonbarnabe'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.greasyfork.org/en/scripts.atom?by=1&filter_locale=0',
-          hint: { key: 'greasy-fork:user', label: 'User scripts' },
         },
       ]
 

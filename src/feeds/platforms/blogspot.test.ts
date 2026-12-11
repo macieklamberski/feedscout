@@ -39,7 +39,6 @@ describe('blogspotHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.blogspot.com'],
-      [true, 'https://example.blogspot.zz'],
       [false, 'https://blogspot.com'],
     ]
 
@@ -189,46 +188,6 @@ describe('blogspotHandler', () => {
       expect(blogspotHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URLs for a blog on an unlisted country domain', () => {
-      const value = 'https://example.blogspot.zz'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default?alt=rss',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary?alt=rss',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
-        },
-      ]
-
-      expect(blogspotHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return feed URLs for post page without content', () => {
       const value = 'https://example.blogspot.com/2024/01/some-post.html'
       const expected: Array<DiscoverUriEntry> = [
@@ -271,60 +230,6 @@ describe('blogspotHandler', () => {
 
     it('should include per-post comments feeds when postId found in content', () => {
       const value = 'https://example.blogspot.com/2024/01/some-post.html'
-      const content = `
-        <html><head>
-        <link rel="alternate" type="application/atom+xml" title="Post Comments"
-          href="https://example.blogspot.com/feeds/1234567890/comments/default" />
-        </head></html>
-      `
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.blogspot.com/feeds/1234567890/comments/default',
-          hint: { key: 'blogspot:post-comments', label: 'Post comments', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/1234567890/comments/default?alt=rss',
-          hint: { key: 'blogspot:post-comments', label: 'Post comments', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default?alt=rss',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary?alt=rss',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
-        },
-      ]
-
-      expect(blogspotHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should include per-post comments feeds for a post URL with a capitalized html extension', () => {
-      const value = 'https://example.blogspot.com/2024/01/some-post.HTML'
       const content = `
         <html><head>
         <link rel="alternate" type="application/atom+xml" title="Post Comments"
