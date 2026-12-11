@@ -228,7 +228,7 @@ const cases: Array<Case> = [
     '<link rel="stylesheet" href="/custom_css"><script src="/gancio-events.es.js"></script>',
   ],
   ['gcsWeb', gcsWebHandler, '<link href="/sites/g/files/knoqqb12345/files/css/css_abc.css">'],
-  ['gitea', giteaHandler, '', new Headers({ 'set-cookie': 'i_like_gitea=abc; Path=/' })],
+  ['gitea', giteaHandler, "<script>window.config = { appUrl: '', appSubUrl: '' };</script>"],
   [
     'gitlab',
     gitlabHandler,
