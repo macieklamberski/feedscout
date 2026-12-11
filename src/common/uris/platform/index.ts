@@ -5,12 +5,10 @@ import {
   normalizeUrl,
   parseUrl,
   stripWww,
-  trimUrlValues,
 } from 'trousse'
 import { attempt, reportError } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
-  DiscoverMatchUrlFn,
   DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
@@ -32,12 +30,6 @@ const samePageOptions: NormalizeOptions = {
   stripEmptyQuery: true,
   stripAuthentication: true,
   normalizeEncoding: true,
-}
-
-// TODO: Drop this default in the next major, so a handler matches the page URL as the caller's
-// matchUrlFn gives it.
-export const defaultMatchUrlFn: DiscoverMatchUrlFn = (url) => {
-  return trimUrlValues(normalizeUrl(url, { collapseSlashes: true }))
 }
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
@@ -80,14 +72,7 @@ export const discoverUrisFromPlatform = async (
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
-  const {
-    baseUrl,
-    requestedUrl,
-    handlers,
-    enrichFn,
-    matchUrlFn = defaultMatchUrlFn,
-    resolveUrlFn,
-  } = options
+  const { baseUrl, requestedUrl, handlers, enrichFn, matchUrlFn, resolveUrlFn } = options
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
 
@@ -98,6 +83,10 @@ export const discoverUrisFromPlatform = async (
 
   // A matchUrlFn that throws leaves the URL as it arrived.
   const readPageUrl = (url: string): string => {
+    if (!matchUrlFn) {
+      return url
+    }
+
     return attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
   }
 

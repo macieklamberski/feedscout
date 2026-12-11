@@ -47,7 +47,7 @@ All options are optional. When not provided, sensible defaults are used.
 | `extractFn` | `DiscoverExtractFn` | image check | Custom extraction function |
 | `repairUrlFn` | `DiscoverRepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
 | `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution function |
-| `matchUrlFn` | `DiscoverMatchUrlFn` | collapse slashes, trim | URL platform handlers match, see [Platform Matching](/customization/url-resolution#platform-matching) |
+| `matchUrlFn` | `DiscoverMatchUrlFn` | | URL platform handlers match, see [Platform Matching](/customization/url-resolution#platform-matching) |
 | `resolveSiteUrlFn` | `DiscoverResolveSiteUrlFn` | site link from feed | Resolves the site URL to scan when the input is a feed |
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid favicon |

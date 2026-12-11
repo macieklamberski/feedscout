@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl, trimUrlValues } from 'trousse'
 import type {
   DiscoverExtractFn,
   DiscoverResolveUrlFn,
@@ -876,12 +877,12 @@ describe('discoverFeeds', () => {
         url: 'https://example.com/r//programming///hot',
         content: '<html></html>',
       }
-      const expected = ['https://example.com/r//programming///hot']
+      const expected = ['https://example.com/r/programming/hot']
 
       await discoverFeeds(value, {
         methods: { platform: { handlers: [handler] } },
         fetchFn: createMockFetch({}),
-        matchUrlFn: (url) => url,
+        matchUrlFn: (url) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
       })
 
       expect(receivedUrls).toEqual(expected)
