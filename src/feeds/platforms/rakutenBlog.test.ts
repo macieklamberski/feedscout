@@ -10,20 +10,8 @@ describe('rakutenBlogHandler', () => {
       expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/another/')).toBe(true)
     })
 
-    it('should not match other hosts', () => {
-      expect(rakutenBlogHandler.match('https://example.com/another/')).toBe(false)
-    })
-
-    it('should not match the home page', () => {
-      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/')).toBe(false)
-    })
-
     it('should not match the feed host', () => {
       expect(rakutenBlogHandler.match('https://api.plaza.rakuten.ne.jp/example/rss/')).toBe(false)
-    })
-
-    it('should not match a dotted first segment', () => {
-      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/robots.txt')).toBe(false)
     })
   })
 

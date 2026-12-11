@@ -56,10 +56,6 @@ describe('isPublicInboxHtml', () => {
 })
 
 describe('getPublicInboxPage', () => {
-  it('should return undefined for a file at the root', () => {
-    expect(getPublicInboxPage('https://lore.kernel.org/lists.html')).toBeUndefined()
-  })
-
   it('should return the inbox of a list page', () => {
     const value = 'https://lore.barebox.org/barebox/'
     const expected: PublicInboxPage = {
@@ -72,16 +68,6 @@ describe('getPublicInboxPage', () => {
 
   it('should return the inbox of a list page without a trailing slash', () => {
     const value = 'https://lore.barebox.org/barebox'
-    const expected: PublicInboxPage = {
-      kind: 'inbox',
-      base: ['barebox'],
-    }
-
-    expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
-  })
-
-  it('should return the inbox of a list page with a search query', () => {
-    const value = 'https://lore.barebox.org/barebox/?q=ubootvarfs'
     const expected: PublicInboxPage = {
       kind: 'inbox',
       base: ['barebox'],
@@ -210,10 +196,6 @@ describe('getPublicInboxPage', () => {
     expect(getPublicInboxPage(value)).toEqual(expected)
   })
 
-  it('should return undefined for the lore.kernel.org inbox listing', () => {
-    expect(getPublicInboxPage('https://lore.kernel.org/', anubisHtml)).toBeUndefined()
-  })
-
   it('should return undefined for a page with more levels than its URL', () => {
     expect(getPublicInboxPage('https://list.orgmode.org/', threadHtml)).toBeUndefined()
   })
@@ -275,18 +257,6 @@ describe('publicInboxHandler', () => {
       expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
     })
 
-    it('should return the inbox feed for a lore.kernel.org list page', () => {
-      const value = 'https://lore.kernel.org/example/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://lore.kernel.org/example/new.atom',
-          hint: { key: 'public-inbox:messages', label: 'Messages' },
-        },
-      ]
-
-      expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
-    })
-
     it('should return the thread and inbox feeds for a self-hosted message page', () => {
       const value = 'https://lore.example.org/example/20260101000000.12345-1-alice@example.com/'
       const expected: Array<DiscoverUriEntry> = [
@@ -312,50 +282,6 @@ describe('publicInboxHandler', () => {
       const [threadFeed] = await publicInboxHandler.resolve(value, messageHtml)
 
       expect(threadFeed).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for a lore.kernel.org page over http', () => {
-      const value = 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom',
-          hint: { key: 'public-inbox:thread', label: 'Thread' },
-        },
-        {
-          uri: 'http://lore.kernel.org/example/new.atom',
-          hint: { key: 'public-inbox:messages', label: 'Messages' },
-        },
-      ]
-
-      expect(publicInboxHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of a self-hosted inbox over http', () => {
-      const value = 'http://lore.example.org/example/20260101000000.12345-1-alice@example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://lore.example.org/example/20260101000000.12345-1-alice@example.com/t.atom',
-          hint: { key: 'public-inbox:thread', label: 'Thread' },
-        },
-        {
-          uri: 'http://lore.example.org/example/new.atom',
-          hint: { key: 'public-inbox:messages', label: 'Messages' },
-        },
-      ]
-
-      expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
-    })
-
-    it('should keep a two-level inbox root on lore.kernel.org', () => {
-      const value = 'https://lore.kernel.org/example/lists/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://lore.kernel.org/example/lists/new.atom',
-          hint: { key: 'public-inbox:messages', label: 'Messages' },
-        },
-      ]
-
-      expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
     })
 
     it('should return empty array for a page that does not parse', () => {

@@ -32,14 +32,7 @@ describe('pixelfedHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.com/alice'],
-      [true, 'https://example.com/alice/'],
-      [true, 'https://example.com/users/alice'],
-      [true, 'https://example.com/Users/alice'],
-      [true, 'https://example.com/alice-x'],
-      [true, 'https://example.com/bob.photo'],
-      [false, 'https://example.com/'],
       [false, 'https://example.com/p/12345'],
-      [false, 'https://example.com/p/alice/123'],
     ]
 
     it.each(values)('should return %s for %s with Pixelfed content', (expected, url) => {

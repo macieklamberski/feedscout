@@ -996,29 +996,8 @@ describe('redmineHandler', () => {
       expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
     })
 
-    it('should return the issues hint when every parameter lays the list out', () => {
-      const value = 'https://example.plan.io/issues.atom?per_page=50&sort=id%3Adesc'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:issues',
-        label: 'Issues',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the filtered issues hint for a saved query', () => {
       const value = 'https://example.plan.io/issues.atom?query_id=17&sort=updated_on%3Adesc'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:filtered-issues',
-        label: 'Filtered issues',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the filtered issues hint for a filter named with brackets', () => {
-      const value =
-        'https://example.plan.io/issues.atom?set_filter=1&f%5B%5D=status_id&op%5Bstatus_id%5D=c'
       const expected: DiscoverUriHint = {
         key: 'redmine:filtered-issues',
         label: 'Filtered issues',

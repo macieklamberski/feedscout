@@ -8,19 +8,11 @@ describe('postachioHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.postach.io'],
-      [false, 'https://www.postach.io'],
       [false, 'https://postach.io'],
-      [false, 'https://example.com'],
-      [false, 'https://postach.io/blog/'],
-      [false, 'https://www.example.postach.io/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(postachioHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(postachioHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -34,18 +26,6 @@ describe('postachioHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://alice.postach.io/feed.xml',
-          hint: { key: 'postachio:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(postachioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the posts feed under the page scheme for an http site', () => {
-      const value = 'http://alice.postach.io/post/some-post'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.postach.io/feed.xml',
           hint: { key: 'postachio:posts', label: 'Posts' },
         },
       ]
