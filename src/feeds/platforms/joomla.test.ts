@@ -64,6 +64,22 @@ describe('joomlaHandler', () => {
       expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should drop an existing query string', () => {
+      const value = 'https://example.com/announcements/?start=20'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/announcements/?format=feed&type=rss',
+          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/announcements/?format=feed&type=atom',
+          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
+        },
+      ]
+
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should write a colon in a routing parameter as is', () => {
       const value = 'https://example.com/index.php?option=com_content&view=category&id=8%3Anews'
       const expected: Array<DiscoverUriEntry> = [

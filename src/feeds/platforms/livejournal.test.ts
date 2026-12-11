@@ -77,6 +77,26 @@ describe('livejournalHandler', () => {
       expect(livejournalHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should keep the http scheme of a journal subdomain page', () => {
+      const value = 'http://foo-bar.livejournal.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://foo-bar.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://foo-bar.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'http://foo-bar.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should add tag-filtered feeds for /tag/ paths', () => {
       const value = 'https://alice.livejournal.com/tag/television'
       const expected: Array<DiscoverUriEntry> = [
