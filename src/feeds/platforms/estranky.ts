@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { estranky } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -13,14 +13,22 @@ const assetTags = ['link', 'script']
 const feeds = withHintLabels(estranky.feeds)
 
 // Every template loads its stylesheet and `ui.js` from the asset hosts, on a custom domain too.
-export const isEstrankyHtml = (content: string, url?: string): boolean => {
+export const isEstrankyHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const asset = findElement(content, (element) => {
     if (!assetTags.includes(element.name)) {
       return false
     }
 
     // A template loads some assets by a protocol-relative url.
-    const assetUrl = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+    const assetUrl = repairAndResolveUrl(
+      element.attribs.href ?? element.attribs.src ?? '',
+      url,
+      resolveUrlFn,
+    )
 
     return estranky.pages.readUrl(assetUrl ?? '')?.key === 'asset'
   })
@@ -44,10 +52,10 @@ const getSliceUrl = (url: string, content: string | undefined): string => {
 }
 
 export const estrankyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     const isOwnHost = estranky.pages.readUrl(url) !== undefined
 
-    if (!isOwnHost && !hasMarker(content, headers, { html: isEstrankyHtml }, url)) {
+    if (!isOwnHost && !hasMarker(content, headers, { html: isEstrankyHtml }, url, resolveUrlFn)) {
       return false
     }
 

@@ -41,6 +41,7 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 |----------|------|---------|-------------|
 | `methods` | `DiscoverHubsMethodsConfig` | all | Methods to use |
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
+| `repairUrlFn` | `DiscoverRepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
 | `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution |
 | `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `resolveUrlFn` throws |
 

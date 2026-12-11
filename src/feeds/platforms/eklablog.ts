@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { eklablog } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -12,14 +12,17 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 
 const feeds = withHintLabels(eklablog.feeds)
 
-const isConnectScript = (src: string | undefined): boolean => {
-  return eklablog.pages.readUrl(resolveUrl(src ?? '') ?? '')?.key === 'connect'
+const isConnectScript = (src: string | undefined, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
+  return (
+    eklablog.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key ===
+    'connect'
+  )
 }
 
 // Every blog page loads the login ping script from connect.eklablog.com, on a custom domain too.
-export const isEklablogHtml = (content: string): boolean => {
+export const isEklablogHtml = (content: string, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && isConnectScript(element.attribs.src)
+    return element.name === 'script' && isConnectScript(element.attribs.src, resolveUrlFn)
   })
 
   return script !== undefined
@@ -42,11 +45,13 @@ export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {
 }
 
 export const eklablogHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     const parsed = parseEklablogUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isEklablogHtml }, url)
+      const markers = { html: (page: string) => isEklablogHtml(page, resolveUrlFn) }
+
+      return hasMarker(content, headers, markers, url)
     }
 
     return parsed !== undefined

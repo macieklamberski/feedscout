@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { mediawiki } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
@@ -16,22 +16,30 @@ const namespaceNumberRegex = /"wgNamespaceNumber":(-?\d+)/
 const feeds = withHintLabels(mediawiki.feeds)
 
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
-const getRsdUrl = (content: string | undefined, url: string | undefined): string | undefined => {
+const getRsdUrl = (
+  content: string | undefined,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
       return false
     }
 
-    const rsdUrl = resolveUrl(element.attribs.href ?? '', url)
+    const rsdUrl = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn)
 
     return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return resolveUrl(link?.attribs.href ?? '', url)
+  return repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn)
 }
 
-export const isMediawikiHtml = (content: string, url?: string): boolean => {
-  return getRsdUrl(content, url) !== undefined
+export const isMediawikiHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
+  return getRsdUrl(content, url, resolveUrlFn) !== undefined
 }
 
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
@@ -52,10 +60,16 @@ const getPageName = (content: string | undefined): string | undefined => {
   return JSON.parse(pageName)
 }
 
-const getMediawikiPage = (url: string, content: string | undefined): MediawikiPage | undefined => {
+const getMediawikiPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): MediawikiPage | undefined => {
   // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
   // path is kept.
-  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url) ?? '', { isAnyHost: true })
+  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+  })
 
   if (!rsd) {
     return
@@ -65,12 +79,12 @@ const getMediawikiPage = (url: string, content: string | undefined): MediawikiPa
 }
 
 export const mediawikiHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isMediawikiHtml }, url)
+  match: (url, content, headers, resolveUrlFn) => {
+    return hasMarker(content, headers, { html: isMediawikiHtml }, url, resolveUrlFn)
   },
 
-  resolve: (url, content) => {
-    const page = getMediawikiPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getMediawikiPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

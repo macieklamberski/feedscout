@@ -8,12 +8,22 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
+  isHttpUrl,
+  isNonEmptyString,
   parseUrl,
+  repairUrl,
   resolveUrl,
   subtitleExtensions,
   videoExtensions,
 } from 'trousse'
-import type { DiscoverResolveSiteUrlFn, DiscoverResolveUrlFn, FetchFn } from '../types.js'
+import type {
+  ComposeResolveUrlFn,
+  DiscoverRepairUrlFn,
+  DiscoverResolveSiteUrlFn,
+  DiscoverResolveUrlFn,
+  DiscoverUrlHooks,
+  FetchFn,
+} from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -53,12 +63,61 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
+export const defaultRepairUrlFn: DiscoverRepairUrlFn = repairUrl
+
 export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
-  // resolveUrl answers nothing for a URL of another scheme or one that does not parse. URL resolves
-  // the first, so discovery can drop a `javascript:` link or a relative link on a `file:` page, and
-  // throws on the second, so a malformed URL reaches onError.
+  // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
+  // one that does not parse. URL resolves the first, which the guard drops, and throws on the
+  // second, so a malformed URL reaches onError.
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
   return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
+}
+
+const getRepairUrlFn = (hooks: DiscoverUrlHooks): DiscoverRepairUrlFn => {
+  // TODO: Drop in the next major. A custom resolveUrlFn written for trousse 3 repairs on its own,
+  // so the default repair would decode entities twice.
+  if (hooks.resolveUrlFn !== undefined && hooks.repairUrlFn === undefined) {
+    return (url) => url
+  }
+
+  return hooks.repairUrlFn ?? defaultRepairUrlFn
+}
+
+const getHttpUrl = (url: string | undefined): string | undefined => {
+  if (!url || !isHttpUrl(url)) {
+    return
+  }
+
+  return url
+}
+
+// Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
+export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const repairUrlFn = getRepairUrlFn(hooks)
+  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+
+  return (url, baseUrl) => {
+    return getHttpUrl(resolveUrlFn(repairUrlFn(url, baseUrl), baseUrl))
+  }
+}
+
+// The same steps for a link a platform handler reads from its page. A link that repairs to blank
+// names no URL, where the default resolve reads it as the page URL, and so does one that throws.
+export const composeLinkResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const repairUrlFn = getRepairUrlFn(hooks)
+  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+
+  return (url, baseUrl) => {
+    try {
+      const repairedUrl = repairUrlFn(url, baseUrl)
+
+      if (!isNonEmptyString(repairedUrl)) {
+        return
+      }
+
+      return getHttpUrl(resolveUrlFn(repairedUrl, baseUrl))
+    } catch {}
+  }
 }
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons

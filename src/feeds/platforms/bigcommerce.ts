@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { bigcommerce } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog, category-new-products, category-popular-products, new-products, popular-products, search.
@@ -19,8 +19,12 @@ export const isBigcommerceHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('SHOP_SESSION_TOKEN')
 }
 
-const readCategoryFeed = (href: string | undefined, url: string): string | undefined => {
-  const feedUrl = href && resolveUrl(href, url)
+const readCategoryFeed = (
+  href: string | undefined,
+  url: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
+  const feedUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
   const feed = feedUrl ? bigcommerce.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
   if (feed?.key !== 'category-new-products' && feed?.key !== 'category-popular-products') {
@@ -32,22 +36,33 @@ const readCategoryFeed = (href: string | undefined, url: string): string | undef
 
 // A category url carries only its slug, and rss.php answers a made-up category id with an
 // empty feed, so the id comes from the feed link the category page prints.
-const getCategoryId = (content: string | undefined, url: string): string | undefined => {
+const getCategoryId = (
+  content: string | undefined,
+  url: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   const link = findElement(content, (element) => {
-    return element.name === 'link' && readCategoryFeed(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'link' &&
+      readCategoryFeed(element.attribs.href, url, resolveUrlFn) !== undefined
+    )
   })
 
-  return readCategoryFeed(link?.attribs.href, url)
+  return readCategoryFeed(link?.attribs.href, url, resolveUrlFn)
 }
 
-const getBigcommercePage = (url: string, content: string | undefined): BigcommercePage => {
+const getBigcommercePage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): BigcommercePage => {
   const page = bigcommerce.pages.readUrl(url, { isAnyHost: true })
 
   if (page?.key === 'search' && page.values.query) {
     return { kind: 'search', query: page.values.query }
   }
 
-  const categoryId = getCategoryId(content, url)
+  const categoryId = getCategoryId(content, url, resolveUrlFn)
 
   if (categoryId) {
     return { kind: 'category', categoryId }
@@ -61,8 +76,8 @@ export const bigcommerceHandler: PlatformHandler = {
     return hasMarker(content, headers, { headers: isBigcommerceHeaders }, url)
   },
 
-  resolve: (url, content) => {
-    const page = getBigcommercePage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getBigcommercePage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

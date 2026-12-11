@@ -1,9 +1,15 @@
-import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
+import { isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { omeka } from 'urlatlas'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverResolveUrlFn, DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
+import {
+  composeHint,
+  type Element,
+  findElement,
+  hasMarker,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -22,14 +28,20 @@ const feeds = withHintLabels(omeka.feeds)
 
 // Omeka Classic serves plugin views and core scripts from under the install root, as in
 // `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
-const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | undefined => {
+const readAsset = (
+  element: Element,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): OmekaUrlPage | undefined => {
   const href = element.name === 'script' ? element.attribs.src : element.attribs.href
 
   if (!isAnyOf(element.name, ['link', 'script']) || !href) {
     return
   }
 
-  const asset = omeka.pages.readUrl(resolveUrl(href, url) ?? '', { isAnyHost: true })
+  const asset = omeka.pages.readUrl(repairAndResolveUrl(href, url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+  })
 
   if (asset?.key !== 'asset') {
     return
@@ -41,23 +53,34 @@ const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | un
 const findAsset = (
   content: string | undefined,
   url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): OmekaUrlPage | undefined => {
-  const element = findElement(content, (element) => readAsset(element, url) !== undefined)
+  const element = findElement(content, (element) => {
+    return readAsset(element, url, resolveUrlFn) !== undefined
+  })
 
   if (!element) {
     return
   }
 
-  return readAsset(element, url)
+  return readAsset(element, url, resolveUrlFn)
 }
 
-export const isOmekaHtml = (content: string, url?: string): boolean => {
-  return findAsset(content, url) !== undefined
+export const isOmekaHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
+  return findAsset(content, url, resolveUrlFn) !== undefined
 }
 
-export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
+export const getOmekaPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): OmekaPage | undefined => {
   const parsedUrl = parseUrl(url)
-  const asset = findAsset(content, url)
+  const asset = findAsset(content, url, resolveUrlFn)
 
   if (!parsedUrl || !asset || !isHostOf(parsedUrl, asset.values.host)) {
     return
@@ -89,16 +112,16 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
 }
 
 export const omekaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOmekaHtml }, url)) {
+  match: (url, content, headers, resolveUrlFn) => {
+    if (!hasMarker(content, headers, { html: isOmekaHtml }, url, resolveUrlFn)) {
       return false
     }
 
-    return getOmekaPage(url, content) !== undefined
+    return getOmekaPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getOmekaPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getOmekaPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

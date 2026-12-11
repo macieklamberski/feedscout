@@ -1,14 +1,6 @@
-import {
-  encodePathSegment,
-  getPathSegments,
-  isAnyOf,
-  isPresent,
-  isString,
-  parseUrl,
-  resolveUrl,
-} from 'trousse'
+import { encodePathSegment, getPathSegments, isAnyOf, isPresent, isString, parseUrl } from 'trousse'
 import { redmine } from 'urlatlas'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverResolveUrlFn, DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -19,6 +11,7 @@ import {
   getMetaContent,
   hasClass,
   hasMarker,
+  repairAndResolveUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -79,8 +72,12 @@ const readRevisionsRepository = (
   href: string | undefined,
   url: string,
   base: Array<string>,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): string | undefined => {
-  const feed = redmine.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true, base })
+  const feed = redmine.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+    base,
+  })
 
   if (feed?.key !== 'revisions') {
     return
@@ -95,11 +92,12 @@ const findRepository = (
   url: string,
   content: string | undefined,
   base: Array<string>,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): string | undefined => {
   const feedLink = findElement(content, (element) => {
-    return readRevisionsRepository(element.attribs.href, url, base) !== undefined
+    return readRevisionsRepository(element.attribs.href, url, base, resolveUrlFn) !== undefined
   })
-  return readRevisionsRepository(feedLink?.attribs.href, url, base)
+  return readRevisionsRepository(feedLink?.attribs.href, url, base, resolveUrlFn)
 }
 
 // The project menu lists a module only when it is on and the reader may see it, and the feed of a
@@ -114,12 +112,18 @@ const hasMenuItem = (content: string | undefined, name: string): boolean => {
   return findDescendant(mainMenu, (element) => hasClass(element, name)) !== undefined
 }
 
-const getAlternateHrefs = (url: string, content: string | undefined): Array<string> => {
+const getAlternateHrefs = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): Array<string> => {
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
-  return links.map((link) => resolveUrl(link.attribs.href ?? '', url)).filter(isPresent)
+  return links
+    .map((link) => repairAndResolveUrl(link.attribs.href ?? '', url, resolveUrlFn))
+    .filter(isPresent)
 }
 
 // Redmine spells an alternate link from the request it sees, so an install behind a TLS proxy
@@ -144,6 +148,7 @@ const withAlternateSpelling = (
 export const getRedminePage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): RedminePage | undefined => {
   if (!parseUrl(url)) {
     return
@@ -171,7 +176,7 @@ export const getRedminePage = (
   // The class is page markup, which can hold a `/`.
   const project = classProject ? encodePathSegment(classProject) : undefined
   const base = getBase(url, content)
-  const alternateHrefs = getAlternateHrefs(url, content)
+  const alternateHrefs = getAlternateHrefs(url, content, resolveUrlFn)
   const read = redmine.pages.readUrl(url, { isAnyHost: true, base })
 
   if (!project && isAnyOf(read?.key, projectKeys)) {
@@ -194,7 +199,7 @@ export const getRedminePage = (
     return { kind: 'board', base, alternateHrefs, project, boardId: read.values.boardId }
   }
 
-  const repository = findRepository(url, content, base)
+  const repository = findRepository(url, content, base, resolveUrlFn)
 
   if (read?.key === 'repository' && project && repository) {
     return { kind: 'repository', base, alternateHrefs, project, repository }
@@ -239,16 +244,16 @@ export const getRedminePage = (
 }
 
 export const redmineHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders }, url)) {
       return false
     }
 
-    return getRedminePage(url, content) !== undefined
+    return getRedminePage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getRedminePage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getRedminePage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

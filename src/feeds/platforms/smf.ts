@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { smf } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board.
@@ -33,7 +33,11 @@ const readBoardId = (url: string | undefined): string | undefined => {
 }
 
 // A board page and a topic page both link their board as `rel="index"`.
-const getBoardId = (url: string, content: string): string | undefined => {
+const getBoardId = (
+  url: string,
+  content: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   const urlBoardId = readBoardId(url)
 
   if (urlBoardId) {
@@ -50,10 +54,14 @@ const getBoardId = (url: string, content: string): string | undefined => {
     return
   }
 
-  return readBoardId(resolveUrl(href, url))
+  return readBoardId(repairAndResolveUrl(href, url, resolveUrlFn))
 }
 
-const getSmfPage = (url: string, content: string | undefined): SmfPage | undefined => {
+const getSmfPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): SmfPage | undefined => {
   const scriptUrl = content?.match(scriptUrlRegex)?.[1]
 
   if (!content || !scriptUrl) {
@@ -61,7 +69,9 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const script = smf.pages.readUrl(resolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
+  const script = smf.pages.readUrl(repairAndResolveUrl(scriptUrl, url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+  })
 
   if (!script) {
     return
@@ -69,7 +79,7 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
 
   const { scheme, host, base } = script.values
 
-  return { scheme, host, base, boardId: getBoardId(url, content) }
+  return { scheme, host, base, boardId: getBoardId(url, content, resolveUrlFn) }
 }
 
 export const smfHandler: PlatformHandler = {
@@ -77,8 +87,8 @@ export const smfHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isSmfHtml }, url)
   },
 
-  resolve: (url, content) => {
-    const page = getSmfPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getSmfPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

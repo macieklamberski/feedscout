@@ -1,9 +1,9 @@
 import { DomUtils } from 'htmlparser2'
-import { resolveUrl } from 'trousse'
 import { netcrew } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
@@ -12,19 +12,31 @@ const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 
 const feeds = withHintLabels(netcrew.feeds)
 
-const readAssetKey = (href: string | undefined, url: string | undefined): string | undefined => {
-  return netcrew.pages.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })?.key
+const readAssetKey = (
+  href: string | undefined,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
+  return netcrew.pages.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+  })?.key
 }
 
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
 // from `/ssi/css/` at the site root.
-export const isNetcrewHtml = (content: string, url?: string): boolean => {
+export const isNetcrewHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && readAssetKey(element.attribs.src, url) === 'script'
+    return (
+      element.name === 'script' && readAssetKey(element.attribs.src, url, resolveUrlFn) === 'script'
+    )
   })
   const stylesheet = findElement(content, (element) => {
     if (element.name === 'link') {
-      return readAssetKey(element.attribs.href, url) === 'stylesheet'
+      return readAssetKey(element.attribs.href, url, resolveUrlFn) === 'stylesheet'
     }
 
     // Some templates load every stylesheet through an import in a style element.
@@ -45,8 +57,8 @@ const isHomePage = (url: string): boolean => {
 }
 
 export const netcrewHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNetcrewHtml }, url)) {
+  match: (url, content, headers, resolveUrlFn) => {
+    if (!hasMarker(content, headers, { html: isNetcrewHtml }, url, resolveUrlFn)) {
       return false
     }
 

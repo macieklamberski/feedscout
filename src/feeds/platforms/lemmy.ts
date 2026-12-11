@@ -1,8 +1,15 @@
-import { getAnyOf, includesAnyOf, resolveUrl } from 'trousse'
+import { getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  hasClass,
+  hasMarker,
+  hasMetaContent,
+  repairAndResolveUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: community, local, user.
@@ -39,7 +46,11 @@ export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
   return { kind: 'home', sort, limit }
 }
 
-export const getLemmyPage = (url: string, content: string | undefined): LemmyPage | undefined => {
+export const getLemmyPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): LemmyPage | undefined => {
   const parsed = parseLemmyUrl(url)
 
   if (!parsed) {
@@ -51,7 +62,7 @@ export const getLemmyPage = (url: string, content: string | undefined): LemmyPag
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
-  const feedUrl = resolveUrl(link?.attribs.href ?? '', url)
+  const feedUrl = repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn)
   const linkSort = feedUrl
     ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
     : undefined
@@ -81,8 +92,8 @@ export const lemmyHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
   },
 
-  resolve: (url, content) => {
-    const page = getLemmyPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getLemmyPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

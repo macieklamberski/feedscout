@@ -1,8 +1,9 @@
-import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { jugem } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,8 +16,12 @@ const domains = jugem.hosts.tenant
 
 const feeds = withHintLabels(jugem.feeds)
 
-const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): boolean => {
-  const resolvedUrl = resolveUrl(assetUrl ?? '', url) ?? ''
+const isJugemAsset = (
+  assetUrl: string | undefined,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
+  const resolvedUrl = repairAndResolveUrl(assetUrl ?? '', url, resolveUrlFn) ?? ''
 
   if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
     return true
@@ -28,14 +33,18 @@ const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): bo
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
 // its relative path, on a custom domain too. A blog page sits at the host root.
-export const isJugemHtml = (content: string, url?: string): boolean => {
+export const isJugemHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
-      return isJugemAsset(element.attribs.href, url)
+      return isJugemAsset(element.attribs.href, url, resolveUrlFn)
     }
 
     if (element.name === 'script') {
-      return isJugemAsset(element.attribs.src, url)
+      return isJugemAsset(element.attribs.src, url, resolveUrlFn)
     }
 
     return false
@@ -64,11 +73,11 @@ export const parseJugemUrl = (url: string): JugemUrl | undefined => {
 }
 
 export const jugemHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     const parsed = parseJugemUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isJugemHtml }, url)
+      return hasMarker(content, headers, { html: isJugemHtml }, url, resolveUrlFn)
     }
 
     return parsed !== undefined

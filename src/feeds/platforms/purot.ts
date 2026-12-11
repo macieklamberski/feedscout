@@ -1,8 +1,9 @@
-import { isHostOf, resolveUrl } from 'trousse'
+import { isHostOf } from 'trousse'
 import { purot } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page-activity, page-changes, page-discussions, recent-changes.
@@ -28,8 +29,12 @@ export const parsePurotUrl = (url: string): PurotUrl | undefined => {
 
 // A profile page links its user's feeds even when it answers "User not found", and a real profile
 // redirects to the home page, so only a page changes link on the page's host names a page.
-const readPageLink = (href: string | undefined, url: string): string | undefined => {
-  const feed = purot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '')
+const readPageLink = (
+  href: string | undefined,
+  url: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
+  const feed = purot.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '')
 
   if (feed?.key !== 'page-changes' || !isHostOf(url, feed.values.host)) {
     return
@@ -40,7 +45,11 @@ const readPageLink = (href: string | undefined, url: string): string | undefined
 
 // A made-up page id answers the whole wiki's changes, so the page comes from its own feed link,
 // which also spells the id the way the wiki does for a url in another case.
-export const getPurotPage = (url: string, content: string | undefined): PurotPage | undefined => {
+export const getPurotPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): PurotPage | undefined => {
   const parsed = parsePurotUrl(url)
 
   if (!parsed) {
@@ -48,9 +57,11 @@ export const getPurotPage = (url: string, content: string | undefined): PurotPag
   }
 
   const link = findElement(content, (element) => {
-    return element.name === 'link' && readPageLink(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'link' && readPageLink(element.attribs.href, url, resolveUrlFn) !== undefined
+    )
   })
-  const page = readPageLink(link?.attribs.href, url)
+  const page = readPageLink(link?.attribs.href, url, resolveUrlFn)
 
   if (!page) {
     return parsed
@@ -64,8 +75,8 @@ export const purotHandler: PlatformHandler = {
     return parsePurotUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getPurotPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getPurotPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

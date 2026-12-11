@@ -10,7 +10,8 @@ import {
   stripWww,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
-import type { DiscoverUriHint, FetchFn } from './types.js'
+import { composeLinkResolveUrlFn } from './discover/defaults.js'
+import type { DiscoverResolveUrlFn, DiscoverUriHint, FetchFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
 
@@ -20,7 +21,7 @@ type ParsedPage = {
 }
 
 export type PageMarkers = {
-  html?: (content: string, url?: string) => boolean
+  html?: (content: string, url?: string, resolveUrlFn?: DiscoverResolveUrlFn) => boolean
   headers?: (headers: Headers) => boolean
 }
 
@@ -37,6 +38,17 @@ export const wordOrHyphenRegex = /^[\w-]+$/
 export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 // A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
 export const formatSuffixRegex = /\.[a-z]+$/i
+
+const defaultLinkResolveUrlFn = composeLinkResolveUrlFn({})
+
+// A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
+export const repairAndResolveUrl = (
+  url: string,
+  baseUrl: string | undefined,
+  resolveUrlFn: DiscoverResolveUrlFn | undefined,
+): string | undefined => {
+  return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+}
 
 // An encoded slash belongs to its part, so the raw spelling splits before it decodes.
 export const decodeSegments = (value: string): Array<string> => {
@@ -259,8 +271,9 @@ export const hasMarker = (
   headers: Headers | undefined,
   markers: PageMarkers,
   url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): boolean => {
-  if (content && markers.html?.(content, url)) {
+  if (content && markers.html?.(content, url, resolveUrlFn)) {
     return true
   }
 

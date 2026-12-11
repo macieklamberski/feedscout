@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl, trimUrlValues } from 'trousse'
 import type {
   DiscoverEnrichFn,
   DiscoverExtractFn,
@@ -906,6 +907,56 @@ describe('discoverFavicons', () => {
     ]
 
     expect(result).toEqual(expected)
+  })
+
+  it('should pass platform handlers the page URL as a custom matchUrlFn gives it', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        receivedUrls.push(url)
+
+        return []
+      },
+    }
+    const value = {
+      url: 'https://example.com/r//programming///hot',
+      content: '<html></html>',
+    }
+    const expected = ['https://example.com/r/programming/hot']
+
+    await discoverFavicons(value, {
+      methods: { platform: { handlers: [handler] } },
+      fetchFn: createMockFetch({}),
+      matchUrlFn: (url) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
+    })
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should pass platform handlers the resolve of a custom repairUrlFn', async () => {
+    const resolvedUrls: Array<string | undefined> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url, _content, _headers, _fetchFn, resolveUrlFn) => {
+        resolvedUrls.push(resolveUrlFn?.('feed://example.com/icon.png', url))
+
+        return []
+      },
+    }
+    const value = {
+      url: 'https://example.com/',
+      content: '<html></html>',
+    }
+    const expected = [undefined]
+
+    await discoverFavicons(value, {
+      methods: { platform: { handlers: [handler] } },
+      fetchFn: createMockFetch({}),
+      repairUrlFn: (url) => url,
+    })
+
+    expect(resolvedUrls).toEqual(expected)
   })
 
   it('should return empty array for empty methods array', async () => {

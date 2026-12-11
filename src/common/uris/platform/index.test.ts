@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl, trimUrlValues } from 'trousse'
 import { plurk } from 'urlatlas'
 import type {
   DiscoverEnrichFn,
@@ -6,6 +7,7 @@ import type {
   DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
+  DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
 import { withHintLabels } from './feeds.js'
@@ -262,7 +264,7 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should collapse repeated slashes in the page path before handlers see it', async () => {
+  it('should pass handlers the page URL as it arrived without a matchUrlFn', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -283,6 +285,35 @@ describe('discoverUrisFromPlatform', () => {
 
     await discoverUrisFromPlatform(undefined, undefined, options)
     const expected = [
+      'match:https://example.com/r//programming///hot',
+      'resolve:https://example.com/r//programming///hot',
+    ]
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should pass handlers the page URL as a custom matchUrlFn gives it', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: (url) => {
+        receivedUrls.push(`match:${url}`)
+
+        return true
+      },
+      resolve: (url) => {
+        receivedUrls.push(`resolve:${url}`)
+
+        return []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/r//programming///hot',
+      handlers: [handler],
+      matchUrlFn: (url: string) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
+    }
+
+    await discoverUrisFromPlatform(undefined, undefined, options)
+    const expected = [
       'match:https://example.com/r/programming/hot',
       'resolve:https://example.com/r/programming/hot',
     ]
@@ -290,7 +321,33 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should keep repeated slashes in the query string', async () => {
+  it('should report a matchUrlFn throw to onError with the page URL', async () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Match URL error')
+    const handler: PlatformHandler = {
+      match: () => false,
+      resolve: () => [],
+    }
+    const onError: DiscoverOnErrorFn = (error, context) => {
+      reported.push([error, context])
+    }
+    const options = {
+      baseUrl: 'https://example.com/r/programming',
+      handlers: [handler],
+      matchUrlFn: () => {
+        throw error
+      },
+    }
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'platformHandler', url: 'https://example.com/r/programming' }],
+    ]
+
+    await discoverUrisFromPlatform(undefined, undefined, options, undefined, onError)
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should pass handlers the page URL as it arrived when matchUrlFn throws', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -298,22 +355,54 @@ describe('discoverUrisFromPlatform', () => {
 
         return false
       },
-      resolve: () => {
-        return []
-      },
+      resolve: () => [],
     }
     const options = {
-      baseUrl: 'https://example.com//page?next=//example.org',
+      baseUrl: 'https://example.com/r//programming',
       handlers: [handler],
+      matchUrlFn: () => {
+        throw new Error('Match URL error')
+      },
     }
+    const expected = ['https://example.com/r//programming']
 
     await discoverUrisFromPlatform(undefined, undefined, options)
-    const expected = ['https://example.com/page?next=//example.org']
 
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should trim whitespace around a path segment before handlers see it', async () => {
+  it('should claim a feed by the URL a custom matchUrlFn gives', async () => {
+    const hint: DiscoverUriHint = {
+      key: 'example:posts',
+      label: 'Posts',
+    }
+    const handler: PlatformHandler = {
+      match: () => false,
+      resolve: () => [],
+      getFeedHint: (url) => {
+        if (url !== 'https://example.com/feed.xml') {
+          return
+        }
+
+        return hint
+      },
+    }
+    const options = {
+      baseUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Ffeed.xml',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+    const expected: Array<DiscoverUriEntry> = [
+      {
+        uri: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Ffeed.xml',
+        hint,
+      },
+    ]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should pass handlers a padded path segment as it arrived without a matchUrlFn', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -329,12 +418,12 @@ describe('discoverUrisFromPlatform', () => {
     }
 
     await discoverUrisFromPlatform(undefined, undefined, options)
-    const expected = ['https://example.com/photos/name/']
+    const expected = ['https://example.com/photos/name%20/']
 
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should trim whitespace around a query value before handlers see it', async () => {
+  it('should trim a padded path segment when matchUrlFn trims URL values', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -345,35 +434,13 @@ describe('discoverUrisFromPlatform', () => {
       resolve: () => [],
     }
     const options = {
-      baseUrl: 'https://example.com/playlist?list=PL123%20',
+      baseUrl: 'https://example.com/photos/name%20/',
       handlers: [handler],
+      matchUrlFn: (url: string) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
     }
 
     await discoverUrisFromPlatform(undefined, undefined, options)
-    const expected = ['https://example.com/playlist?list=PL123']
-
-    expect(receivedUrls).toEqual(expected)
-  })
-
-  it('should pass handlers the page url in its standard form', async () => {
-    const receivedUrls: Array<string> = []
-    const handler: PlatformHandler = {
-      match: (url) => {
-        receivedUrls.push(url)
-
-        return false
-      },
-      resolve: () => {
-        return []
-      },
-    }
-    const options = {
-      baseUrl: 'https://EXAMPLE.com:443',
-      handlers: [handler],
-    }
-
-    await discoverUrisFromPlatform(undefined, undefined, options)
-    const expected = ['https://example.com/']
+    const expected = ['https://example.com/photos/name/']
 
     expect(receivedUrls).toEqual(expected)
   })
@@ -984,7 +1051,7 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedHeaders).toEqual([undefined, undefined])
   })
 
-  it('should collapse repeated slashes in the requested URL before handlers see it', async () => {
+  it('should pass handlers the requested URL as matchUrlFn gives it', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -998,30 +1065,9 @@ describe('discoverUrisFromPlatform', () => {
       baseUrl: 'https://example.com/login',
       requestedUrl: 'https://example.com//popular',
       handlers: [handler],
+      matchUrlFn: (url: string) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
     }
     const expected = ['https://example.com/login', 'https://example.com/popular']
-
-    await discoverUrisFromPlatform(undefined, undefined, options)
-
-    expect(receivedUrls).toEqual(expected)
-  })
-
-  it('should trim whitespace around a value in the requested URL before handlers see it', async () => {
-    const receivedUrls: Array<string> = []
-    const handler: PlatformHandler = {
-      match: (url) => {
-        receivedUrls.push(url)
-
-        return false
-      },
-      resolve: () => [],
-    }
-    const options = {
-      baseUrl: 'https://example.com/login',
-      requestedUrl: 'https://example.com/photos/name%20/',
-      handlers: [handler],
-    }
-    const expected = ['https://example.com/login', 'https://example.com/photos/name/']
 
     await discoverUrisFromPlatform(undefined, undefined, options)
 

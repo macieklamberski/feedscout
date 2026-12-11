@@ -72,7 +72,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -116,7 +116,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -161,7 +161,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -210,7 +210,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -284,7 +284,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -321,7 +321,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -356,7 +356,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -745,7 +745,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -774,7 +774,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -801,7 +801,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -907,7 +907,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -1358,7 +1358,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
         {
           url: 'https://example.com/feed.xml',
@@ -1367,7 +1367,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -1413,7 +1413,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
         {
           url: 'https://example.com/feed.xml',
@@ -1422,7 +1422,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
         {
           url: 'https://example.com/rss',
@@ -1525,7 +1525,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -1627,7 +1627,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -2049,7 +2049,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://custom.example.com/',
         },
       ]
 
@@ -2080,7 +2080,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 
@@ -2113,7 +2113,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 

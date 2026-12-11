@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { pleroma } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getScriptText, hasMarker } from '../../common/utils.js'
+import { findElement, getScriptText, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -16,9 +16,13 @@ const feeds = withHintLabels(pleroma.feeds)
 
 // The frontend preloads its config from the API, and older releases inline that response in the
 // `initial-results` script, keyed by its path.
-export const isPleromaHtml = (content: string, url?: string): boolean => {
+export const isPleromaHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const preload = findElement(content, (element) => {
-    const href = resolveUrl(element.attribs.href ?? '', url) ?? ''
+    const href = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn) ?? ''
 
     return (
       element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
@@ -44,8 +48,8 @@ export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
 }
 
 export const pleromaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPleromaHtml }, url)) {
+  match: (url, content, headers, resolveUrlFn) => {
+    if (!hasMarker(content, headers, { html: isPleromaHtml }, url, resolveUrlFn)) {
       return false
     }
 

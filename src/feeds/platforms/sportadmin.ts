@@ -1,8 +1,9 @@
-import { parseUrl, resolveUrl } from 'trousse'
+import { parseUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news.
@@ -15,12 +16,16 @@ const nextGameRegex = /wNextGame\.asp\?SID=(\d+)/i
 
 const feeds = withHintLabels(sportadmin.feeds)
 
-const readLayoutSectionId = (href: string | undefined, url: string): string | undefined => {
+const readLayoutSectionId = (
+  href: string | undefined,
+  url: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   if (!href) {
     return
   }
 
-  const page = sportadmin.pages.readUrl(resolveUrl(href, url) ?? '')
+  const page = sportadmin.pages.readUrl(repairAndResolveUrl(href, url, resolveUrlFn) ?? '')
 
   if (page?.key !== 'layout') {
     return
@@ -30,12 +35,19 @@ const readLayoutSectionId = (href: string | undefined, url: string): string | un
 }
 
 // The link to the other layout, "Gå till Webbversion" or its app counterpart.
-const findLayoutSectionId = (url: string, content: string | undefined): string | undefined => {
+const findLayoutSectionId = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   const link = findElement(content, (element) => {
-    return element.name === 'a' && readLayoutSectionId(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'a' &&
+      readLayoutSectionId(element.attribs.href, url, resolveUrlFn) !== undefined
+    )
   })
 
-  return readLayoutSectionId(link?.attribs.href, url)
+  return readLayoutSectionId(link?.attribs.href, url, resolveUrlFn)
 }
 
 // The new template answers an unknown section with the club home page, whose canonical is the
@@ -60,6 +72,7 @@ const getUrlSectionId = (url: string, content: string | undefined): string | und
 export const getSportadminPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): SportadminPage | undefined => {
   if (!sportadmin.pages.readUrl(url)) {
     return
@@ -67,7 +80,7 @@ export const getSportadminPage = (
 
   // On the classic template a team url redirects to `/start/?ID={page}`, so the layout link names
   // the team. The new template prints no layout link and keeps `/?SID={id}` in the url.
-  const sectionId = findLayoutSectionId(url, content) ?? getUrlSectionId(url, content)
+  const sectionId = findLayoutSectionId(url, content, resolveUrlFn) ?? getUrlSectionId(url, content)
 
   // On the club home page the layout link names the root section, whose feed serves the club
   // news items.
@@ -79,12 +92,12 @@ export const getSportadminPage = (
 }
 
 export const sportadminHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getSportadminPage(url, content) !== undefined
+  match: (url, content, _headers, resolveUrlFn) => {
+    return getSportadminPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getSportadminPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getSportadminPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

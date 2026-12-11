@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { edlio } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news-category.
@@ -12,13 +12,17 @@ const feeds = withHintLabels(edlio.feeds)
 
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
-export const isEdlioHtml = (content: string, url?: string): boolean => {
+export const isEdlioHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false
     }
 
-    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
+    const scriptUrl = repairAndResolveUrl(element.attribs.src ?? '', url, resolveUrlFn)
 
     return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -26,19 +30,32 @@ export const isEdlioHtml = (content: string, url?: string): boolean => {
   return script !== undefined
 }
 
-const readFeedUrl = (href: string | undefined, url: string) => {
-  return edlio.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+const readFeedUrl = (
+  href: string | undefined,
+  url: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+) => {
+  return edlio.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
+    isAnyHost: true,
+  })
 }
 
 // The news page links its category's feed, which serves only that category's news, so the
 // category id is read from that link. A made-up `categoryid` answers 200 with an HTML page.
 // A class page links its assignment feed by an anchor only, and the id is taken from the page url
 // only when the page links that class's feed.
-const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
+const getEdlioPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): EdlioPage => {
   const classLink = findElement(content, (element) => {
-    return element.name === 'a' && readFeedUrl(element.attribs.href, url)?.key === 'assignments'
+    return (
+      element.name === 'a' &&
+      readFeedUrl(element.attribs.href, url, resolveUrlFn)?.key === 'assignments'
+    )
   })
-  const classFeed = readFeedUrl(classLink?.attribs.href, url)
+  const classFeed = readFeedUrl(classLink?.attribs.href, url, resolveUrlFn)
   const classPage = edlio.pages.readUrl(url, { isAnyHost: true })
 
   if (
@@ -51,10 +68,11 @@ const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
 
   const newsLink = findElement(content, (element) => {
     return (
-      element.name === 'link' && readFeedUrl(element.attribs.href, url)?.key === 'news-category'
+      element.name === 'link' &&
+      readFeedUrl(element.attribs.href, url, resolveUrlFn)?.key === 'news-category'
     )
   })
-  const newsFeed = readFeedUrl(newsLink?.attribs.href, url)
+  const newsFeed = readFeedUrl(newsLink?.attribs.href, url, resolveUrlFn)
 
   if (newsFeed?.key !== 'news-category') {
     return { kind: 'site' }
@@ -64,12 +82,12 @@ const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isEdlioHtml }, url)
+  match: (url, content, headers, resolveUrlFn) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, url, resolveUrlFn)
   },
 
-  resolve: (url, content) => {
-    const page = getEdlioPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getEdlioPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

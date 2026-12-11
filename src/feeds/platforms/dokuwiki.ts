@@ -1,8 +1,8 @@
-import { resolveUrl } from 'trousse'
 import { dokuwiki } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: namespace-pages, recent-changes.
@@ -21,11 +21,18 @@ export const isDokuwikiHeaders = (headers: Headers): boolean => {
 
 // The core template prints the install root as `<link rel="start">`, and the session cookie is
 // scoped to it unless the `cookiedir` option moves it.
-const getInstallUrl = (url: string, content?: string, headers?: Headers): string | undefined => {
+const getInstallUrl = (
+  url: string,
+  content?: string,
+  headers?: Headers,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
   })
-  const startUrl = startLink?.attribs.href ? resolveUrl(startLink.attribs.href, url) : undefined
+  const startUrl = startLink?.attribs.href
+    ? repairAndResolveUrl(startLink.attribs.href, url, resolveUrlFn)
+    : undefined
 
   if (startUrl) {
     return startUrl
@@ -37,11 +44,16 @@ const getInstallUrl = (url: string, content?: string, headers?: Headers): string
     return
   }
 
-  return resolveUrl(cookiePath, url)
+  return repairAndResolveUrl(cookiePath, url, resolveUrlFn)
 }
 
-const getDokuwikiPage = (url: string, content?: string, headers?: Headers): DokuwikiPage => {
-  const installUrl = getInstallUrl(url, content, headers)
+const getDokuwikiPage = (
+  url: string,
+  content?: string,
+  headers?: Headers,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): DokuwikiPage => {
+  const installUrl = getInstallUrl(url, content, headers, resolveUrlFn)
 
   return {
     base: dokuwiki.pages.readUrl(installUrl ?? '', { isAnyHost: true })?.values.base,
@@ -55,7 +67,7 @@ export const dokuwikiHandler: PlatformHandler = {
     return hasMarker(content, headers, { headers: isDokuwikiHeaders }, url)
   },
 
-  resolve: (url, content, headers) => {
+  resolve: (url, content, headers, _fetchFn, resolveUrlFn) => {
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
@@ -63,7 +75,7 @@ export const dokuwikiHandler: PlatformHandler = {
     }
 
     // The install root keeps the page's origin, wherever the start link points.
-    const { base, namespace } = getDokuwikiPage(url, content, headers)
+    const { base, namespace } = getDokuwikiPage(url, content, headers, resolveUrlFn)
 
     if (namespace) {
       return [
