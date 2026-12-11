@@ -229,6 +229,7 @@ const cases: Array<Case> = [
   ],
   ['gcsWeb', gcsWebHandler, '<link href="/sites/g/files/knoqqb12345/files/css/css_abc.css">'],
   ['gitea', giteaHandler, "<script>window.config = { appUrl: '', appSubUrl: '' };</script>"],
+  ['gitea', giteaHandler, '', new Headers({ 'set-cookie': 'i_like_gitea=abc; Path=/' })],
   [
     'gitlab',
     gitlabHandler,
