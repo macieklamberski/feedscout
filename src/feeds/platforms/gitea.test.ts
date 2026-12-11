@@ -18,6 +18,28 @@ const forgejoSubPathHtml = `
   </script>
 `
 
+const forgejoHtml = `
+  <script>
+    window.config = {
+      appUrl: 'https:\\/\\/example.org\\/',
+      appSubUrl: '',
+      assetVersionEncoded: encodeURIComponent('17.0.2~gitea-1.22.0'),
+    };
+  </script>
+`
+
+const giteaHtml = `
+  <script type="application/json" id="global-window-config">{"appSubUrl":"","appUrl":"https://example.org/","assetUrlPrefix":"/assets"}</script>
+`
+
+const grafanaHtml = `
+  <script>
+    window.grafanaBootData = {
+      settings: {"appUrl":"https://example.org/","appSubUrl":""},
+    };
+  </script>
+`
+
 describe('parseGiteaUrl', () => {
   it('should return the user for a user page', () => {
     const expected: GiteaUrl = { kind: 'user', owner: 'forgejo' }
@@ -268,6 +290,24 @@ describe('giteaHandler', () => {
       const headers = new Headers({ 'set-cookie': 'session=i_like_gitea=abc123; Path=/' })
 
       expect(giteaHandler.match(value, '', headers)).toBe(false)
+    })
+
+    it('should match a self-hosted Forgejo page by the window config', () => {
+      const value = 'https://example.org/owner'
+
+      expect(giteaHandler.match(value, forgejoHtml, new Headers())).toBe(true)
+    })
+
+    it('should match a self-hosted Gitea page by the JSON window config', () => {
+      const value = 'https://example.org/owner/project'
+
+      expect(giteaHandler.match(value, giteaHtml, new Headers())).toBe(true)
+    })
+
+    it('should not match another app whose config names appSubUrl', () => {
+      const value = 'https://example.org/d/000000012/home'
+
+      expect(giteaHandler.match(value, grafanaHtml, new Headers())).toBe(false)
     })
   })
 

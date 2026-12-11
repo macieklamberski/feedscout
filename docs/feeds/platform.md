@@ -271,7 +271,7 @@ Discovers Atom feeds for GitHub Gist users, starred gists, forked gists, and the
 
 ### Gitea
 
-Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, branch commits and file history, one entry per format. Codeberg and `gitea.com` are matched by host; any other instance is matched by the session cookie Gitea sets on a repository page. An install under a sub-path gets its feeds there, read from `appSubUrl` in the page config.
+Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, branch commits and file history, one entry per format. Codeberg and `gitea.com` are matched by host. Any other Gitea or Forgejo instance is matched by the window config its pages print, or by the session cookie Gitea sets on a repository page. An install under a sub-path gets its feeds there, read from `appSubUrl` in the page config.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -283,9 +283,6 @@ Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, bran
 | `{root}/{user}/{repo}/commits/branch/{branch}/{path}` | File history<sup>†</sup>, plus the feeds above |
 
 <sup>†</sup> *Found only by the Platform method.*
-
-> [!NOTE]
-> A self-hosted Forgejo instance sets no cookie on an anonymous request and is not matched; Codeberg, which runs Forgejo, is covered by the host list.
 
 ### GitLab
 
