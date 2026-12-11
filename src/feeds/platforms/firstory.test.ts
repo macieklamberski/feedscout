@@ -51,11 +51,15 @@ describe('firstoryHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(firstoryHandler.match(url, content)).toBe(expected)
+      expect(firstoryHandler.match(url, { content })).toBe(expected)
     })
 
     it('should return false for page without feed link', () => {
-      expect(firstoryHandler.match('https://open.firstory.fm/browse', '<html></html>')).toBe(false)
+      const isMatch = firstoryHandler.match('https://open.firstory.fm/browse', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false when no content provided', () => {
@@ -73,7 +77,7 @@ describe('firstoryHandler', () => {
         },
       ]
 
-      expect(firstoryHandler.resolve(value, content)).toEqual(expected)
+      expect(firstoryHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when no content provided', () => {

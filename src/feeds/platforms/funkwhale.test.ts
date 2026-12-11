@@ -68,15 +68,27 @@ describe('isFunkwhaleHtml', () => {
 describe('funkwhaleHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      expect(funkwhaleHandler.match('https://example.org/channels/alice', funkwhaleHtml)).toBe(true)
+      const isMatch = funkwhaleHandler.match('https://example.org/channels/alice', {
+        content: funkwhaleHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a channel page with a capitalized channels segment', () => {
-      expect(funkwhaleHandler.match('https://example.org/Channels/alice', funkwhaleHtml)).toBe(true)
+      const isMatch = funkwhaleHandler.match('https://example.org/Channels/alice', {
+        content: funkwhaleHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a page outside a channel', () => {
-      expect(funkwhaleHandler.match('https://example.org/library', funkwhaleHtml)).toBe(false)
+      const isMatch = funkwhaleHandler.match('https://example.org/library', {
+        content: funkwhaleHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match without content', () => {

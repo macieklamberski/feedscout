@@ -50,7 +50,11 @@ describe('cocologHandler', () => {
     })
 
     it('should return true for the home page linking its blog feeds', () => {
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', homeContent)).toBe(true)
+      const isMatch = cocologHandler.match('https://example.cocolog-nifty.com/', {
+        content: homeContent,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for the home page linking feeds on another host', () => {
@@ -62,7 +66,9 @@ describe('cocologHandler', () => {
         />
       `
 
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
+      expect(cocologHandler.match('https://example.cocolog-nifty.com/', { content: value })).toBe(
+        false,
+      )
     })
 
     it('should return false for the home page linking a feed without an href', () => {
@@ -73,7 +79,9 @@ describe('cocologHandler', () => {
         />
       `
 
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
+      expect(cocologHandler.match('https://example.cocolog-nifty.com/', { content: value })).toBe(
+        false,
+      )
     })
   })
 
@@ -174,7 +182,7 @@ describe('cocologHandler', () => {
         },
       ]
 
-      expect(cocologHandler.resolve(value, homeContent)).toEqual(expected)
+      expect(cocologHandler.resolve(value, { content: homeContent })).toEqual(expected)
     })
 
     it('should return empty array for the home page without feed links', () => {

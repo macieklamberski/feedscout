@@ -58,11 +58,15 @@ describe('ocnkHandler', () => {
     })
 
     it('should match a custom domain carrying the cart script', () => {
-      expect(ocnkHandler.match('https://www.example.com/', responsiveScriptHtml)).toBe(true)
+      expect(ocnkHandler.match('https://www.example.com/', { content: responsiveScriptHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match the www host carrying the cart script', () => {
-      expect(ocnkHandler.match('https://www.ocnk.net/', responsiveScriptHtml)).toBe(false)
+      expect(ocnkHandler.match('https://www.ocnk.net/', { content: responsiveScriptHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -104,7 +108,7 @@ describe('ocnkHandler', () => {
         },
       ]
 
-      expect(ocnkHandler.resolve(value, pcScriptHtml)).toEqual(expected)
+      expect(ocnkHandler.resolve(value, { content: pcScriptHtml })).toEqual(expected)
     })
 
     it('should keep the http origin for a custom domain', () => {
@@ -116,7 +120,7 @@ describe('ocnkHandler', () => {
         },
       ]
 
-      expect(ocnkHandler.resolve(value, pcScriptHtml)).toEqual(expected)
+      expect(ocnkHandler.resolve(value, { content: pcScriptHtml })).toEqual(expected)
     })
   })
 

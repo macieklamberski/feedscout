@@ -70,7 +70,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value, content)).toEqual(expected)
+      expect(transistorHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return a linked feed slug with a dot in it', () => {
@@ -83,7 +83,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value, content)).toEqual(expected)
+      expect(transistorHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the subdomain when the page links no feed', () => {
@@ -95,7 +95,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value, '<html></html>')).toEqual(expected)
+      expect(transistorHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {

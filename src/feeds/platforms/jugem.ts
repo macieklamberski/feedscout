@@ -73,7 +73,7 @@ export const parseJugemUrl = (url: string): JugemUrl | undefined => {
 }
 
 export const jugemHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     const parsed = parseJugemUrl(url)
 
     if (parsed?.kind === 'customDomain') {

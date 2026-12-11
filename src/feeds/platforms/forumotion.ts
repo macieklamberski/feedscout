@@ -68,7 +68,7 @@ export const getForumotionPage = (url: string, content: string | undefined): For
 }
 
 export const forumotionHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     const pageKey = forumotion.pages.readUrl(url)?.key
 
     if (pageKey) {
@@ -78,7 +78,7 @@ export const forumotionHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isForumotionHtml }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getForumotionPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

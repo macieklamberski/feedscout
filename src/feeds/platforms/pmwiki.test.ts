@@ -36,7 +36,11 @@ describe('isPmwikiHtml', () => {
 describe('pmwikiHandler', () => {
   describe('match', () => {
     it('should match a PmWiki page', () => {
-      expect(pmwikiHandler.match('https://example.com/Main/HomePage', pmwikiHtml)).toBe(true)
+      const isMatch = pmwikiHandler.match('https://example.com/Main/HomePage', {
+        content: pmwikiHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -44,7 +48,9 @@ describe('pmwikiHandler', () => {
     })
 
     it('should not match other wiki software', () => {
-      expect(pmwikiHandler.match('https://example.com/Main/HomePage', otherHtml)).toBe(false)
+      expect(pmwikiHandler.match('https://example.com/Main/HomePage', { content: otherHtml })).toBe(
+        false,
+      )
     })
   })
 

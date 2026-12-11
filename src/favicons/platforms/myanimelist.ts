@@ -34,7 +34,7 @@ export const myanimelistHandler: PlatformHandler = {
     return isAnyOf(myanimelist.pages.readUrl(url)?.key, userKeys)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = myanimelist.pages.readUrl(url)
 
     if (page?.key !== 'profile' && page?.key !== 'user') {

@@ -82,7 +82,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should follow the feed link when the URL is an alias of another blog', () => {
@@ -100,7 +100,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category page', () => {

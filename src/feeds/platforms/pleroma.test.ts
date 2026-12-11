@@ -74,11 +74,15 @@ describe('pleromaHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', pleromaHtml)).toBe(true)
+      expect(pleromaHandler.match('https://example.com/users/lain', { content: pleromaHtml })).toBe(
+        true,
+      )
     })
 
     it('should return true for profile URL with Pleroma content with a capitalized users segment', () => {
-      expect(pleromaHandler.match('https://example.com/Users/lain', pleromaHtml)).toBe(true)
+      expect(pleromaHandler.match('https://example.com/Users/lain', { content: pleromaHtml })).toBe(
+        true,
+      )
     })
 
     it('should return false without content', () => {
@@ -86,11 +90,13 @@ describe('pleromaHandler', () => {
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', otherHtml)).toBe(false)
+      expect(pleromaHandler.match('https://example.com/users/lain', { content: otherHtml })).toBe(
+        false,
+      )
     })
 
     it('should match a single-segment path as a profile', () => {
-      expect(pleromaHandler.match('https://example.com/about', pleromaHtml)).toBe(true)
+      expect(pleromaHandler.match('https://example.com/about', { content: pleromaHtml })).toBe(true)
     })
   })
 

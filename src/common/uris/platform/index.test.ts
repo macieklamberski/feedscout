@@ -222,7 +222,7 @@ describe('discoverUrisFromPlatform', () => {
     let receivedHtml = ''
     const handler: PlatformHandler = {
       match: () => true,
-      resolve: (_url, content) => {
+      resolve: (_url, { content } = {}) => {
         receivedHtml = content ?? ''
 
         return []
@@ -448,12 +448,12 @@ describe('discoverUrisFromPlatform', () => {
   it('should pass headers to handler match and resolve methods', async () => {
     const receivedHeaders: Array<Headers | undefined> = []
     const handler: PlatformHandler = {
-      match: (_url, _content, headers) => {
+      match: (_url, { headers } = {}) => {
         receivedHeaders.push(headers)
 
         return true
       },
-      resolve: (_url, _content, headers) => {
+      resolve: (_url, { headers } = {}) => {
         receivedHeaders.push(headers)
 
         return []
@@ -475,7 +475,7 @@ describe('discoverUrisFromPlatform', () => {
     let receivedFetchFn: FetchFn | undefined
     const handler: PlatformHandler = {
       match: () => true,
-      resolve: (_url, _content, _headers, fetchFn) => {
+      resolve: (_url, { fetchFn } = {}) => {
         receivedFetchFn = fetchFn
 
         return []
@@ -612,7 +612,7 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should try a handler that takes the URL alone before one that needs a marker', async () => {
     const markerHandler: PlatformHandler = {
-      match: (_url, content) => content !== undefined,
+      match: (_url, { content } = {}) => content !== undefined,
       resolve: () => [{ uri: 'https://example.com/marker.xml' }],
     }
     const urlHandler: PlatformHandler = {
@@ -630,7 +630,7 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should keep a handler whose match throws on the URL alone among the marker ones', async () => {
     const handler: PlatformHandler = {
-      match: (_url, content) => {
+      match: (_url, { content } = {}) => {
         if (content === undefined) {
           throw new Error('No content')
         }
@@ -650,11 +650,11 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should keep the provided order among handlers that need a marker', async () => {
     const firstHandler: PlatformHandler = {
-      match: (_url, content) => content !== undefined,
+      match: (_url, { content } = {}) => content !== undefined,
       resolve: () => [{ uri: 'https://example.com/first.xml' }],
     }
     const secondHandler: PlatformHandler = {
-      match: (_url, content) => content !== undefined,
+      match: (_url, { content } = {}) => content !== undefined,
       resolve: () => [{ uri: 'https://example.com/second.xml' }],
     }
     const options = {
@@ -994,7 +994,7 @@ describe('discoverUrisFromPlatform', () => {
   it('should pass no content to the handler for the requested URL', async () => {
     const receivedContents: Array<string | undefined> = []
     const handler: PlatformHandler = {
-      match: (url, content) => {
+      match: (url, { content } = {}) => {
         if (url !== 'https://example.com/popular') {
           return false
         }
@@ -1003,7 +1003,7 @@ describe('discoverUrisFromPlatform', () => {
 
         return true
       },
-      resolve: (_url, content) => {
+      resolve: (_url, { content } = {}) => {
         receivedContents.push(content)
 
         return []
@@ -1024,7 +1024,7 @@ describe('discoverUrisFromPlatform', () => {
   it('should pass no headers to the handler for the requested URL', async () => {
     const receivedHeaders: Array<Headers | undefined> = []
     const handler: PlatformHandler = {
-      match: (url, _content, headers) => {
+      match: (url, { headers } = {}) => {
         if (url !== 'https://example.com/popular') {
           return false
         }
@@ -1033,7 +1033,7 @@ describe('discoverUrisFromPlatform', () => {
 
         return true
       },
-      resolve: (_url, _content, headers) => {
+      resolve: (_url, { headers } = {}) => {
         receivedHeaders.push(headers)
 
         return []
@@ -1154,7 +1154,7 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should skip a handler for the requested URL when it declined the page from its content', async () => {
     const handler: PlatformHandler = {
-      match: (_url, content) => !content?.includes('Create your blog'),
+      match: (_url, { content } = {}) => !content?.includes('Create your blog'),
       resolve: (url) => {
         if (url !== 'https://example.com/admin') {
           return []
@@ -1175,7 +1175,7 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should skip a handler for the requested URL when it declined the page from its headers', async () => {
     const handler: PlatformHandler = {
-      match: (_url, _content, headers) => headers?.get('x-robots-tag') !== 'noindex',
+      match: (_url, { headers } = {}) => headers?.get('x-robots-tag') !== 'noindex',
       resolve: (url) => {
         if (url !== 'https://example.com/admin') {
           return []
@@ -1196,7 +1196,7 @@ describe('discoverUrisFromPlatform', () => {
 
   it('should keep the other handlers for the requested URL when one declined the page', async () => {
     const decliningHandler: PlatformHandler = {
-      match: (_url, content) => !content?.includes('Create your blog'),
+      match: (_url, { content } = {}) => !content?.includes('Create your blog'),
       resolve: () => [{ uri: 'https://example.com/posts.rss' }],
     }
     const handler: PlatformHandler = {

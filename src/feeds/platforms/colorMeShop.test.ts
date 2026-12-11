@@ -36,7 +36,7 @@ describe('colorMeShopHandler', () => {
         headers.append('set-cookie', cookie)
       }
 
-      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(colorMeShopHandler.match('https://example.com/', { headers })).toBe(true)
     })
 
     it('should not match a page with a plain PHP session cookie', () => {
@@ -44,7 +44,7 @@ describe('colorMeShopHandler', () => {
         'set-cookie': 'PHPSESSID=4ecbfa614b11dd6e3de271c5c1a6e28b; Path=/',
       })
 
-      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(false)
+      expect(colorMeShopHandler.match('https://example.com/', { headers })).toBe(false)
     })
   })
 

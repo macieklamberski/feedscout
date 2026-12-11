@@ -112,7 +112,7 @@ export const getOmekaPage = (
 }
 
 export const omekaHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (!hasMarker(content, headers, { html: isOmekaHtml }, url, resolveUrlFn)) {
       return false
     }
@@ -120,7 +120,7 @@ export const omekaHandler: PlatformHandler = {
     return getOmekaPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getOmekaPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

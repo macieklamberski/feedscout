@@ -315,19 +315,19 @@ describe('ploneHandler', () => {
     it('should match a Plone collection page', () => {
       const value = 'https://example.org/news/region-news'
 
-      expect(ploneHandler.match(value, collectionHtml)).toBe(true)
+      expect(ploneHandler.match(value, { content: collectionHtml })).toBe(true)
     })
 
     it('should not match a Plone document page', () => {
       const value = 'https://example.org/news'
 
-      expect(ploneHandler.match(value, documentHtml)).toBe(false)
+      expect(ploneHandler.match(value, { content: documentHtml })).toBe(false)
     })
 
     it('should not match a Volto page', () => {
       const value = 'https://example.org/news'
 
-      expect(ploneHandler.match(value, voltoHtml)).toBe(false)
+      expect(ploneHandler.match(value, { content: voltoHtml })).toBe(false)
     })
   })
 
@@ -341,7 +341,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: searchHtml })).toEqual(expected)
     })
 
     it('should return the search feed without a query for a search page without one', async () => {
@@ -353,7 +353,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: searchHtml })).toEqual(expected)
     })
 
     it('should return the site feeds', async () => {
@@ -373,7 +373,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, siteHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: siteHtml })).toEqual(expected)
     })
 
     it('should return the folder feeds', async () => {
@@ -393,7 +393,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, collectionHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: collectionHtml })).toEqual(expected)
     })
 
     it('should keep the plus of a folder path as the page writes it', async () => {
@@ -406,7 +406,7 @@ describe('ploneHandler', () => {
         uri: 'https://example.org/news/r+d/RSS',
         hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
       }
-      const [folderFeed] = await ploneHandler.resolve(value, content)
+      const [folderFeed] = await ploneHandler.resolve(value, { content })
 
       expect(folderFeed).toEqual(expected)
     })
@@ -419,13 +419,13 @@ describe('ploneHandler', () => {
       )
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(await ploneHandler.resolve(value, content)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
-      expect(await ploneHandler.resolve(value, documentHtml)).toHaveLength(0)
+      expect(await ploneHandler.resolve(value, { content: documentHtml })).toHaveLength(0)
     })
   })
 })

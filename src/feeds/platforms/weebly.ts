@@ -59,7 +59,7 @@ export const weeblyHandler: PlatformHandler = {
     return weebly.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getWeeblyPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

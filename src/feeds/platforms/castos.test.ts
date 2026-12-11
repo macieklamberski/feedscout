@@ -86,7 +86,7 @@ describe('castosHandler', () => {
         },
       ]
 
-      expect(castosHandler.resolve(value, content)).toEqual(expected)
+      expect(castosHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return show site feed URL without page content', () => {

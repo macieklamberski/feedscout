@@ -78,7 +78,7 @@ export const getGiteaPage = (url: string, content: string | undefined): GiteaPag
 }
 
 export const giteaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!getGiteaPage(url, content)) {
       return false
     }
@@ -90,7 +90,7 @@ export const giteaHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isGiteaHtml, headers: isGiteaHeaders })
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGiteaPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

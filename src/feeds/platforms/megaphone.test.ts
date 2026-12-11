@@ -89,13 +89,13 @@ describe('megaphoneHandler', () => {
         },
       ]
 
-      expect(megaphoneHandler.resolve(value, episodeContent)).toEqual(expected)
+      expect(megaphoneHandler.resolve(value, { content: episodeContent })).toEqual(expected)
     })
 
     it('should return empty array for episode player without RSS link', () => {
       const value = 'https://player.megaphone.fm/ABC9876543210'
 
-      expect(megaphoneHandler.resolve(value, '<html></html>')).toHaveLength(0)
+      expect(megaphoneHandler.resolve(value, { content: '<html></html>' })).toHaveLength(0)
     })
   })
 

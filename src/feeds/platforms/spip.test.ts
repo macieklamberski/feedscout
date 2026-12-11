@@ -242,19 +242,25 @@ describe('getSpipPage', () => {
 describe('spipHandler', () => {
   describe('match', () => {
     it('should match a SPIP page', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '', spipHeaders)).toBe(
-        true,
-      )
+      const isMatch = spipHandler.match('https://example.com/spip.php?article869', {
+        headers: spipHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '')).toBe(false)
+      expect(spipHandler.match('https://example.com/spip.php?article869', { content: '' })).toBe(
+        false,
+      )
     })
 
     it('should not match other software', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '', otherHeaders)).toBe(
-        false,
-      )
+      const isMatch = spipHandler.match('https://example.com/spip.php?article869', {
+        headers: otherHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -349,7 +355,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, content)).toEqual(expected)
+      expect(spipHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

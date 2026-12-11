@@ -41,7 +41,7 @@ describe('misskeyHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', misskeyHtml)).toBe(true)
+      expect(misskeyHandler.match('https://example.com/@ai', { content: misskeyHtml })).toBe(true)
     })
 
     it('should return false without content', () => {
@@ -49,11 +49,13 @@ describe('misskeyHandler', () => {
     })
 
     it('should return false for non-Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', otherHtml)).toBe(false)
+      expect(misskeyHandler.match('https://example.com/@ai', { content: otherHtml })).toBe(false)
     })
 
     it('should return false for non-profile paths', () => {
-      expect(misskeyHandler.match('https://example.com/explore', misskeyHtml)).toBe(false)
+      expect(misskeyHandler.match('https://example.com/explore', { content: misskeyHtml })).toBe(
+        false,
+      )
     })
   })
 

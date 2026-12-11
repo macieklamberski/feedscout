@@ -44,7 +44,7 @@ export const parseUcozUrl = (url: string): UcozUrl | undefined => {
 }
 
 export const ucozHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (
       ucoz.pages.readUrl(url)?.key !== 'site' &&
       !hasMarker(content, headers, { headers: isUcozHeaders }, url)

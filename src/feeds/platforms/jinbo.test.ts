@@ -189,7 +189,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category page', () => {
@@ -246,7 +246,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the tag feed first for a tag page', () => {
@@ -299,7 +299,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should keep the plus of a tag as the page writes it', async () => {
@@ -363,7 +363,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category that found no posts', () => {
@@ -420,7 +420,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read a number sign in the feed link as the start of a fragment', () => {
@@ -470,7 +470,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the blog feeds for a category named by text', () => {

@@ -48,7 +48,7 @@ describe('nethouseHandler', () => {
     it('should return true for a custom domain with the Nethouse generator header', () => {
       const headers = new Headers({ 'x-generator': 'nethouse' })
 
-      expect(nethouseHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(nethouseHandler.match('https://example.com/', { headers })).toBe(true)
     })
   })
 

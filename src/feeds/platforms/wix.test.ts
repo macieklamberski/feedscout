@@ -36,14 +36,14 @@ describe('isWixHtml', () => {
 describe('wixHandler', () => {
   describe('match', () => {
     it('should match a Wix page', () => {
-      expect(wixHandler.match('https://example.com/post/a-post', wixHtml)).toBe(true)
+      expect(wixHandler.match('https://example.com/post/a-post', { content: wixHtml })).toBe(true)
     })
 
     it('should match a page by the request id header', () => {
       const value = 'https://example.com/'
       const headers = new Headers({ 'x-wix-request-id': '1790000000.123' })
 
-      expect(wixHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(wixHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -51,11 +51,11 @@ describe('wixHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(wixHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(wixHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
 
     it('should not match a URL that does not parse', () => {
-      expect(wixHandler.match('not-a-url', wixHtml)).toBe(false)
+      expect(wixHandler.match('not-a-url', { content: wixHtml })).toBe(false)
     })
   })
 

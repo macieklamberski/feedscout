@@ -20,27 +20,35 @@ describe('isShopifyHeaders', () => {
 describe('shopifyHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news', '', shopifyHeaders)).toBe(true)
+      const isMatch = shopifyHandler.match('https://example.com/blogs/news', {
+        headers: shopifyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a blog page with a capitalized blogs segment', () => {
-      expect(shopifyHandler.match('https://example.com/Blogs/news', '', shopifyHeaders)).toBe(true)
+      const isMatch = shopifyHandler.match('https://example.com/Blogs/news', {
+        headers: shopifyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a blog post page', () => {
       const value = 'https://example.com/blogs/news/a-post'
 
-      expect(shopifyHandler.match(value, '', shopifyHeaders)).toBe(true)
+      expect(shopifyHandler.match(value, { headers: shopifyHeaders })).toBe(true)
     })
 
     it('should not match the store root', () => {
-      expect(shopifyHandler.match('https://example.com/', '', shopifyHeaders)).toBe(false)
+      expect(shopifyHandler.match('https://example.com/', { headers: shopifyHeaders })).toBe(false)
     })
 
     it('should not match a product page', () => {
       const value = 'https://example.com/products/shoes'
 
-      expect(shopifyHandler.match(value, '', shopifyHeaders)).toBe(false)
+      expect(shopifyHandler.match(value, { headers: shopifyHeaders })).toBe(false)
     })
 
     it('should not match without the header', () => {
@@ -48,7 +56,7 @@ describe('shopifyHandler', () => {
     })
 
     it('should not match invalid URLs', () => {
-      expect(shopifyHandler.match('not-a-url', '', shopifyHeaders)).toBe(false)
+      expect(shopifyHandler.match('not-a-url', { headers: shopifyHeaders })).toBe(false)
     })
   })
 

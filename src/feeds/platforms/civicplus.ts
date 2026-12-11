@@ -34,11 +34,11 @@ const getModuleId = (content: string | undefined): string | undefined => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

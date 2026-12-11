@@ -19,39 +19,47 @@ describe('podhomeHandler', () => {
     it('should match a show page on serve.podhome.fm', () => {
       const value = `${stylesheet}${feedLink}`
 
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', value)).toBe(true)
+      const isMatch = podhomeHandler.match('https://serve.podhome.fm/example-show', {
+        content: value,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a show page on a custom domain', () => {
       const value = `${stylesheet}${feedLink}`
 
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(true)
+      expect(podhomeHandler.match('https://www.example.com/', { content: value })).toBe(true)
     })
 
     it('should not match a feed link without the show site assets', () => {
-      expect(podhomeHandler.match('https://www.example.com/', feedLink)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: feedLink })).toBe(false)
     })
 
     it('should not match the show site assets without a feed link', () => {
-      expect(podhomeHandler.match('https://www.example.com/', stylesheet)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: stylesheet })).toBe(false)
     })
 
     it('should match a feed link with an uppercase route word', () => {
       const value = `${stylesheet}<link rel="alternate" href="https://serve.podhome.fm/RSS/abc">`
 
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', value)).toBe(true)
+      const isMatch = podhomeHandler.match('https://serve.podhome.fm/example-show', {
+        content: value,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match an alternate link to another host', () => {
       const value = `${stylesheet}<link rel="alternate" href="https://example.com/rss/abc">`
 
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: value })).toBe(false)
     })
 
     it('should not match an alternate link outside the feed path', () => {
       const value = `${stylesheet}<link rel="alternate" href="https://serve.podhome.fm/example-show">`
 
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: value })).toBe(false)
     })
 
     it('should not match without content', () => {
@@ -59,7 +67,7 @@ describe('podhomeHandler', () => {
     })
 
     it('should not match invalid URLs', () => {
-      expect(podhomeHandler.match('not-a-url', `${stylesheet}${feedLink}`)).toBe(false)
+      expect(podhomeHandler.match('not-a-url', { content: `${stylesheet}${feedLink}` })).toBe(false)
     })
   })
 
@@ -78,7 +86,7 @@ describe('podhomeHandler', () => {
         },
       ]
 
-      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
     })
 
     it('should return the https feed for a feed linked over http', () => {
@@ -91,7 +99,7 @@ describe('podhomeHandler', () => {
         },
       ]
 
-      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
     })
   })
 

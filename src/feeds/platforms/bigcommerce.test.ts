@@ -74,13 +74,23 @@ describe('bigcommerceHandler', () => {
     it('should match a BigCommerce store by its session cookie', () => {
       const value = 'https://www.example.com/'
 
-      expect(bigcommerceHandler.match(value, '<html></html>', bigcommerceHeaders)).toBe(true)
+      const isMatch = bigcommerceHandler.match(value, {
+        content: '<html></html>',
+        headers: bigcommerceHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match another page', () => {
       const value = 'https://www.example.com/'
 
-      expect(bigcommerceHandler.match(value, '<html></html>', new Headers())).toBe(false)
+      const isMatch = bigcommerceHandler.match(value, {
+        content: '<html></html>',
+        headers: new Headers(),
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -90,13 +100,13 @@ describe('bigcommerceHandler', () => {
       const content =
         '<link rel="alternate" href="https://www.example.com/rss.php?categoryid=0&amp;type=rss" />'
 
-      expect(bigcommerceHandler.resolve(value, content)).toEqual(storeFeeds)
+      expect(bigcommerceHandler.resolve(value, { content })).toEqual(storeFeeds)
     })
 
     it('should return the store feeds for a search query outside the search page', () => {
       const value = 'https://www.example.com/hats/?search_query=hat'
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(storeFeeds)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(storeFeeds)
     })
 
     it('should ignore a category feed anchor', () => {
@@ -104,13 +114,13 @@ describe('bigcommerceHandler', () => {
       const content =
         '<a href="https://www.example.com/rss.php?categoryid=153033&amp;type=rss">RSS</a>'
 
-      expect(bigcommerceHandler.resolve(value, content)).toEqual(storeFeeds)
+      expect(bigcommerceHandler.resolve(value, { content })).toEqual(storeFeeds)
     })
 
     it('should return the store feeds on the home page', () => {
       const value = 'https://www.example.com/'
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(storeFeeds)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(storeFeeds)
     })
 
     it('should add the category feeds from the category feed link', () => {
@@ -151,7 +161,7 @@ describe('bigcommerceHandler', () => {
         ...storeFeeds,
       ]
 
-      expect(bigcommerceHandler.resolve(value, categoryHtml)).toEqual(expected)
+      expect(bigcommerceHandler.resolve(value, { content: categoryHtml })).toEqual(expected)
     })
 
     it('should add the search feeds on a search page', () => {
@@ -168,7 +178,7 @@ describe('bigcommerceHandler', () => {
         ...storeFeeds,
       ]
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
     })
 
     it('should escape a space in the search query as %20', () => {
@@ -185,13 +195,13 @@ describe('bigcommerceHandler', () => {
         ...storeFeeds,
       ]
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
     })
 
     it('should return the store feeds on a search page without a query', () => {
       const value = 'https://www.example.com/search.php'
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(storeFeeds)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(storeFeeds)
     })
 
     it('should keep the http scheme of the store', () => {
@@ -235,7 +245,7 @@ describe('bigcommerceHandler', () => {
         },
       ]
 
-      expect(bigcommerceHandler.resolve(value, '<html></html>')).toEqual(expected)
+      expect(bigcommerceHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
     })
   })
 

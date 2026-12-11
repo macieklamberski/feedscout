@@ -224,15 +224,21 @@ describe('isLemmyHeaders', () => {
 describe('lemmyHandler', () => {
   describe('match', () => {
     it('should match community path with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/c/programming', lemmyHtml)).toBe(true)
+      expect(lemmyHandler.match('https://example.com/c/programming', { content: lemmyHtml })).toBe(
+        true,
+      )
     })
 
     it('should match the home page with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/', lemmyHtml)).toBe(true)
+      expect(lemmyHandler.match('https://example.com/', { content: lemmyHtml })).toBe(true)
     })
 
     it('should match community path with Lemmy server header', () => {
-      expect(lemmyHandler.match('https://example.com/c/programming', '', lemmyHeaders)).toBe(true)
+      const isMatch = lemmyHandler.match('https://example.com/c/programming', {
+        headers: lemmyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content or headers', () => {
@@ -242,7 +248,9 @@ describe('lemmyHandler', () => {
     it('should not match without Lemmy signals', () => {
       const plainHtml = '<html><head></head></html>'
 
-      expect(lemmyHandler.match('https://example.com/c/programming', plainHtml)).toBe(false)
+      expect(lemmyHandler.match('https://example.com/c/programming', { content: plainHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -370,7 +378,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should prefer the ?sort= of the page URL over the advertised sort', () => {
@@ -389,7 +397,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should take the advertised sort when the page URL sort is unknown', () => {
@@ -412,7 +420,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should take the sort the home page advertises under an uppercase name', () => {
@@ -435,7 +443,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell a page URL sort in another case as Lemmy does', () => {
@@ -458,7 +466,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should drop an unknown advertised sort', () => {
@@ -477,7 +485,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should drop unknown ?sort= values', () => {

@@ -45,7 +45,11 @@ describe('noticeableHandler', () => {
     })
 
     it('should match a custom domain with the Noticeable template', () => {
-      expect(noticeableHandler.match('https://changelog.example.com/', noticeableHtml)).toBe(true)
+      const isMatch = noticeableHandler.match('https://changelog.example.com/', {
+        content: noticeableHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
   })
 
@@ -151,7 +155,7 @@ describe('noticeableHandler', () => {
         },
       ]
 
-      expect(noticeableHandler.resolve(value, noticeableHtml)).toEqual(expected)
+      expect(noticeableHandler.resolve(value, { content: noticeableHtml })).toEqual(expected)
     })
 
     it('should return empty array for an invalid URL', () => {

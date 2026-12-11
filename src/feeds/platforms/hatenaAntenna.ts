@@ -51,7 +51,7 @@ export const hatenaAntennaHandler: PlatformHandler = {
     return hatenaAntenna.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getHatenaAntennaPage(url, content)
 
     if (!page) {

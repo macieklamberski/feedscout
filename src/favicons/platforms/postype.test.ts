@@ -52,7 +52,7 @@ describe('postypeHandler', () => {
         const value = 'https://www.postype.com/@example'
         const expected = [{ uri: avatarUrl }]
 
-        expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content: channelPage })).toEqual(expected)
       })
 
       it('should return a ref to the channel when the content is missing', () => {
@@ -66,14 +66,14 @@ describe('postypeHandler', () => {
         const value = 'https://example.postype.com/series'
         const expected = [createRef(value)]
 
-        expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content: channelPage })).toEqual(expected)
       })
 
       it('should return a ref to the channel for a post page', () => {
         const value = 'https://www.postype.com/@example/post/23216701'
         const expected = [createRef(value)]
 
-        expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content: channelPage })).toEqual(expected)
       })
 
       it('should return a ref to the channel for its feed', () => {
@@ -88,7 +88,7 @@ describe('postypeHandler', () => {
         const content = '<meta property="og:image" content="https://example.com/cover.jpg" />'
         const expected = [{ uri: 'https://example.com/cover.jpg' }]
 
-        expect(postypeHandler.resolve(value, content)).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content })).toEqual(expected)
       })
 
       it('should return a ref to the channel for a subdomain feed', () => {
@@ -104,20 +104,26 @@ describe('postypeHandler', () => {
         const value = 'https://www.postype.com/@example'
         const expected = [createRef(value)]
 
-        expect(postypeHandler.resolve(value, channelPageWithoutAvatar)).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content: channelPageWithoutAvatar })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref to the channel when the page has no og:image', () => {
         const value = 'https://www.postype.com/@example'
         const expected = [createRef(value)]
 
-        expect(postypeHandler.resolve(value, '<title>Example</title>')).toEqual(expected)
+        expect(postypeHandler.resolve(value, { content: '<title>Example</title>' })).toEqual(
+          expected,
+        )
       })
 
       it('should return empty array for a page outside a channel', () => {
-        expect(postypeHandler.resolve('https://www.postype.com/explore', channelPage)).toHaveLength(
-          0,
-        )
+        const entries = postypeHandler.resolve('https://www.postype.com/explore', {
+          content: channelPage,
+        })
+
+        expect(entries).toHaveLength(0)
       })
     })
   })

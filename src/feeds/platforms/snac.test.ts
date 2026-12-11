@@ -22,29 +22,29 @@ describe('isSnacHtml', () => {
 describe('snacHandler', () => {
   describe('match', () => {
     it('should match a user page at the origin root', () => {
-      expect(snacHandler.match('https://example.org/alice', snacHtml)).toBe(true)
+      expect(snacHandler.match('https://example.org/alice', { content: snacHtml })).toBe(true)
     })
 
     it('should match a user page under a sub-path', () => {
-      expect(snacHandler.match('https://example.org/snac/alice', snacHtml)).toBe(true)
+      expect(snacHandler.match('https://example.org/snac/alice', { content: snacHtml })).toBe(true)
     })
 
     it('should not match the origin root', () => {
-      expect(snacHandler.match('https://example.org/', snacHtml)).toBe(false)
+      expect(snacHandler.match('https://example.org/', { content: snacHtml })).toBe(false)
     })
 
     it('should match a user page by the creator header', () => {
       const value = 'https://example.org/alice'
       const headers = new Headers({ 'x-creator': 'snac/2.95' })
 
-      expect(snacHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(snacHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match another creator header', () => {
       const value = 'https://example.org/alice'
       const headers = new Headers({ 'x-creator': 'snacks/1.0' })
 
-      expect(snacHandler.match(value, '<html></html>', headers)).toBe(false)
+      expect(snacHandler.match(value, { content: '<html></html>', headers })).toBe(false)
     })
 
     it('should not match without content', () => {

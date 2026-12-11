@@ -57,7 +57,7 @@ export const mailchimpHandler: PlatformHandler = {
     return mailchimp.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getMailchimpPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

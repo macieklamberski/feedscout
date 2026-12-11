@@ -39,7 +39,7 @@ export const hasSkycmsRssList = (content: string | undefined, url: string): bool
 }
 
 export const skycmsHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isSkycmsHtml, headers: isSkycmsHeaders }, url)) {
       return false
     }

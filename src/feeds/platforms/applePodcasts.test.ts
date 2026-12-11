@@ -106,7 +106,7 @@ describe('applePodcastsHandler', () => {
         },
       ]
 
-      expect(applePodcastsHandler.resolve(value, content)).toEqual(expected)
+      expect(applePodcastsHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

@@ -38,7 +38,9 @@ describe('isOdooHeaders', () => {
 describe('odooHandler', () => {
   describe('match', () => {
     it('should match an Odoo blog page', () => {
-      expect(odooHandler.match('https://example.com/blog/news-1', '', odooHeaders)).toBe(true)
+      expect(odooHandler.match('https://example.com/blog/news-1', { headers: odooHeaders })).toBe(
+        true,
+      )
     })
 
     it('should not match without headers', () => {
@@ -46,19 +48,28 @@ describe('odooHandler', () => {
     })
 
     it('should not match an Odoo page outside a blog', () => {
-      expect(odooHandler.match('https://example.com/shop', '', odooHeaders)).toBe(false)
+      expect(odooHandler.match('https://example.com/shop', { headers: odooHeaders })).toBe(false)
     })
 
     it('should not match a page outside a single blog', () => {
-      expect(odooHandler.match('https://example.com/blog', '', odooHeaders)).toBe(false)
-      expect(odooHandler.match('https://example.com/blog/tag/audiocast-1', '', odooHeaders)).toBe(
+      expect(odooHandler.match('https://example.com/blog', { headers: odooHeaders })).toBe(false)
+
+      const isMatch = odooHandler.match('https://example.com/blog/tag/audiocast-1', {
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(false)
+      expect(odooHandler.match('https://example.com/blog/news', { headers: odooHeaders })).toBe(
         false,
       )
-      expect(odooHandler.match('https://example.com/blog/news', '', odooHeaders)).toBe(false)
     })
 
     it('should not match under a prefix that names no language', () => {
-      expect(odooHandler.match('https://example.com/abcd/blog/news-1', '', odooHeaders)).toBe(false)
+      const isMatch = odooHandler.match('https://example.com/abcd/blog/news-1', {
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

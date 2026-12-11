@@ -37,27 +37,35 @@ describe('gitlabHandler', () => {
     })
 
     it('should match a self-hosted project page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/project', gitlabHtml)).toBe(true)
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/user/project', {
+        content: gitlabHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a self-hosted project page with GitLab header', () => {
       const value = 'https://gitlab.example.com/user/project'
 
-      expect(gitlabHandler.match(value, '', gitlabHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { headers: gitlabHeaders })).toBe(true)
     })
 
     it('should match a self-hosted group page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/group', gitlabHtml)).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.example.com/group', { content: gitlabHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a page with only og:site_name GitLab', () => {
       const content = '<meta property="og:site_name" content="GitLab">'
 
-      expect(gitlabHandler.match('https://example.com/group', content)).toBe(false)
+      expect(gitlabHandler.match('https://example.com/group', { content })).toBe(false)
     })
 
     it('should not match a GitLab subdomain carrying the GitLab site name', () => {
-      expect(gitlabHandler.match('https://about.gitlab.com/blog', gitlabHtml)).toBe(false)
+      expect(gitlabHandler.match('https://about.gitlab.com/blog', { content: gitlabHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match self-hosted without content or headers', () => {

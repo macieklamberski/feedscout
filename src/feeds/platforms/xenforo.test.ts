@@ -120,7 +120,11 @@ describe('getXenforoPage', () => {
 describe('xenforoHandler', () => {
   describe('match', () => {
     it('should match a forum page', () => {
-      expect(xenforoHandler.match('https://example.com/f/general.17/', xenforoHtml)).toBe(true)
+      const isMatch = xenforoHandler.match('https://example.com/f/general.17/', {
+        content: xenforoHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -136,7 +140,7 @@ describe('xenforoHandler', () => {
     it('should return empty array for a page url without an origin', () => {
       const value = 'foo://example.com/forums/news.2/'
 
-      expect(xenforoHandler.resolve(value, '')).toHaveLength(0)
+      expect(xenforoHandler.resolve(value, { content: '' })).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the board is mounted under', () => {
@@ -254,7 +258,7 @@ describe('xenforoHandler', () => {
     it.each(subPathValues)(
       'should return the site feed under the path the page names for %s',
       (value) => {
-        expect(xenforoHandler.resolve(value, subPathHtml)).toEqual(subPathExpected)
+        expect(xenforoHandler.resolve(value, { content: subPathHtml })).toEqual(subPathExpected)
       },
     )
 
@@ -267,7 +271,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, subPathHtml)).toEqual(expected)
+      expect(xenforoHandler.resolve(value, { content: subPathHtml })).toEqual(expected)
     })
 
     it('should return the site feed on the origin for a board at the root', () => {
@@ -280,7 +284,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, content)).toEqual(expected)
+      expect(xenforoHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

@@ -149,13 +149,13 @@ describe('getPukiwikiPage', () => {
 describe('pukiwikiHandler', () => {
   describe('match', () => {
     it('should match a PukiWiki page', () => {
-      expect(pukiwikiHandler.match('https://example.com/', pukiwiki15Html)).toBe(true)
+      expect(pukiwikiHandler.match('https://example.com/', { content: pukiwiki15Html })).toBe(true)
     })
 
     it('should match a Quick Homepage Maker page', () => {
       const value = 'http://example.com/index.php'
 
-      expect(pukiwikiHandler.match(value, '', qhmHeaders)).toBe(true)
+      expect(pukiwikiHandler.match(value, { headers: qhmHeaders })).toBe(true)
     })
 
     it('should not match without content or headers', () => {
@@ -163,7 +163,12 @@ describe('pukiwikiHandler', () => {
     })
 
     it('should not match other wiki software', () => {
-      expect(pukiwikiHandler.match('http://example.org/', pyukiwikiHtml, phpHeaders)).toBe(false)
+      const isMatch = pukiwikiHandler.match('http://example.org/', {
+        content: pyukiwikiHtml,
+        headers: phpHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

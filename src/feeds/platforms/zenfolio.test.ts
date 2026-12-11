@@ -105,17 +105,30 @@ describe('zenfolioHandler', () => {
     })
 
     it('should match a custom domain by its stylesheet', () => {
-      expect(zenfolioHandler.match('https://www.alicephoto.example/', zenfolioHtml)).toBe(true)
+      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
+        content: zenfolioHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a custom domain by its visitor cookie', () => {
       const value = 'https://www.alicephoto.example/'
 
-      expect(zenfolioHandler.match(value, '<html></html>', zenfolioHeaders)).toBe(true)
+      const isMatch = zenfolioHandler.match(value, {
+        content: '<html></html>',
+        headers: zenfolioHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a custom domain without a marker', () => {
-      expect(zenfolioHandler.match('https://www.alicephoto.example/', '<html></html>')).toBe(false)
+      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

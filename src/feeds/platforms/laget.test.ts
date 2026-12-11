@@ -111,11 +111,11 @@ describe('lagetHandler', () => {
     })
 
     it('should match a club page on its own domain', () => {
-      expect(lagetHandler.match('https://example.com/', classicPage)).toBe(true)
+      expect(lagetHandler.match('https://example.com/', { content: classicPage })).toBe(true)
     })
 
     it('should not match a laget.se subdomain carrying the marker', () => {
-      expect(lagetHandler.match('https://api.laget.se/', classicPage)).toBe(false)
+      expect(lagetHandler.match('https://api.laget.se/', { content: classicPage })).toBe(false)
     })
   })
 
@@ -152,7 +152,7 @@ describe('lagetHandler', () => {
         },
       ]
 
-      expect(lagetHandler.resolve(value, scriptShellPage)).toEqual(expected)
+      expect(lagetHandler.resolve(value, { content: scriptShellPage })).toEqual(expected)
     })
 
     it('should keep the http scheme of a club on its own domain', () => {
@@ -164,7 +164,7 @@ describe('lagetHandler', () => {
         },
       ]
 
-      expect(lagetHandler.resolve(value, classicPage)).toEqual(expected)
+      expect(lagetHandler.resolve(value, { content: classicPage })).toEqual(expected)
     })
 
     it('should return empty array for a laget.se subdomain', () => {

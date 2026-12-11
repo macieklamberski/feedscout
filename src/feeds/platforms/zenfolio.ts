@@ -36,7 +36,7 @@ export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
 }
 
 export const zenfolioHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     const hasZenfolioMarker = hasMarker(
       content,
       headers,

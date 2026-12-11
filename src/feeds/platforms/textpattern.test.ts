@@ -153,7 +153,11 @@ describe('getTextpatternPage', () => {
 describe('textpatternHandler', () => {
   describe('match', () => {
     it('should match a Textpattern page', () => {
-      expect(textpatternHandler.match('https://example.com/article/1', textpatternHtml)).toBe(true)
+      const isMatch = textpatternHandler.match('https://example.com/article/1', {
+        content: textpatternHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -161,7 +165,7 @@ describe('textpatternHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(textpatternHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(textpatternHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -250,7 +254,7 @@ describe('textpatternHandler', () => {
         },
       ]
 
-      expect(textpatternHandler.resolve(value, content)).toEqual(expected)
+      expect(textpatternHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {

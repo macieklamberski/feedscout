@@ -53,17 +53,24 @@ describe('isInstatusHeaders', () => {
 describe('instatusHandler', () => {
   describe('match', () => {
     it('should match a status page by its content', () => {
-      expect(instatusHandler.match('https://status.example.com/', instatusHtml)).toBe(true)
+      expect(instatusHandler.match('https://status.example.com/', { content: instatusHtml })).toBe(
+        true,
+      )
     })
 
     it('should match a status page by its headers', () => {
-      const value = instatusHandler.match('https://status.example.com/', '', instatusHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        headers: instatusHeaders,
+      })
 
       expect(value).toBe(true)
     })
 
     it('should not match another status page', () => {
-      const value = instatusHandler.match('https://status.example.com/', otherHtml, otherHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        content: otherHtml,
+        headers: otherHeaders,
+      })
 
       expect(value).toBe(false)
     })
@@ -77,7 +84,7 @@ describe('instatusHandler', () => {
     it('should not match the Instatus site', () => {
       const value = 'https://instatus.com/'
 
-      expect(instatusHandler.match(value, instatusHtml)).toBe(false)
+      expect(instatusHandler.match(value, { content: instatusHtml })).toBe(false)
     })
   })
 

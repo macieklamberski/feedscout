@@ -31,7 +31,7 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
 }
 
 export const bigCartelHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return bigCartel.pages.readUrl(url)?.key === 'store'
     }

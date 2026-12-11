@@ -41,7 +41,7 @@ export const producthuntHandler: PlatformHandler = {
     return handledKinds.includes(parsed.kind)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const parsed = parseProducthuntUrl(url)
 
     if (parsed?.kind === 'topic') {

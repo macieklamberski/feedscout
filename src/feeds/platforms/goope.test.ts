@@ -131,15 +131,15 @@ describe('goopeHandler', () => {
     })
 
     it('should match a custom domain with the marker', () => {
-      expect(goopeHandler.match('https://example.com/', qrCodeHtml)).toBe(true)
+      expect(goopeHandler.match('https://example.com/', { content: qrCodeHtml })).toBe(true)
     })
 
     it('should not match a custom domain without the marker', () => {
-      expect(goopeHandler.match('https://example.com/', '<html></html>')).toBe(false)
+      expect(goopeHandler.match('https://example.com/', { content: '<html></html>' })).toBe(false)
     })
 
     it('should not match the apex with the marker', () => {
-      expect(goopeHandler.match('https://goope.jp/', qrCodeHtml)).toBe(false)
+      expect(goopeHandler.match('https://goope.jp/', { content: qrCodeHtml })).toBe(false)
     })
   })
 

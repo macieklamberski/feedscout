@@ -73,21 +73,27 @@ describe('gcsWebHandler', () => {
     })
 
     it('should match a site on a company domain by the files path', () => {
-      expect(gcsWebHandler.match('https://investors.example.com/', siteHtml)).toBe(true)
+      expect(gcsWebHandler.match('https://investors.example.com/', { content: siteHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a page linking the files path on another host', () => {
       const value = '<img src="https://ir.example.net/sites/g/files/knoqqb12345/files/logo.png">'
 
-      expect(gcsWebHandler.match('https://blog.example.org/2024/post', value)).toBe(false)
+      expect(gcsWebHandler.match('https://blog.example.org/2024/post', { content: value })).toBe(
+        false,
+      )
     })
 
     it('should not match the www host carrying the marker', () => {
-      expect(gcsWebHandler.match('https://www.gcs-web.com/', siteHtml)).toBe(false)
+      expect(gcsWebHandler.match('https://www.gcs-web.com/', { content: siteHtml })).toBe(false)
     })
 
     it('should not match another site', () => {
-      expect(gcsWebHandler.match('https://example.com/', '<p>Investors</p>')).toBe(false)
+      expect(gcsWebHandler.match('https://example.com/', { content: '<p>Investors</p>' })).toBe(
+        false,
+      )
     })
   })
 

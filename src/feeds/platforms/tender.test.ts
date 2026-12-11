@@ -185,19 +185,27 @@ describe('tenderHandler', () => {
     })
 
     it('should return true for a custom domain with the settings script', () => {
-      expect(tenderHandler.match('https://support.example.com/', settingsHtml)).toBe(true)
+      expect(tenderHandler.match('https://support.example.com/', { content: settingsHtml })).toBe(
+        true,
+      )
     })
 
     it('should return true for a custom domain with the session cookie', () => {
-      expect(tenderHandler.match('https://support.example.com/', '', sessionHeaders)).toBe(true)
+      const isMatch = tenderHandler.match('https://support.example.com/', {
+        headers: sessionHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for another page', () => {
-      expect(tenderHandler.match('https://example.com/', '<html></html>')).toBe(false)
+      expect(tenderHandler.match('https://example.com/', { content: '<html></html>' })).toBe(false)
     })
 
     it('should return false for the www host', () => {
-      expect(tenderHandler.match('https://www.tenderapp.com/', settingsHtml)).toBe(false)
+      expect(tenderHandler.match('https://www.tenderapp.com/', { content: settingsHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -211,7 +219,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
     it('should keep an escaped discussion escaped once in the discussion_id query value', () => {
@@ -223,7 +231,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
     it('should keep the plus of a category as the page writes it', () => {
@@ -235,7 +243,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, helpSettingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: helpSettingsHtml })).toEqual(expected)
     })
 
     it('should return the discussions and comments feeds for the home page', () => {
@@ -250,7 +258,11 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve('https://alice.tenderapp.com/', settingsHtml)).toEqual(expected)
+      const entries = tenderHandler.resolve('https://alice.tenderapp.com/', {
+        content: settingsHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the comments feed for a discussion page', () => {
@@ -262,7 +274,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
     it('should return the site feeds under the root the settings script names', () => {
@@ -277,9 +289,11 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve('https://alice.tenderapp.com/', helpSettingsHtml)).toEqual(
-        expected,
-      )
+      const entries = tenderHandler.resolve('https://alice.tenderapp.com/', {
+        content: helpSettingsHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return empty array for the www host', () => {

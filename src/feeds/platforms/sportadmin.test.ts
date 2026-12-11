@@ -171,7 +171,7 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: teamContent })).toEqual(expected)
     })
 
     it('should return the club news feed for the home page', () => {
@@ -183,7 +183,7 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, homeContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: homeContent })).toEqual(expected)
     })
 
     it('should keep the http scheme of a page opened over http', () => {
@@ -199,11 +199,13 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: teamContent })).toEqual(expected)
     })
 
     it('should return no feeds for another host', () => {
-      expect(sportadminHandler.resolve('https://example.com/', teamContent)).toHaveLength(0)
+      const entries = sportadminHandler.resolve('https://example.com/', { content: teamContent })
+
+      expect(entries).toHaveLength(0)
     })
   })
 

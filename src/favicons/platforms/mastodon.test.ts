@@ -23,36 +23,44 @@ describe('mastodonHandler', () => {
     it('should match profile path with Mastodon HTML', () => {
       const value = '<meta name="generator" content="Mastodon v4.2.0">'
 
-      expect(mastodonHandler.match('https://example.com/@user', value)).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@user', { content: value })).toBe(true)
     })
 
     it('should match profile path with Mastodon server header', () => {
       const value = 'https://example.com/@user'
 
-      expect(mastodonHandler.match(value, '', new Headers({ server: 'Mastodon' }))).toBe(true)
+      expect(mastodonHandler.match(value, { headers: new Headers({ server: 'Mastodon' }) })).toBe(
+        true,
+      )
     })
 
     it('should match when both HTML and headers indicate Mastodon', () => {
       const value = '<meta name="generator" content="Mastodon v4.2.0">'
       const headers = new Headers({ server: 'Mastodon' })
 
-      expect(mastodonHandler.match('https://example.com/@user', value, headers)).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@user', { content: value, headers })).toBe(
+        true,
+      )
     })
 
     it('should not match tag pages', () => {
       const value = '<meta name="generator" content="Mastodon v4.2.0">'
 
-      expect(mastodonHandler.match('https://example.com/tags/news', value)).toBe(false)
+      expect(mastodonHandler.match('https://example.com/tags/news', { content: value })).toBe(false)
     })
 
     it('should not match without Mastodon HTML signals', () => {
-      expect(mastodonHandler.match('https://example.com/@user', '<html></html>')).toBe(false)
+      expect(mastodonHandler.match('https://example.com/@user', { content: '<html></html>' })).toBe(
+        false,
+      )
     })
 
     it('should not match without Mastodon header signals', () => {
       const value = 'https://example.com/@user'
 
-      expect(mastodonHandler.match(value, '', new Headers({ server: 'nginx' }))).toBe(false)
+      expect(mastodonHandler.match(value, { headers: new Headers({ server: 'nginx' }) })).toBe(
+        false,
+      )
     })
 
     it('should not match without content and headers', () => {
@@ -62,7 +70,7 @@ describe('mastodonHandler', () => {
     it('should not match non-profile paths', () => {
       const value = '<meta name="generator" content="Mastodon v4.2.0">'
 
-      expect(mastodonHandler.match('https://example.com/about', value)).toBe(false)
+      expect(mastodonHandler.match('https://example.com/about', { content: value })).toBe(false)
     })
   })
 

@@ -74,7 +74,7 @@ describe('isEdlioHtml', () => {
 describe('edlioHandler', () => {
   describe('match', () => {
     it('should match an Edlio page', () => {
-      expect(edlioHandler.match('https://example.com/', homeHtml)).toBe(true)
+      expect(edlioHandler.match('https://example.com/', { content: homeHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -92,7 +92,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should return the linked category feed for the news page', () => {
@@ -108,7 +108,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, newsHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: newsHtml })).toEqual(expected)
     })
 
     it('should return the linked assignments feed for a class page', () => {
@@ -124,7 +124,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a class page without the assignments link', () => {
@@ -136,7 +136,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a class page linking another class', () => {
@@ -148,7 +148,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a page linking a class outside the class path', () => {
@@ -160,7 +160,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
 
     it('should return the news feed of a school on edlio.com', () => {
@@ -172,7 +172,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should keep the http scheme of a school on edlio.com', () => {
@@ -188,7 +188,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, newsHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: newsHtml })).toEqual(expected)
     })
   })
 

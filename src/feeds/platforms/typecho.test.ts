@@ -152,24 +152,26 @@ describe('getTypechoPage', () => {
 describe('typechoHandler', () => {
   describe('match', () => {
     it('should match a Typecho page', () => {
-      expect(typechoHandler.match('https://example.com/archives/13/', themeHtml)).toBe(true)
+      expect(typechoHandler.match('https://example.com/archives/13/', { content: themeHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a page that mentions the path in text', () => {
-      expect(typechoHandler.match('https://example.com/', textHtml)).toBe(false)
+      expect(typechoHandler.match('https://example.com/', { content: textHtml })).toBe(false)
     })
 
     it('should not match a page linking a theme asset on another host', () => {
       const value =
         '<link rel="stylesheet" href="https://cdn.example.net/usr/themes/handsome/style.css">'
 
-      expect(typechoHandler.match('https://example.com/post/1', value)).toBe(false)
+      expect(typechoHandler.match('https://example.com/post/1', { content: value })).toBe(false)
     })
 
     it('should match a page with the generator linking a theme asset on another host', () => {
       const value = 'https://example.com/blog/archives/13/'
 
-      expect(typechoHandler.match(value, generatorOtherHostThemeHtml)).toBe(true)
+      expect(typechoHandler.match(value, { content: generatorOtherHostThemeHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -179,7 +181,7 @@ describe('typechoHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array without a theme or plugin asset', () => {
-      expect(typechoHandler.resolve('https://example.com/', textHtml)).toHaveLength(0)
+      expect(typechoHandler.resolve('https://example.com/', { content: textHtml })).toHaveLength(0)
     })
 
     it('should return the posts feeds for the home page', () => {
@@ -220,7 +222,7 @@ describe('typechoHandler', () => {
         },
       ]
 
-      expect(typechoHandler.resolve(value, themeHtml)).toEqual(expected)
+      expect(typechoHandler.resolve(value, { content: themeHtml })).toEqual(expected)
     })
 
     it('should return the page feeds before the posts feeds', () => {
@@ -288,7 +290,7 @@ describe('typechoHandler', () => {
         },
       ]
 
-      expect(typechoHandler.resolve(value, subPathThemeHtml)).toEqual(expected)
+      expect(typechoHandler.resolve(value, { content: subPathThemeHtml })).toEqual(expected)
     })
 
     it('should return the page feeds without a trailing slash for a page without one', () => {
@@ -350,7 +352,7 @@ describe('typechoHandler', () => {
         },
       ]
 
-      expect(typechoHandler.resolve(value, themeHtml)).toEqual(expected)
+      expect(typechoHandler.resolve(value, { content: themeHtml })).toEqual(expected)
     })
 
     it('should keep the + of a page path as the page writes it', async () => {
@@ -362,7 +364,7 @@ describe('typechoHandler', () => {
         ],
         hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
       }
-      const [pageFeed] = await typechoHandler.resolve(value, themeHtml)
+      const [pageFeed] = await typechoHandler.resolve(value, { content: themeHtml })
 
       expect(pageFeed).toEqual(expected)
     })
@@ -377,7 +379,7 @@ describe('typechoHandler', () => {
         hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
       }
 
-      expect(typechoHandler.resolve(value, themeHtml)).toContainEqual(expected)
+      expect(typechoHandler.resolve(value, { content: themeHtml })).toContainEqual(expected)
     })
   })
 })

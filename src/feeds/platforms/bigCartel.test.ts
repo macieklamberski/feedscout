@@ -84,21 +84,24 @@ describe('bigCartelHandler', () => {
     })
 
     it('should match a store on its own domain by the theme stylesheet', () => {
-      expect(bigCartelHandler.match('https://example.com/', storeHtml)).toBe(true)
+      expect(bigCartelHandler.match('https://example.com/', { content: storeHtml })).toBe(true)
     })
 
     it('should match a store on its own domain by the frame options', () => {
-      expect(bigCartelHandler.match('https://example.com/', '', storeHeaders)).toBe(true)
+      expect(bigCartelHandler.match('https://example.com/', { headers: storeHeaders })).toBe(true)
     })
 
     it('should not match the www host carrying the markers', () => {
-      expect(bigCartelHandler.match('https://www.bigcartel.com/', storeHtml, storeHeaders)).toBe(
-        false,
-      )
+      const isMatch = bigCartelHandler.match('https://www.bigcartel.com/', {
+        content: storeHtml,
+        headers: storeHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match another site', () => {
-      expect(bigCartelHandler.match('https://example.com/', '<p>Shop</p>')).toBe(false)
+      expect(bigCartelHandler.match('https://example.com/', { content: '<p>Shop</p>' })).toBe(false)
     })
   })
 

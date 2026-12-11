@@ -40,25 +40,39 @@ describe('friendicaHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin', friendicaHtml)).toBe(true)
+      const isMatch = friendicaHandler.match('https://example.com/profile/admin', {
+        content: friendicaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return true for profile URL with Friendica content with a capitalized profile segment', () => {
-      expect(friendicaHandler.match('https://example.com/Profile/admin', friendicaHtml)).toBe(true)
+      const isMatch = friendicaHandler.match('https://example.com/Profile/admin', {
+        content: friendicaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return true for the /u/ spelling of a profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/u/alice', friendicaHtml)).toBe(true)
+      const isMatch = friendicaHandler.match('https://example.com/u/alice', {
+        content: friendicaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return true for the /~ spelling of a profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/~alice', friendicaHtml)).toBe(true)
+      expect(friendicaHandler.match('https://example.com/~alice', { content: friendicaHtml })).toBe(
+        true,
+      )
     })
 
     it('should return true for profile URL with Friendica headers', () => {
       const value = 'https://example.com/profile/admin'
 
-      expect(friendicaHandler.match(value, '', friendicaHeaders)).toBe(true)
+      expect(friendicaHandler.match(value, { headers: friendicaHeaders })).toBe(true)
     })
 
     it('should return false without content or headers', () => {
@@ -66,15 +80,25 @@ describe('friendicaHandler', () => {
     })
 
     it('should return false for non-profile paths with Friendica headers', () => {
-      expect(friendicaHandler.match('https://example.com/about', '', friendicaHeaders)).toBe(false)
+      const isMatch = friendicaHandler.match('https://example.com/about', {
+        headers: friendicaHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false for non-Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin', otherHtml)).toBe(false)
+      const isMatch = friendicaHandler.match('https://example.com/profile/admin', {
+        content: otherHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false for non-profile paths', () => {
-      expect(friendicaHandler.match('https://example.com/about', friendicaHtml)).toBe(false)
+      expect(friendicaHandler.match('https://example.com/about', { content: friendicaHtml })).toBe(
+        false,
+      )
     })
   })
 

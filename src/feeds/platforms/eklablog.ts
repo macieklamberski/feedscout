@@ -45,7 +45,7 @@ export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {
 }
 
 export const eklablogHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     const parsed = parseEklablogUrl(url)
 
     if (parsed?.kind === 'customDomain') {

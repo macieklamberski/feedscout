@@ -16,7 +16,7 @@ export const isStatuspageHeaders = (headers: Headers): boolean => {
 }
 
 export const statuspageHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     return hasMarker(
       content,
       headers,

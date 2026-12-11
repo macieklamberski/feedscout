@@ -31,7 +31,7 @@ describe('wordpressHandler', () => {
         <link rel="alternate" type="application/rss+xml" title="Example &raquo; Comments Feed" href="https://example.home.blog/comments/feed/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(true)
+      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(true)
     })
 
     it('should return false for the Home.blog site an unregistered blog redirects to', () => {
@@ -41,7 +41,7 @@ describe('wordpressHandler', () => {
         <link rel="canonical" href="https://home.blog/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(false)
+      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(false)
     })
   })
 
@@ -236,7 +236,7 @@ describe('wordpressHandler', () => {
         ],
         hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
       }
-      const [commentsFeed] = await wordpressHandler.resolve(value, content)
+      const [commentsFeed] = await wordpressHandler.resolve(value, { content })
 
       expect(commentsFeed).toEqual(expected)
     })
@@ -253,7 +253,7 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/topics/tech/feed/rss/',
         ],
       }
-      const [pathFeed] = await wordpressHandler.resolve(value, content)
+      const [pathFeed] = await wordpressHandler.resolve(value, { content })
 
       expect(pathFeed).toEqual(expected)
     })

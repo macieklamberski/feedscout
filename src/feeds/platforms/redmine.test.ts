@@ -486,25 +486,31 @@ describe('getRedminePage', () => {
 describe('redmineHandler', () => {
   describe('match', () => {
     it('should match a Redmine page', () => {
-      expect(redmineHandler.match('https://example.com/projects/acme-tools', projectHtml)).toBe(
-        true,
-      )
+      const isMatch = redmineHandler.match('https://example.com/projects/acme-tools', {
+        content: projectHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a page by the session cookie', () => {
       const headers = new Headers({ 'set-cookie': '_redmine_session=abc123; path=/' })
 
-      expect(redmineHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(redmineHandler.match('https://example.com/', { headers })).toBe(true)
     })
 
     it('should not match ChiliProject', () => {
-      expect(redmineHandler.match('https://example.com/', chiliProjectHtml)).toBe(false)
+      expect(redmineHandler.match('https://example.com/', { content: chiliProjectHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match the sign-in page of a private project', () => {
-      expect(redmineHandler.match('https://example.com/projects/acme-tools', signInHtml)).toBe(
-        false,
-      )
+      const isMatch = redmineHandler.match('https://example.com/projects/acme-tools', {
+        content: signInHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -542,7 +548,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should leave out the feeds of modules the project menu does not list', () => {
@@ -574,7 +580,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, menuProjectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: menuProjectHtml })).toEqual(expected)
     })
 
     it('should leave out the issues feed when the project menu does not list issues', () => {
@@ -606,7 +612,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, newsMenuProjectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: newsMenuProjectHtml })).toEqual(expected)
     })
 
     it('should return the project issues feed for a project issues page', () => {
@@ -634,7 +640,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the project news feed for a project news page', () => {
@@ -662,7 +668,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the project activity feed for a project activity page', () => {
@@ -690,7 +696,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the board feed for a forum page', () => {
@@ -718,7 +724,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should spell the feed as the page links it over http', () => {
@@ -756,7 +762,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, content)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the revisions feed for a repository page', () => {
@@ -784,7 +790,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, repositoryHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: repositoryHtml })).toEqual(expected)
     })
 
     it('should return the issue feed for an issue page', () => {
@@ -811,9 +817,11 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/issues/4521', projectHtml)).toEqual(
-        expected,
-      )
+      const entries = redmineHandler.resolve('https://example.com/issues/4521', {
+        content: projectHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the user activity, news and activity feeds for a user page', () => {
@@ -833,7 +841,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, userHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: userHtml })).toEqual(expected)
     })
 
     it('should return the site issues feed for the issues page', () => {
@@ -856,7 +864,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/issues', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/issues', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site news feed for the news page', () => {
@@ -879,7 +889,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/news', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/news', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site activity feed for the activity page', () => {
@@ -902,7 +914,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/activity', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/activity', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the projects feed for the project list', () => {
@@ -925,7 +939,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/projects', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/projects', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site feeds for the home page', () => {
@@ -948,11 +964,15 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array for the sign-in page', () => {
-      expect(redmineHandler.resolve('https://example.com/login', signInHtml)).toHaveLength(0)
+      const entries = redmineHandler.resolve('https://example.com/login', { content: signInHtml })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should escape a question mark in the project identifier', () => {
@@ -981,7 +1001,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, content)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

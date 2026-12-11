@@ -80,14 +80,14 @@ describe('isProgrammerHandler', () => {
       const content =
         '<link rel="shortcut icon" type="image/x-icon" href="http://alice.is-programmer.com/user_files/Alice/config/favicon.ico" />'
 
-      expect(isProgrammerHandler.match('http://alice.is-programmer.com/', content)).toBe(true)
+      expect(isProgrammerHandler.match('http://alice.is-programmer.com/', { content })).toBe(true)
     })
 
     it('should return false for the sign-up page an unregistered name answers', () => {
       const content =
         '<link rel="shortcut icon" type="image/x-icon" href="http://alice.is-programmer.com/user_files/index/config/favicon.ico" />'
 
-      expect(isProgrammerHandler.match('http://alice.is-programmer.com/', content)).toBe(false)
+      expect(isProgrammerHandler.match('http://alice.is-programmer.com/', { content })).toBe(false)
     })
   })
 

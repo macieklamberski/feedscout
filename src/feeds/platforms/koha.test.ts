@@ -155,7 +155,7 @@ describe('kohaHandler', () => {
     it('should match a Koha search page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-search.pl?q=agua'
 
-      expect(kohaHandler.match(value, kohaHtml)).toBe(true)
+      expect(kohaHandler.match(value, { content: kohaHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -167,19 +167,19 @@ describe('kohaHandler', () => {
     it('should not match other software', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-search.pl?q=agua'
 
-      expect(kohaHandler.match(value, otherHtml)).toBe(false)
+      expect(kohaHandler.match(value, { content: otherHtml })).toBe(false)
     })
 
     it('should match the OPAC home page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-main.pl'
 
-      expect(kohaHandler.match(value, kohaHtml)).toBe(true)
+      expect(kohaHandler.match(value, { content: kohaHtml })).toBe(true)
     })
 
     it('should not match a staff interface page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/mainpage.pl'
 
-      expect(kohaHandler.match(value, kohaHtml)).toBe(false)
+      expect(kohaHandler.match(value, { content: kohaHtml })).toBe(false)
     })
   })
 

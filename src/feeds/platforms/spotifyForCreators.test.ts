@@ -77,7 +77,7 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return feed from the link with /s/', () => {
@@ -89,13 +89,13 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when page has station id but no feed link', () => {
       const content = '{"stationId":"133d445c","title":"Episode"}'
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toHaveLength(0)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return empty array when no content provided', () => {

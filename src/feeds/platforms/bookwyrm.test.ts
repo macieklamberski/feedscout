@@ -39,7 +39,11 @@ describe('bookwyrmHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with BookWyrm content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', bookwyrmHtml)).toBe(true)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
+        content: bookwyrmHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false without content', () => {
@@ -47,11 +51,19 @@ describe('bookwyrmHandler', () => {
     })
 
     it('should return false for non-BookWyrm content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', otherHtml)).toBe(false)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
+        content: otherHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false for non-user paths', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/about', bookwyrmHtml)).toBe(false)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/about', {
+        content: bookwyrmHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

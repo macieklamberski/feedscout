@@ -844,7 +844,7 @@ describe('discoverFeeds', () => {
       let receivedContent: string | undefined
       const handlerThatUsesContent: PlatformHandler = {
         match: () => true,
-        resolve: (_url, content) => {
+        resolve: (_url, { content } = {}) => {
           receivedContent = content
 
           return [{ uri: 'https://example.com/feed.xml' }]

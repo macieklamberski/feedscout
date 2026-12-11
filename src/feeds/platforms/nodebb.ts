@@ -22,7 +22,7 @@ export const getNodebbBase = (content: string | undefined): string => {
 }
 
 export const nodebbHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
       return false
     }
@@ -30,7 +30,7 @@ export const nodebbHandler: PlatformHandler = {
     return nodebb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = nodebb.pages.readUrl(url, { isAnyHost: true, base: getNodebbBase(content) })
 
     if (!page) {

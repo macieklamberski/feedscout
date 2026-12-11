@@ -44,11 +44,13 @@ describe('isSmfHtml', () => {
 describe('smfHandler', () => {
   describe('match', () => {
     it('should match an SMF page', () => {
-      expect(smfHandler.match('https://example.com/forum/index.php', smfHtml)).toBe(true)
+      expect(smfHandler.match('https://example.com/forum/index.php', { content: smfHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match another page', () => {
-      expect(smfHandler.match('https://example.com/', '<html></html>')).toBe(false)
+      expect(smfHandler.match('https://example.com/', { content: '<html></html>' })).toBe(false)
     })
   })
 
@@ -59,11 +61,13 @@ describe('smfHandler', () => {
         'https://exa mple.com/forum/index.php',
       )
 
-      expect(smfHandler.resolve('https://example.com/forum/', content)).toHaveLength(0)
+      expect(smfHandler.resolve('https://example.com/forum/', { content })).toHaveLength(0)
     })
 
     it('should build the site feeds from the script URL', () => {
-      expect(smfHandler.resolve('https://example.com/forum/', smfHtml)).toEqual(siteFeeds)
+      expect(smfHandler.resolve('https://example.com/forum/', { content: smfHtml })).toEqual(
+        siteFeeds,
+      )
     })
 
     it('should drop the session id from the script URL', () => {
@@ -74,7 +78,7 @@ describe('smfHandler', () => {
         </script>
       `
 
-      expect(smfHandler.resolve('https://example.com/forum/', content)).toEqual(siteFeeds)
+      expect(smfHandler.resolve('https://example.com/forum/', { content })).toEqual(siteFeeds)
     })
 
     it('should drop the trailing slash of a script URL', () => {
@@ -95,19 +99,19 @@ describe('smfHandler', () => {
         },
       ]
 
-      expect(smfHandler.resolve('https://example.com/forum/', content)).toEqual(expected)
+      expect(smfHandler.resolve('https://example.com/forum/', { content })).toEqual(expected)
     })
 
     it('should add the board feeds on a board page', () => {
       const value = 'https://example.com/forum/index.php?board=11.0'
 
-      expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
+      expect(smfHandler.resolve(value, { content: smfHtml })).toEqual([...boardFeeds, ...siteFeeds])
     })
 
     it('should add the board feeds on a board page with an action', () => {
       const value = 'https://example.com/forum/index.php?action=forum;board=11.0'
 
-      expect(smfHandler.resolve(value, smfHtml)).toEqual([...boardFeeds, ...siteFeeds])
+      expect(smfHandler.resolve(value, { content: smfHtml })).toEqual([...boardFeeds, ...siteFeeds])
     })
 
     it('should read the board from the index link on a topic page', () => {
@@ -120,17 +124,19 @@ describe('smfHandler', () => {
         ${smfHtml}
       `
 
-      expect(smfHandler.resolve(value, content)).toEqual([...boardFeeds, ...siteFeeds])
+      expect(smfHandler.resolve(value, { content })).toEqual([...boardFeeds, ...siteFeeds])
     })
 
     it('should give the site feeds on a topic page without an index link', () => {
       const value = 'https://example.com/forum/index.php?topic=345.0'
 
-      expect(smfHandler.resolve(value, smfHtml)).toEqual(siteFeeds)
+      expect(smfHandler.resolve(value, { content: smfHtml })).toEqual(siteFeeds)
     })
 
     it('should return nothing without the script URL', () => {
-      expect(smfHandler.resolve('https://example.com/forum/', '<html></html>')).toHaveLength(0)
+      const entries = smfHandler.resolve('https://example.com/forum/', { content: '<html></html>' })
+
+      expect(entries).toHaveLength(0)
     })
   })
 })

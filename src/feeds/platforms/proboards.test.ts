@@ -43,11 +43,19 @@ describe('proboardsHandler', () => {
     })
 
     it('should return true for a custom domain carrying the core script', () => {
-      expect(proboardsHandler.match('https://forum.example.com/', coreScriptHtml)).toBe(true)
+      const isMatch = proboardsHandler.match('https://forum.example.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for www.proboards.com carrying the core script', () => {
-      expect(proboardsHandler.match('https://www.proboards.com/', coreScriptHtml)).toBe(false)
+      const isMatch = proboardsHandler.match('https://www.proboards.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -85,7 +93,7 @@ describe('proboardsHandler', () => {
         },
       ]
 
-      expect(proboardsHandler.resolve(value, coreScriptHtml)).toEqual(expected)
+      expect(proboardsHandler.resolve(value, { content: coreScriptHtml })).toEqual(expected)
     })
 
     it('should return the posts feed under the page scheme for a forum opened over http', () => {
@@ -109,7 +117,7 @@ describe('proboardsHandler', () => {
         },
       ]
 
-      expect(proboardsHandler.resolve(value, coreScriptHtml)).toEqual(expected)
+      expect(proboardsHandler.resolve(value, { content: coreScriptHtml })).toEqual(expected)
     })
   })
 

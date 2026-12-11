@@ -265,7 +265,7 @@ describe('getOmekaPage', () => {
 describe('omekaHandler', () => {
   describe('match', () => {
     it('should match an Omeka page', () => {
-      expect(omekaHandler.match('https://example.com/', omekaHtml)).toBe(true)
+      expect(omekaHandler.match('https://example.com/', { content: omekaHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -275,19 +275,25 @@ describe('omekaHandler', () => {
     it('should not match a plugin asset on another host', () => {
       const value = '<link href="https://cdn.example.net/plugins/X/views/public/a.css">'
 
-      expect(omekaHandler.match('https://example.com/', value)).toBe(false)
+      expect(omekaHandler.match('https://example.com/', { content: value })).toBe(false)
     })
 
     it('should not match a page outside the root the asset names', () => {
-      expect(omekaHandler.match('https://example.com/blog/post', omekaSubPathHtml)).toBe(false)
+      const isMatch = omekaHandler.match('https://example.com/blog/post', {
+        content: omekaSubPathHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match a WordPress plugin view asset', () => {
-      expect(omekaHandler.match('https://shop.example/', wordpressPluginHtml)).toBe(false)
+      expect(omekaHandler.match('https://shop.example/', { content: wordpressPluginHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match other software', () => {
-      expect(omekaHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(omekaHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -305,7 +311,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
     })
 
     it('should form-encode the query of a browse page in its own order', () => {
@@ -321,7 +327,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
     })
 
     it('should return the items feeds for a browse page with only a sort', () => {
@@ -337,7 +343,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
     })
 
     it('should return the tag feeds and the items feeds for a tag route page', () => {
@@ -361,7 +367,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
     })
 
     it('should keep the %2B of a tag as the page writes it', async () => {
@@ -370,7 +376,7 @@ describe('omekaHandler', () => {
         uri: 'https://example.com/biblioteca/items/browse/tag/C%2B%2B?output=rss2',
         hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
       }
-      const [tagFeed] = await omekaHandler.resolve(value, omekaSubPathHtml)
+      const [tagFeed] = await omekaHandler.resolve(value, { content: omekaSubPathHtml })
 
       expect(tagFeed).toEqual(expected)
     })
@@ -388,7 +394,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
     })
 
     it('should return the item feed and the items feeds for an item page', () => {
@@ -408,7 +414,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
     })
 
     it('should return the item feed under its own page for an item inside an exhibit', () => {
@@ -428,13 +434,13 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
+      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
     })
 
     it('should return no feeds for a page outside the root the asset names', () => {
       const value = 'https://example.com/blog/post'
 
-      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toHaveLength(0)
+      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toHaveLength(0)
     })
   })
 

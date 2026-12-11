@@ -42,7 +42,7 @@ export const transistorHandler: PlatformHandler = {
     return transistor.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getTransistorPage(url, content)
 
     if (!page) {

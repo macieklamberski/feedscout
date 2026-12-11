@@ -131,7 +131,7 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
+      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the feed of the archive a campaign page links', () => {
@@ -149,14 +149,14 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
+      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return an empty array for a campaign page that links no list', () => {
       const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
       const content = '<p>Monthly update</p>'
 
-      expect(mailchimpHandler.resolve(value, content)).toHaveLength(0)
+      expect(mailchimpHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return an empty array for a campaign page without content', () => {

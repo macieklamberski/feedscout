@@ -31,7 +31,7 @@ export const goodreadsHandler: PlatformHandler = {
     return goodreads.pages.readUrl(url)?.key === 'user'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = goodreads.pages.readUrl(url)
 
     if (page?.key !== 'user') {

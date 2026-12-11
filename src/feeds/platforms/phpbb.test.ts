@@ -32,7 +32,9 @@ describe('isPhpbbHtml', () => {
 describe('phpbbHandler', () => {
   describe('match', () => {
     it('should match a phpBB page', () => {
-      expect(phpbbHandler.match('https://example.com/community/', phpbbHtml)).toBe(true)
+      expect(phpbbHandler.match('https://example.com/community/', { content: phpbbHtml })).toBe(
+        true,
+      )
     })
 
     it('should match a themed board by its session cookies', () => {
@@ -42,14 +44,14 @@ describe('phpbbHandler', () => {
       headers.append('set-cookie', 'phpbb3_7ybyg_can_k=; path=/')
       headers.append('set-cookie', 'phpbb3_7ybyg_can_sid=abc; path=/')
 
-      expect(phpbbHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(phpbbHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match a lone session id cookie', () => {
       const value = 'https://example.com/community/'
       const headers = new Headers({ 'set-cookie': 'app_sid=abc; path=/' })
 
-      expect(phpbbHandler.match(value, '<html></html>', headers)).toBe(false)
+      expect(phpbbHandler.match(value, { content: '<html></html>', headers })).toBe(false)
     })
 
     it('should not match without content', () => {
@@ -169,7 +171,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read the topic from a relative canonical link', () => {
@@ -188,7 +190,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should prefer the topic in the url over the canonical link', () => {
@@ -207,7 +209,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should give the board feeds for a forum id with a letter', () => {
@@ -232,13 +234,13 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value, content)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should give the board feeds for a post link without a canonical link', () => {
       const value = 'https://example.com/community/viewtopic.php?p=678'
 
-      expect(phpbbHandler.resolve(value, '<html></html>')).toEqual(
+      expect(phpbbHandler.resolve(value, { content: '<html></html>' })).toEqual(
         getBoardFeeds('https://example.com/community'),
       )
     })

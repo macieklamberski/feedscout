@@ -85,33 +85,51 @@ describe('jiraHandler', () => {
     })
 
     it('should match a Data Center issue path with content', () => {
-      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1', jiraHtml)).toBe(true)
+      const isMatch = jiraHandler.match('https://jira.example.org/browse/ABC-1', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Data Center project path with content', () => {
-      expect(jiraHandler.match('https://jira.example.org/projects/ABC', jiraHtml)).toBe(true)
+      const isMatch = jiraHandler.match('https://jira.example.org/projects/ABC', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Data Center project path with content with a capitalized projects segment', () => {
-      expect(jiraHandler.match('https://jira.example.org/Projects/ABC', jiraHtml)).toBe(true)
+      const isMatch = jiraHandler.match('https://jira.example.org/Projects/ABC', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a context path without a trailing slash', () => {
-      expect(jiraHandler.match('https://example.org/jira', jiraHtml)).toBe(true)
+      expect(jiraHandler.match('https://example.org/jira', { content: jiraHtml })).toBe(true)
     })
 
     it('should match a capitalized context path without a trailing slash', () => {
-      expect(jiraHandler.match('https://example.org/Jira', jiraHtml)).toBe(true)
+      expect(jiraHandler.match('https://example.org/Jira', { content: jiraHtml })).toBe(true)
     })
 
     it('should not match a Bitbucket repository path', () => {
-      expect(jiraHandler.match('https://code.example.org/projects/ABC/repos/app', jiraHtml)).toBe(
-        false,
-      )
+      const isMatch = jiraHandler.match('https://code.example.org/projects/ABC/repos/app', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match a Confluence page that also ships the meta tag', () => {
-      expect(jiraHandler.match('https://wiki.example.org/display/DOCS', jiraHtml)).toBe(false)
+      const isMatch = jiraHandler.match('https://wiki.example.org/display/DOCS', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match a Data Center path without content', () => {
@@ -121,7 +139,7 @@ describe('jiraHandler', () => {
     it('should not match a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(jiraHandler.match(value, jiraHtml)).toBe(false)
+      expect(jiraHandler.match(value, { content: jiraHtml })).toBe(false)
     })
   })
 
@@ -140,7 +158,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, content)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the project and site feeds for a capitalized browse segment', () => {
@@ -180,7 +198,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, jiraHtml)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content: jiraHtml })).toEqual(expected)
     })
 
     it('should read the project key from a project path', () => {
@@ -216,7 +234,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, contextPathHtml)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content: contextPathHtml })).toEqual(expected)
     })
 
     it('should return only the site stream without a project key', () => {

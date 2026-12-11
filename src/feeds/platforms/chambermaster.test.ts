@@ -26,35 +26,39 @@ describe('chambermasterHandler', () => {
     it('should match a ChamberMaster page', () => {
       const value = 'https://business.example.com/events'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(true)
+      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(chambermasterHandler.match('https://business.example.com/events', '')).toBe(false)
+      const isMatch = chambermasterHandler.match('https://business.example.com/events', {
+        content: '',
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match another server', () => {
       const value = 'https://business.example.com/events'
 
-      expect(chambermasterHandler.match(value, '', otherHeaders)).toBe(false)
+      expect(chambermasterHandler.match(value, { headers: otherHeaders })).toBe(false)
     })
 
     it('should not match a page without feeds', () => {
       const value = 'https://www.example.com/about'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
+      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
     })
 
     it('should not match the root', () => {
       const value = 'https://www.example.com/'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
+      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
     })
 
     it('should not match a page on a platform subdomain', () => {
       const value = 'https://examplechamber.memberzone.com/events'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
+      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
     })
   })
 

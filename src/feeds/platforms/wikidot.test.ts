@@ -39,11 +39,15 @@ describe('isWikidotHtml', () => {
 describe('wikidotHandler', () => {
   describe('match', () => {
     it('should match a Wikidot page on a wikidot.com host', () => {
-      expect(wikidotHandler.match('https://example.wikidot.com/page', wikidotHtml)).toBe(true)
+      const isMatch = wikidotHandler.match('https://example.wikidot.com/page', {
+        content: wikidotHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Wikidot page on a custom domain', () => {
-      expect(wikidotHandler.match('https://example.com/page', wikidotHtml)).toBe(true)
+      expect(wikidotHandler.match('https://example.com/page', { content: wikidotHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -51,7 +55,7 @@ describe('wikidotHandler', () => {
     })
 
     it('should not match other wiki software', () => {
-      expect(wikidotHandler.match('https://example.com/page', otherHtml)).toBe(false)
+      expect(wikidotHandler.match('https://example.com/page', { content: otherHtml })).toBe(false)
     })
   })
 

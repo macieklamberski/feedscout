@@ -58,7 +58,9 @@ describe('exblogHandler', () => {
       it('should return the logo from the blog page content', () => {
         const expected = [{ uri: logoUrl }]
 
-        expect(exblogHandler.resolve('https://example.exblog.jp/', blogPage)).toEqual(expected)
+        expect(exblogHandler.resolve('https://example.exblog.jp/', { content: blogPage })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref to the blog for a page passed without its content', () => {
@@ -73,11 +75,13 @@ describe('exblogHandler', () => {
       it('should return empty array for a blog without a logo', () => {
         const value = 'https://example.exblog.jp/'
 
-        expect(exblogHandler.resolve(value, blogPageWithoutLogo)).toHaveLength(0)
+        expect(exblogHandler.resolve(value, { content: blogPageWithoutLogo })).toHaveLength(0)
       })
 
       it('should return empty array for the portal', () => {
-        expect(exblogHandler.resolve('https://www.exblog.jp/', blogPage)).toHaveLength(0)
+        expect(exblogHandler.resolve('https://www.exblog.jp/', { content: blogPage })).toHaveLength(
+          0,
+        )
       })
     })
   })

@@ -139,7 +139,7 @@ describe('getPurotPage', () => {
       uri: 'https://example.purot.net/changes/kevat%20juhla?mode=rss&messages=0',
       hint: { key: 'purot:page-changes', label: 'Page changes' },
     }
-    const [pageFeed] = await purotHandler.resolve(value, content)
+    const [pageFeed] = await purotHandler.resolve(value, { content })
 
     expect(pageFeed).toEqual(expected)
   })
@@ -210,7 +210,7 @@ describe('purotHandler', () => {
         },
       ]
 
-      expect(purotHandler.resolve(value, pageHtml)).toEqual(expected)
+      expect(purotHandler.resolve(value, { content: pageHtml })).toEqual(expected)
     })
 
     it('should return the wiki feeds for a profile page', () => {
@@ -230,7 +230,7 @@ describe('purotHandler', () => {
         },
       ]
 
-      expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
+      expect(purotHandler.resolve(value, { content: missingProfileHtml })).toEqual(expected)
     })
 
     it('should return the wiki feeds under the page scheme for an http profile page', () => {
@@ -250,11 +250,11 @@ describe('purotHandler', () => {
         },
       ]
 
-      expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
+      expect(purotHandler.resolve(value, { content: missingProfileHtml })).toEqual(expected)
     })
 
     it('should return empty array for a URL outside purot.net', () => {
-      expect(purotHandler.resolve('https://example.com/', pageHtml)).toHaveLength(0)
+      expect(purotHandler.resolve('https://example.com/', { content: pageHtml })).toHaveLength(0)
     })
   })
 

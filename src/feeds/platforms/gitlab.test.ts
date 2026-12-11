@@ -252,52 +252,67 @@ describe('gitlabHandler', () => {
       const value = 'https://gitlabtips.example.org/guides/ci-cache'
       const content = '<meta property="og:site_name" content="GitLab Tips">'
 
-      expect(gitlabHandler.match(value, content)).toBe(false)
+      expect(gitlabHandler.match(value, { content })).toBe(false)
     })
 
     it('should not match a blog post on a GitLab-owned subdomain', () => {
       const value = 'https://about.gitlab.com/blog/2024/05/01/some-post/'
       const content = '<meta property="og:site_name" content="GitLab">'
 
-      expect(gitlabHandler.match(value, content)).toBe(false)
+      expect(gitlabHandler.match(value, { content })).toBe(false)
     })
 
     it('should match self-hosted project path with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/repo', selfHostedHtml)).toBe(true)
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/user/repo', {
+        content: selfHostedHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match self-hosted dash path with GitLab HTML', () => {
       const value = 'https://gitlab.example.com/user/repo/-/issues'
 
-      expect(gitlabHandler.match(value, selfHostedHtml)).toBe(true)
+      expect(gitlabHandler.match(value, { content: selfHostedHtml })).toBe(true)
     })
 
     it('should match self-hosted project path with GitLab header', () => {
       const value = 'https://gitlab.example.com/user/repo'
 
-      expect(gitlabHandler.match(value, '', selfHostedHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { headers: selfHostedHeaders })).toBe(true)
     })
 
     it('should match self-hosted instance with non-GitLab content but GitLab header', () => {
       const value = 'https://gitlab.example.com/user/repo'
       const content = '<html><head><title>Projects</title></head></html>'
 
-      expect(gitlabHandler.match(value, content, selfHostedHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { content, headers: selfHostedHeaders })).toBe(true)
     })
 
     it('should match a self-hosted group page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/group', selfHostedHtml)).toBe(true)
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/group', {
+        content: selfHostedHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a self-hosted group page with GitLab header', () => {
       const value = 'https://gitlab.example.com/group'
 
-      expect(gitlabHandler.match(value, '', selfHostedHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { headers: selfHostedHeaders })).toBe(true)
     })
 
     it('should not match a self-hosted page with only og:site_name GitLab', () => {
-      expect(gitlabHandler.match('https://example.com/group', siteNameHtml)).toBe(false)
-      expect(gitlabHandler.match('https://example.com/group/project', siteNameHtml)).toBe(false)
+      expect(gitlabHandler.match('https://example.com/group', { content: siteNameHtml })).toBe(
+        false,
+      )
+
+      const isMatch = gitlabHandler.match('https://example.com/group/project', {
+        content: siteNameHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match self-hosted without content or headers', () => {

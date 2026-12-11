@@ -89,7 +89,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the posts feed from the community library link', () => {
@@ -106,7 +106,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip library links of another community', () => {
@@ -122,7 +122,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should match the community name ignoring case', () => {
@@ -136,7 +136,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for a community that links no library of its own', () => {
@@ -146,7 +146,7 @@ describe('bubblelifeHandler', () => {
         <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/plano_news/type/rssinfo">
       `
 
-      expect(bubblelifeHandler.resolve(value, content)).toHaveLength(0)
+      expect(bubblelifeHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return empty array without content', () => {
@@ -168,7 +168,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should match the footer RSS link ignoring case', () => {
@@ -183,7 +183,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the posts and news alert feeds from the rssinfo page', () => {
@@ -203,7 +203,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the library feed from the library rssinfo page', () => {
@@ -217,7 +217,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the library and news alert feeds from the library rssinfo page', () => {
@@ -238,7 +238,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the posts feed from an uppercase link on the rssinfo page', () => {
@@ -251,14 +251,14 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip topic links on the rssinfo page', () => {
       const value = 'https://plano.bubblelife.com/community/plano_news/type/rssinfo'
       const content = '<a href="/rss?c=35671970&amp;t=353002">News</a>'
 
-      expect(bubblelifeHandler.resolve(value, content)).toHaveLength(0)
+      expect(bubblelifeHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return the posts feed for a library id the footer does not name', () => {
@@ -274,7 +274,7 @@ describe('bubblelifeHandler', () => {
         },
       ]
 
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
+      expect(bubblelifeHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

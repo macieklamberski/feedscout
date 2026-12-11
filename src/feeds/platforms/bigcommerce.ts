@@ -72,11 +72,11 @@ const getBigcommercePage = (
 }
 
 export const bigcommerceHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     return hasMarker(content, headers, { headers: isBigcommerceHeaders }, url)
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getBigcommercePage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

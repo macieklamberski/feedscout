@@ -108,7 +108,7 @@ export const getLegistarPage = (
 }
 
 export const legistarHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (
       !legistar.isOwnHost(url) &&
       !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders }, url)
@@ -119,7 +119,7 @@ export const legistarHandler: PlatformHandler = {
     return legistar.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getLegistarPage(url, content, resolveUrlFn)
 
     if (!page) {

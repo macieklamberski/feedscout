@@ -26,17 +26,21 @@ describe('squarespaceHandler', () => {
     it('should match a collection path', () => {
       const value = 'https://example.com/blog'
 
-      expect(squarespaceHandler.match(value, '', squarespaceHeaders)).toBe(true)
+      expect(squarespaceHandler.match(value, { headers: squarespaceHeaders })).toBe(true)
     })
 
     it('should match a collection path under any slug', () => {
       const value = 'https://example.com/journal/a-post'
 
-      expect(squarespaceHandler.match(value, '', squarespaceHeaders)).toBe(true)
+      expect(squarespaceHandler.match(value, { headers: squarespaceHeaders })).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(squarespaceHandler.match('https://example.com/', '', squarespaceHeaders)).toBe(false)
+      const isMatch = squarespaceHandler.match('https://example.com/', {
+        headers: squarespaceHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match without the header', () => {
@@ -44,7 +48,7 @@ describe('squarespaceHandler', () => {
     })
 
     it('should not match invalid URLs', () => {
-      expect(squarespaceHandler.match('not-a-url', '', squarespaceHeaders)).toBe(false)
+      expect(squarespaceHandler.match('not-a-url', { headers: squarespaceHeaders })).toBe(false)
     })
   })
 

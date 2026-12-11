@@ -171,7 +171,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value, scriptPage)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, { content: scriptPage })).toEqual(expected)
     })
 
     it('should return the site feeds for any other page', () => {

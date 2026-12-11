@@ -39,7 +39,7 @@ describe('isNingHtml', () => {
 describe('ningHandler', () => {
   describe('match', () => {
     it('should match a classic Ning page', () => {
-      expect(ningHandler.match('https://example.com/', ningHtml)).toBe(true)
+      expect(ningHandler.match('https://example.com/', { content: ningHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -47,7 +47,12 @@ describe('ningHandler', () => {
     })
 
     it('should not match a Ning 3 network', () => {
-      expect(ningHandler.match('https://example.ning.com/', ning3Html, ning3Headers)).toBe(false)
+      const isMatch = ningHandler.match('https://example.ning.com/', {
+        content: ning3Html,
+        headers: ning3Headers,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

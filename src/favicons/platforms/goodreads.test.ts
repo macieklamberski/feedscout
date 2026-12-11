@@ -63,7 +63,7 @@ describe('goodreadsHandler', () => {
         const value = 'https://www.goodreads.com/user/show/1-alice-smith'
         const expected = [{ uri: avatarUrl }]
 
-        expect(goodreadsHandler.resolve(value, userPage)).toEqual(expected)
+        expect(goodreadsHandler.resolve(value, { content: userPage })).toEqual(expected)
       })
 
       it('should return the avatar from unquoted attributes', () => {
@@ -76,7 +76,7 @@ describe('goodreadsHandler', () => {
         `
         const expected = [{ uri: avatarUrl }]
 
-        expect(goodreadsHandler.resolve(value, content)).toEqual(expected)
+        expect(goodreadsHandler.resolve(value, { content })).toEqual(expected)
       })
 
       it('should return the largest variant of og:image when the page has no avatar image', () => {
@@ -89,7 +89,7 @@ describe('goodreadsHandler', () => {
         `
         const expected = [{ uri: avatarUrl }]
 
-        expect(goodreadsHandler.resolve(value, content)).toEqual(expected)
+        expect(goodreadsHandler.resolve(value, { content })).toEqual(expected)
       })
 
       it('should return a ref to the user when content is absent', () => {
@@ -104,19 +104,19 @@ describe('goodreadsHandler', () => {
       it('should return empty array for a user without a photo', () => {
         const value = 'https://www.goodreads.com/user/show/10'
 
-        expect(goodreadsHandler.resolve(value, userPageWithoutPhoto)).toHaveLength(0)
+        expect(goodreadsHandler.resolve(value, { content: userPageWithoutPhoto })).toHaveLength(0)
       })
 
       it('should return empty array for a page without an avatar', () => {
         const value = 'https://www.goodreads.com/user/show/1'
 
-        expect(goodreadsHandler.resolve(value, '<html></html>')).toHaveLength(0)
+        expect(goodreadsHandler.resolve(value, { content: '<html></html>' })).toHaveLength(0)
       })
 
       it('should return empty array for an unmatched URL', () => {
         const value = 'https://www.goodreads.com/review/list/1'
 
-        expect(goodreadsHandler.resolve(value, userPage)).toHaveLength(0)
+        expect(goodreadsHandler.resolve(value, { content: userPage })).toHaveLength(0)
       })
     })
   })

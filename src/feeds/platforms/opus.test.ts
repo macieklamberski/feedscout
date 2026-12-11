@@ -324,24 +324,24 @@ describe('opusHandler', () => {
     it('should match an OPUS collection page', () => {
       const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
 
-      expect(opusHandler.match(value, opusHtml)).toBe(true)
+      expect(opusHandler.match(value, { content: opusHtml })).toBe(true)
     })
 
     it('should match an OPUS page whose layout script is absolute on the same host', () => {
       const value = 'https://x.test/opus4/solrsearch/index/search/searchtype/collection/id/58'
       const content = '<script src="https://x.test/opus4/layouts/x/js/frontdoorutil.js"></script>'
 
-      expect(opusHandler.match(value, content)).toBe(true)
+      expect(opusHandler.match(value, { content })).toBe(true)
     })
 
     it('should not match a layout script on another host', () => {
       const value = 'https://blog.example.org/solrsearch/index/search/searchtype/collection/id/58'
 
-      expect(opusHandler.match(value, opusOtherHostScriptHtml)).toBe(false)
+      expect(opusHandler.match(value, { content: opusOtherHostScriptHtml })).toBe(false)
     })
 
     it('should not match an OPUS page outside the search', () => {
-      expect(opusHandler.match('https://example.com/home', opusHtml)).toBe(false)
+      expect(opusHandler.match('https://example.com/home', { content: opusHtml })).toBe(false)
     })
 
     it('should not match without content', () => {
@@ -353,7 +353,7 @@ describe('opusHandler', () => {
     it('should not match other software', () => {
       const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
 
-      expect(opusHandler.match(value, otherHtml)).toBe(false)
+      expect(opusHandler.match(value, { content: otherHtml })).toBe(false)
     })
   })
 
@@ -367,7 +367,7 @@ describe('opusHandler', () => {
         },
       ]
 
-      expect(opusHandler.resolve(value, opusSubPathHtml)).toEqual(expected)
+      expect(opusHandler.resolve(value, { content: opusSubPathHtml })).toEqual(expected)
     })
 
     it('should return the search feed for a search page', () => {
@@ -380,7 +380,7 @@ describe('opusHandler', () => {
         },
       ]
 
-      expect(opusHandler.resolve(value, opusHtml)).toEqual(expected)
+      expect(opusHandler.resolve(value, { content: opusHtml })).toEqual(expected)
     })
 
     it('should return only the linked feed when the page url lost an empty facet', () => {
@@ -393,11 +393,11 @@ describe('opusHandler', () => {
         },
       ]
 
-      expect(opusHandler.resolve(value, opusEmptyFacetHtml)).toEqual(expected)
+      expect(opusHandler.resolve(value, { content: opusEmptyFacetHtml })).toEqual(expected)
     })
 
     it('should return nothing for a page outside the search', () => {
-      expect(opusHandler.resolve('https://example.com/home', opusHtml)).toHaveLength(0)
+      expect(opusHandler.resolve('https://example.com/home', { content: opusHtml })).toHaveLength(0)
     })
   })
 })

@@ -26,7 +26,7 @@ describe('giteaHandler', () => {
       const content = '<script type="application/json">{"appSubUrl":"/gitea"}</script>'
       const expected = [{ uri: 'https://example.org/gitea/user/avatar/owner/512' }]
 
-      expect(giteaHandler.resolve(value, content)).toEqual(expected)
+      expect(giteaHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

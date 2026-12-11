@@ -26,23 +26,37 @@ describe('isHubzillaHtml', () => {
 describe('hubzillaHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      expect(hubzillaHandler.match('https://example.org/channel/alice', hubzillaHtml)).toBe(true)
+      const isMatch = hubzillaHandler.match('https://example.org/channel/alice', {
+        content: hubzillaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a channel page with a capitalized channel segment', () => {
-      expect(hubzillaHandler.match('https://example.org/Channel/alice', hubzillaHtml)).toBe(true)
+      const isMatch = hubzillaHandler.match('https://example.org/Channel/alice', {
+        content: hubzillaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a profile page', () => {
-      expect(hubzillaHandler.match('https://example.org/profile/alice', hubzillaHtml)).toBe(true)
+      const isMatch = hubzillaHandler.match('https://example.org/profile/alice', {
+        content: hubzillaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a handle page', () => {
-      expect(hubzillaHandler.match('https://example.org/@alice', hubzillaHtml)).toBe(true)
+      expect(hubzillaHandler.match('https://example.org/@alice', { content: hubzillaHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a page outside a channel', () => {
-      expect(hubzillaHandler.match('https://example.org/', hubzillaHtml)).toBe(false)
+      expect(hubzillaHandler.match('https://example.org/', { content: hubzillaHtml })).toBe(false)
     })
 
     it('should not match without content', () => {

@@ -72,7 +72,9 @@ describe('getPowerpressPage', () => {
 describe('powerpressHandler', () => {
   describe('match', () => {
     it('should match a site running the plugin', () => {
-      expect(powerpressHandler.match('https://example.com/', powerpressHtml)).toBe(true)
+      expect(powerpressHandler.match('https://example.com/', { content: powerpressHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {
@@ -108,7 +110,7 @@ describe('powerpressHandler', () => {
         },
       ]
 
-      expect(powerpressHandler.resolve(value, content)).toEqual(expected)
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore a player link on another host', () => {
@@ -121,7 +123,7 @@ describe('powerpressHandler', () => {
         },
       ]
 
-      expect(powerpressHandler.resolve(value, content)).toEqual(expected)
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore a player link of a site the page is not under', () => {
@@ -134,7 +136,7 @@ describe('powerpressHandler', () => {
         },
       ]
 
-      expect(powerpressHandler.resolve(value, content)).toEqual(expected)
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should stay linear on a page that repeats the player call', () => {
@@ -147,7 +149,7 @@ describe('powerpressHandler', () => {
         },
       ]
 
-      expect(powerpressHandler.resolve(value, content)).toEqual(expected)
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

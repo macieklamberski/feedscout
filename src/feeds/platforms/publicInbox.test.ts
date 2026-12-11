@@ -230,19 +230,33 @@ describe('getPublicInboxPage', () => {
 describe('publicInboxHandler', () => {
   describe('match', () => {
     it('should match a public-inbox page', () => {
-      expect(publicInboxHandler.match('https://lore.barebox.org/barebox/', inboxHtml)).toBe(true)
+      const isMatch = publicInboxHandler.match('https://lore.barebox.org/barebox/', {
+        content: inboxHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a walled lore.kernel.org page', () => {
-      expect(publicInboxHandler.match('https://lore.kernel.org/linux-pci/', anubisHtml)).toBe(true)
+      const isMatch = publicInboxHandler.match('https://lore.kernel.org/linux-pci/', {
+        content: anubisHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a page without the links on another host', () => {
-      expect(publicInboxHandler.match('https://example.com/barebox/', anubisHtml)).toBe(false)
+      const isMatch = publicInboxHandler.match('https://example.com/barebox/', {
+        content: anubisHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match the lore.kernel.org inbox listing', () => {
-      expect(publicInboxHandler.match('https://lore.kernel.org/', anubisHtml)).toBe(false)
+      expect(publicInboxHandler.match('https://lore.kernel.org/', { content: anubisHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -256,7 +270,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: inboxHtml })).toEqual(expected)
     })
 
     it('should return the thread and inbox feeds for a message page', () => {
@@ -272,7 +286,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: anubisHtml })).toEqual(expected)
     })
 
     it('should return the inbox feed for a lore.kernel.org list page', () => {
@@ -284,7 +298,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, anubisHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: anubisHtml })).toEqual(expected)
     })
 
     it('should return the thread and inbox feeds for a self-hosted message page', () => {
@@ -300,7 +314,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: messageHtml })).toEqual(expected)
     })
 
     it('should keep the plus of a message id as the page writes it', async () => {
@@ -309,7 +323,7 @@ describe('publicInboxHandler', () => {
         uri: 'https://example.org/lists/git/20240101.abc+def@example.org/t.atom',
         hint: { key: 'public-inbox:thread', label: 'Thread' },
       }
-      const [threadFeed] = await publicInboxHandler.resolve(value, messageHtml)
+      const [threadFeed] = await publicInboxHandler.resolve(value, { content: messageHtml })
 
       expect(threadFeed).toEqual(expected)
     })
@@ -343,7 +357,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, messageHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: messageHtml })).toEqual(expected)
     })
 
     it('should keep a two-level inbox root on lore.kernel.org', () => {
@@ -355,11 +369,13 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, { content: inboxHtml })).toEqual(expected)
     })
 
     it('should return empty array for a page that does not parse', () => {
-      expect(publicInboxHandler.resolve('https://example.com/', anubisHtml)).toHaveLength(0)
+      const entries = publicInboxHandler.resolve('https://example.com/', { content: anubisHtml })
+
+      expect(entries).toHaveLength(0)
     })
   })
 

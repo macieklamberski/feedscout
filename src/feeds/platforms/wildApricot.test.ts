@@ -146,31 +146,46 @@ describe('wildApricotHandler', () => {
     it('should match a Wild Apricot blog page', () => {
       const value = 'https://example.com/news/'
 
-      expect(wildApricotHandler.match(value, blogHtml, wildApricotHeaders)).toBe(true)
+      const isMatch = wildApricotHandler.match(value, {
+        content: blogHtml,
+        headers: wildApricotHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a Wild Apricot page without a module', () => {
       const value = 'https://example.com/'
 
-      expect(wildApricotHandler.match(value, '<html></html>', wildApricotHeaders)).toBe(false)
+      const isMatch = wildApricotHandler.match(value, {
+        content: '<html></html>',
+        headers: wildApricotHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match the same markup without the header', () => {
-      expect(wildApricotHandler.match('https://example.com/news/', blogHtml, new Headers())).toBe(
-        false,
-      )
+      const isMatch = wildApricotHandler.match('https://example.com/news/', {
+        content: blogHtml,
+        headers: new Headers(),
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return the blog feed on a blog page', () => {
-      expect(wildApricotHandler.resolve('https://example.com/news/', blogHtml)).toEqual(blogFeeds)
+      const entries = wildApricotHandler.resolve('https://example.com/news/', { content: blogHtml })
+
+      expect(entries).toEqual(blogFeeds)
     })
 
     it('should return the blog feed on a post page', () => {
       const value = 'https://example.com/news/12345678'
 
-      expect(wildApricotHandler.resolve(value, postHtml)).toEqual(blogFeeds)
+      expect(wildApricotHandler.resolve(value, { content: postHtml })).toEqual(blogFeeds)
     })
 
     it('should return the blog feed on a post page whose back link ends in a slash', () => {
@@ -182,7 +197,7 @@ describe('wildApricotHandler', () => {
         >Back to list</a>
       `
 
-      expect(wildApricotHandler.resolve(value, content)).toEqual(blogFeeds)
+      expect(wildApricotHandler.resolve(value, { content })).toEqual(blogFeeds)
     })
 
     it('should return the site root feed on a post page linking back to the site root', () => {
@@ -197,13 +212,13 @@ describe('wildApricotHandler', () => {
         { uri: 'https://example.com/RSS', hint: { key: 'wild-apricot:blog', label: 'Blog' } },
       ]
 
-      expect(wildApricotHandler.resolve(value, content)).toEqual(expected)
+      expect(wildApricotHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the events feed on an events page', () => {
       const value = 'https://example.com/events'
 
-      expect(wildApricotHandler.resolve(value, eventsListHtml)).toEqual(eventsFeeds)
+      expect(wildApricotHandler.resolve(value, { content: eventsListHtml })).toEqual(eventsFeeds)
     })
 
     it('should return empty array without content', () => {

@@ -502,21 +502,23 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value, '{"channelId":"UC1234567890"}')).toEqual(expected)
+      expect(youtubeHandler.resolve(value, { content: '{"channelId":"UC1234567890"}' })).toEqual(
+        expected,
+      )
     })
 
     it('should extract channel ID from @handle page content', () => {
       const value = 'https://youtube.com/@carol'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from externalId in consent page content', () => {
       const value = 'https://youtube.com/@testchannel'
       const content = '{"externalId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should prefer the channel own externalId over a featured channel ID on a channel page', () => {
@@ -526,20 +528,22 @@ describe('youtubeHandler', () => {
         {"externalId":"UC1234567890"}
       `
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from externalChannelId on a video page', () => {
       const value = 'https://youtube.com/watch?v=dQw4w9WgXcQ'
       const content = '{"externalChannelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should return empty array when @handle content has no channel ID', () => {
       const value = 'https://youtube.com/@nonexistent'
 
-      expect(youtubeHandler.resolve(value, '<html>No channel ID here</html>')).toHaveLength(0)
+      const entries = youtubeHandler.resolve(value, { content: '<html>No channel ID here</html>' })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array for video page without content', () => {
@@ -550,14 +554,14 @@ describe('youtubeHandler', () => {
       const value = 'https://youtube.com/watch?v=abc123'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from /shorts/{id} URL content', () => {
       const value = 'https://youtube.com/shorts/abc123'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
   })
 

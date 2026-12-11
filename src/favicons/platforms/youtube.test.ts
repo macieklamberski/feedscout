@@ -49,7 +49,7 @@ describe('youtubeHandler', () => {
         { uri: 'https://yt3.googleusercontent.com/abc123=s900-c-k-c0x00ffffff-no-rj' },
       ]
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content: channelHtml })).toEqual(expected)
     })
 
     it('should return og:image avatar for a channel ID page', async () => {
@@ -58,7 +58,7 @@ describe('youtubeHandler', () => {
         { uri: 'https://yt3.googleusercontent.com/abc123=s900-c-k-c0x00ffffff-no-rj' },
       ]
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content: channelHtml })).toEqual(expected)
     })
 
     it('should return og:image avatar at s900 when the page names a smaller size', async () => {
@@ -68,40 +68,40 @@ describe('youtubeHandler', () => {
         { uri: 'https://yt3.googleusercontent.com/abc123=s900-c-k-c0x00ffffff-no-rj' },
       ]
 
-      expect(await youtubeHandler.resolve(value, content)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return owner thumbnail at s900 for a watch page', async () => {
       const value = 'https://www.youtube.com/watch?v=abc123'
       const expected = [{ uri: 'https://yt3.ggpht.com/def456=s900-c-k-c0x00ffffff-no-rj' }]
 
-      expect(await youtubeHandler.resolve(value, watchHtml)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content: watchHtml })).toEqual(expected)
     })
 
     it('should return owner thumbnail at s900 for a youtu.be short link', async () => {
       const value = 'https://youtu.be/abc123'
       const expected = [{ uri: 'https://yt3.ggpht.com/def456=s900-c-k-c0x00ffffff-no-rj' }]
 
-      expect(await youtubeHandler.resolve(value, watchHtml)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content: watchHtml })).toEqual(expected)
     })
 
     it('should return owner thumbnail at s900 for a live page', async () => {
       const value = 'https://www.youtube.com/live/abc123'
       const expected = [{ uri: 'https://yt3.ggpht.com/def456=s900-c-k-c0x00ffffff-no-rj' }]
 
-      expect(await youtubeHandler.resolve(value, watchHtml)).toEqual(expected)
+      expect(await youtubeHandler.resolve(value, { content: watchHtml })).toEqual(expected)
     })
 
     it('should return empty array for a watch page without owner thumbnail', async () => {
       const value = 'https://www.youtube.com/watch?v=abc123'
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toHaveLength(0)
+      expect(await youtubeHandler.resolve(value, { content: channelHtml })).toHaveLength(0)
     })
 
     it('should return empty array for a channel page without og:image', async () => {
       const value = 'https://www.youtube.com/@creator'
 
-      expect(await youtubeHandler.resolve(value, '<html></html>')).toHaveLength(0)
+      expect(await youtubeHandler.resolve(value, { content: '<html></html>' })).toHaveLength(0)
     })
 
     it('should return empty array when content is missing', async () => {
@@ -111,7 +111,7 @@ describe('youtubeHandler', () => {
     it('should return empty array for a playlist page', async () => {
       const value = 'https://www.youtube.com/playlist?list=PLabc123'
 
-      expect(await youtubeHandler.resolve(value, channelHtml)).toHaveLength(0)
+      expect(await youtubeHandler.resolve(value, { content: channelHtml })).toHaveLength(0)
     })
   })
 })

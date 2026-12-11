@@ -75,7 +75,7 @@ export const getXenforoPage = (
 }
 
 export const xenforoHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isXenforoHtml }, url)) {
       return false
     }
@@ -83,7 +83,7 @@ export const xenforoHandler: PlatformHandler = {
     return parseXenforoUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getXenforoPage(url, content)
     const match = xenforo.pages.readUrl(url, { isAnyHost: true })
 

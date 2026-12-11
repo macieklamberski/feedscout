@@ -477,42 +477,47 @@ describe('getDspacePage', () => {
 describe('dspaceHandler', () => {
   describe('match', () => {
     it('should match a DSpace page', () => {
-      expect(dspaceHandler.match('https://example.com/', statelessHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/', { content: statelessHtml })).toBe(true)
     })
 
     it('should match a DSpace 6 page by its generator and feed link', () => {
-      expect(dspaceHandler.match('https://example.com/xmlui/', xmluiHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/xmlui/', { content: xmluiHtml })).toBe(true)
     })
 
     it('should match a DSpace 1.6 JSPUI page', () => {
       const value = 'https://example.com/rdpc/handle/123456789/100'
 
-      expect(dspaceHandler.match(value, jspuiLegacyCollectionHtml)).toBe(true)
+      expect(dspaceHandler.match(value, { content: jspuiLegacyCollectionHtml })).toBe(true)
     })
 
     it('should not match a page with the DSpace generator and no feed link', () => {
       const value = 'https://example.com/'
       const content = '<meta name="generator" content="DSpace 1.6.2">'
 
-      expect(dspaceHandler.match(value, content)).toBe(false)
+      expect(dspaceHandler.match(value, { content })).toBe(false)
     })
 
     it('should match a JSPUI page that links a feed', () => {
-      expect(dspaceHandler.match('https://example.com/', jspuiHomeHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/', { content: jspuiHomeHtml })).toBe(true)
     })
 
     it('should match an XMLUI page that links a feed', () => {
       const value = 'https://example.com/handle/10183/1'
 
-      expect(dspaceHandler.match(value, xmluiCommunityHtml, cocoonHeaders)).toBe(true)
+      const isMatch = dspaceHandler.match(value, {
+        content: xmluiCommunityHtml,
+        headers: cocoonHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a JSPUI page that links no feed', () => {
-      expect(dspaceHandler.match('https://example.com/', jspuiItemHtml)).toBe(false)
+      expect(dspaceHandler.match('https://example.com/', { content: jspuiItemHtml })).toBe(false)
     })
 
     it('should not match a Cocoon page without content', () => {
-      expect(dspaceHandler.match('https://example.com/', undefined, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match('https://example.com/', { headers: cocoonHeaders })).toBe(false)
     })
 
     it('should not match a Cocoon page with a feed link of another shape', () => {
@@ -529,20 +534,20 @@ describe('dspaceHandler', () => {
         <link rel="alternate">
       `
 
-      expect(dspaceHandler.match(value, content, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match(value, { content, headers: cocoonHeaders })).toBe(false)
     })
 
     it('should not match a Cocoon page with a feed link that is not an alternate', () => {
       const value = 'https://example.com/'
       const content = '<link rel="stylesheet" href="/feed/rss_2.0/site">'
 
-      expect(dspaceHandler.match(value, content, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match(value, { content, headers: cocoonHeaders })).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(dspaceHandler.resolve('not-a-url', statelessHtml)).toHaveLength(0)
+      expect(dspaceHandler.resolve('not-a-url', { content: statelessHtml })).toHaveLength(0)
     })
 
     it('should return the collection and site feeds for a collection', () => {
@@ -566,7 +571,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
 
     it('should return the community and site feeds for a community', () => {
@@ -590,7 +595,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 page', () => {
@@ -602,7 +607,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, jspuiCollectionHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: jspuiCollectionHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 community page', () => {
@@ -618,7 +623,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, xmluiCommunityHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: xmluiCommunityHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 home page', () => {
@@ -630,7 +635,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, jspuiHomeHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: jspuiHomeHtml })).toEqual(expected)
     })
 
     it('should return the site feeds for the home page', () => {
@@ -646,7 +651,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
   })
 })

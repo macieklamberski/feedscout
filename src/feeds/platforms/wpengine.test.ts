@@ -87,7 +87,7 @@ describe('wpengineHandler', () => {
         },
       ]
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(expected)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(expected)
     })
 
     const subPathPostFeeds: Array<DiscoverUriEntry> = [
@@ -150,14 +150,14 @@ describe('wpengineHandler', () => {
         </html>
       `
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(subPathPostFeeds)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(subPathPostFeeds)
     })
 
     it('should read the sub-path as a post on a front page whose theme ships no body class', () => {
       const value = 'https://example.wpengine.com/resources/'
       const content = '<html><body></body></html>'
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(subPathPostFeeds)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(subPathPostFeeds)
     })
 
     it('should return feed URLs for blog', () => {

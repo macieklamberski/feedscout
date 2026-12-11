@@ -105,11 +105,11 @@ describe('jugemHandler', () => {
     })
 
     it('should match a custom domain carrying the marker', () => {
-      expect(jugemHandler.match('http://blog.example.com/', faviconHtml)).toBe(true)
+      expect(jugemHandler.match('http://blog.example.com/', { content: faviconHtml })).toBe(true)
     })
 
     it('should not match the jugem.jp portal carrying the marker', () => {
-      expect(jugemHandler.match('https://jugem.jp/', faviconHtml)).toBe(false)
+      expect(jugemHandler.match('https://jugem.jp/', { content: faviconHtml })).toBe(false)
     })
   })
 
@@ -159,7 +159,7 @@ describe('jugemHandler', () => {
         },
       ]
 
-      expect(jugemHandler.resolve(value, faviconHtml)).toEqual(expected)
+      expect(jugemHandler.resolve(value, { content: faviconHtml })).toEqual(expected)
     })
   })
 
