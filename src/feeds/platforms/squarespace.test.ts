@@ -81,6 +81,22 @@ describe('squarespaceHandler', () => {
       expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return the category and collection feeds for a page filtered by query', () => {
+      const value = 'https://site.example/blog?category=Bible+Talks'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://site.example/blog?category=Bible%20Talks&format=rss',
+          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
+        },
+        {
+          uri: 'https://site.example/blog?format=rss',
+          hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
+        },
+      ]
+
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return the tag and collection feeds for a tag path', () => {
       const value = 'https://site.example/blog/tag/podcast'
       const expected: Array<DiscoverUriEntry> = [

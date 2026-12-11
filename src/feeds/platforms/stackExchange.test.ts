@@ -67,6 +67,11 @@ describe('stackExchangeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://stackoverflow.com/questions/tagged/javascript'],
+      [true, 'https://serverfault.com/users/123'],
+      [true, 'https://askubuntu.com/questions/tagged/apt'],
+      [true, 'https://stackapps.com/'],
+      [true, 'https://mathoverflow.net/questions/tagged/algebra'],
+      [true, 'https://meta.mathoverflow.net/'],
       [false, 'https://example.com/questions'],
     ]
 
