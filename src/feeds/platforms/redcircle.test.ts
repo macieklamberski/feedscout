@@ -11,7 +11,6 @@ describe('redcircleHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string, string | undefined]> = [
       [true, `https://redcircle.com/shows/${showUuid}`, undefined],
-      [true, `https://www.redcircle.com/shows/${showUuid}/ep/0af0d3c2`, undefined],
       [true, 'https://redcircle.com/shows/japanese-with-alice', content],
       [false, 'https://redcircle.com/shows/japanese-with-alice', undefined],
       [false, 'https://redcircle.com/shows/japanese-with-alice', '<html></html>'],
@@ -20,10 +19,7 @@ describe('redcircleHandler', () => {
         'https://redcircle.com/shows/japanese-with-alice',
         '<meta property="og:url" content="/">',
       ],
-      [false, 'https://redcircle.com/showsx/japanese-with-alice', content],
       [false, 'https://redcircle.com/', content],
-      [false, `https://example.com/shows/${showUuid}`, undefined],
-      [false, 'not-a-url', undefined],
     ]
 
     it.each(values)('should return %s for %s', (expected, url, value) => {

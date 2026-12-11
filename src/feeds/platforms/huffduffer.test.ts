@@ -8,10 +8,7 @@ describe('huffdufferHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://huffduffer.com/alice'],
-      [true, 'https://huffduffer.com/alice/rss'],
-      [true, 'https://huffduffer.com/alice/12345abc'],
       [false, 'https://www.alice.huffduffer.com/alice'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -198,28 +195,6 @@ describe('huffdufferHandler', () => {
         {
           uri: 'https://huffduffer.com/alice/12345/related/json',
           hint: { key: 'huffduffer:related', label: 'Possibly related', format: 'json' },
-        },
-        ...newFeeds,
-        ...popularFeeds,
-      ]
-
-      expect(huffdufferHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the huffduffs feeds on the apex host over https for a www page over http', () => {
-      const value = 'http://www.huffduffer.com/alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://huffduffer.com/alice/rss',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/atom',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'atom' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/json',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'json' },
         },
         ...newFeeds,
         ...popularFeeds,

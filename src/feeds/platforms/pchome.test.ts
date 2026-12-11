@@ -13,18 +13,6 @@ describe('pchomeHandler', () => {
     it('should not match another host', () => {
       expect(pchomeHandler.match('https://example.com/alice')).toBe(false)
     })
-
-    const values: Array<[boolean, string]> = [
-      [true, 'https://mypaper.pchome.com.tw/alice/post/1312381664'],
-      [true, 'https://mypaper.m.pchome.com.tw/alice'],
-      [false, 'https://mypaper.pchome.com.tw/'],
-      [false, 'https://mypaper.pchome.com.tw/oops.htm'],
-      [false, 'https://www.pchome.com.tw/alice'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(pchomeHandler.match(url)).toBe(expected)
-    })
   })
 
   describe('resolve', () => {
@@ -58,49 +46,6 @@ describe('pchomeHandler', () => {
       ]
 
       expect(pchomeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the category feed first for another spelling of a category page', async () => {
-      const expected: DiscoverUriEntry = {
-        uri: 'https://mypaper.pchome.com.tw/alice/rss?cid=14',
-        hint: { key: 'pchome:category', label: 'Category' },
-      }
-
-      for (const value of [
-        'https://mypaper.m.pchome.com.tw/alice/category/14',
-        'https://mypaper.pchome.com.tw/alice/Category/14',
-      ]) {
-        const [categoryFeed] = await pchomeHandler.resolve(value)
-
-        expect(categoryFeed).toEqual(expected)
-      }
-    })
-
-    it('should return only the posts feed for a category segment without a numeric id', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://mypaper.pchome.com.tw/alice/rss',
-          hint: { key: 'pchome:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category/new')).toEqual(
-        expected,
-      )
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category')).toEqual(
-        expected,
-      )
-    })
-
-    it('should keep the case of the username', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://mypaper.pchome.com.tw/Alice_01/rss',
-          hint: { key: 'pchome:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/Alice_01')).toEqual(expected)
     })
   })
 

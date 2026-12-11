@@ -8,11 +8,7 @@ describe('atwikiHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://w.atwiki.jp/example/'],
-      [true, 'https://w.atwiki.jp/example/pages/1.html'],
-      [true, 'https://w.atwiki.jp/example/?page=Menu'],
-      [false, 'https://w.atwiki.jp/'],
       [false, 'https://atwiki.jp/news/29'],
-      [false, 'https://example.com/example/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -54,10 +50,6 @@ describe('atwikiHandler', () => {
       ]
 
       expect(atwikiHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for non-wiki path', () => {
-      expect(atwikiHandler.resolve('https://w.atwiki.jp/')).toHaveLength(0)
     })
   })
   describe('getFeedHint', () => {

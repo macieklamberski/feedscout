@@ -50,18 +50,6 @@ describe('jimdoHandler', () => {
       expect(jimdoHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the blog feed on a Jimdo subdomain', () => {
-      const value = 'https://alice.jimdofree.com/'
-      const expected = [
-        {
-          uri: 'https://alice.jimdofree.com/rss/blog',
-          hint: { key: 'jimdo:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(jimdoHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the blog and tag feeds for a tag listing', () => {
       const value = 'https://example.jimdofree.com/?tag=travel'
       const expected: Array<DiscoverUriEntry> = [

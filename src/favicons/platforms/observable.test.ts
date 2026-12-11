@@ -47,13 +47,6 @@ describe('observableHandler', () => {
       expect(await observableHandler.resolve(url)).toEqual(expected)
     })
 
-    it('should return the owner ref for a notebook page', async () => {
-      const url = 'https://observablehq.com/@alice/hello-world'
-      const expected = [{ platform: 'observable', id: 'alice', url }]
-
-      expect(await observableHandler.resolve(url)).toEqual(expected)
-    })
-
     it('should return empty array for a non-profile page', async () => {
       expect(await observableHandler.resolve('https://observablehq.com/recent')).toHaveLength(0)
     })

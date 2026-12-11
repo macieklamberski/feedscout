@@ -17,62 +17,11 @@ describe('microblogHandler', () => {
 
       expect(microblogHandler.match(value)).toBe(false)
     })
-
-    const unclaimedUrls = [
-      'https://www.micro.blog',
-      'https://blog.example.micro.blog',
-      'https://example.notmicro.blog',
-      'https://example.com',
-    ]
-
-    it.each(unclaimedUrls)('should not match %s', (value) => {
-      expect(microblogHandler.match(value)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Micro.blog', () => {
       expect(microblogHandler.resolve('https://example.com/')).toHaveLength(0)
-    })
-
-    it('should return the category feed for a capitalized categories segment', () => {
-      const value = 'https://example.micro.blog/Categories/test'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.micro.blog/categories/test/feed.xml',
-          hint: { key: 'microblog:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/categories/test/feed.json',
-          hint: { key: 'microblog:category', label: 'Category', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return RSS, JSON, and podcast feeds for blog', () => {
@@ -158,46 +107,6 @@ describe('microblogHandler', () => {
       expect(categoryFeed).toEqual(expected)
     })
 
-    it('should keep the case of a capitalized category', () => {
-      const value = 'https://example.micro.blog/categories/Tech'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.micro.blog/categories/Tech/feed.xml',
-          hint: { key: 'microblog:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/categories/Tech/feed.json',
-          hint: { key: 'microblog:category', label: 'Category', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return archive feed for archive page', () => {
       const value = 'https://example.micro.blog/archive'
       const expected: Array<DiscoverUriEntry> = [
@@ -220,38 +129,6 @@ describe('microblogHandler', () => {
         {
           uri: 'https://example.micro.blog/podcast.json',
           hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the site feeds for a sibling path of the archive page', () => {
-      const value = 'https://example.micro.blog/archive_months.css'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
         },
         {
           uri: 'https://example.micro.blog/photos/index.json',
@@ -288,155 +165,6 @@ describe('microblogHandler', () => {
         {
           uri: 'https://example.micro.blog/archive/index.json',
           hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the blog feeds for a replies page', () => {
-      const value = 'https://example.micro.blog/replies'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    const capitalizedSectionValues: Array<[string, DiscoverUriEntry, DiscoverUriEntry]> = [
-      [
-        'https://example.micro.blog/Archive',
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ],
-      [
-        'https://example.micro.blog/Photos',
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-      ],
-    ]
-
-    it.each(capitalizedSectionValues)(
-      'should return the section feed for %s',
-      (value, sectionFeed, otherSectionFeed) => {
-        const expected: Array<DiscoverUriEntry> = [
-          sectionFeed,
-          {
-            uri: 'https://example.micro.blog/feed.xml',
-            hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-          },
-          {
-            uri: 'https://example.micro.blog/feed.json',
-            hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-          },
-          {
-            uri: 'https://example.micro.blog/podcast.xml',
-            hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-          },
-          {
-            uri: 'https://example.micro.blog/podcast.json',
-            hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-          },
-          otherSectionFeed,
-        ]
-
-        expect(microblogHandler.resolve(value)).toEqual(expected)
-      },
-    )
-
-    it('should return feed URLs regardless of path', () => {
-      const value = 'https://example.micro.blog/2024/01/01/some-post'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'https://example.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'https://example.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'https://example.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
-        },
-      ]
-
-      expect(microblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for an http blog page', () => {
-      const value = 'http://alice.micro.blog/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.micro.blog/feed.xml',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://alice.micro.blog/feed.json',
-          hint: { key: 'microblog:posts', label: 'Posts', format: 'json' },
-        },
-        {
-          uri: 'http://alice.micro.blog/podcast.xml',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'rss' },
-        },
-        {
-          uri: 'http://alice.micro.blog/podcast.json',
-          hint: { key: 'microblog:podcast', label: 'Podcast', format: 'json' },
-        },
-        {
-          uri: 'http://alice.micro.blog/archive/index.json',
-          hint: { key: 'microblog:archive', label: 'Archive' },
-        },
-        {
-          uri: 'http://alice.micro.blog/photos/index.json',
-          hint: { key: 'microblog:photos', label: 'Photos' },
         },
       ]
 

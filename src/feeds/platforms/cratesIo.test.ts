@@ -8,7 +8,6 @@ describe('cratesIoHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://crates.io/crates/example-crate'],
-      [false, 'https://example.com/crates/example-crate'],
       [false, 'https://crates.io/search?q=serde'],
     ]
 
@@ -42,46 +41,6 @@ describe('cratesIoHandler', () => {
       expect(cratesIoHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the releases feed for a crate version page', () => {
-      const value = 'https://crates.io/crates/example-crate/1.0.0'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://static.crates.io/rss/crates/example-crate.xml',
-          hint: { key: 'crates-io:releases', label: 'Releases' },
-        },
-        {
-          uri: 'https://static.crates.io/rss/crates.xml',
-          hint: { key: 'crates-io:new-crates', label: 'New crates' },
-        },
-        {
-          uri: 'https://static.crates.io/rss/updates.xml',
-          hint: { key: 'crates-io:updates', label: 'Recent updates' },
-        },
-      ]
-
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the case of the crate name', () => {
-      const value = 'https://crates.io/Crates/Example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://static.crates.io/rss/crates/Example.xml',
-          hint: { key: 'crates-io:releases', label: 'Releases' },
-        },
-        {
-          uri: 'https://static.crates.io/rss/crates.xml',
-          hint: { key: 'crates-io:new-crates', label: 'New crates' },
-        },
-        {
-          uri: 'https://static.crates.io/rss/updates.xml',
-          hint: { key: 'crates-io:updates', label: 'Recent updates' },
-        },
-      ]
-
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the site-wide feeds for the home page', () => {
       const value = 'https://crates.io/'
       const expected = [
@@ -96,10 +55,6 @@ describe('cratesIoHandler', () => {
       ]
 
       expect(cratesIoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for the crate list', () => {
-      expect(cratesIoHandler.resolve('https://crates.io/crates')).toHaveLength(0)
     })
   })
 

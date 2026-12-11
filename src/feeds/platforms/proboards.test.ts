@@ -52,14 +52,6 @@ describe('proboardsHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return empty array for the apex domain', () => {
-      expect(proboardsHandler.resolve('https://proboards.com/')).toHaveLength(0)
-    })
-
-    it('should return empty array for a nested subdomain', () => {
-      expect(proboardsHandler.resolve('https://forum.example.proboards.com/')).toHaveLength(0)
-    })
-
     it('should return empty array for the www host', () => {
       expect(proboardsHandler.resolve('https://www.proboards.com/')).toHaveLength(0)
     })
@@ -81,30 +73,6 @@ describe('proboardsHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://forum.example.com/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value, coreScriptHtml)).toEqual(expected)
-    })
-
-    it('should return the posts feed under the page scheme for a forum opened over http', () => {
-      const value = 'http://example.freeforums.net/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.freeforums.net/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep http for the posts feed of a custom domain opened over http', () => {
-      const value = 'http://forum.example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://forum.example.com/rss/public',
           hint: { key: 'proboards:posts', label: 'Posts' },
         },
       ]

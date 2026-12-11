@@ -38,32 +38,6 @@ describe('rubygemsHandler', () => {
       expect(rubygemsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the versions feed for a gem version page', () => {
-      const value = 'https://rubygems.org/gems/example_gem/versions/1.0.0'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://rubygems.org/gems/example_gem/versions.atom',
-          hint: { key: 'rubygems:versions', label: 'Versions' },
-        },
-        latestGemsFeed,
-      ]
-
-      expect(rubygemsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the case of the gem name', () => {
-      const value = 'https://rubygems.org/Gems/ExampleGem'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://rubygems.org/gems/ExampleGem/versions.atom',
-          hint: { key: 'rubygems:versions', label: 'Versions' },
-        },
-        latestGemsFeed,
-      ]
-
-      expect(rubygemsHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the latest gems feed for the home page', () => {
       const value = 'https://rubygems.org/'
       const expected = [

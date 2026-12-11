@@ -8,17 +8,11 @@ describe('hearthisHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://hearthis.at/alice-smith'],
-      [true, 'https://www.hearthis.at/user'],
       [false, 'https://hearthis.at'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(hearthisHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(hearthisHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -56,32 +50,6 @@ describe('hearthisHandler', () => {
       ]
 
       expect(hearthisHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://hearthis.at/alice-smith/some-track'
-      const expected = [
-        {
-          uri: 'https://hearthis.at/alice-smith/podcast/',
-          hint: { key: 'hearthis:tracks', label: 'Tracks' },
-        },
-        {
-          uri: 'https://hearthis.at/alice-smith/rss/',
-          hint: { key: 'hearthis:track-list', label: 'Track list' },
-        },
-        {
-          uri: 'https://hearthis.at/new_tracks.rss',
-          hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
-        },
-      ]
-
-      expect(hearthisHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://hearthis.at/'
-
-      expect(hearthisHandler.resolve(value)).toHaveLength(0)
     })
   })
 

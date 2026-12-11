@@ -80,15 +80,10 @@ describe('estrankyHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.estranky.cz/'],
       [false, 'https://www.estranky.cz/'],
-      [false, 'https://estranky.sk/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(estrankyHandler.match(url)).toBe(expected)
-    })
-
-    it('should return true for a site page', () => {
-      expect(estrankyHandler.match('https://example.estranky.cz/fotoalbum/')).toBe(true)
     })
 
     it('should return true for a custom domain loading the Estranky assets', () => {

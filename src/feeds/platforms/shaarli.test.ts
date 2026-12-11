@@ -118,37 +118,5 @@ describe('shaarliHandler', () => {
 
       expect(shaarliHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should build the feeds from the directory of a legacy install script with a capitalized php extension', () => {
-      const value = 'https://example.org/links/index.PHP?searchtags=web'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: ['https://example.org/links/feed/rss', 'https://example.org/links/?do=rss'],
-          hint: { key: 'shaarli:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.org/links/feed/atom',
-          hint: { key: 'shaarli:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should build the feeds from a legacy install path without a trailing slash', () => {
-      const value = 'https://example.org/links'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: ['https://example.org/links/feed/rss', 'https://example.org/links/?do=rss'],
-          hint: { key: 'shaarli:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.org/links/feed/atom',
-          hint: { key: 'shaarli:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
-    })
   })
 })

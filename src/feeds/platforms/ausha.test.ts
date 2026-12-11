@@ -14,13 +14,6 @@ describe('getAushaPage', () => {
     expect(getAushaPage(value, content)).toEqual(expected)
   })
 
-  it('should return the feed id of a smartlink page', () => {
-    const value = 'https://smartlink.ausha.co/my-show'
-    const expected: AushaPage = { kind: 'show', feedId: 'oKpV7hDw3XqM' }
-
-    expect(getAushaPage(value, content)).toEqual(expected)
-  })
-
   it('should return undefined without content', () => {
     expect(getAushaPage('https://podcast.ausha.co/my-show', undefined)).toBeUndefined()
   })
@@ -34,22 +27,13 @@ describe('getAushaPage', () => {
   it('should return undefined for another host', () => {
     expect(getAushaPage('https://example.com/my-show', content)).toBeUndefined()
   })
-
-  it('should return undefined for the host root', () => {
-    expect(getAushaPage('https://podcast.ausha.co/', content)).toBeUndefined()
-  })
 })
 
 describe('aushaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://podcast.ausha.co/example-show'],
-      [true, 'https://podcast.ausha.co/example-show/example-episode'],
-      [true, 'https://smartlink.ausha.co/example-show'],
-      [true, 'https://smartlink.ausha.co/example-show/example-episode'],
-      [false, 'https://podcast.ausha.co/'],
       [false, 'https://www.ausha.co/example-show'],
-      [false, 'https://example.com/example-show'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

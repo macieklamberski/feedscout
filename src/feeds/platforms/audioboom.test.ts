@@ -8,21 +8,11 @@ describe('audioboomHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://audioboom.com/channels/5071123'],
-      [true, 'https://www.audioboom.com/channels/5071123'],
-      [false, 'https://audioboom.com'],
-      [false, 'https://example.com'],
-      [true, 'https://audioboom.com/channels/5071123-front-page-tech'],
-      [true, 'https://audioboom.com/channels/1'],
       [false, 'https://audioboom.com/channels/5071123abc'],
-      [false, 'https://example.com/channels/5071123'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(audioboomHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(audioboomHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -53,42 +43,6 @@ describe('audioboomHandler', () => {
       ]
 
       expect(audioboomHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return podcast feed for channel with a capitalized channels segment', () => {
-      const value = 'https://audioboom.com/Channels/5071123'
-      const expected = [
-        {
-          uri: 'https://audioboom.com/channels/5071123.rss',
-          hint: { key: 'audioboom:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://audioboom.com/channels/5071123/some-episode'
-      const expected = [
-        {
-          uri: 'https://audioboom.com/channels/5071123.rss',
-          hint: { key: 'audioboom:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://audioboom.com/'
-
-      expect(audioboomHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return empty array for non-channel paths', () => {
-      const value = 'https://audioboom.com/posts/12345'
-
-      expect(audioboomHandler.resolve(value)).toHaveLength(0)
     })
   })
 

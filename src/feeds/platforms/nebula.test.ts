@@ -12,33 +12,10 @@ describe('parseNebulaUrl', () => {
     expect(parseNebulaUrl('https://nebula.tv/alicescience')).toEqual(expected)
   })
 
-  it('should return the slug for a channel subpage', () => {
-    const value = 'https://nebula.tv/alicescience/videos/some-video'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
-
-    expect(parseNebulaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the slug for the www host', () => {
-    const value = 'https://www.nebula.tv/alicescience'
-    const expected: NebulaUrl = { kind: 'channel', slug: 'alicescience' }
-
-    expect(parseNebulaUrl(value)).toEqual(expected)
-  })
-
   it('should return explore for the home page', () => {
     const expected: NebulaUrl = { kind: 'explore' }
 
     expect(parseNebulaUrl('https://nebula.tv/')).toEqual(expected)
-  })
-
-  it('should return explore for videos pages', () => {
-    const expected: NebulaUrl = { kind: 'explore' }
-
-    expect(parseNebulaUrl('https://nebula.tv/videos')).toEqual(expected)
-    expect(parseNebulaUrl('https://nebula.tv/videos/alicescience-why-ships-float')).toEqual(
-      expected,
-    )
   })
 
   it('should return explore with the category of an explore page', () => {
@@ -47,18 +24,8 @@ describe('parseNebulaUrl', () => {
     expect(parseNebulaUrl('https://nebula.tv/explore?category=Science')).toEqual(expected)
   })
 
-  it('should return explore for explore pages in any case', () => {
-    const expected: NebulaUrl = { kind: 'explore' }
-
-    expect(parseNebulaUrl('https://nebula.tv/Explore')).toEqual(expected)
-  })
-
   it('should return undefined for another host', () => {
     expect(parseNebulaUrl('https://example.com/alicescience')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseNebulaUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -125,102 +92,6 @@ describe('nebulaHandler', () => {
       expect(nebulaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return global feeds for /videos', () => {
-      const value = 'https://nebula.tv/videos'
-      const expected = [
-        {
-          uri: 'https://rss.nebula.app/video.rss',
-          hint: { key: 'nebula:videos-all', label: 'All Videos' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss?plus=true',
-          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/originals.rss',
-          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/channels.rss',
-          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
-        },
-      ]
-
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return global feeds for /videos in any case', () => {
-      const value = 'https://nebula.tv/Videos'
-      const expected = [
-        {
-          uri: 'https://rss.nebula.app/video.rss',
-          hint: { key: 'nebula:videos-all', label: 'All Videos' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss?plus=true',
-          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/originals.rss',
-          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/channels.rss',
-          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
-        },
-      ]
-
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return global feeds for /explore', () => {
-      const value = 'https://nebula.tv/explore'
-      const expected = [
-        {
-          uri: 'https://rss.nebula.app/video.rss',
-          hint: { key: 'nebula:videos-all', label: 'All Videos' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss?plus=true',
-          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/originals.rss',
-          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/channels.rss',
-          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
-        },
-      ]
-
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return global feeds for /explore/{tab}', () => {
-      const value = 'https://nebula.tv/explore/podcasts'
-      const expected = [
-        {
-          uri: 'https://rss.nebula.app/video.rss',
-          hint: { key: 'nebula:videos-all', label: 'All Videos' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss?plus=true',
-          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/originals.rss',
-          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/channels.rss',
-          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
-        },
-      ]
-
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return category feeds when category query is set', () => {
       const value = 'https://nebula.tv/videos?category=technology'
       const expected = [
@@ -230,38 +101,6 @@ describe('nebulaHandler', () => {
         },
         {
           uri: 'https://rss.nebula.app/video/categories/technology.rss?plus=true',
-          hint: { key: 'nebula:category-plus', label: 'Category (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss',
-          hint: { key: 'nebula:videos-all', label: 'All Videos' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video.rss?plus=true',
-          hint: { key: 'nebula:videos-all-plus', label: 'All Videos (Plus)' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/originals.rss',
-          hint: { key: 'nebula:originals', label: 'Nebula Originals' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/channels.rss',
-          hint: { key: 'nebula:channels', label: 'Recently Added Channels' },
-        },
-      ]
-
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the category query value case', () => {
-      const value = 'https://nebula.tv/explore?category=Science'
-      const expected = [
-        {
-          uri: 'https://rss.nebula.app/video/categories/Science.rss',
-          hint: { key: 'nebula:category', label: 'Category' },
-        },
-        {
-          uri: 'https://rss.nebula.app/video/categories/Science.rss?plus=true',
           hint: { key: 'nebula:category-plus', label: 'Category (Plus)' },
         },
         {

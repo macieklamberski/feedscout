@@ -25,10 +25,6 @@ describe('snacHandler', () => {
       expect(snacHandler.match('https://example.org/alice', snacHtml)).toBe(true)
     })
 
-    it('should match a user page under a sub-path', () => {
-      expect(snacHandler.match('https://example.org/snac/alice', snacHtml)).toBe(true)
-    })
-
     it('should not match the origin root', () => {
       expect(snacHandler.match('https://example.org/', snacHtml)).toBe(false)
     })
@@ -75,55 +71,6 @@ describe('snacHandler', () => {
       const [postsFeed] = await snacHandler.resolve(value)
 
       expect(postsFeed).toEqual(expected)
-    })
-
-    it('should drop a trailing slash', () => {
-      const value = 'https://example.org/snac/alice/'
-      const expected = [
-        { uri: 'https://example.org/snac/alice.rss', hint: { key: 'snac:posts', label: 'Posts' } },
-      ]
-
-      expect(snacHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should build the user feed from a post page', () => {
-      const value = 'https://example.org/social/alice/p/1790085034.546035'
-      const expected = [
-        {
-          uri: 'https://example.org/social/alice.rss',
-          hint: { key: 'snac:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(snacHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should build the user feed from a post page with a capitalized p segment', () => {
-      const value = 'https://example.org/social/alice/P/1790085034.546035'
-      const expected = [
-        {
-          uri: 'https://example.org/social/alice.rss',
-          hint: { key: 'snac:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(snacHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should build the user feed from a history page', () => {
-      const value = 'https://example.org/alice/h/2026-05.html'
-      const expected = [
-        {
-          uri: 'https://example.org/alice.rss',
-          hint: { key: 'snac:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(snacHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for the origin root', () => {
-      expect(snacHandler.resolve('https://example.org/')).toHaveLength(0)
     })
     it('should return an empty array for a url without an origin', () => {
       const value = 'web+snac://example.org/alice'

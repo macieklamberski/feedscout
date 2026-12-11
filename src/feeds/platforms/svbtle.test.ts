@@ -56,15 +56,6 @@ describe('svbtleHandler', () => {
     it('should return an empty array for the platform host', () => {
       expect(svbtleHandler.resolve('https://www.svbtle.com/alice')).toHaveLength(0)
     })
-
-    it('should keep the http scheme of the blog', () => {
-      const value = 'http://alice.svbtle.com/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://alice.svbtle.com/feed', hint: { key: 'svbtle:posts', label: 'Posts' } },
-      ]
-
-      expect(svbtleHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

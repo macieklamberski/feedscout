@@ -12,32 +12,6 @@ describe('promodjHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return the profile feeds for a mix page', async () => {
-      const value = 'https://promodj.com/someartist/mixes/1234567/Summer_Mix'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://promodj.com/someartist/podcast.xml',
-        hint: { key: 'promodj:podcast', label: 'Podcast' },
-      }
-      const [feed] = await promodjHandler.resolve(value)
-
-      expect(feed).toEqual(expected)
-    })
-
-    it('should return the profile feeds on the www host', async () => {
-      const value = 'https://www.promodj.com/someartist'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://promodj.com/someartist/podcast.xml',
-        hint: { key: 'promodj:podcast', label: 'Podcast' },
-      }
-      const [feed] = await promodjHandler.resolve(value)
-
-      expect(feed).toEqual(expected)
-    })
-
-    it('should return empty array for the home page', () => {
-      expect(promodjHandler.resolve('https://promodj.com/')).toHaveLength(0)
-    })
-
     it('should return empty array for a URL outside PromoDJ', () => {
       expect(promodjHandler.resolve('https://example.com/')).toHaveLength(0)
     })

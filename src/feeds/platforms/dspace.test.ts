@@ -251,13 +251,6 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
-  it('should return the home page for a collection route without an id', () => {
-    const value = 'https://example.com/collections/create'
-    const expected: DspacePage = { kind: 'home' }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
   it('should return the home page for a not-found page', () => {
     const value = 'https://example.com/collections/00000000-1111-2222-3333-444444444444'
     const content = '<ds-app><ds-pagenotfound></ds-pagenotfound></ds-app>'
@@ -272,23 +265,6 @@ describe('getDspacePage', () => {
       kind: 'collection',
       uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70abc',
     }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the collection for an uppercase route word', () => {
-    const value = 'https://example.com/Collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })

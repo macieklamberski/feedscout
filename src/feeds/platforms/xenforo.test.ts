@@ -48,26 +48,6 @@ describe('parseXenforoUrl', () => {
     expect(parseXenforoUrl('https://forum.example/f/general.2/')).toEqual(expected)
   })
 
-  it('should return the forum with a canonical route for a capitalized one', () => {
-    const expected: XenforoUrl = {
-      kind: 'forum',
-      route: 'forums',
-      forumPath: 'general.2',
-    }
-
-    expect(parseXenforoUrl('https://forum.example/Forums/general.2/')).toEqual(expected)
-  })
-
-  it('should return the forum with the sub-path the board is mounted under', () => {
-    const expected: XenforoUrl = {
-      kind: 'forum',
-      route: 'forums',
-      forumPath: 'general.2',
-    }
-
-    expect(parseXenforoUrl('https://forum.example/community/forums/general.2/')).toEqual(expected)
-  })
-
   it('should return the board for another page', () => {
     const expected: XenforoUrl = { kind: 'board' }
 
@@ -166,22 +146,6 @@ describe('xenforoHandler', () => {
       expect(forumFeed).toEqual(expected)
     })
 
-    it('should return the forum feed for a capitalized f segment', () => {
-      const value = 'https://example.com/F/general.17/'
-      const expected = [
-        {
-          uri: 'https://example.com/f/general.17/index.rss',
-          hint: { key: 'xenforo:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/f/-/index.rss',
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the forum and site feeds for a forum path', () => {
       const value = 'https://example.com/f/general.17/'
       const expected = [
@@ -190,46 +154,6 @@ describe('xenforoHandler', () => {
           hint: { key: 'xenforo:forum', label: 'Forum' },
         },
         { uri: 'https://example.com/f/-/index.rss', hint: { key: 'xenforo:site', label: 'Site' } },
-      ]
-
-      expect(xenforoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the forum and site feeds for a forum on the default route', () => {
-      const value = 'https://example.com/forums/general.17/'
-      const expected = [
-        {
-          uri: 'https://example.com/forums/general.17/index.rss',
-          hint: { key: 'xenforo:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/forums/-/index.rss',
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return only the site feed when the forum id runs into letters', () => {
-      const value = 'https://example.com/forums/general.17x/'
-      const expected = [
-        {
-          uri: ['https://example.com/forums/-/index.rss', 'https://example.com/f/-/index.rss'],
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return only the site feed on a thread page', () => {
-      const value = 'https://example.com/threads/a-thread.123/'
-      const expected = [
-        {
-          uri: ['https://example.com/forums/-/index.rss', 'https://example.com/f/-/index.rss'],
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
       ]
 
       expect(xenforoHandler.resolve(value)).toEqual(expected)

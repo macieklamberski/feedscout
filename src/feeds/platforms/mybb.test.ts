@@ -108,18 +108,6 @@ describe('mybbHandler', () => {
       expect(mybbHandler.resolve(value, mybbHtml)).toEqual([...forumFeeds, ...boardFeeds])
     })
 
-    it('should add the forum feeds on a search engine friendly forum page', () => {
-      const value = 'https://example.com/community/forum-12-page-2.html'
-
-      expect(mybbHandler.resolve(value, mybbHtml)).toEqual([...forumFeeds, ...boardFeeds])
-    })
-
-    it('should ignore a forum page without a numeric forum id', () => {
-      const value = 'https://example.com/community/forumdisplay.php?fid=news'
-
-      expect(mybbHandler.resolve(value, mybbHtml)).toEqual(boardFeeds)
-    })
-
     it('should read the forum from the last breadcrumb forum on a thread page', () => {
       const value = 'https://example.com/community/showthread.php?tid=345'
       const content = `

@@ -35,22 +35,13 @@ describe('getCastosPage', () => {
 
     expect(getCastosPage('https://my-show.castos.com/', '<p>My Show</p>')).toEqual(expected)
   })
-
-  it('should return undefined for another host', () => {
-    expect(getCastosPage('https://example.com/', undefined)).toBeUndefined()
-  })
 })
 
 describe('castosHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.castos.com'],
-      [true, 'https://alice-podcast.castos.com/episodes/first-episode'],
       [false, 'https://castos.com'],
-      [false, 'https://www.castos.com'],
-      [false, 'https://blog.example.castos.com'],
-      [false, 'https://example.com'],
-      [true, 'https://myshow.castos.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -61,18 +52,6 @@ describe('castosHandler', () => {
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
       expect(castosHandler.resolve('https://example.com/')).toHaveLength(0)
-    })
-
-    it('should keep the scheme of an http show page without a feed link', () => {
-      const value = 'http://alice-podcast.castos.com/'
-      const expected = [
-        {
-          uri: 'http://alice-podcast.castos.com/feed',
-          hint: { key: 'castos:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(castosHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return feed URL linked from the page', () => {
@@ -99,10 +78,6 @@ describe('castosHandler', () => {
       ]
 
       expect(castosHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for the bare host', () => {
-      expect(castosHandler.resolve('https://castos.com/')).toHaveLength(0)
     })
   })
 

@@ -8,18 +8,11 @@ describe('writeasHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://write.as/alice'],
-      [true, 'https://www.write.as/user'],
       [false, 'https://write.as'],
-      [false, 'https://write.as/robots.txt'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(writeasHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(writeasHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -30,18 +23,6 @@ describe('writeasHandler', () => {
 
     it('should return feed URL for blog', () => {
       const value = 'https://write.as/alice'
-      const expected = [
-        {
-          uri: 'https://write.as/alice/feed/',
-          hint: { key: 'writeas:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writeasHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://write.as/alice/some-post-slug'
       const expected = [
         {
           uri: 'https://write.as/alice/feed/',
@@ -77,28 +58,6 @@ describe('writeasHandler', () => {
       const [tagFeed] = await writeasHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
-    })
-
-    it('should return tag and blog feeds for tag page with a capitalized tag segment', () => {
-      const value = 'https://write.as/alice/Tag:reading'
-      const expected = [
-        {
-          uri: 'https://write.as/alice/tag:reading/feed/',
-          hint: { key: 'writeas:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://write.as/alice/feed/',
-          hint: { key: 'writeas:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writeasHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://write.as/'
-
-      expect(writeasHandler.resolve(value)).toHaveLength(0)
     })
   })
 

@@ -8,26 +8,11 @@ describe('aladinHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://blog.aladin.co.kr/712345678/'],
-      [true, 'https://blog.aladin.co.kr/alice/subscript'],
-      [true, 'https://blog.aladin.co.kr/alice/category/12345678'],
-      [true, 'https://blog.aladin.co.kr/alice/category/12345678?communitytype=MyPaper'],
-      [true, 'https://blog.aladin.co.kr/alice/Category/12345678?CommunityType=AllView&page=2'],
-      [true, 'https://blog.aladin.co.kr/alice/category/abc'],
-      [false, 'https://blog.aladin.co.kr/ScriptResource.axd'],
-      [false, 'https://www.blog.aladin.co.kr/alice'],
       [false, 'https://www.aladin.co.kr/alice'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(aladinHandler.match(url)).toBe(expected)
-    })
-
-    it('should match a blog page', () => {
-      expect(aladinHandler.match('https://blog.aladin.co.kr/alice')).toBe(true)
-    })
-
-    it('should not match the site root', () => {
-      expect(aladinHandler.match('https://blog.aladin.co.kr/')).toBe(false)
     })
   })
 

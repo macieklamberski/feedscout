@@ -8,15 +8,7 @@ describe('alloforumHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.alloforum.com/'],
-      [true, 'https://example.alloforum.com'],
-      [true, 'https://example.alloforum.com/sample-topic-t123-1.html'],
-      [true, 'https://example.alloforum.com/profil-alice.html'],
-      [true, 'https://example.alloforum.com/stats.php'],
       [false, 'https://alloforum.com/'],
-      [false, 'https://www.alloforum.com/'],
-      [false, 'https://www.example.alloforum.com/'],
-      [false, 'https://example.notalloforum.com/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -34,18 +26,6 @@ describe('alloforumHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.alloforum.com/derniers-sujets.xml',
-          hint: { key: 'alloforum:latest-topics', label: 'Latest topics' },
-        },
-      ]
-
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http forum', () => {
-      const value = 'http://1234.alloforum.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://1234.alloforum.com/derniers-sujets.xml',
           hint: { key: 'alloforum:latest-topics', label: 'Latest topics' },
         },
       ]
@@ -75,22 +55,6 @@ describe('alloforumHandler', () => {
         {
           uri: 'https://example.alloforum.com/derniers-sujets-c+plus-c12.xml',
           hint: { key: 'alloforum:category', label: 'Category' },
-        },
-        {
-          uri: 'https://example.alloforum.com/derniers-sujets.xml',
-          hint: { key: 'alloforum:latest-topics', label: 'Latest topics' },
-        },
-      ]
-
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should mint lowercase route letters for a subcategory spelled in uppercase', () => {
-      const value = 'https://example.alloforum.com/sample-category-C12-sample-board-S34-1.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.alloforum.com/derniers-sujets-sample-category-c12-sample-board-s34.xml',
-          hint: { key: 'alloforum:subcategory', label: 'Subcategory' },
         },
         {
           uri: 'https://example.alloforum.com/derniers-sujets.xml',

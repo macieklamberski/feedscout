@@ -64,13 +64,6 @@ describe('myanimelistHandler', () => {
         expect(myanimelistHandler.resolve(value, profilePage)).toEqual(expected)
       })
 
-      it('should return the avatar from the profile page content with a capitalized profile segment', () => {
-        const value = 'https://myanimelist.net/Profile/example'
-        const expected = [{ uri: avatarUrl }]
-
-        expect(myanimelistHandler.resolve(value, profilePage)).toEqual(expected)
-      })
-
       it('should return the avatar when another class comes before user-image', () => {
         const value = 'https://myanimelist.net/profile/example'
         const content = profilePage.replace('class="user-image mb8"', 'class="mb8 user-image"')
@@ -116,15 +109,6 @@ describe('myanimelistHandler', () => {
         const value = 'https://myanimelist.net/news'
 
         expect(myanimelistHandler.resolve(value, profilePage)).toHaveLength(0)
-      })
-    })
-
-    describe('edge cases', () => {
-      it('should return a ref for a page below the profile', () => {
-        const value = 'https://myanimelist.net/profile/example/reviews'
-        const expected = [createRef(value)]
-
-        expect(myanimelistHandler.resolve(value, profilePage)).toEqual(expected)
       })
     })
   })

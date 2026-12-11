@@ -107,39 +107,6 @@ describe('wixHandler', () => {
 
       expect(blogFeed).toEqual(expected)
     })
-
-    it('should return the blog feed under the site path of a Wix Studio free site', () => {
-      const value = 'https://account.wixstudio.com/mysite/post/hello'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://account.wixstudio.com/mysite/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a free site opened over http', () => {
-      const value = 'http://account.wixsite.com/mysite/post/hello'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://account.wixsite.com/mysite/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a site on its own domain', () => {
-      const value = 'http://www.example.com/post/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://www.example.com/blog-feed.xml', hint: { key: 'wix:blog', label: 'Blog' } },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

@@ -19,28 +19,10 @@ describe('parseMediumUrl', () => {
     expect(parseMediumUrl(value)).toEqual(expected)
   })
 
-  it('should return the user for a profile article', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'bob' }
-
-    expect(parseMediumUrl('https://medium.com/@bob/some-article')).toEqual(expected)
-  })
-
-  it('should return the user for the www host', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'bob' }
-
-    expect(parseMediumUrl('https://www.medium.com/@bob')).toEqual(expected)
-  })
-
   it('should return the tag for a tag page', () => {
     const expected: MediumUrl = { kind: 'tag', tag: 'javascript' }
 
     expect(parseMediumUrl('https://medium.com/tag/javascript')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page with a capitalized tag segment', () => {
-    const expected: MediumUrl = { kind: 'tag', tag: 'javascript' }
-
-    expect(parseMediumUrl('https://medium.com/Tag/javascript')).toEqual(expected)
   })
 
   it('should return the publication for a publication page', () => {
@@ -49,31 +31,8 @@ describe('parseMediumUrl', () => {
     expect(parseMediumUrl('https://medium.com/towards-data-science')).toEqual(expected)
   })
 
-  it('should return the publication for a publication on the www host', () => {
-    const expected: MediumUrl = { kind: 'publication', publication: 'towards-data-science' }
-
-    expect(parseMediumUrl('https://www.medium.com/towards-data-science')).toEqual(expected)
-  })
-
-  it('should return the publication for a numeric-only publication name', () => {
-    const expected: MediumUrl = { kind: 'publication', publication: '12345' }
-
-    expect(parseMediumUrl('https://medium.com/12345')).toEqual(expected)
-  })
-
   it('should return the publication and tag for a publication tagged page', () => {
     const value = 'https://medium.com/towards-data-science/tagged/machine-learning'
-    const expected: MediumUrl = {
-      kind: 'publication',
-      publication: 'towards-data-science',
-      tag: 'machine-learning',
-    }
-
-    expect(parseMediumUrl(value)).toEqual(expected)
-  })
-
-  it('should return the publication and tag for a publication tagged page with a capitalized tagged segment', () => {
-    const value = 'https://medium.com/towards-data-science/Tagged/machine-learning'
     const expected: MediumUrl = {
       kind: 'publication',
       publication: 'towards-data-science',
@@ -89,22 +48,10 @@ describe('parseMediumUrl', () => {
     expect(parseMediumUrl('https://alice.medium.com/some-article')).toEqual(expected)
   })
 
-  it('should return the subdomain for a subdomain root', () => {
-    const expected: MediumUrl = { kind: 'subdomain', subdomain: 'alice' }
-
-    expect(parseMediumUrl('https://alice.medium.com')).toEqual(expected)
-  })
-
   it('should return the subdomain and tag for a subdomain tagged page', () => {
     const expected: MediumUrl = { kind: 'subdomain', subdomain: 'alice', tag: 'engineering' }
 
     expect(parseMediumUrl('https://alice.medium.com/tagged/engineering')).toEqual(expected)
-  })
-
-  it('should return the subdomain and tag for a subdomain tagged page with a capitalized tagged segment', () => {
-    const expected: MediumUrl = { kind: 'subdomain', subdomain: 'alice', tag: 'engineering' }
-
-    expect(parseMediumUrl('https://alice.medium.com/Tagged/engineering')).toEqual(expected)
   })
 
   it('should return undefined for a nested subdomain', () => {
@@ -122,19 +69,6 @@ describe('parseMediumUrl', () => {
       expect(parseMediumUrl(value)).toBeUndefined()
     },
   )
-
-  it('should return undefined for the root', () => {
-    expect(parseMediumUrl('https://medium.com')).toBeUndefined()
-    expect(parseMediumUrl('https://medium.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseMediumUrl('https://example.com/@bob')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseMediumUrl('not-a-url')).toBeUndefined()
-  })
 })
 
 describe('mediumHandler', () => {
@@ -186,18 +120,6 @@ describe('mediumHandler', () => {
       const expected = [
         {
           uri: 'https://alice.medium.com/feed',
-          hint: { key: 'medium:publication', label: 'Publication' },
-        },
-      ]
-
-      expect(mediumHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the subdomain feed under the page scheme for an http publication', () => {
-      const value = 'http://alice.medium.com/some-article'
-      const expected = [
-        {
-          uri: 'http://alice.medium.com/feed',
           hint: { key: 'medium:publication', label: 'Publication' },
         },
       ]

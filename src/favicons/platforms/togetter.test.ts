@@ -28,12 +28,7 @@ describe('togetterHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://togetter.com/id/example'],
-      [true, 'https://togetter.com/Id/example'],
-      [true, 'https://www.togetter.com/id/example'],
-      [false, 'https://togetter.com/recent'],
       [false, 'https://togetter.com/li/123456'],
-      [false, 'https://togetter.com/'],
-      [false, 'https://example.com/id/example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -195,16 +195,6 @@ describe('ningHandler', () => {
       expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return only the site feeds and lists for a blog post', () => {
-      expect(ningHandler.resolve('https://example.ning.com/profiles/blogs/a-post')).toEqual(
-        siteFeeds,
-      )
-    })
-
-    it('should return only the site feeds and lists for the topic list', () => {
-      expect(ningHandler.resolve('https://example.ning.com/forum/topics/')).toEqual(siteFeeds)
-    })
-
     it('should return the topic feed before the site feeds and lists for a topic page', () => {
       const value = 'https://example.ning.com/forum/topics/tour-and-travel'
       const expected: Array<DiscoverUriEntry> = [

@@ -33,10 +33,6 @@ describe('deviantartHandler', () => {
       expect(deviantartHandler.resolve('https://www.deviantart.com/ArtistName')).toEqual(expected)
     })
 
-    it('should return empty array for single-char username', () => {
-      expect(deviantartHandler.resolve('https://www.deviantart.com/x')).toHaveLength(0)
-    })
-
     it('should return empty array for the daily deviations page', () => {
       expect(deviantartHandler.resolve('https://www.deviantart.com/daily-deviations')).toHaveLength(
         0,

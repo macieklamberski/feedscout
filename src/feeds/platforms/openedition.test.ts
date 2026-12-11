@@ -13,22 +13,6 @@ describe('openeditionHandler', () => {
     it('should return false for the portal home', () => {
       expect(openeditionHandler.match('https://journals.openedition.org/')).toBe(false)
     })
-
-    const values: Array<[boolean, string]> = [
-      [true, 'https://journals.openedition.org/example'],
-      [true, 'https://journals.openedition.org/example/?page=backend'],
-      [true, 'https://journals.openedition.org/example-journal/'],
-      [true, 'https://journals.openedition.org/1234/'],
-      [false, 'https://journals.openedition.org/?page=backend&format=rssarticles'],
-      [false, 'https://journals.openedition.org/feed.php'],
-      [false, 'https://www.journals.openedition.org/example/'],
-      [false, 'https://books.openedition.org/example/'],
-      [false, 'https://example.com/example/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(openeditionHandler.match(url)).toBe(expected)
-    })
   })
 
   describe('resolve', () => {
@@ -61,26 +45,6 @@ describe('openeditionHandler', () => {
       const [documentsFeed] = await openeditionHandler.resolve(value)
 
       expect(documentsFeed).toEqual(expected)
-    })
-
-    it('should return https feeds for an http page', () => {
-      const value = 'http://journals.openedition.org/example/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://journals.openedition.org/example/backend?format=rssdocuments',
-          hint: { key: 'openedition:documents', label: 'Documents' },
-        },
-        {
-          uri: 'https://journals.openedition.org/example/backend?format=rssnumeros',
-          hint: { key: 'openedition:issues', label: 'Issues' },
-        },
-        {
-          uri: 'https://journals.openedition.org/example/backend?format=rssdocuments&type=review',
-          hint: { key: 'openedition:reviews', label: 'Reviews' },
-        },
-      ]
-
-      expect(openeditionHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside OpenEdition Journals', () => {

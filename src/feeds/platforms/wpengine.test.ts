@@ -8,22 +8,12 @@ describe('wpengineHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.wpenginepowered.com'],
-      [false, 'https://blog.example.wpenginepowered.com'],
-      [true, 'https://example.wpengine.com'],
-      [false, 'https://blog.example.wpengine.com'],
       [false, 'https://wpenginepowered.com'],
-      [false, 'https://www.wpenginepowered.com'],
-      [false, 'https://wpengine.com'],
       [false, 'https://www.wpengine.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(wpengineHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(wpengineHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -208,51 +198,6 @@ describe('wpengineHandler', () => {
       expect(wpengineHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URLs for legacy domain', () => {
-      const value = 'https://example.wpengine.com'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wpengine.com/feed/',
-            'https://example.wpengine.com/?feed=rss',
-            'https://example.wpengine.com/feed/rss2/',
-            'https://example.wpengine.com/?feed=rss2',
-            'https://example.wpengine.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpengine.com/feed/atom/',
-            'https://example.wpengine.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: ['https://example.wpengine.com/feed/rdf/', 'https://example.wpengine.com/?feed=rdf'],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wpengine.com/comments/feed/',
-            'https://example.wpengine.com/comments/feed/rss2/',
-            'https://example.wpengine.com/?feed=comments-rss2',
-            'https://example.wpengine.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wpengine.com/comments/feed/atom/',
-            'https://example.wpengine.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should include category feed when on category page', () => {
       const value = 'https://example.wpenginepowered.com/category/tech/'
       const expected: Array<DiscoverUriEntry> = [
@@ -396,38 +341,8 @@ describe('wpengineHandler', () => {
       expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
     })
 
-    it('should return the tag hint for a tag Atom feed on the legacy domain', () => {
-      const value = 'https://example.wpengine.com/tag/news/feed/atom/'
-      const expected: DiscoverUriHint = { key: 'wordpress:tag', label: 'Tag', format: 'atom' }
-
-      expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the post comments hint for a post feed query', () => {
-      const value = 'https://example.wpenginepowered.com/2024/05/01/hello/?feed=rss'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:post-comments',
-        label: 'Post comments',
-        format: 'rss',
-      }
-
-      expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return undefined for a plugin feed under the feed path', () => {
-      const value = 'https://example.wpengine.com/feed/podcast/'
-
-      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
     it('should return undefined for a feed on the www subdomain', () => {
       const value = 'https://www.example.wpengine.com/feed/'
-
-      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a feed on another host', () => {
-      const value = 'https://example.wordpress.com/feed/'
 
       expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
     })

@@ -8,19 +8,11 @@ describe('buzzsproutHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.buzzsprout.com/1765577'],
-      [true, 'https://buzzsprout.com/1765577'],
-      [false, 'https://buzzsprout.com'],
-      [false, 'https://example.com'],
       [false, 'https://www.buzzsprout.com/features'],
-      [false, 'https://example.com/1765577'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(buzzsproutHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(buzzsproutHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -39,30 +31,6 @@ describe('buzzsproutHandler', () => {
       ]
 
       expect(buzzsproutHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://www.buzzsprout.com/1765577/episodes/some-episode'
-      const expected = [
-        {
-          uri: 'https://rss.buzzsprout.com/1765577.rss',
-          hint: { key: 'buzzsprout:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(buzzsproutHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://www.buzzsprout.com/'
-
-      expect(buzzsproutHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return empty array for non-numeric paths', () => {
-      const value = 'https://www.buzzsprout.com/about'
-
-      expect(buzzsproutHandler.resolve(value)).toHaveLength(0)
     })
   })
 

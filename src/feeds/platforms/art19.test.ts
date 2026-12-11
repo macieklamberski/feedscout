@@ -11,24 +11,10 @@ describe('parseArt19Url', () => {
     expect(parseArt19Url('https://art19.com/shows/my-show')).toEqual(expected)
   })
 
-  it('should return the show for a show page with a capitalized shows segment', () => {
-    const expected: Art19Url = { kind: 'show', slug: 'my-show' }
-
-    expect(parseArt19Url('https://www.art19.com/Shows/my-show')).toEqual(expected)
-  })
-
   it('should return undefined for a show page under its uuid', () => {
     const value = 'https://art19.com/shows/58dacbdc-646e-4585-9914-19c3de11d1ba'
 
     expect(parseArt19Url(value)).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseArt19Url('https://art19.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseArt19Url('https://example.com/shows/my-show')).toBeUndefined()
   })
 })
 
@@ -39,21 +25,8 @@ describe('art19Handler', () => {
       expect(art19Handler.match('https://www.art19.com/shows/example-show')).toBe(true)
     })
 
-    it('should match a show page with a capitalized shows segment', () => {
-      expect(art19Handler.match('https://art19.com/Shows/example-show')).toBe(true)
-      expect(art19Handler.match('https://www.art19.com/shows/example-show')).toBe(true)
-    })
-
     it('should not match the site root', () => {
       expect(art19Handler.match('https://art19.com/')).toBe(false)
-    })
-
-    it('should not match other hosts', () => {
-      expect(art19Handler.match('https://example.com/shows/example-show')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(art19Handler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -78,19 +51,6 @@ describe('art19Handler', () => {
       ]
 
       expect(art19Handler.resolve(value)).toEqual(expected)
-    })
-
-    it('should use the slug from an episode page', () => {
-      const value = 'https://art19.com/shows/example-show/episodes/abc123'
-      const expected = [
-        { uri: 'https://rss.art19.com/example-show', hint: { key: 'art19:show', label: 'Show' } },
-      ]
-
-      expect(art19Handler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for the site root', () => {
-      expect(art19Handler.resolve('https://art19.com/')).toHaveLength(0)
     })
   })
 

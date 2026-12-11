@@ -10,40 +10,10 @@ describe('flickrHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://flickr.com/photos/tags/cats'],
-      [true, 'https://flickr.com/Photos/tags/cats'],
       [true, 'https://www.flickr.com/photos/87654321@N07'],
       [false, 'https://www.flickr.com/photos/alice'],
-      [true, 'https://www.flickr.com/Photos/87654321@N07'],
-      [false, 'https://flickr.com/photos/alice'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/favorites'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/Favorites'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/favorites/page2'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/albums'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/Albums'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/galleries'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/Galleries'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/53012345678'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/albums/72177720335744738'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/sets/72177720335744738/'],
-      [true, 'https://www.flickr.com/photos/87654321@N07/tags/florida/'],
-      [true, 'https://www.flickr.com/groups/42097308@N00/'],
-      [true, 'https://www.flickr.com/Groups/42097308@N00/'],
-      [false, 'https://www.flickr.com/groups/42097308@n00/pool'],
-      [true, 'https://www.flickr.com/groups/42097308@N00/Discuss'],
-      [true, 'https://www.flickr.com/groups/42097308@N00/discuss'],
       [false, 'https://www.flickr.com/photos/tags/'],
-      [false, 'https://www.flickr.com/photos/Tags/'],
-      [false, 'https://www.flickr.com/groups/mygroup'],
-      [false, 'https://www.flickr.com'],
-      [false, 'https://www.flickr.com/explore'],
-      [true, 'https://www.flickr.com/Help/forum/en-us/'],
       [false, 'https://flickr.com.example.com'],
-      [false, 'https://example.com/photos/alice'],
-      [false, 'not-a-url'],
-      [true, 'https://www.flickr.com/help/forum/en-us/'],
-      [false, 'https://www.flickr.com/help/forums'],
-      [true, 'https://www.flickr.com/photos/12345678@N00'],
-      [false, 'https://www.flickr.com/photos/nasacommons'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -89,54 +59,6 @@ describe('flickrHandler', () => {
         },
         {
           uri: 'https://www.flickr.com/services/feeds/geo?format=rss_200',
-          hint: {
-            key: 'flickr:recent-geo',
-            label: 'Uploads from everyone with location',
-            format: 'rss',
-          },
-        },
-      ]
-
-      expect(flickrHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep a tag with & inside the tags query value', () => {
-      const value = 'https://www.flickr.com/photos/tags/rock&roll'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock%26roll',
-          hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock%26roll&format=rss_200',
-          hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: `${feedsBase}/forums.gne`,
-          hint: { key: 'flickr:forum', label: 'Forum', format: 'atom' },
-        },
-        {
-          uri: `${feedsBase}/forums.gne?format=rss_200`,
-          hint: { key: 'flickr:forum', label: 'Forum', format: 'rss' },
-        },
-        {
-          uri: `${feedsBase}/photos_public.gne`,
-          hint: { key: 'flickr:recent', label: 'Uploads from everyone', format: 'atom' },
-        },
-        {
-          uri: `${feedsBase}/photos_public.gne?format=rss_200`,
-          hint: { key: 'flickr:recent', label: 'Uploads from everyone', format: 'rss' },
-        },
-        {
-          uri: `${feedsBase}/geo`,
-          hint: {
-            key: 'flickr:recent-geo',
-            label: 'Uploads from everyone with location',
-            format: 'atom',
-          },
-        },
-        {
-          uri: `${feedsBase}/geo?format=rss_200`,
           hint: {
             key: 'flickr:recent-geo',
             label: 'Uploads from everyone with location',

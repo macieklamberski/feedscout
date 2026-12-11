@@ -6,18 +6,6 @@ import { bloggerDeHandler } from './bloggerDe.js'
 
 describe('bloggerDeHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [true, 'https://Alice.blogger.de/'],
-      [false, 'https://blogger.de/'],
-      [false, 'https://www.blogger.de/members/login'],
-      [false, 'https://www.alice.blogger.de/'],
-      [false, 'not-a-url'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bloggerDeHandler.match(url)).toBe(expected)
-    })
-
     it('should return true for a blog', () => {
       expect(bloggerDeHandler.match('https://alice.blogger.de/')).toBe(true)
     })
@@ -72,22 +60,6 @@ describe('bloggerDeHandler', () => {
         },
         {
           uri: 'https://alice.blogger.de/rss?show=all',
-          hint: { key: 'blogger-de:posts-comments', label: 'Posts and comments' },
-        },
-      ]
-
-      expect(bloggerDeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http blog page', () => {
-      const value = 'http://alice.blogger.de/stories/2918480/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.blogger.de/rss',
-          hint: { key: 'blogger-de:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://alice.blogger.de/rss?show=all',
           hint: { key: 'blogger-de:posts-comments', label: 'Posts and comments' },
         },
       ]

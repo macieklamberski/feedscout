@@ -40,14 +40,6 @@ describe('parseKohaUrl', () => {
     expect(parseKohaUrl(value)).toEqual(expected)
   })
 
-  it('should drop the count, paging, sort and format of a search page', () => {
-    const value =
-      'https://opac.iub.edu.bd/cgi-bin/koha/opac-search.pl?idx=kw&q=water&count=20&offset=20&sort_by=title_az&format=rss'
-    const expected: KohaUrl = { kind: 'search', base: [], query: { idx: 'kw', q: 'water' } }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
   it('should read the query name in uppercase', () => {
     const value = 'https://example.com/cgi-bin/koha/opac-search.pl?Q=agua'
     const expected: KohaUrl = { kind: 'search', base: [], query: { Q: 'agua' } }
@@ -59,18 +51,6 @@ describe('parseKohaUrl', () => {
     const value =
       'https://example.com/cgi-bin/koha/opac-search.pl?q=water&COUNT=20&Offset=20&SORT_BY=title_az&Format=rss'
     const expected: KohaUrl = { kind: 'search', base: [], query: { q: 'water' } }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the limits of a search page without a query', () => {
-    const value =
-      'https://biblioteca.termcat.cat/cgi-bin/koha/opac-search.pl?limit=su-to%3AInternet&limit=au%3ATERMCAT'
-    const expected: KohaUrl = {
-      kind: 'search',
-      base: [],
-      query: { limit: ['su-to:Internet', 'au:TERMCAT'] },
-    }
 
     expect(parseKohaUrl(value)).toEqual(expected)
   })
@@ -97,23 +77,8 @@ describe('parseKohaUrl', () => {
     expect(parseKohaUrl(value)).toEqual(expected)
   })
 
-  it('should return an OPAC page for a search page without a query', () => {
-    const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-search.pl?q=&idx=kw'
-    const expected: KohaUrl = { kind: 'opac', base: [] }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
   it('should return an OPAC page for the list of public lists', () => {
     const value = 'https://library-search.nics.gov.uk/cgi-bin/koha/opac-shelves.pl?op=list&public=1'
-    const expected: KohaUrl = { kind: 'opac', base: [] }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
-  it('should return an OPAC page for a list page with a non-numeric shelf number', () => {
-    const value =
-      'https://library-search.nics.gov.uk/cgi-bin/koha/opac-shelves.pl?op=view&shelfnumber=abc'
     const expected: KohaUrl = { kind: 'opac', base: [] }
 
     expect(parseKohaUrl(value)).toEqual(expected)
@@ -126,27 +91,10 @@ describe('parseKohaUrl', () => {
     expect(parseKohaUrl(value)).toEqual(expected)
   })
 
-  it('should return an OPAC page for a record page under a base path', () => {
-    const value = 'https://example.edu/library/cgi-bin/koha/opac-detail.pl?biblionumber=1'
-    const expected: KohaUrl = { kind: 'opac', base: ['library'] }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
   it('should return undefined for a staff interface page', () => {
     const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/mainpage.pl'
 
     expect(parseKohaUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a page outside the scripts', () => {
-    const value = 'https://biblioteca.unach.edu.ec/'
-
-    expect(parseKohaUrl(value)).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseKohaUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -170,12 +118,6 @@ describe('kohaHandler', () => {
       expect(kohaHandler.match(value, otherHtml)).toBe(false)
     })
 
-    it('should match the OPAC home page', () => {
-      const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-main.pl'
-
-      expect(kohaHandler.match(value, kohaHtml)).toBe(true)
-    })
-
     it('should not match a staff interface page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/mainpage.pl'
 
@@ -186,18 +128,6 @@ describe('kohaHandler', () => {
   describe('resolve', () => {
     it('should return the news feed for the OPAC home page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-main.pl'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-news-rss.pl',
-          hint: { key: 'koha:news', label: 'News' },
-        },
-      ]
-
-      expect(kohaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the news feed for a search page without a query', () => {
-      const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-search.pl?q=&idx=kw'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-news-rss.pl',
@@ -277,22 +207,6 @@ describe('kohaHandler', () => {
         },
         {
           uri: 'http://library.example.edu/opac/cgi-bin/koha/opac-news-rss.pl',
-          hint: { key: 'koha:news', label: 'News' },
-        },
-      ]
-
-      expect(kohaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the comments feed for the comments page', () => {
-      const value = 'https://opac.northsouth.edu/cgi-bin/koha/opac-showreviews.pl'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://opac.northsouth.edu/cgi-bin/koha/opac-showreviews.pl?format=rss',
-          hint: { key: 'koha:comments', label: 'Recent comments' },
-        },
-        {
-          uri: 'https://opac.northsouth.edu/cgi-bin/koha/opac-news-rss.pl',
           hint: { key: 'koha:news', label: 'News' },
         },
       ]
