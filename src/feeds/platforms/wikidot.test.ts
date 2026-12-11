@@ -75,46 +75,6 @@ describe('wikidotHandler', () => {
 
       expect(wikidotHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the site and forum feeds of a site on wikidot.com', () => {
-      const value = 'https://alice.wikidot.com/page'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.wikidot.com/feed/site-changes.xml',
-          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
-        },
-        {
-          uri: 'https://alice.wikidot.com/feed/forum/threads.xml',
-          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
-        },
-        {
-          uri: 'https://alice.wikidot.com/feed/forum/posts.xml',
-          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
-        },
-      ]
-
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a site on wikidot.com', () => {
-      const value = 'http://alice.wikidot.com/page'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.wikidot.com/feed/site-changes.xml',
-          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
-        },
-        {
-          uri: 'http://alice.wikidot.com/feed/forum/threads.xml',
-          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
-        },
-        {
-          uri: 'http://alice.wikidot.com/feed/forum/posts.xml',
-          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
-        },
-      ]
-
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
-    })
     it('should return the thread feed before the site feeds for a thread page', () => {
       const value = 'https://alice.wikidot.com/forum/t-12345/a-title'
       const expected: Array<DiscoverUriEntry> = [

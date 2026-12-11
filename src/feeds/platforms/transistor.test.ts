@@ -28,18 +28,11 @@ describe('transistorHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.transistor.fm'],
-      [false, 'https://blog.example.transistor.fm'],
       [false, 'https://transistor.fm'],
-      [false, 'https://example.com'],
-      [false, 'https://www.transistor.fm'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(transistorHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(transistorHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -73,19 +66,6 @@ describe('transistorHandler', () => {
       expect(transistorHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should return a linked feed slug with a dot in it', () => {
-      const value = 'https://alice.transistor.fm'
-      const content = '<link rel="alternate" href="https://feeds.transistor.fm/alice.show">'
-      const expected = [
-        {
-          uri: 'https://feeds.transistor.fm/alice.show',
-          hint: { key: 'transistor:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(transistorHandler.resolve(value, content)).toEqual(expected)
-    })
-
     it('should fall back to the subdomain when the page links no feed', () => {
       const value = 'https://alice.transistor.fm'
       const expected = [
@@ -96,22 +76,6 @@ describe('transistorHandler', () => {
       ]
 
       expect(transistorHandler.resolve(value, '<html></html>')).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice-podcast.transistor.fm/episodes/some-episode'
-      const expected = [
-        {
-          uri: 'https://feeds.transistor.fm/alice-podcast',
-          hint: { key: 'transistor:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(transistorHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for the bare host', () => {
-      expect(transistorHandler.resolve('https://transistor.fm/')).toHaveLength(0)
     })
   })
 

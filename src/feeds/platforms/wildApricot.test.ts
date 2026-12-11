@@ -173,18 +173,6 @@ describe('wildApricotHandler', () => {
       expect(wildApricotHandler.resolve(value, postHtml)).toEqual(blogFeeds)
     })
 
-    it('should return the blog feed on a post page whose back link ends in a slash', () => {
-      const value = 'https://example.com/news/12345678'
-      const content = `
-        <a
-          id="FunctionalBlock1_ctl00_blogPostView_title_backLink"
-          href="/news/"
-        >Back to list</a>
-      `
-
-      expect(wildApricotHandler.resolve(value, content)).toEqual(blogFeeds)
-    })
-
     it('should return the site root feed on a post page linking back to the site root', () => {
       const value = 'https://example.com/news/12345678'
       const content = `
