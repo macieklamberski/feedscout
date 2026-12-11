@@ -54,6 +54,12 @@ describe('wixHandler', () => {
       expect(wixHandler.match('https://example.com/', otherHtml)).toBe(false)
     })
 
+    it('should not match the root of a wixsite.com host', () => {
+      const value = 'https://alice.wixsite.com/'
+
+      expect(wixHandler.match(value, wixHtml)).toBe(false)
+    })
+
     it('should not match a URL that does not parse', () => {
       expect(wixHandler.match('not-a-url', wixHtml)).toBe(false)
     })
@@ -73,16 +79,10 @@ describe('wixHandler', () => {
       expect(wixHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the blog feed at the root of a wixsite.com host', () => {
+    it('should return empty array for the root of a wixsite.com host', () => {
       const value = 'https://alice.wixsite.com/'
-      const expected = [
-        {
-          uri: 'https://alice.wixsite.com/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the blog feed under the site path of a free site', () => {

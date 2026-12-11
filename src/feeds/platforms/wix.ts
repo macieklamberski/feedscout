@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { wix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -26,26 +25,32 @@ export const isWixHeaders = (headers: Headers): boolean => {
   return headers.has('x-wix-request-id')
 }
 
+// A free site reads only on its account host, and a site on its own domain only with any host
+// allowed. An account host outside a free site reads as neither, since its root answers 404.
+const readWixPage = (url: string) => {
+  return wix.pages.readUrl(url) ?? wix.pages.readUrl(url, { isAnyHost: true })
+}
+
 export const wixHandler: PlatformHandler = {
   match: (url, content, headers) => {
     if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
       return false
     }
 
-    return parseUrl(url) !== undefined
+    const page = readWixPage(url)
+
+    return page !== undefined && page.key !== 'asset'
   },
 
   resolve: (url) => {
-    const page = wix.pages.readUrl(url)
+    const page = readWixPage(url)
     const pageFeeds = feeds.forSite(url)
 
-    if (!pageFeeds) {
+    if (!page || page.key === 'asset' || !pageFeeds) {
       return []
     }
 
-    // A free site lives under a path on `{account}.wixsite.com` or `{account}.wixstudio.com`, whose
-    // root answers 404.
-    if (page?.key === 'freeSite') {
+    if (page.key === 'freeSite') {
       return [pageFeeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
     }
 
