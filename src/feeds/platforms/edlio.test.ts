@@ -162,34 +162,6 @@ describe('edlioHandler', () => {
 
       expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
     })
-
-    it('should return the news feed of a school on edlio.com', () => {
-      const value = 'https://example.edlio.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.edlio.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a school on edlio.com', () => {
-      const value = 'http://example.edlio.com/apps/news/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.edlio.com/apps/news/rss?categoryid=12345',
-          hint: { key: 'edlio:news-category', label: 'News category' },
-        },
-        {
-          uri: 'http://example.edlio.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, newsHtml)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

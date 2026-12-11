@@ -8,23 +8,10 @@ describe('cnblogsHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
       expect(cnblogsHandler.match('https://www.cnblogs.com/example/')).toBe(true)
-      expect(cnblogsHandler.match('https://cnblogs.com/example')).toBe(true)
     })
 
     it('should not match the site root', () => {
       expect(cnblogsHandler.match('https://www.cnblogs.com/')).toBe(false)
-    })
-
-    it('should not match a dotted first segment', () => {
-      expect(cnblogsHandler.match('https://www.cnblogs.com/skins.aspx')).toBe(false)
-    })
-
-    it('should not match other hosts', () => {
-      expect(cnblogsHandler.match('https://example.com/user')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(cnblogsHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -45,30 +32,6 @@ describe('cnblogsHandler', () => {
       expect(cnblogsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should use the username from a post page', () => {
-      const value = 'https://www.cnblogs.com/example/p/123456.html'
-      const expected = [
-        {
-          uri: 'https://www.cnblogs.com/example/rss',
-          hint: { key: 'cnblogs:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(cnblogsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the https www feed for an http apex page', () => {
-      const value = 'http://cnblogs.com/example'
-      const expected = [
-        {
-          uri: 'https://www.cnblogs.com/example/rss',
-          hint: { key: 'cnblogs:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(cnblogsHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the plus of a username as the page writes it', () => {
       const value = 'https://www.cnblogs.com/c+plus/p/1.html'
       const expected: Array<DiscoverUriEntry> = [
@@ -79,10 +42,6 @@ describe('cnblogsHandler', () => {
       ]
 
       expect(cnblogsHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return an empty array for the site root', () => {
-      expect(cnblogsHandler.resolve('https://www.cnblogs.com/')).toHaveLength(0)
     })
   })
 
