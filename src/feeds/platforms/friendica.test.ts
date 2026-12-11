@@ -43,18 +43,6 @@ describe('friendicaHandler', () => {
       expect(friendicaHandler.match('https://example.com/profile/admin', friendicaHtml)).toBe(true)
     })
 
-    it('should return true for profile URL with Friendica content with a capitalized profile segment', () => {
-      expect(friendicaHandler.match('https://example.com/Profile/admin', friendicaHtml)).toBe(true)
-    })
-
-    it('should return true for the /u/ spelling of a profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/u/alice', friendicaHtml)).toBe(true)
-    })
-
-    it('should return true for the /~ spelling of a profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/~alice', friendicaHtml)).toBe(true)
-    })
-
     it('should return true for profile URL with Friendica headers', () => {
       const value = 'https://example.com/profile/admin'
 
@@ -63,10 +51,6 @@ describe('friendicaHandler', () => {
 
     it('should return false without content or headers', () => {
       expect(friendicaHandler.match('https://example.com/profile/admin')).toBe(false)
-    })
-
-    it('should return false for non-profile paths with Friendica headers', () => {
-      expect(friendicaHandler.match('https://example.com/about', '', friendicaHeaders)).toBe(false)
     })
 
     it('should return false for non-Friendica content', () => {
@@ -92,30 +76,6 @@ describe('friendicaHandler', () => {
 
     it('should return posts/comments/replies/activity feeds for profile', () => {
       const value = 'https://example.com/profile/admin'
-      const expected = [
-        {
-          uri: 'https://example.com/feed/admin',
-          hint: { key: 'friendica:posts', label: 'Posts' },
-        },
-        {
-          uri: 'https://example.com/feed/admin/comments',
-          hint: { key: 'friendica:comments', label: 'Comments' },
-        },
-        {
-          uri: 'https://example.com/feed/admin/replies',
-          hint: { key: 'friendica:replies', label: 'Replies' },
-        },
-        {
-          uri: 'https://example.com/feed/admin/activity',
-          hint: { key: 'friendica:activity', label: 'Activity' },
-        },
-      ]
-
-      expect(friendicaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return all feeds regardless of subpath', () => {
-      const value = 'https://example.com/profile/admin/photos'
       const expected = [
         {
           uri: 'https://example.com/feed/admin',

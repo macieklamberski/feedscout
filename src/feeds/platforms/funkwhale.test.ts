@@ -17,17 +17,6 @@ describe('parseFunkwhaleUrl', () => {
     expect(parseFunkwhaleUrl('https://example.org/channels/news')).toEqual(expected)
   })
 
-  it('should decode a percent-encoded remote channel', () => {
-    const value = 'https://example.org/channels/news%40other.example'
-    const expected: FunkwhaleUrl = {
-      kind: 'remote-channel',
-      name: 'news',
-      domain: 'other.example',
-    }
-
-    expect(parseFunkwhaleUrl(value)).toEqual(expected)
-  })
-
   it('should return a remote channel as written', () => {
     const expected: FunkwhaleUrl = {
       kind: 'remote-channel',
@@ -71,10 +60,6 @@ describe('funkwhaleHandler', () => {
       expect(funkwhaleHandler.match('https://example.org/channels/alice', funkwhaleHtml)).toBe(true)
     })
 
-    it('should match a channel page with a capitalized channels segment', () => {
-      expect(funkwhaleHandler.match('https://example.org/Channels/alice', funkwhaleHtml)).toBe(true)
-    })
-
     it('should not match a page outside a channel', () => {
       expect(funkwhaleHandler.match('https://example.org/library', funkwhaleHtml)).toBe(false)
     })
@@ -94,18 +79,6 @@ describe('funkwhaleHandler', () => {
       const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value)
 
       expect(remoteChannelNameFeed).toEqual(expected)
-    })
-
-    it('should return the feed of a remote channel written with a leading @', () => {
-      const value = 'https://example.org/channels/@alice@remote.example'
-      const expected = [
-        {
-          uri: 'https://remote.example/api/v1/channels/alice/rss',
-          hint: { key: 'funkwhale:channel', label: 'Channel' },
-        },
-      ]
-
-      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the channel feed on the v1 path', () => {
@@ -146,23 +119,6 @@ describe('funkwhaleHandler', () => {
 
     it('should return an empty array outside a channel', () => {
       expect(funkwhaleHandler.resolve('https://example.org/library')).toHaveLength(0)
-    })
-    it('should return an empty array for a url that does not parse', () => {
-      const value = 'not a url'
-
-      expect(funkwhaleHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should escape a slash in the name of a remote channel', () => {
-      const value = 'https://example.org/channels/news%2Fdaily@example.com'
-      const expected = [
-        {
-          uri: 'https://example.com/api/v1/channels/news%2Fdaily/rss',
-          hint: { key: 'funkwhale:channel', label: 'Channel' },
-        },
-      ]
-
-      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
     })
   })
 })

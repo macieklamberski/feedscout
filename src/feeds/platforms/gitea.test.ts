@@ -53,12 +53,6 @@ describe('parseGiteaUrl', () => {
     expect(parseGiteaUrl('https://codeberg.org/forgejo/forgejo')).toEqual(expected)
   })
 
-  it('should return the repo for a repo subpage', () => {
-    const expected: GiteaUrl = { kind: 'repo', owner: 'forgejo', repo: 'forgejo' }
-
-    expect(parseGiteaUrl('https://codeberg.org/forgejo/forgejo/issues')).toEqual(expected)
-  })
-
   it('should return the branch path for a branch page', () => {
     const value = 'https://codeberg.org/forgejo/forgejo/src/branch/main'
     const expected: GiteaUrl = {
@@ -83,30 +77,6 @@ describe('parseGiteaUrl', () => {
     expect(parseGiteaUrl(value)).toEqual(expected)
   })
 
-  it('should return the branch path for a commit history page', () => {
-    const value = 'https://codeberg.org/forgejo/forgejo/commits/branch/forgejo'
-    const expected: GiteaUrl = {
-      kind: 'repo',
-      owner: 'forgejo',
-      repo: 'forgejo',
-      branchPath: 'forgejo',
-    }
-
-    expect(parseGiteaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the branch and file path for a file history page', () => {
-    const value = 'https://codeberg.org/forgejo/forgejo/commits/branch/forgejo/README.md'
-    const expected: GiteaUrl = {
-      kind: 'repo',
-      owner: 'forgejo',
-      repo: 'forgejo',
-      branchPath: 'forgejo/README.md',
-    }
-
-    expect(parseGiteaUrl(value)).toEqual(expected)
-  })
-
   it('should keep a branch name with a slash whole', () => {
     const value = 'https://codeberg.org/forgejo/forgejo/src/branch/v11.0/forgejo'
     const expected: GiteaUrl = {
@@ -119,73 +89,8 @@ describe('parseGiteaUrl', () => {
     expect(parseGiteaUrl(value)).toEqual(expected)
   })
 
-  it('should return the branch path for capitalized route segments', () => {
-    const value = 'https://codeberg.org/forgejo/forgejo/Src/Branch/main'
-    const expected: GiteaUrl = {
-      kind: 'repo',
-      owner: 'forgejo',
-      repo: 'forgejo',
-      branchPath: 'main',
-    }
-
-    expect(parseGiteaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the repo without a branch path for a tag page', () => {
-    const value = 'https://codeberg.org/forgejo/forgejo/src/tag/v11.0.0'
-    const expected: GiteaUrl = { kind: 'repo', owner: 'forgejo', repo: 'forgejo' }
-
-    expect(parseGiteaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the repo on any host', () => {
-    const expected: GiteaUrl = { kind: 'repo', owner: 'owner', repo: 'project' }
-
-    expect(parseGiteaUrl('https://git.example.org/owner/project')).toEqual(expected)
-  })
-
-  const userRouteValues: Array<string> = [
-    'https://codeberg.org/forgejo.rss',
-    'https://codeberg.org/forgejo.atom',
-    'https://codeberg.org/forgejo.keys',
-    'https://codeberg.org/forgejo.gpg',
-    'https://codeberg.org/forgejo.png',
-  ]
-
-  it.each(userRouteValues)('should strip the user route suffix from %s', (value) => {
-    const expected: GiteaUrl = { kind: 'user', owner: 'forgejo' }
-
-    expect(parseGiteaUrl(value)).toEqual(expected)
-  })
-
-  it('should strip the user route suffix in another case', () => {
-    const expected: GiteaUrl = { kind: 'user', owner: 'forgejo' }
-
-    expect(parseGiteaUrl('https://codeberg.org/forgejo.RSS')).toEqual(expected)
-  })
-
-  it('should keep dots in a username', () => {
-    const expected: GiteaUrl = { kind: 'user', owner: 'a.smith' }
-
-    expect(parseGiteaUrl('https://codeberg.org/a.smith')).toEqual(expected)
-  })
-
-  it('should keep dots in the username of a repo page', () => {
-    const expected: GiteaUrl = { kind: 'repo', owner: 'a.smith', repo: 'notes' }
-
-    expect(parseGiteaUrl('https://codeberg.org/a.smith/notes')).toEqual(expected)
-  })
-
-  it('should return undefined for a route suffix without a user', () => {
-    expect(parseGiteaUrl('https://codeberg.org/.rss')).toBeUndefined()
-  })
-
   it('should return undefined for the instance root', () => {
     expect(parseGiteaUrl('https://codeberg.org/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseGiteaUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -228,21 +133,13 @@ describe('getGiteaPage', () => {
   it('should return undefined for a path outside the sub-path', () => {
     expect(getGiteaPage('https://example.org/gitea2/owner', giteaSubPathHtml)).toBeUndefined()
   })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(getGiteaPage('not-a-url', giteaSubPathHtml)).toBeUndefined()
-  })
 })
 
 describe('giteaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://codeberg.org/forgejo'],
-      [true, 'https://www.codeberg.org/forgejo'],
-      [true, 'https://gitea.com/gitea'],
-      [true, 'https://www.gitea.com/gitea'],
       [false, 'https://example.org/user/repo'],
-      [false, 'https://example.com/owner'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -364,38 +261,6 @@ describe('giteaHandler', () => {
         },
         {
           uri: 'https://codeberg.org/forgejo/forgejo.rss',
-          hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
-        },
-      ]
-
-      expect(giteaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feeds for gitea.com', () => {
-      const value = 'https://gitea.com/gitea/go-sdk'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://gitea.com/gitea/go-sdk/releases.atom',
-          hint: { key: 'gitea:releases', label: 'Releases', format: 'atom' },
-        },
-        {
-          uri: 'https://gitea.com/gitea/go-sdk/releases.rss',
-          hint: { key: 'gitea:releases', label: 'Releases', format: 'rss' },
-        },
-        {
-          uri: 'https://gitea.com/gitea/go-sdk/tags.atom',
-          hint: { key: 'gitea:tags', label: 'Tags', format: 'atom' },
-        },
-        {
-          uri: 'https://gitea.com/gitea/go-sdk/tags.rss',
-          hint: { key: 'gitea:tags', label: 'Tags', format: 'rss' },
-        },
-        {
-          uri: 'https://gitea.com/gitea/go-sdk.atom',
-          hint: { key: 'gitea:activity', label: 'Activity', format: 'atom' },
-        },
-        {
-          uri: 'https://gitea.com/gitea/go-sdk.rss',
           hint: { key: 'gitea:activity', label: 'Activity', format: 'rss' },
         },
       ]

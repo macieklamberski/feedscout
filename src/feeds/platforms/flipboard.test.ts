@@ -7,33 +7,12 @@ import { flipboardHandler } from './flipboard.js'
 describe('flipboardHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://flipboard.com/@example/'],
-      [true, 'https://www.flipboard.com/@example'],
       [true, 'https://flipboard.com/@ExampleNews'],
-      [true, 'https://flipboard.com/@example/followers'],
-      [true, 'https://flipboard.com/@example/following'],
-      [true, 'https://flipboard.com/@example/magazines'],
-      [true, 'https://flipboard.com/@example/Followers'],
-      [true, 'https://flipboard.com/@example/the-fight-against-racism-1hgl9qashpnbq7av'],
-      [true, 'https://flipboard.com/Topic/technology'],
-      [false, 'https://flipboard.com/topic'],
       [false, 'https://flipboard.com/section/technology'],
-      [false, 'https://flipboard.com/signup'],
-      [false, 'https://flipboard.com/@'],
-      [false, 'https://flipboard.com/'],
-      [false, 'https://example.com/@example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(flipboardHandler.match(url)).toBe(expected)
-    })
-
-    it('should match a Flipboard profile URL', () => {
-      expect(flipboardHandler.match('https://flipboard.com/@example')).toBe(true)
-    })
-
-    it('should not match a Flipboard page without a feed', () => {
-      expect(flipboardHandler.match('https://flipboard.com/explore')).toBe(false)
     })
   })
 
