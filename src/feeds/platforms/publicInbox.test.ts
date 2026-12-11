@@ -241,6 +241,18 @@ describe('publicInboxHandler', () => {
       expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
     })
 
+    it('should keep a two-level inbox root on lore.kernel.org', () => {
+      const value = 'https://lore.kernel.org/example/lists/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.kernel.org/example/lists/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, inboxHtml)).toEqual(expected)
+    })
+
     it('should return the thread and inbox feeds for a message page', () => {
       const value = 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/'
       const expected: Array<DiscoverUriEntry> = [
