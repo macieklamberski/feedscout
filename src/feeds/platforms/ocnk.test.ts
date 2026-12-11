@@ -48,6 +48,10 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.match('https://example.ocnk.net/')).toBe(true)
     })
 
+    it('should not match a nested subdomain', () => {
+      expect(ocnkHandler.match('https://a.example.ocnk.net/')).toBe(false)
+    })
+
     it('should not match the apex domain', () => {
       expect(ocnkHandler.match('https://ocnk.net/')).toBe(false)
     })
