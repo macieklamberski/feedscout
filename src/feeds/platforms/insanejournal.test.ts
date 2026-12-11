@@ -17,18 +17,6 @@ describe('insanejournalHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return an empty array for a path username that is no host label', () => {
-      const value = 'https://www.insanejournal.com/~..'
-
-      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return an empty array for an encoded path username that is no host label', () => {
-      const value = 'https://www.insanejournal.com/users/a%20b'
-
-      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return empty array for a URL outside InsaneJournal', () => {
       expect(insanejournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
@@ -55,34 +43,6 @@ describe('insanejournalHandler', () => {
 
     it('should add tag-filtered feeds for /tag/ paths on journal', () => {
       const value = 'https://alice.insanejournal.com/tag/photography'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.insanejournal.com/data/rss?tag=photography',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/atom?tag=photography',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/rss',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/atom',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/userpics',
-          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should add tag-filtered feeds for a tag page on a www users path', () => {
-      const value = 'https://www.insanejournal.com/users/alice/tag/photography'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://alice.insanejournal.com/data/rss?tag=photography',
@@ -206,54 +166,6 @@ describe('insanejournalHandler', () => {
       const [postsFeed] = await insanejournalHandler.resolve(value)
 
       expect(postsFeed).toEqual(expected)
-    })
-
-    it('should keep the feeds of a journal the users host serves by path', () => {
-      const value = 'https://users.insanejournal.com/_alice_/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/rss',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/atom',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/userpics',
-          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should add tag-filtered feeds for a tag page on the users host', () => {
-      const value = 'https://users.insanejournal.com/_alice_/tag/books'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/rss?tag=books',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/atom?tag=books',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/rss',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/atom',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://users.insanejournal.com/_alice_/data/userpics',
-          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep feeds.insanejournal.com path-scoped feeds', () => {

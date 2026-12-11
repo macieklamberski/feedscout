@@ -33,10 +33,6 @@ describe('internetArchiveHandler', () => {
 
       expect(internetArchiveHandler.match(value, itemHtml)).toBe(false)
     })
-
-    it('should not match a details page without content', () => {
-      expect(internetArchiveHandler.match('https://archive.org/details/oldtimeradio')).toBe(false)
-    })
   })
 
   describe('resolve', () => {

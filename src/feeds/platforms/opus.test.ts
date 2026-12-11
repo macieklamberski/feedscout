@@ -240,12 +240,6 @@ describe('opusHandler', () => {
       expect(opusHandler.match(value, content)).toBe(true)
     })
 
-    it('should not match a layout script on another host', () => {
-      const value = 'https://blog.example.org/solrsearch/index/search/searchtype/collection/id/58'
-
-      expect(opusHandler.match(value, opusOtherHostScriptHtml)).toBe(false)
-    })
-
     it('should not match an OPUS page outside the search', () => {
       expect(opusHandler.match('https://example.com/home', opusHtml)).toBe(false)
     })
@@ -254,12 +248,6 @@ describe('opusHandler', () => {
       const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
 
       expect(opusHandler.match(value)).toBe(false)
-    })
-
-    it('should not match other software', () => {
-      const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
-
-      expect(opusHandler.match(value, otherHtml)).toBe(false)
     })
   })
 

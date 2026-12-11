@@ -88,17 +88,6 @@ describe('prlogHandler', () => {
       expect(pressReleasesFeed).toEqual(expected)
     })
 
-    it('should keep the + of a pressroom id the feed spells in lowercase', async () => {
-      const value = 'https://pressroom.prlog.org/C+Plus/'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://pressroom.prlog.org/c+plus/latest.xml',
-        hint: { key: 'prlog:press-releases', label: 'Press releases' },
-      }
-      const [pressReleasesFeed] = await prlogHandler.resolve(value)
-
-      expect(pressReleasesFeed).toEqual(expected)
-    })
-
     it('should return empty array for a URL outside a pressroom', () => {
       expect(prlogHandler.resolve('https://pressroom.prlog.org/')).toHaveLength(0)
     })

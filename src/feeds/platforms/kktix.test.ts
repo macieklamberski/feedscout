@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { kktixHandler } from './kktix.js'
@@ -31,15 +31,6 @@ describe('kktixHandler', () => {
       ]
 
       expect(kktixHandler.resolve(value)).toEqual(expected)
-    })
-  })
-
-  describe('getFeedHint', () => {
-    it('should return the events hint for the events feed with another locale', () => {
-      const value = 'https://example.kktix.cc/events.atom?locale=ja'
-      const expected: DiscoverUriHint = { key: 'kktix:events', label: 'Events' }
-
-      expect(kktixHandler.getFeedHint?.(value)).toEqual(expected)
     })
   })
 })

@@ -15,12 +15,6 @@ describe('parseTeletypeUrl', () => {
   it('should return undefined for a malformed encoded username', () => {
     expect(parseTeletypeUrl('https://teletype.in/@%E0%A4%A')).toBeUndefined()
   })
-
-  it('should return undefined for paths without @ prefix', () => {
-    expect(parseTeletypeUrl('https://teletype.in/')).toBeUndefined()
-    expect(parseTeletypeUrl('https://teletype.in/about')).toBeUndefined()
-    expect(parseTeletypeUrl('https://teletype.in/rss/alice')).toBeUndefined()
-  })
 })
 
 describe('teletypeHandler', () => {

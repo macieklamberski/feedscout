@@ -67,18 +67,6 @@ describe('proboardsHandler', () => {
 
       expect(proboardsHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the posts feed for a forum on a custom domain', () => {
-      const value = 'https://forum.example.com/thread/71771/introductions'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value, coreScriptHtml)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

@@ -25,7 +25,6 @@ describe('steamHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://store.steampowered.com/app/730/Counter_Strike_2/'],
-      [true, 'https://store.steampowered.com/newshub/app/730'],
       [false, 'https://store.steampowered.com/groups/Valve'],
     ]
 

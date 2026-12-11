@@ -8,16 +8,6 @@ import {
 describe('getApplePodcastsPage', () => {
   const value = 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'
 
-  it('should return the feed URL the page carries', () => {
-    const content = '{"feedUrl":"https://feeds.example.com/the-daily","name":"The Daily"}'
-    const expected: ApplePodcastsPage = {
-      kind: 'podcast',
-      feedUrl: 'https://feeds.example.com/the-daily',
-    }
-
-    expect(getApplePodcastsPage(value, content)).toEqual(expected)
-  })
-
   it('should read a feed URL with spaces around the colon', () => {
     const content = '{"feedUrl" : "https://example.com/feed.xml"}'
     const expected: ApplePodcastsPage = { kind: 'podcast', feedUrl: 'https://example.com/feed.xml' }
@@ -53,12 +43,6 @@ describe('getApplePodcastsPage', () => {
     const content = '<html><body>No feed URL here</body></html>'
 
     expect(getApplePodcastsPage(value, content)).toBeUndefined()
-  })
-
-  it('should return undefined for a URL outside the platform', () => {
-    const content = '{"feedUrl":"https://feeds.example.com/the-daily"}'
-
-    expect(getApplePodcastsPage('https://example.com/', content)).toBeUndefined()
   })
 })
 

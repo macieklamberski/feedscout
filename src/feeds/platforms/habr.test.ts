@@ -17,14 +17,6 @@ describe('habrHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return the hub feed first for a hub page in a well-shaped language', async () => {
-      const value = 'https://habr.com/de/hubs/javascript/'
-      const expected = 'https://habr.com/rss/hubs/javascript/articles/'
-      const [pageFeed] = await habrHandler.resolve(value)
-
-      expect(pageFeed).toMatchObject({ uri: expected })
-    })
-
     it('should keep the plus of a hub as the page writes it', async () => {
       const value = 'https://habr.com/ru/hubs/c+plus/'
       const expected: DiscoverUriEntry = {

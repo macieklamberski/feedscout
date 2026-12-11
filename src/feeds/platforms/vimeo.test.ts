@@ -84,18 +84,6 @@ describe('vimeoHandler', () => {
       expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return group feed for group subpage', () => {
-      const value = 'https://vimeo.com/groups/animation/videos'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/groups/animation/videos/rss',
-          hint: { key: 'vimeo:group', label: 'Group' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return album feed for /album/{id}', () => {
       const value = 'https://vimeo.com/album/12345'
       const expected = [

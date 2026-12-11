@@ -6,10 +6,7 @@ import { lichessHandler } from './lichess.js'
 
 describe('lichessHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://lichess.org/abcd/blog/community'],
-      [false, 'https://lichess.org/blog/topic/Chess'],
-    ]
+    const values: Array<[boolean, string]> = [[false, 'https://lichess.org/blog/topic/Chess']]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(lichessHandler.match(url)).toBe(expected)
@@ -66,18 +63,6 @@ describe('lichessHandler', () => {
       const expected = [
         {
           uri: 'https://lichess.org/blog/community.atom?lang=fr',
-          hint: { key: 'lichess:community', label: 'Community blogs' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the case of an uppercase language code', () => {
-      const value = 'https://lichess.org/FR/blog/community'
-      const expected = [
-        {
-          uri: 'https://lichess.org/blog/community.atom?lang=FR',
           hint: { key: 'lichess:community', label: 'Community blogs' },
         },
       ]

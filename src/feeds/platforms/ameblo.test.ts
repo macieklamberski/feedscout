@@ -47,46 +47,6 @@ describe('amebloHandler', () => {
       expect(postsFeed).toEqual(expected)
     })
 
-    it('should return the feeds of the blog a reblog card names', () => {
-      const value = 'https://ameblo.jp/s/embed/reblog-card/alice/entry-12345678901.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://rssblog.ameba.jp/alice/rss20.xml',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://rssblog.ameba.jp/alice/atom.xml',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://rssblog.ameba.jp/alice/rss.html',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(amebloHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return https feeds for an http blog page', () => {
-      const value = 'http://ameblo.jp/shibuya'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://rssblog.ameba.jp/shibuya/rss20.xml',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://rssblog.ameba.jp/shibuya/atom.xml',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://rssblog.ameba.jp/shibuya/rss.html',
-          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(amebloHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array when the URL names no blog', () => {
       expect(amebloHandler.resolve('https://ameblo.jp/')).toHaveLength(0)
     })

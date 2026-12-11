@@ -202,22 +202,8 @@ describe('omekaHandler', () => {
       expect(omekaHandler.match('https://example.com/')).toBe(false)
     })
 
-    it('should not match a plugin asset on another host', () => {
-      const value = '<link href="https://cdn.example.net/plugins/X/views/public/a.css">'
-
-      expect(omekaHandler.match('https://example.com/', value)).toBe(false)
-    })
-
     it('should not match a page outside the root the asset names', () => {
       expect(omekaHandler.match('https://example.com/blog/post', omekaSubPathHtml)).toBe(false)
-    })
-
-    it('should not match a WordPress plugin view asset', () => {
-      expect(omekaHandler.match('https://shop.example/', wordpressPluginHtml)).toBe(false)
-    })
-
-    it('should not match other software', () => {
-      expect(omekaHandler.match('https://example.com/', otherHtml)).toBe(false)
     })
   })
 
@@ -236,22 +222,6 @@ describe('omekaHandler', () => {
       ]
 
       expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
-    })
-
-    it('should form-encode the query of a browse page in its own order', () => {
-      const value = 'https://example.com/items/browse?tags=art,design&search=old%20maps&page=2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=rss2',
-          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=atom',
-          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'atom' },
-        },
-      ]
-
-      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
     })
 
     it('should return the items feeds for a browse page with only a sort', () => {

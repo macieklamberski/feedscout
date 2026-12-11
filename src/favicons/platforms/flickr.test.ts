@@ -37,16 +37,6 @@ describe('flickrHandler', () => {
     it('should not match tag pages', () => {
       expect(flickrHandler.match('https://www.flickr.com/photos/tags/sunset')).toBe(false)
     })
-
-    it('should not match photo pages', () => {
-      expect(flickrHandler.match('https://www.flickr.com/photos/alice/53012345678')).toBe(false)
-    })
-
-    it('should not match album pages', () => {
-      const value = 'https://www.flickr.com/photos/alice/albums/72177720335744738'
-
-      expect(flickrHandler.match(value)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

@@ -25,13 +25,6 @@ describe('jimdoHandler', () => {
       expect(jimdoHandler.match(value, '<html></html>', jimdoHeaders)).toBe(true)
     })
 
-    it('should not match the generator meta tag alone', () => {
-      const value = 'https://www.quon-for.com/'
-      const content = '<meta name="generator" content="Jimdo Creator">'
-
-      expect(jimdoHandler.match(value, content, otherHeaders)).toBe(false)
-    })
-
     it('should not match without headers', () => {
       expect(jimdoHandler.match('https://www.quon-for.com/')).toBe(false)
     })

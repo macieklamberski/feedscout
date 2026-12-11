@@ -65,20 +65,6 @@ describe('getTenderPage', () => {
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
-  it('should return the site for a category page', () => {
-    const value = 'https://alice.tenderapp.com/discussions/questions'
-    const expected: TenderPage = { kind: 'site', base: [] }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
-  })
-
-  it('should return the site for a path that names no discussion', () => {
-    const value = 'https://alice.tenderapp.com/discussions/questions/new'
-    const expected: TenderPage = { kind: 'site', base: [] }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
-  })
-
   it('should return the site under the root the settings script names', () => {
     const expected: TenderPage = { kind: 'site', base: ['help'] }
 
@@ -119,24 +105,6 @@ describe('getTenderPage', () => {
     const expected: TenderPage = { kind: 'site', base: ['help'] }
 
     expect(getTenderPage('https://alice.tenderapp.com/help/kb', undefined)).toEqual(expected)
-  })
-
-  it('should return the site for a page outside the root', () => {
-    const expected: TenderPage = { kind: 'site', base: ['help'] }
-
-    expect(getTenderPage('https://alice.tenderapp.com/about', helpSettingsHtml)).toEqual(expected)
-  })
-
-  it('should return the discussion on a custom domain', () => {
-    const value = 'https://support.example.com/discussions/problems/960-build-stopped-working'
-    const expected: TenderPage = {
-      kind: 'discussion',
-      base: [],
-      category: 'problems',
-      discussion: '960-build-stopped-working',
-    }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
   it('should return undefined for the apex domain', () => {

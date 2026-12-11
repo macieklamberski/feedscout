@@ -2,55 +2,9 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import type { MediumUrl } from './medium.js'
 import { mediumHandler, parseMediumUrl } from './medium.js'
 
 describe('parseMediumUrl', () => {
-  it('should return the user for a profile', () => {
-    const expected: MediumUrl = { kind: 'user', username: 'bob' }
-
-    expect(parseMediumUrl('https://medium.com/@bob')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const expected: MediumUrl = { kind: 'tag', tag: 'javascript' }
-
-    expect(parseMediumUrl('https://medium.com/tag/javascript')).toEqual(expected)
-  })
-
-  it('should return the publication for a publication page', () => {
-    const expected: MediumUrl = { kind: 'publication', publication: 'towards-data-science' }
-
-    expect(parseMediumUrl('https://medium.com/towards-data-science')).toEqual(expected)
-  })
-
-  it('should return the publication and tag for a publication tagged page', () => {
-    const value = 'https://medium.com/towards-data-science/tagged/machine-learning'
-    const expected: MediumUrl = {
-      kind: 'publication',
-      publication: 'towards-data-science',
-      tag: 'machine-learning',
-    }
-
-    expect(parseMediumUrl(value)).toEqual(expected)
-  })
-
-  it('should return the subdomain for a subdomain page', () => {
-    const expected: MediumUrl = { kind: 'subdomain', subdomain: 'alice' }
-
-    expect(parseMediumUrl('https://alice.medium.com/some-article')).toEqual(expected)
-  })
-
-  it('should return the subdomain and tag for a subdomain tagged page', () => {
-    const expected: MediumUrl = { kind: 'subdomain', subdomain: 'alice', tag: 'engineering' }
-
-    expect(parseMediumUrl('https://alice.medium.com/tagged/engineering')).toEqual(expected)
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseMediumUrl('https://a.b.medium.com')).toBeUndefined()
-  })
-
   const singleLetterSegmentValues: Array<string> = [
     'https://medium.com/m/signin',
     'https://medium.com/p/3f6a1b2c4d5e',

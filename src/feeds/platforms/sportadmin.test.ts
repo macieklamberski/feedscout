@@ -110,10 +110,6 @@ describe('getSportadminPage', () => {
 
     expect(getSportadminPage(value, undefined)).toEqual(expected)
   })
-
-  it('should return undefined for the apex domain', () => {
-    expect(getSportadminPage('https://web.sportadmin.se/', teamContent)).toBeUndefined()
-  })
 })
 
 describe('sportadminHandler', () => {

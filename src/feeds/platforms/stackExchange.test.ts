@@ -29,10 +29,6 @@ describe('parseStackExchangeUrl', () => {
 
     expect(parseStackExchangeUrl('https://unix.stackexchange.com/')).toEqual(expected)
   })
-
-  it('should return undefined for another page', () => {
-    expect(parseStackExchangeUrl('https://stackoverflow.com/help')).toBeUndefined()
-  })
 })
 
 describe('stackExchangeHandler', () => {

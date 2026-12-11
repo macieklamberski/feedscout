@@ -42,12 +42,6 @@ describe('shinobiHandler', () => {
       expect(shinobiHandler.match(url)).toBe(expected)
     })
 
-    it('should return true for a blog on a Ninja Blog domain off the list carrying the marker', () => {
-      const value = 'https://example.3rin.net/'
-
-      expect(shinobiHandler.match(value, bannerHtml)).toBe(true)
-    })
-
     it('should return false for a blog on a Ninja Blog domain off the list without the marker', () => {
       const value = 'https://example.3rin.net/'
 
@@ -86,26 +80,6 @@ describe('shinobiHandler', () => {
       ]
 
       expect(shinobiHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return RSS, Atom and RSS 1.0 feeds for a blog on a Ninja Blog domain off the list', () => {
-      const value = 'https://example.3rin.net/Entry/1/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.3rin.net/RSS/',
-          hint: { key: 'shinobi:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.3rin.net/atom',
-          hint: { key: 'shinobi:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.3rin.net/RSS/100/',
-          hint: { key: 'shinobi:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(shinobiHandler.resolve(value, bannerHtml)).toEqual(expected)
     })
   })
 

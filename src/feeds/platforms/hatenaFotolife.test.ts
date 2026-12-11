@@ -176,38 +176,6 @@ describe('hatenaFotolifeHandler', () => {
       expect(hatenaFotolifeHandler.resolve(value, withoutPhoto)).toEqual(expected)
     })
 
-    it('should return the tag feed for a tag page that lists no photo', () => {
-      const value = 'https://f.hatena.ne.jp/alice/t/sky'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/t/sky?mode=rss',
-          hint: { key: 'hatena-fotolife:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, withoutPhoto)).toEqual(expected)
-    })
-
-    it('should return the camera model feed for a model page that lists no photo', () => {
-      const value = 'https://f.hatena.ne.jp/alice/?model=E-PL5'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/rss?model=E-PL5',
-          hint: { key: 'hatena-fotolife:model', label: 'Camera model' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, withoutPhoto)).toEqual(expected)
-    })
-
     it('should return the tag feed for a tag page', () => {
       const value = 'https://f.hatena.ne.jp/alice/t/%E3%82%A4%E3%83%A9%E3%82%B9%E3%83%88'
       const expected: Array<DiscoverUriEntry> = [

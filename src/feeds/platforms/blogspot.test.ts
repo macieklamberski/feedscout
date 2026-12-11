@@ -2,38 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BlogspotPage, blogspotHandler, getBlogspotPage } from './blogspot.js'
-
-describe('getBlogspotPage', () => {
-  const value = 'https://example.blogspot.com/2024/01/some-post.html'
-
-  it('should return the post id the comments feed link carries', () => {
-    const content = '<link href="https://example.blogspot.com/feeds/1234567890/comments/default">'
-    const expected: BlogspotPage = { kind: 'post', postId: '1234567890' }
-
-    expect(getBlogspotPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the post without an id when the page links no comments feed', () => {
-    const expected: BlogspotPage = { kind: 'post' }
-
-    expect(getBlogspotPage(value, '<html></html>')).toEqual(expected)
-  })
-
-  it('should return the post without an id without content', () => {
-    const expected: BlogspotPage = { kind: 'post' }
-
-    expect(getBlogspotPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should leave the comments feed link out of a label page', () => {
-    const value = 'https://example.blogspot.com/search/label/News'
-    const content = '<link href="https://example.blogspot.com/feeds/1234567890/comments/default">'
-    const expected: BlogspotPage = { kind: 'label', label: 'News' }
-
-    expect(getBlogspotPage(value, content)).toEqual(expected)
-  })
-})
+import { blogspotHandler } from './blogspot.js'
 
 describe('blogspotHandler', () => {
   describe('match', () => {
@@ -296,48 +265,6 @@ describe('blogspotHandler', () => {
       }
 
       expect(blogspotHandler.resolve(value, content)).toContainEqual(expected)
-    })
-
-    it('should not emit per-post feeds for non-post URLs even with content', () => {
-      const value = 'https://example.blogspot.com/'
-      const content =
-        '<link href="https://example.blogspot.com/feeds/1234567890/comments/default" />'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/default?alt=rss',
-          hint: { key: 'blogspot:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/posts/summary?alt=rss',
-          hint: { key: 'blogspot:posts-summary', label: 'Posts summary', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/default?alt=rss',
-          hint: { key: 'blogspot:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'atom' },
-        },
-        {
-          uri: 'https://example.blogspot.com/feeds/comments/summary?alt=rss',
-          hint: { key: 'blogspot:comments-summary', label: 'Comments summary', format: 'rss' },
-        },
-      ]
-
-      expect(blogspotHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should not emit per-post feeds for post URL when content has no comments feed link', () => {

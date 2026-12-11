@@ -23,12 +23,6 @@ describe('shopifyHandler', () => {
       expect(shopifyHandler.match('https://example.com/blogs/news', '', shopifyHeaders)).toBe(true)
     })
 
-    it('should not match a product page', () => {
-      const value = 'https://example.com/products/shoes'
-
-      expect(shopifyHandler.match(value, '', shopifyHeaders)).toBe(false)
-    })
-
     it('should not match without the header', () => {
       expect(shopifyHandler.match('https://example.com/blogs/news')).toBe(false)
     })

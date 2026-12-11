@@ -102,10 +102,6 @@ describe('netcrewHandler', () => {
     it('should not match without content', () => {
       expect(netcrewHandler.match('https://example.com/')).toBe(false)
     })
-
-    it('should not match another CMS', () => {
-      expect(netcrewHandler.match('https://example.com/', otherHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

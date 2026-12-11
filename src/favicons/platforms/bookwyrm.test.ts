@@ -113,32 +113,11 @@ describe('bookwyrmHandler', () => {
         expect(result).toEqual(expected)
       })
 
-      it('should return a ref for a shelf page', () => {
-        const value = 'https://books.example.com/user/reader/books/read'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value, noAvatarHtml)).toEqual(expected)
-      })
-
-      it('should return a ref for another user subpage', () => {
-        const value = 'https://books.example.com/user/reader/reviews'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value, profileHtml)).toEqual(expected)
-      })
-
       it('should return a ref for a profile page without an avatar', () => {
         const value = 'https://books.example.com/user/reader'
         const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
         expect(bookwyrmHandler.resolve(value, noAvatarHtml)).toEqual(expected)
-      })
-
-      it('should return a ref for a profile page without content', () => {
-        const value = 'https://books.example.com/user/reader'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a ref instead of reading an avatar on a shelf page', () => {

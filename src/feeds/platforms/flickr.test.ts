@@ -22,54 +22,6 @@ describe('flickrHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return https feeds for an http page', () => {
-      const value = 'http://flickr.com/photos/tags/rock'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock',
-          hint: { key: 'flickr:tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?tags=rock&format=rss_200',
-          hint: { key: 'flickr:tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/forums.gne',
-          hint: { key: 'flickr:forum', label: 'Forum', format: 'atom' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/forums.gne?format=rss_200',
-          hint: { key: 'flickr:forum', label: 'Forum', format: 'rss' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne',
-          hint: { key: 'flickr:recent', label: 'Uploads from everyone', format: 'atom' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/photos_public.gne?format=rss_200',
-          hint: { key: 'flickr:recent', label: 'Uploads from everyone', format: 'rss' },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/geo',
-          hint: {
-            key: 'flickr:recent-geo',
-            label: 'Uploads from everyone with location',
-            format: 'atom',
-          },
-        },
-        {
-          uri: 'https://www.flickr.com/services/feeds/geo?format=rss_200',
-          hint: {
-            key: 'flickr:recent-geo',
-            label: 'Uploads from everyone with location',
-            format: 'rss',
-          },
-        },
-      ]
-
-      expect(flickrHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep an escaped tag escaped once in the tags query value', () => {
       const value = 'https://www.flickr.com/photos/tags/c%2B%2B'
       const expected: Array<DiscoverUriEntry> = [

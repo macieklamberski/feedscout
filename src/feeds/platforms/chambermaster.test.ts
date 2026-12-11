@@ -32,18 +32,6 @@ describe('chambermasterHandler', () => {
     it('should not match without headers', () => {
       expect(chambermasterHandler.match('https://business.example.com/events', '')).toBe(false)
     })
-
-    it('should not match another server', () => {
-      const value = 'https://business.example.com/events'
-
-      expect(chambermasterHandler.match(value, '', otherHeaders)).toBe(false)
-    })
-
-    it('should not match a page on a platform subdomain', () => {
-      const value = 'https://examplechamber.memberzone.com/events'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

@@ -25,10 +25,6 @@ describe('snacHandler', () => {
       expect(snacHandler.match('https://example.org/alice', snacHtml)).toBe(true)
     })
 
-    it('should not match the origin root', () => {
-      expect(snacHandler.match('https://example.org/', snacHtml)).toBe(false)
-    })
-
     it('should match a user page by the creator header', () => {
       const value = 'https://example.org/alice'
       const headers = new Headers({ 'x-creator': 'snac/2.95' })

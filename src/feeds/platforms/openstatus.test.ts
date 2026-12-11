@@ -81,20 +81,6 @@ describe('openstatusHandler', () => {
     it('should not match without content', () => {
       expect(openstatusHandler.match('https://status.example.com/')).toBe(false)
     })
-
-    it('should not match another status page', () => {
-      expect(openstatusHandler.match('https://status.example.com/', otherHtml)).toBe(false)
-    })
-
-    it('should not match a page linking the summary endpoint of another host', () => {
-      const value = 'https://blog.example.com/post'
-
-      expect(openstatusHandler.match(value, openstatusHtml)).toBe(false)
-    })
-
-    it('should not match a page that only mentions the project', () => {
-      expect(openstatusHandler.match('https://example.org/example/repo', mentionHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

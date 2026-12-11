@@ -166,7 +166,7 @@ describe('skycmsHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return empty array for a URL that does not parse', () => {
+    it('should return empty array for the home page', () => {
       expect(skycmsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 

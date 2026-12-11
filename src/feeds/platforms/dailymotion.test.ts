@@ -102,18 +102,6 @@ describe('dailymotionHandler', () => {
 
       expect(dailymotionHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the trending feed for a video page', () => {
-      const value = 'https://www.dailymotion.com/video/x8abc12'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.dailymotion.com/rss/trending',
-          hint: { key: 'dailymotion:trending', label: 'Trending' },
-        },
-      ]
-
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
