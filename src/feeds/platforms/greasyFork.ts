@@ -1,4 +1,5 @@
 import { greasyFork } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, hasClass, repairAndResolveUrl } from '../../common/utils.js'
@@ -41,6 +42,7 @@ export const parseGreasyForkUrl = (url: string): GreasyForkUrl | undefined => {
 export const getGreasyForkPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): GreasyForkPage | undefined => {
   const parsed = parseGreasyForkUrl(url)
 
@@ -53,7 +55,7 @@ export const getGreasyForkPage = (
   })
   const authorLink = author && findDescendant(author, (element) => element.name === 'a')
   const authorPage = greasyFork.pages.readUrl(
-    repairAndResolveUrl(authorLink?.attribs.href ?? '', url) ?? '',
+    repairAndResolveUrl(authorLink?.attribs.href ?? '', url, resolveUrlFn) ?? '',
   )
 
   if (authorPage?.key !== 'user') {
@@ -68,8 +70,8 @@ export const greasyForkHandler: PlatformHandler = {
     return parseGreasyForkUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getGreasyForkPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getGreasyForkPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

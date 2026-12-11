@@ -1,5 +1,6 @@
 import { isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
 import { dspace } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -82,13 +83,17 @@ export const isDspaceHtml = (content: string): boolean => {
 // The JSPUI of DSpace 4 to 6 links this stylesheet from its page header template. Older JSPUI
 // releases carry only the generator meta, which is opt-in, so the DSpace feed links the page must
 // carry are the second marker.
-export const isLegacyDspaceHtml = (content: string, url?: string): boolean => {
+export const isLegacyDspaceHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
   const stylesheet = findElement(content, (element) => {
     if (element.name !== 'link') {
       return false
     }
 
-    const stylesheetUrl = repairAndResolveUrl(element.attribs.href ?? '', url)
+    const stylesheetUrl = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn)
 
     return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -202,14 +207,14 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
 }
 
 export const dspaceHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     if (hasMarker(content, headers, { html: isDspaceHtml }, url)) {
       return true
     }
 
     const legacyMarkers = { html: isLegacyDspaceHtml, headers: isLegacyDspaceHeaders }
 
-    if (!content || !hasMarker(content, headers, legacyMarkers, url)) {
+    if (!content || !hasMarker(content, headers, legacyMarkers, url, resolveUrlFn)) {
       return false
     }
 

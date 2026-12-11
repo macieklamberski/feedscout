@@ -933,6 +933,31 @@ describe('discoverFavicons', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  it('should pass platform handlers the resolve of a custom repairUrlFn', async () => {
+    const resolvedUrls: Array<string | undefined> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url, _content, _headers, _fetchFn, resolveUrlFn) => {
+        resolvedUrls.push(resolveUrlFn?.('feed://example.com/icon.png', url))
+
+        return []
+      },
+    }
+    const value = {
+      url: 'https://example.com/',
+      content: '<html></html>',
+    }
+    const expected = [undefined]
+
+    await discoverFavicons(value, {
+      methods: { platform: { handlers: [handler] } },
+      fetchFn: createMockFetch({}),
+      repairUrlFn: (url) => url,
+    })
+
+    expect(resolvedUrls).toEqual(expected)
+  })
+
   it('should return empty array for empty methods array', async () => {
     const html = '<link rel="icon" href="/favicon.ico">'
     const mockFetch = createMockFetch({

@@ -9,6 +9,7 @@ import {
   imageExtensions,
   installerExtensions,
   isHttpUrl,
+  isNonEmptyString,
   parseUrl,
   repairUrl,
   resolveUrl,
@@ -20,6 +21,7 @@ import type {
   DiscoverRepairUrlFn,
   DiscoverResolveSiteUrlFn,
   DiscoverResolveUrlFn,
+  DiscoverUrlHooks,
   FetchFn,
 } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
@@ -70,23 +72,50 @@ export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
   return parseUrl(resolveUrl(url, baseUrl))?.href ?? new URL(url, baseUrl).href
 }
 
-// Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
-export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+const getRepairUrlFn = (hooks: DiscoverUrlHooks): DiscoverRepairUrlFn => {
   // TODO: Drop in the next major. A custom resolveUrlFn written for trousse 3 repairs on its own,
   // so the default repair would decode entities twice.
-  const isRepairOff = hooks.resolveUrlFn !== undefined && hooks.repairUrlFn === undefined
-  const repairUrlFn = hooks.repairUrlFn ?? defaultRepairUrlFn
+  if (hooks.resolveUrlFn !== undefined && hooks.repairUrlFn === undefined) {
+    return (url) => url
+  }
+
+  return hooks.repairUrlFn ?? defaultRepairUrlFn
+}
+
+const getHttpUrl = (url: string | undefined): string | undefined => {
+  if (!url || !isHttpUrl(url)) {
+    return
+  }
+
+  return url
+}
+
+// Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
+export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const repairUrlFn = getRepairUrlFn(hooks)
+  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
 
   return (url, baseUrl) => {
-    const repairedUrl = isRepairOff ? url : repairUrlFn(url, baseUrl)
-    const resolvedUrl = resolveUrlFn(repairedUrl, baseUrl)
+    return getHttpUrl(resolveUrlFn(repairUrlFn(url, baseUrl), baseUrl))
+  }
+}
 
-    if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
-      return
-    }
+// The same steps for a link a platform handler reads from its page. A link that repairs to blank
+// names no URL, where the default resolve reads it as the page URL, and so does one that throws.
+export const composeLinkResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const repairUrlFn = getRepairUrlFn(hooks)
+  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
 
-    return resolvedUrl
+  return (url, baseUrl) => {
+    try {
+      const repairedUrl = repairUrlFn(url, baseUrl)
+
+      if (!isNonEmptyString(repairedUrl)) {
+        return
+      }
+
+      return getHttpUrl(resolveUrlFn(repairedUrl, baseUrl))
+    } catch {}
   }
 }
 

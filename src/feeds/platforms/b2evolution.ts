@@ -1,4 +1,5 @@
 import { b2evolution } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -55,6 +56,7 @@ const findHref = (content: string | undefined, name: string, regex: RegExp): str
 const getB2evolutionPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): B2evolutionPage | undefined => {
   // An unknown blog path answers 404 with the default blog's layout and feed links.
   const notFoundElement = findElement(content, (element) => {
@@ -79,6 +81,7 @@ const getB2evolutionPage = (
   const feedUrl = repairAndResolveUrl(
     `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`,
     url,
+    resolveUrlFn,
   )
   const feedValues = feedUrl && b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
 
@@ -97,18 +100,18 @@ const getB2evolutionPage = (
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     if (
       !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
     ) {
       return false
     }
 
-    return getB2evolutionPage(url, content) !== undefined
+    return getB2evolutionPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getB2evolutionPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getB2evolutionPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

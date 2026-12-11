@@ -10,6 +10,7 @@ import {
   videoExtensions,
 } from 'trousse'
 import {
+  composeLinkResolveUrlFn,
   composeResolveUrlFn,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
@@ -75,6 +76,7 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
         ...defaultPlatformOptions,
         enrichFn: getEnrichFn(),
         matchUrlFn: options.matchUrlFn,
+        resolveUrlFn: composeLinkResolveUrlFn(options),
       },
       feed: defaultFeedOptions,
       html: defaultHtmlOptions,

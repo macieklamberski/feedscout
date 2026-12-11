@@ -1,4 +1,5 @@
 import { goope } from 'urlatlas'
+import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -14,24 +15,29 @@ export type GoopeUrl = {
 
 const feeds = withHintLabels(goope.feeds)
 
-const isQrCode = (src: string | undefined): boolean => {
-  return goope.pages.readUrl(repairAndResolveUrl(src ?? '') ?? '')?.key === 'qr'
+const isQrCode = (src: string | undefined, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
+  return (
+    goope.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key === 'qr'
+  )
 }
 
-const isGoopeAsset = (href: string | undefined): boolean => {
-  return goope.pages.readUrl(repairAndResolveUrl(href ?? '') ?? '')?.key === 'asset'
+const isGoopeAsset = (href: string | undefined, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
+  return (
+    goope.pages.readUrl(repairAndResolveUrl(href ?? '', undefined, resolveUrlFn) ?? '')?.key ===
+    'asset'
+  )
 }
 
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon
 // uploaded to the site loads from cdn.goope.jp.
-export const isGoopeHtml = (content: string): boolean => {
+export const isGoopeHtml = (content: string, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
   const element = findElement(content, (element) => {
     if (element.name === 'img') {
-      return isQrCode(element.attribs.src)
+      return isQrCode(element.attribs.src, resolveUrlFn)
     }
 
     if (element.name === 'link') {
-      return isGoopeAsset(element.attribs.href)
+      return isGoopeAsset(element.attribs.href, resolveUrlFn)
     }
 
     return false
@@ -72,11 +78,13 @@ export const parseGoopeUrl = (url: string): GoopeUrl | undefined => {
 }
 
 export const goopeHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, content, headers, resolveUrlFn) => {
     const parsed = parseGoopeUrl(url)
 
     if (parsed?.kind === 'site') {
-      return hasMarker(content, headers, { html: isGoopeHtml }, url)
+      const markers = { html: (page: string) => isGoopeHtml(page, resolveUrlFn) }
+
+      return hasMarker(content, headers, markers, url)
     }
 
     return parsed !== undefined

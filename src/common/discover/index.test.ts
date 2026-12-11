@@ -2049,7 +2049,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://custom.example.com/',
         },
       ]
 
@@ -2080,7 +2080,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://example.com/',
+          siteUrl: 'https://example.com',
         },
       ]
 

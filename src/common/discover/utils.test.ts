@@ -11,6 +11,7 @@ import type {
   FetchFnOptions,
 } from '../types.js'
 import {
+  composeLinkResolveUrlFn,
   composeResolveUrlFn,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
@@ -1611,6 +1612,16 @@ describe('composeResolveUrlFn', () => {
     const baseUrl = 'https://example.com'
 
     expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+})
+
+describe('composeLinkResolveUrlFn', () => {
+  it('should read nothing for a link that repairs to blank', () => {
+    const resolveUrlFn = composeLinkResolveUrlFn({})
+    const value = '&#32;'
+    const baseUrl = 'https://example.com/page'
+
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
   })
 })
 

@@ -80,7 +80,14 @@ export const discoverUrisFromPlatform = async (
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
-  const { baseUrl, requestedUrl, handlers, enrichFn, matchUrlFn = defaultMatchUrlFn } = options
+  const {
+    baseUrl,
+    requestedUrl,
+    handlers,
+    enrichFn,
+    matchUrlFn = defaultMatchUrlFn,
+    resolveUrlFn,
+  } = options
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
 
@@ -129,21 +136,27 @@ export const discoverUrisFromPlatform = async (
 
     for (const handler of pageHandlers) {
       try {
-        if (!handler.match(page.url, page.content, page.headers)) {
+        if (!handler.match(page.url, page.content, page.headers, resolveUrlFn)) {
           continue
         }
 
         // A handler that takes the fetched URL alone and refuses it with its content has read the
         // page and declined it, the sign-up page of an unregistered blog for example.
         if (page !== fetchedPage && handler.match(fetchedPageUrl)) {
-          const hasDeclined = !handler.match(fetchedPageUrl, content, headers)
+          const hasDeclined = !handler.match(fetchedPageUrl, content, headers, resolveUrlFn)
 
           if (hasDeclined) {
             continue
           }
         }
 
-        const items = await handler.resolve(page.url, page.content, page.headers, fetchFn)
+        const items = await handler.resolve(
+          page.url,
+          page.content,
+          page.headers,
+          fetchFn,
+          resolveUrlFn,
+        )
         const resolved = items.filter(isPresent)
 
         // A handler that matched but found nothing leaves the page to the handlers after it.

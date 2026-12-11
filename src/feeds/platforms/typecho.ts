@@ -1,6 +1,6 @@
 import { getOrigin } from 'trousse'
 import { typecho } from 'urlatlas'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { DiscoverResolveUrlFn, DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -26,8 +26,12 @@ const feeds = withHintLabels(typecho.feeds)
 type TypechoFeedKey = Parameters<typeof feeds.getFeedSpellings>[0]
 type TypechoSiteFeeds = NonNullable<ReturnType<typeof feeds.forSite>>
 
-const getAssetUrl = (element: Element, url: string | undefined): string | undefined => {
-  return repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+const getAssetUrl = (
+  element: Element,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): string | undefined => {
+  return repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url, resolveUrlFn)
 }
 
 const isAssetUrl = (assetUrl: string | undefined): boolean => {
@@ -36,22 +40,31 @@ const isAssetUrl = (assetUrl: string | undefined): boolean => {
 
 // Typecho serves theme and plugin assets under the site root, as in
 // `https://example.com/blog/usr/themes/default/style.css`, so the asset names the root.
-const findAsset = (content: string | undefined, url: string | undefined): Element | undefined => {
+const findAsset = (
+  content: string | undefined,
+  url: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): Element | undefined => {
   return findElement(content, (element) => {
-    return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, url))
+    return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, url, resolveUrlFn))
   })
 }
 
-export const isTypechoHtml = (content: string, url?: string): boolean => {
-  return findAsset(content, url) !== undefined
+export const isTypechoHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: DiscoverResolveUrlFn,
+): boolean => {
+  return findAsset(content, url, resolveUrlFn) !== undefined
 }
 
 export const getTypechoPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: DiscoverResolveUrlFn,
 ): TypechoPage | undefined => {
-  const asset = findAsset(content, url)
-  const assetUrl = asset ? getAssetUrl(asset, url) : undefined
+  const asset = findAsset(content, url, resolveUrlFn)
+  const assetUrl = asset ? getAssetUrl(asset, url, resolveUrlFn) : undefined
   const assetMatch = typecho.pages.readUrl(assetUrl ?? '', { isAnyHost: true })
 
   if (!content || assetMatch?.key !== 'asset') {
@@ -93,16 +106,16 @@ const getFeedEntries = (
 }
 
 export const typechoHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isTypechoHtml }, url)) {
+  match: (url, content, headers, resolveUrlFn) => {
+    if (!hasMarker(content, headers, { html: isTypechoHtml }, url, resolveUrlFn)) {
       return false
     }
 
-    return getTypechoPage(url, content) !== undefined
+    return getTypechoPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getTypechoPage(url, content)
+  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+    const page = getTypechoPage(url, content, resolveUrlFn)
     const siteFeeds = feeds.forSite(url)
 
     if (!page || !siteFeeds) {

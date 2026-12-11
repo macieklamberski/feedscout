@@ -100,6 +100,8 @@ Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 
+`repairUrlFn` and `resolveUrlFn` also read the links a platform handler takes from the page, and the site link of a feed, which becomes its `siteUrl`.
+
 Until the next major version, passing `resolveUrlFn` without `repairUrlFn` turns the default repairs off, since a resolver written for trousse 3's `resolveUrl` already repairs. Pass `repairUrlFn: repairUrl` from trousse to keep them. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
 ## Use Cases

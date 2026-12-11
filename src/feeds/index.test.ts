@@ -51,6 +51,37 @@ describe('discoverFeeds', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should resolve the site link of a feed through a custom repairUrlFn', async () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <rss version="2.0">
+          <channel>
+            <title>Test RSS</title>
+            <link>feed://example.com/</link>
+            <description>Test feed</description>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected: Array<DiscoverResult<FeedResult>> = [
+      {
+        url: 'https://example.com/feed.xml',
+        isValid: true,
+        format: 'rss',
+        title: 'Test RSS',
+        description: 'Test feed',
+      },
+    ]
+
+    const feeds = await discoverFeeds(value, {
+      fetchFn: createMockFetch({}),
+      repairUrlFn: (url) => url,
+    })
+
+    expect(feeds).toEqual(expected)
+  })
+
   it('should fetch the input with an HTML accept header', async () => {
     const receivedHeaders: Record<string, FetchFnOptions['headers']> = {}
     const recordingFetchFn: FetchFn = (url, options) => {
@@ -563,7 +594,7 @@ describe('discoverFeeds', () => {
         format: 'rss',
         title: 'Test RSS',
         description: 'Test feed',
-        siteUrl: 'https://example.com/',
+        siteUrl: 'https://feeds.example.com/',
       },
     ]
 
@@ -854,6 +885,40 @@ describe('discoverFeeds', () => {
       })
 
       expect(receivedUrls).toEqual(expected)
+    })
+
+    it('should read the links of a platform page through a custom repairUrlFn', async () => {
+      const value = {
+        url: 'https://www.example.com/hats/',
+        content: `
+          <link
+            rel="alternate"
+            type="application/rss+xml"
+            href="feed://www.example.com/rss.php?categoryid=153033&type=rss"
+          />
+        `,
+        headers: new Headers([['set-cookie', 'SHOP_SESSION_TOKEN=0031aa16; Path=/; Secure']]),
+      }
+      const expected = [
+        'https://www.example.com/rss.php?type=rss',
+        'https://www.example.com/rss.php?type=atom',
+        'https://www.example.com/rss.php?action=popularproducts&type=rss',
+        'https://www.example.com/rss.php?action=popularproducts&type=atom',
+        'https://www.example.com/rss.php?action=featuredproducts&type=rss',
+        'https://www.example.com/rss.php?action=featuredproducts&type=atom',
+        'https://www.example.com/rss.php?action=newblogs&type=rss',
+        'https://www.example.com/rss.php?action=newblogs&type=atom',
+      ]
+
+      const feeds = await discoverFeeds(value, {
+        methods: ['platform'],
+        fetchFn: createMockFetch({}),
+        includeInvalid: true,
+        repairUrlFn: (url) => url,
+      })
+      const feedUrls = feeds.map((feed) => feed.url)
+
+      expect(feedUrls).toEqual(expected)
     })
   })
 

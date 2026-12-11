@@ -3905,12 +3905,18 @@ A `PlatformHandler` has two methods and an optional third:
 
 ```typescript
 type PlatformHandler = {
-  match: (url: string, content?: string, headers?: Headers) => boolean
+  match: (
+    url: string,
+    content?: string,
+    headers?: Headers,
+    resolveUrlFn?: DiscoverResolveUrlFn,
+  ) => boolean
   resolve: (
     url: string,
     content?: string,
     headers?: Headers,
     fetchFn?: FetchFn,
+    resolveUrlFn?: DiscoverResolveUrlFn,
   ) => MaybePromise<Array<DiscoverUriEntry | DiscoverRef | undefined>>
   getFeedHint?: (url: string) => DiscoverUriHint | undefined
 }
@@ -3918,9 +3924,11 @@ type PlatformHandler = {
 
 | Member | Description |
 |--------|-------------|
-| `match(url, content?, headers?)` | Returns `true` if this handler should process the URL |
-| `resolve(url, content?, headers?, fetchFn?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
+| `match(url, content?, headers?, resolveUrlFn?)` | Returns `true` if this handler should process the URL |
+| `resolve(url, content?, headers?, fetchFn?, resolveUrlFn?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `getFeedHint(url)` | Returns the [hint](/reference/types#discoverurihint) of the feed the URL is, when it is one of the feeds the handler builds. The Platform method returns such a URL as given with that hint, and the [Guess method](/feeds/guess) drops a guessed one |
+
+`resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
 `guessExclusionRegex` is a deprecated field, kept so a handler that sets it still type-checks. It is ignored: the Guess method drops a guessed URL through `getFeedHint`, so declare the handler's feeds as in [Declaring Feeds](#declaring-feeds).
 
