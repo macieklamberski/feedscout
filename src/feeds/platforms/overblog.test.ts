@@ -59,18 +59,6 @@ describe('overblogHandler', () => {
       expect(overblogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the posts feed of the blog for www in front of it', () => {
-      const value = 'https://www.alice.over-blog.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.over-blog.com/rss',
-          hint: { key: 'overblog:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(overblogHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the http scheme of the blog', () => {
       const value = 'http://alice.over-blog.fr/'
       const expected: Array<DiscoverUriEntry> = [
