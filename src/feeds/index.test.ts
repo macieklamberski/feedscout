@@ -830,6 +830,31 @@ describe('discoverFeeds', () => {
 
       expect(receivedContent).toBe(htmlContent)
     })
+
+    it('should pass platform handlers the page URL as a custom matchUrlFn gives it', async () => {
+      const receivedUrls: Array<string> = []
+      const handler: PlatformHandler = {
+        match: () => true,
+        resolve: (url) => {
+          receivedUrls.push(url)
+
+          return []
+        },
+      }
+      const value = {
+        url: 'https://example.com/r//programming///hot',
+        content: '<html></html>',
+      }
+      const expected = ['https://example.com/r//programming///hot']
+
+      await discoverFeeds(value, {
+        methods: { platform: { handlers: [handler] } },
+        fetchFn: createMockFetch({}),
+        matchUrlFn: (url) => url,
+      })
+
+      expect(receivedUrls).toEqual(expected)
+    })
   })
 
   describe('html method', () => {
