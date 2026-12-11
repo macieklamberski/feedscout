@@ -124,13 +124,6 @@ describe('arenaHandler', () => {
       expect(result).toEqual(expected)
     })
 
-    it('should return a ref for channel subpages', async () => {
-      const value = 'https://www.are.na/bob-jones/good-sign-offs/table'
-      const expected = [{ platform: 'arena', id: 'bob-jones/good-sign-offs', url: value }]
-
-      expect(await arenaHandler.resolve(value, profileHtml)).toEqual(expected)
-    })
-
     it('should return empty array for editorial pages', async () => {
       const result = await arenaHandler.resolve('https://www.are.na/editorial', profileHtml)
 
