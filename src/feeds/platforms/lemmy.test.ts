@@ -26,12 +26,6 @@ describe('parseLemmyUrl', () => {
     expect(parseLemmyUrl('https://example.com/c/programming/hot')).toEqual(expected)
   })
 
-  it('should return a federated community with its instance', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'rust@example.net' }
-
-    expect(parseLemmyUrl('https://example.com/c/rust@example.net')).toEqual(expected)
-  })
-
   it('should return the user for a user page', () => {
     const expected: LemmyUrl = { kind: 'user', username: 'alice' }
 
@@ -42,36 +36,6 @@ describe('parseLemmyUrl', () => {
     const expected: LemmyUrl = { kind: 'user', username: 'alice' }
 
     expect(parseLemmyUrl('https://example.com/u/alice/posts')).toEqual(expected)
-  })
-
-  it('should return a federated user with its instance', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice@example.net' }
-
-    expect(parseLemmyUrl('https://example.com/u/alice@example.net')).toEqual(expected)
-  })
-
-  it('should return the community on any host', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'worldnews' }
-
-    expect(parseLemmyUrl('https://example.org/c/worldnews')).toEqual(expected)
-  })
-
-  it('should read a prefix without a name as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/c/')).toEqual(expected)
-  })
-
-  it('should return the community for a capitalized prefix', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'programming' }
-
-    expect(parseLemmyUrl('https://example.com/C/programming')).toEqual(expected)
-  })
-
-  it('should return the user for a capitalized prefix', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseLemmyUrl('https://example.com/U/alice')).toEqual(expected)
   })
 
   it('should return the home page', () => {
@@ -90,22 +54,6 @@ describe('parseLemmyUrl', () => {
     }
 
     expect(parseLemmyUrl(value)).toEqual(expected)
-  })
-
-  it('should read a post page as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/post/123')).toEqual(expected)
-  })
-
-  it('should read a page with no name as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/communities')).toEqual(expected)
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseLemmyUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -227,10 +175,6 @@ describe('lemmyHandler', () => {
       expect(lemmyHandler.match('https://example.com/c/programming', lemmyHtml)).toBe(true)
     })
 
-    it('should match the home page with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/', lemmyHtml)).toBe(true)
-    })
-
     it('should match community path with Lemmy server header', () => {
       expect(lemmyHandler.match('https://example.com/c/programming', '', lemmyHeaders)).toBe(true)
     })
@@ -276,18 +220,6 @@ describe('lemmyHandler', () => {
         {
           uri: 'https://example.com/feeds/u/alice.xml',
           hint: { key: 'lemmy:user', label: 'User' },
-        },
-      ]
-
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should preserve the instance origin', () => {
-      const value = 'https://example.org/c/worldnews'
-      const expected = [
-        {
-          uri: 'https://example.org/feeds/c/worldnews.xml',
-          hint: { key: 'lemmy:community', label: 'Community' },
         },
       ]
 

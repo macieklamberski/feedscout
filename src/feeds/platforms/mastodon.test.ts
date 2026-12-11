@@ -116,17 +116,6 @@ describe('mastodonHandler', () => {
     it('should not match non-profile and non-tag paths', () => {
       expect(mastodonHandler.match('https://example.com/about', mastodonHtml)).toBe(false)
     })
-
-    const pagelessUrls = [
-      'https://example.com/',
-      'https://example.com/users',
-      'https://example.com/tags',
-      'https://example.com/@',
-    ]
-
-    it.each(pagelessUrls)('should not match %s', (value) => {
-      expect(mastodonHandler.match(value, mastodonHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

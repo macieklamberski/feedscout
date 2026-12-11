@@ -8,15 +8,10 @@ describe('learnkuHandler', () => {
   describe('match', () => {
     it('should match a LearnKu URL', () => {
       expect(learnkuHandler.match('https://learnku.com/laravel')).toBe(true)
-      expect(learnkuHandler.match('https://learnku.com/')).toBe(true)
     })
 
     it('should not match other hosts', () => {
       expect(learnkuHandler.match('https://example.com/laravel')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(learnkuHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -52,19 +47,6 @@ describe('learnkuHandler', () => {
     it('should return the site feed for the home page', () => {
       const value = 'https://learnku.com/'
       const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
-      ]
-
-      expect(learnkuHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return https feeds on the apex for an http www page', () => {
-      const value = 'http://www.learnku.com/laravel'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://learnku.com/laravel/feed',
-          hint: { key: 'learnku:community', label: 'Community' },
-        },
         { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
       ]
 

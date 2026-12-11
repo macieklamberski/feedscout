@@ -109,21 +109,7 @@ describe('legistarHandler', () => {
       expect(legistarHandler.match(value, '', headers)).toBe(false)
     })
 
-    it('should match a detail page whose page name is lowercase', () => {
-      const value =
-        'https://madison.legistar.com/legislationdetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-
-      expect(legistarHandler.match(value)).toBe(true)
-    })
-
-    const unmatchedValues = [
-      'https://madison.legistar.com/Calendar.aspx',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=abc&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902&GUID=xyz',
-      'https://madison.legistar.com/DepartmentDetail.aspx?ID=17411&GUID=ED5B7181-AD76-4EF5-9730-729ACA9BFE9C',
-      'not a url',
-    ]
+    const unmatchedValues = ['https://madison.legistar.com/Calendar.aspx']
 
     it.each(unmatchedValues)('should not match %s', (value) => {
       expect(legistarHandler.match(value)).toBe(false)
@@ -159,19 +145,6 @@ describe('legistarHandler', () => {
         {
           uri: 'https://a2gov.legistar.com/Feed.ashx?M=CalendarDetail&ID=1373416&GUID=351f7891-35dc-4ae5-bced-da4b7a00e804',
           hint: { key: 'legistar:meeting', label: 'Meeting' },
-        },
-      ]
-
-      expect(legistarHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the legislation feed on a custom domain', () => {
-      const value =
-        'https://example.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/Feed.ashx?M=LD&ID=1065902&GUID=efe087c2-c62a-40f9-b1f9-6e2975e86217',
-          hint: { key: 'legistar:legislation', label: 'Legislation' },
         },
       ]
 

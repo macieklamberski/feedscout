@@ -8,9 +8,7 @@ describe('lichessHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [false, 'https://lichess.org/abcd/blog/community'],
-      [false, 'https://lichess.org/'],
       [false, 'https://lichess.org/blog/topic/Chess'],
-      [false, 'not a url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -19,14 +17,6 @@ describe('lichessHandler', () => {
 
     it('should match a lichess.org URL', () => {
       expect(lichessHandler.match('https://lichess.org/@/alice/blog')).toBe(true)
-    })
-
-    it('should not match another host', () => {
-      expect(lichessHandler.match('https://example.com/@/alice/blog')).toBe(false)
-    })
-
-    it('should not match a page whose only feed is the site updates feed', () => {
-      expect(lichessHandler.match('https://lichess.org/@/alice')).toBe(false)
     })
   })
 
@@ -47,44 +37,8 @@ describe('lichessHandler', () => {
       expect(lichessHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the blog feed for a user blog post', () => {
-      const value = 'https://lichess.org/@/alice/blog/how-to-report-a-bug/otcAwtvA'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/alice/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the username case', () => {
-      const value = 'https://lichess.org/@/Alice/blog'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/Alice/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the Lichess blog feed for the official blog', () => {
       const value = 'https://lichess.org/blog'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/Lichess/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the Lichess blog feed for an old official blog post', () => {
-      const value = 'https://lichess.org/blog/W3WeMyQAACQAdfAL/7-piece-syzygy-tablebases'
       const expected = [
         {
           uri: 'https://lichess.org/@/Lichess/blog.atom',

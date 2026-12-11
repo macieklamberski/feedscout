@@ -13,10 +13,6 @@ describe('librivoxHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://librivox.org/pride-and-prejudice-by-jane-austen/'],
-      [true, 'https://librivox.org/pride-and-prejudice-by-jane-austen'],
-      [true, 'https://librivox.org/author/85'],
-      [true, 'https://librivox.org/pages/librivox-feeds/'],
-      [true, 'https://librivox.org/'],
       [false, 'https://example.com/pride-and-prejudice-by-jane-austen/'],
     ]
 

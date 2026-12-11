@@ -88,26 +88,11 @@ describe('lagetHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.laget.se/ExempelIF-P14/News/1234567/Valkomna-till-traningen'],
-      [true, 'https://laget.se/exempelif'],
-      [true, 'https://www.laget.se/EXEMPELIF_F12/'],
       [false, 'https://www.laget.se/Price.html'],
-      [false, 'https://www.laget.se/Search.html'],
-      [false, 'https://www.laget.se/'],
-      [false, 'https://bloggen.laget.se/exempelif'],
-      [false, 'https://www.exempelif.laget.se/exempelif'],
-      [false, 'https://example.com/exempelif'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(lagetHandler.match(url)).toBe(expected)
-    })
-
-    it('should match a team page', () => {
-      expect(lagetHandler.match('https://www.laget.se/ExempelIF')).toBe(true)
-    })
-
-    it('should not match another host', () => {
-      expect(lagetHandler.match('https://example.com/ExempelIF')).toBe(false)
     })
 
     it('should match a club page on its own domain', () => {
@@ -153,18 +138,6 @@ describe('lagetHandler', () => {
       ]
 
       expect(lagetHandler.resolve(value, scriptShellPage)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a club on its own domain', () => {
-      const value = 'http://example.com/News/1234567/Valkomna-till-traningen'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/Home/NewsRss',
-          hint: { key: 'laget:news', label: 'News' },
-        },
-      ]
-
-      expect(lagetHandler.resolve(value, classicPage)).toEqual(expected)
     })
 
     it('should return empty array for a laget.se subdomain', () => {

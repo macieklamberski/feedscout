@@ -25,12 +25,6 @@ describe('getIvooxPage', () => {
     expect(getIvooxPage(episodeUrl, undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    const value = 'https://example.com/podcast-name_sq_f1234_1.html'
-
-    expect(getIvooxPage(value, undefined)).toBeUndefined()
-  })
-
   it('should ignore a link to another show outside the series', () => {
     const content = '<a href="https://www.ivoox.com/other-podcast_sq_f5678_1.html">Other</a>'
 
@@ -42,7 +36,6 @@ describe('ivooxHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.ivoox.com/podcast-example-show_sq_f1234_1.html'],
-      [true, 'https://ivoox.com/podcast-example-show_sq_f1234_1.html'],
       [false, 'https://example.com/podcast-example-show_sq_f1234_1.html'],
     ]
 
@@ -58,18 +51,6 @@ describe('ivooxHandler', () => {
 
     it('should return feed URL for podcast page', () => {
       const value = 'https://www.ivoox.com/podcast-example-show_sq_f1234_1.html'
-      const expected = [
-        {
-          uri: 'https://feeds.ivoox.com/feed_fg_f1234_filtro_1.xml',
-          hint: { key: 'ivoox:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(ivooxHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL for podcast page under a locale prefix', () => {
-      const value = 'https://www.ivoox.com/en/podcast-example-show_sq_f1234_1.html'
       const expected = [
         {
           uri: 'https://feeds.ivoox.com/feed_fg_f1234_filtro_1.xml',

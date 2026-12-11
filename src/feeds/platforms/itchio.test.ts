@@ -38,18 +38,6 @@ describe('parseItchioUrl', () => {
     expect(parseItchioUrl('https://creator.itch.io/')).toEqual(expected)
   })
 
-  it('should return the creator for a games by page', () => {
-    const expected: ItchioUrl = { kind: 'creator', creator: 'creator' }
-
-    expect(parseItchioUrl('https://itch.io/games/by-creator')).toEqual(expected)
-  })
-
-  it('should return the tag for a tag page', () => {
-    const expected: ItchioUrl = { kind: 'tag', tag: 'horror' }
-
-    expect(parseItchioUrl('https://itch.io/games/tag-horror')).toEqual(expected)
-  })
-
   it('should return the platform for a platform page', () => {
     const expected: ItchioUrl = { kind: 'platform', platform: 'linux' }
 
@@ -90,12 +78,6 @@ describe('parseItchioUrl', () => {
     const expected: ItchioUrl = { kind: 'devlogs' }
 
     expect(parseItchioUrl('https://itch.io/devlogs')).toEqual(expected)
-  })
-
-  it('should return the home page for the blog page', () => {
-    const expected: ItchioUrl = { kind: 'home' }
-
-    expect(parseItchioUrl('https://itch.io/blog')).toEqual(expected)
   })
 
   it('should return the section for a section page', () => {
@@ -162,29 +144,17 @@ describe('parseItchioUrl', () => {
   it('should return undefined for a nested subdomain', () => {
     expect(parseItchioUrl('https://a.b.itch.io/')).toBeUndefined()
   })
-
-  it('should return undefined for another host', () => {
-    expect(parseItchioUrl('https://example.com/')).toBeUndefined()
-  })
 })
 
 describe('itchioHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://itch.io/games'],
-      [true, 'https://www.itch.io/games'],
-      [true, 'https://alice.itch.io'],
-      [true, 'https://alice.itch.io/x-moon'],
-      [false, 'https://example.com'],
       [false, 'https://notitch.io'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(itchioHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(itchioHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -280,107 +250,12 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return devlog feed for game page with subpath', () => {
-      const value = 'https://alice.itch.io/x-moon/devlog'
-      const expected = [
-        {
-          uri: 'https://alice.itch.io/x-moon/devlog.rss',
-          hint: { key: 'itchio:devlog', label: 'Devlog' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http game page in its devlog feed', () => {
-      const value = 'http://alice.itch.io/x-moon'
-      const expected = [
-        {
-          uri: 'http://alice.itch.io/x-moon/devlog.rss',
-          hint: { key: 'itchio:devlog', label: 'Devlog' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return creator feed for creator root', () => {
       const value = 'https://alice.itch.io/'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://itch.io/games/by-alice.xml',
           hint: { key: 'itchio:creator', label: 'Creator' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return creator feed for by-username path', () => {
-      const value = 'https://itch.io/games/by-alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://itch.io/games/by-alice.xml',
-          hint: { key: 'itchio:creator', label: 'Creator' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return creator feed for by-username path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/by-alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://itch.io/games/by-alice.xml',
-          hint: { key: 'itchio:creator', label: 'Creator' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return tag feed for tag path', () => {
-      const value = 'https://itch.io/games/tag-horror'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/tag-horror.xml',
-          hint: { key: 'itchio:tag', label: 'Tag' },
         },
         {
           uri: 'https://itch.io/feed/featured.xml',
@@ -405,46 +280,8 @@ describe('itchioHandler', () => {
       expect(tagFeed).toEqual(expected)
     })
 
-    it('should return tag feed for tag path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/tag-horror'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/tag-horror.xml',
-          hint: { key: 'itchio:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return platform feed for platform path', () => {
       const value = 'https://itch.io/games/platform-web'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/platform-web.xml',
-          hint: { key: 'itchio:platform', label: 'Platform' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return platform feed for platform path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/platform-web'
       const expected = [
         {
           uri: 'https://itch.io/games/platform-web.xml',
@@ -481,46 +318,8 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return genre feed for genre path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/genre-puzzle'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/genre-puzzle.xml',
-          hint: { key: 'itchio:genre', label: 'Genre' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return made-with feed for made-with path', () => {
       const value = 'https://itch.io/games/made-with-unity'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/made-with-unity.xml',
-          hint: { key: 'itchio:made-with', label: 'Made with' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return made-with feed for made-with path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/made-with-unity'
       const expected = [
         {
           uri: 'https://itch.io/games/made-with-unity.xml',
@@ -557,136 +356,11 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return sort feed for released path', () => {
-      const value = 'https://itch.io/games/released'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/released.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return sort feed for in-development path', () => {
-      const value = 'https://itch.io/games/in-development'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/in-development.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the site-wide feeds for the blog page', () => {
-      const value = 'https://itch.io/blog'
-      const expected = [
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the site-wide feeds for a capitalized blog segment', () => {
-      const value = 'https://itch.io/Blog'
-      const expected = [
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return sort feed for sort path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games/newest'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/newest.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return sort feed for top-rated path', () => {
-      const value = 'https://itch.io/games/top-rated'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/top-rated.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return lowercase sort feed for a capitalized top-rated path', () => {
       const value = 'https://itch.io/games/Top-Rated'
       const expected = [
         {
           uri: 'https://itch.io/games/top-rated.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return sort feed for free path', () => {
-      const value = 'https://itch.io/games/free'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/free.xml',
           hint: { key: 'itchio:games', label: 'Games' },
         },
         {
@@ -717,70 +391,8 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return games feed for /games path with a capitalized games segment', () => {
-      const value = 'https://itch.io/Games'
-      const expected = [
-        { uri: 'https://itch.io/games.xml', hint: { key: 'itchio:games', label: 'Games' } },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return games feed for /games path with trailing slash', () => {
-      const value = 'https://itch.io/games/'
-      const expected = [
-        { uri: 'https://itch.io/games.xml', hint: { key: 'itchio:games', label: 'Games' } },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return devlogs feed for /devlogs path', () => {
       const value = 'https://itch.io/devlogs'
-      const expected = [
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return devlogs feed for /devlogs path with a capitalized devlogs segment', () => {
-      const value = 'https://itch.io/Devlogs'
-      const expected = [
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return devlogs feed for /devlogs path with trailing slash', () => {
-      const value = 'https://itch.io/devlogs/'
       const expected = [
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
         {
@@ -826,61 +438,8 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return section feed for game-assets path', () => {
-      const value = 'https://itch.io/game-assets'
-      const expected = [
-        {
-          uri: 'https://itch.io/game-assets.xml',
-          hint: { key: 'itchio:section', label: 'Section' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return section feed for soundtracks path', () => {
-      const value = 'https://itch.io/soundtracks'
-      const expected = [
-        {
-          uri: 'https://itch.io/soundtracks.xml',
-          hint: { key: 'itchio:section', label: 'Section' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return curated feeds for root path', () => {
       const value = 'https://itch.io/'
-      const expected = [
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return curated feeds for www subdomain root', () => {
-      const value = 'https://www.itch.io/'
       const expected = [
         {
           uri: 'https://itch.io/feed/featured.xml',

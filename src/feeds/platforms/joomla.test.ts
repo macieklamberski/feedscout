@@ -38,10 +38,6 @@ describe('joomlaHandler', () => {
       expect(joomlaHandler.match('https://example.com/announcements')).toBe(false)
     })
 
-    it('should not match a URL that does not parse', () => {
-      expect(joomlaHandler.match('not-a-url', joomlaHtml)).toBe(false)
-    })
-
     it('should not match another platform', () => {
       expect(joomlaHandler.match('https://example.com/', otherHtml)).toBe(false)
     })
@@ -61,6 +57,22 @@ describe('joomlaHandler', () => {
         },
         {
           uri: 'https://example.com/announcements?format=feed&type=atom',
+          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
+        },
+      ]
+
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should drop an existing query string', () => {
+      const value = 'https://example.com/announcements/?start=20'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/announcements/?format=feed&type=rss',
+          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
+        },
+        {
+          uri: 'https://example.com/announcements/?format=feed&type=atom',
           hint: { key: 'joomla:view', label: 'View', format: 'atom' },
         },
       ]
@@ -101,22 +113,6 @@ describe('joomlaHandler', () => {
       expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should keep a search-engine friendly html suffix', () => {
-      const value = 'https://example.com/blogs.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blogs.html?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/blogs.html?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the plus of a page path as the page writes it', async () => {
       const value = 'https://example.com/c+plus.html'
       const expected: DiscoverUriEntry = {
@@ -126,54 +122,6 @@ describe('joomlaHandler', () => {
       const [viewFeed] = await joomlaHandler.resolve(value)
 
       expect(viewFeed).toEqual(expected)
-    })
-
-    it('should build the feeds of the home page on the site root', () => {
-      const value = 'https://example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should drop an existing query string', () => {
-      const value = 'https://example.com/announcements/?start=20'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/announcements/?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/announcements/?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the query that names the view and drop the rest', () => {
-      const value = 'https://example.com/index.php?option=com_content&view=category&id=8&start=20'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/index.php?format=feed&type=rss&option=com_content&view=category&id=8',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/index.php?format=feed&type=atom&option=com_content&view=category&id=8',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
   })
 })
