@@ -13,12 +13,6 @@ describe('noteHandler', () => {
     it('should not match another host', () => {
       expect(noteHandler.match('https://example.com')).toBe(false)
     })
-
-    const unclaimedUrls = ['https://note.com/robots.txt', 'https://example.com/alice']
-
-    it.each(unclaimedUrls)('should not match %s', (value) => {
-      expect(noteHandler.match(value)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

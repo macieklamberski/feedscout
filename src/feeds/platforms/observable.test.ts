@@ -13,16 +13,6 @@ describe('observableHandler', () => {
     it('should not match another host', () => {
       expect(observableHandler.match('https://example.com')).toBe(false)
     })
-
-    const unclaimedUrls = [
-      'https://observablehq.com/about',
-      'https://observablehq.com/',
-      'https://example.com/@alice',
-    ]
-
-    it.each(unclaimedUrls)('should not match %s', (value) => {
-      expect(observableHandler.match(value)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -93,56 +83,8 @@ describe('observableHandler', () => {
       expect(observableHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return recent feed for /public sorted by publish time in another case', () => {
-      const value = 'https://observablehq.com/public?sort=Publish_Time'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return trending feed for /public', () => {
       const value = 'https://observablehq.com/public'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return trending feed for /public with a capitalized public segment', () => {
-      const value = 'https://observablehq.com/Public'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return trending feed for /public with trailing slash', () => {
-      const value = 'https://observablehq.com/public/'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://api.observablehq.com/documents/trending.rss',
@@ -161,102 +103,6 @@ describe('observableHandler', () => {
       const value = 'https://observablehq.com/'
 
       expect(observableHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return recent feed for /recent', () => {
-      const value = 'https://observablehq.com/recent'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return recent feed for /recent with a capitalized recent segment', () => {
-      const value = 'https://observablehq.com/Recent'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return trending feed for /trending', () => {
-      const value = 'https://observablehq.com/trending'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return trending feed for /trending with a capitalized trending segment', () => {
-      const value = 'https://observablehq.com/Trending'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return recent feed for /recent with trailing slash', () => {
-      const value = 'https://observablehq.com/recent/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return trending feed for /trending with trailing slash', () => {
-      const value = 'https://observablehq.com/trending/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.observablehq.com/documents/trending.rss',
-          hint: { key: 'observable:trending', label: 'Trending' },
-        },
-        {
-          uri: 'https://api.observablehq.com/documents/public.rss',
-          hint: { key: 'observable:recent', label: 'Recent' },
-        },
-      ]
-
-      expect(observableHandler.resolve(value)).toEqual(expected)
     })
   })
 

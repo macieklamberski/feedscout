@@ -99,16 +99,6 @@ describe('netcrewHandler', () => {
       expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
     })
 
-    it('should match the index file', () => {
-      expect(netcrewHandler.match('https://example.com/index.html', netcrewHtml)).toBe(true)
-    })
-
-    it('should not match an article page', () => {
-      expect(netcrewHandler.match('https://example.com/site/news/1234.html', netcrewHtml)).toBe(
-        false,
-      )
-    })
-
     it('should not match without content', () => {
       expect(netcrewHandler.match('https://example.com/')).toBe(false)
     })

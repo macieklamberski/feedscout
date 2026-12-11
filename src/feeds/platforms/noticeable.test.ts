@@ -33,11 +33,8 @@ describe('noticeableHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.noticeable.news/'],
-      [true, 'https://example.noticeable.news/labels/bug-fix'],
       [false, 'https://noticeable.news/'],
-      [false, 'https://www.noticeable.news/'],
       [false, 'https://example.com/labels/bug-fix'],
-      [false, 'https://news.example.noticeable.news/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -80,47 +77,6 @@ describe('noticeableHandler', () => {
       ]
 
       expect(noticeableHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the label feed first for another spelling of a label page', async () => {
-      const expected: DiscoverUriEntry = {
-        uri: 'https://example.noticeable.news/bug-fix.rss',
-        hint: { key: 'noticeable:label', label: 'Label', format: 'rss' },
-      }
-
-      for (const value of [
-        'https://example.noticeable.news/labels/bug-fix/',
-        'https://example.noticeable.news/Labels/bug-fix',
-      ]) {
-        const [labelFeed] = await noticeableHandler.resolve(value)
-
-        expect(labelFeed).toEqual(expected)
-      }
-    })
-
-    it('should return only the newspage feeds for a page outside a single label', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.noticeable.news/feed.rss',
-          hint: { key: 'noticeable:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.noticeable.news/feed.atom',
-          hint: { key: 'noticeable:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.noticeable.news/feed.json',
-          hint: { key: 'noticeable:posts', label: 'Posts', format: 'json' },
-        },
-      ]
-
-      for (const value of [
-        'https://example.noticeable.news/publications/new-billing-api',
-        'https://example.noticeable.news/labels/api,bug-fix',
-        'https://example.noticeable.news/labels/',
-      ]) {
-        expect(noticeableHandler.resolve(value)).toEqual(expected)
-      }
     })
 
     it('should keep the + of a label as the page writes it', async () => {

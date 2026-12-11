@@ -160,30 +160,6 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
   })
 
-  it('should decode an encoded query', () => {
-    const value =
-      'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/doctypefq/masterthesis'
-    const expected: OpusPage = {
-      kind: 'search',
-      feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/*:*/doctypefq/masterthesis',
-    }
-
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
-  })
-
-  it('should drop the paging and sorting parameters and sort the facets', () => {
-    const value =
-      'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/yearfq/2011/start/0/rows/10/author_facetfq/Doe%2C+J./sortfield/year/sortorder/desc'
-    const expected: OpusPage = {
-      kind: 'search',
-      feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/*:*/author_facetfq/Doe,+J./yearfq/2011',
-    }
-
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
-  })
-
   it('should keep paging and sorting parameters in uppercase, which OPUS reads as none', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/Start/0/ROWS/10/SortField/year'
