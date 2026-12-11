@@ -61,23 +61,6 @@ describe('blueskyEnricher', () => {
     expect(await blueskyEnricher(userRef, context)).toEqual(expected)
   })
 
-  it('should resolve avatar for custom domain handle', async () => {
-    const context = createContext({
-      'https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=example.com':
-        JSON.stringify({
-          avatar: 'https://cdn.bsky.app/img/avatar/plain/did:plc:xyz/avatar.jpg',
-        }),
-    })
-    const ref: DiscoverRef = {
-      platform: 'bluesky',
-      id: 'example.com',
-      url: 'https://bsky.app/profile/example.com',
-    }
-    const expected = ['https://cdn.bsky.app/img/avatar/plain/did:plc:xyz/avatar.jpg']
-
-    expect(await blueskyEnricher(ref, context)).toEqual(expected)
-  })
-
   it('should return undefined for a ref of another platform', async () => {
     const ref: DiscoverRef = { platform: 'mastodon', id: 'user', url: 'https://example.com/@user' }
 

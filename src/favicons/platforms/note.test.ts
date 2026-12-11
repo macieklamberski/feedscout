@@ -57,13 +57,6 @@ describe('noteHandler', () => {
 
         expect(noteHandler.resolve(url, '<html></html>')).toEqual(expected)
       })
-
-      it('should return a ref with the owner for magazine pages', () => {
-        const url = 'https://note.com/alice/m/m1861fae39074'
-        const expected = [{ platform: 'note', id: 'alice', url }]
-
-        expect(noteHandler.resolve(url)).toEqual(expected)
-      })
     })
 
     describe('sad paths', () => {

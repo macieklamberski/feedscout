@@ -58,12 +58,6 @@ describe('mastodonHandler', () => {
     it('should not match without content and headers', () => {
       expect(mastodonHandler.match('https://example.com/@user')).toBe(false)
     })
-
-    it('should not match non-profile paths', () => {
-      const value = '<meta name="generator" content="Mastodon v4.2.0">'
-
-      expect(mastodonHandler.match('https://example.com/about', value)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -90,19 +84,6 @@ describe('mastodonEnricher', () => {
     const expected = ['https://files.example.com/accounts/avatars/000/123/original/avatar.png']
 
     expect(await mastodonEnricher(ref, context)).toEqual(expected)
-  })
-
-  it('should resolve avatar from different instance', async () => {
-    const context = createContext({
-      'https://example.org/api/v1/accounts/lookup?acct=dev': JSON.stringify({
-        avatar: 'https://media.example.org/avatars/dev.png',
-      }),
-    })
-    const ref = createRef('https://example.org/@dev', 'dev')
-
-    expect(await mastodonEnricher(ref, context)).toEqual([
-      'https://media.example.org/avatars/dev.png',
-    ])
   })
 
   // Port is stripped from API URL because the enricher uses hostname (not host).

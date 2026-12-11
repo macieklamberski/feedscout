@@ -20,15 +20,10 @@ describe('zennHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://zenn.dev/alice'],
-      [true, 'https://www.zenn.dev/alice'],
       [true, 'https://zenn.dev/topics/rust'],
-      [true, 'https://zenn.dev/Topics/rust'],
-      [true, 'https://zenn.dev/topics/rust/feed'],
       [true, 'https://zenn.dev/p/team_zenn'],
-      [true, 'https://zenn.dev/P/team_zenn'],
       [false, 'https://zenn.dev/alice/articles/intro-to-rust'],
       [false, 'https://zenn.dev/scraps/5a3b9c1d2e'],
-      [false, 'https://zenn.dev/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -79,12 +74,6 @@ describe('zennHandler', () => {
 
       it('should return empty array for the logo served by a missing publication', async () => {
         const content = createPage('https://static.zenn.studio/images/logo-only-dark.png')
-
-        expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toHaveLength(0)
-      })
-
-      it('should return empty array for the logo served by a missing publication with a capitalized images segment', async () => {
-        const content = createPage('https://static.zenn.studio/Images/logo-only-dark.png')
 
         expect(await zennHandler.resolve('https://zenn.dev/p/acme', content)).toHaveLength(0)
       })

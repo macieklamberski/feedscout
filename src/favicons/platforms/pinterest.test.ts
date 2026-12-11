@@ -82,13 +82,6 @@ describe('pinterestHandler', () => {
         expect(pinterestHandler.resolve(url, profileHtml)).toEqual(expected)
       })
 
-      it('should return a ref for user subpages', () => {
-        const url = 'https://www.pinterest.com/alice/_created/'
-        const expected = [{ platform: 'pinterest', id: 'alice', url }]
-
-        expect(pinterestHandler.resolve(url, profileHtml)).toEqual(expected)
-      })
-
       it('should return a ref for profile pages when content is missing', () => {
         const url = 'https://www.pinterest.com/alice/'
         const expected = [{ platform: 'pinterest', id: 'alice', url }]

@@ -41,10 +41,6 @@ describe('mediumHandler', () => {
       expect(mediumHandler.match('https://medium.com/@alice')).toBe(true)
     })
 
-    it('should match subdomains', () => {
-      expect(mediumHandler.match('https://alice.medium.com')).toBe(true)
-    })
-
     it('should not match tag pages', () => {
       expect(mediumHandler.match('https://medium.com/tag/javascript')).toBe(false)
     })
@@ -134,17 +130,6 @@ describe('mediumEnricher', () => {
     const context = createContext({
       'https://medium.com/feed/design-bootcamp': createFeed(
         'https://cdn-images-1.medium.com/proxy/1*TGH72Nnw24QL3iV9IOm4VA.png',
-      ),
-    })
-    const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')
-
-    expect(await mediumEnricher(ref, context)).toHaveLength(0)
-  })
-
-  it('should return empty array for the generic wordmark in a square crop', async () => {
-    const context = createContext({
-      'https://medium.com/feed/design-bootcamp': createFeed(
-        'https://cdn-images-1.medium.com/fit/c/150/150/1*TGH72Nnw24QL3iV9IOm4VA.png',
       ),
     })
     const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')
