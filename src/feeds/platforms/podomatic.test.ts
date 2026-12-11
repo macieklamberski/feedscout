@@ -33,27 +33,31 @@ describe('parsePodomaticUrl', () => {
 describe('podomaticHandler', () => {
   describe('match', () => {
     it('should match a show subdomain', () => {
-      expect(podomaticHandler.match('https://example-show.podomatic.com/')).toBe(true)
+      expect(podomaticHandler.match('https://example-show.podomatic.com/', {})).toBe(true)
     })
 
     it('should match a directory path', () => {
-      expect(podomaticHandler.match('https://www.podomatic.com/podcasts/example-show')).toBe(true)
+      expect(podomaticHandler.match('https://www.podomatic.com/podcasts/example-show', {})).toBe(
+        true,
+      )
     })
 
     it('should match a directory path with a capitalized podcasts segment', () => {
-      expect(podomaticHandler.match('https://www.podomatic.com/Podcasts/example-show')).toBe(true)
+      expect(podomaticHandler.match('https://www.podomatic.com/Podcasts/example-show', {})).toBe(
+        true,
+      )
     })
 
     it('should not match the directory index', () => {
-      expect(podomaticHandler.match('https://www.podomatic.com/podcasts')).toBe(false)
+      expect(podomaticHandler.match('https://www.podomatic.com/podcasts', {})).toBe(false)
     })
 
     it('should not match other hosts', () => {
-      expect(podomaticHandler.match('https://example.com/podcasts/example-show')).toBe(false)
+      expect(podomaticHandler.match('https://example.com/podcasts/example-show', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {
-      expect(podomaticHandler.match('not-a-url')).toBe(false)
+      expect(podomaticHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -61,7 +65,7 @@ describe('podomaticHandler', () => {
     it('should return an empty array for a directory show that is not one host label', () => {
       const value = 'https://www.podomatic.com/podcasts/alice@example.org'
 
-      expect(podomaticHandler.resolve(value)).toHaveLength(0)
+      expect(podomaticHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the show feed from a subdomain', () => {
@@ -73,7 +77,7 @@ describe('podomaticHandler', () => {
         },
       ]
 
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
+      expect(podomaticHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the show feed under the page scheme for an http subdomain', () => {
@@ -85,7 +89,7 @@ describe('podomaticHandler', () => {
         },
       ]
 
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
+      expect(podomaticHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should map a directory path back to the subdomain', () => {
@@ -97,7 +101,7 @@ describe('podomaticHandler', () => {
         },
       ]
 
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
+      expect(podomaticHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should write a capitalized directory show in lowercase', () => {
@@ -109,11 +113,11 @@ describe('podomaticHandler', () => {
         },
       ]
 
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
+      expect(podomaticHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the directory index', () => {
-      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts')).toHaveLength(0)
+      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts', {})).toHaveLength(0)
     })
   })
 

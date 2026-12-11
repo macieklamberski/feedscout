@@ -16,7 +16,7 @@ export const isFriendicaHeaders = (headers: Headers): boolean => {
 }
 
 export const friendicaHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     if (friendica.pages.readUrl(url, { isAnyHost: true }) === undefined) {
       return false
     }

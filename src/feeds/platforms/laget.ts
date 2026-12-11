@@ -35,7 +35,7 @@ export const isLagetHtml = (content: string, resolveUrlFn?: DiscoverResolveUrlFn
 }
 
 export const lagetHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return laget.pages.readUrl(url)?.key === 'team'
     }

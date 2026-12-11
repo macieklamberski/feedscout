@@ -73,7 +73,7 @@ describe('bubblelifeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bubblelifeHandler.match(url)).toBe(expected)
+      expect(bubblelifeHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -152,7 +152,7 @@ describe('bubblelifeHandler', () => {
     it('should return empty array without content', () => {
       const value = 'https://sandysprings.bubblelife.com/community/superplotter'
 
-      expect(bubblelifeHandler.resolve(value)).toHaveLength(0)
+      expect(bubblelifeHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the library feed named by the footer RSS link', () => {

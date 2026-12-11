@@ -172,11 +172,11 @@ describe('getPurotPage', () => {
 describe('purotHandler', () => {
   describe('match', () => {
     it('should return true for a wiki', () => {
-      expect(purotHandler.match('https://example.purot.net/')).toBe(true)
+      expect(purotHandler.match('https://example.purot.net/', {})).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(purotHandler.match('https://example.com/')).toBe(false)
+      expect(purotHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 

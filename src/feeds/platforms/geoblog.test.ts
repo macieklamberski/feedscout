@@ -47,7 +47,7 @@ describe('geoblogHandler', () => {
     })
 
     it('should return false for an entry page without content', () => {
-      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy')).toBe(false)
+      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy', {})).toBe(false)
     })
 
     const pagesWithoutTrip = [

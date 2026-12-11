@@ -16,7 +16,7 @@ describe('canpanHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(canpanHandler.match(url)).toBe(expected)
+      expect(canpanHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -34,7 +34,7 @@ describe('canpanHandler', () => {
         },
       ]
 
-      expect(canpanHandler.resolve(value)).toEqual(expected)
+      expect(canpanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the case of a mixed-case blog', () => {
@@ -50,7 +50,7 @@ describe('canpanHandler', () => {
         },
       ]
 
-      expect(canpanHandler.resolve(value)).toEqual(expected)
+      expect(canpanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a blog as the page writes it', () => {
@@ -66,11 +66,11 @@ describe('canpanHandler', () => {
         },
       ]
 
-      expect(canpanHandler.resolve(value)).toEqual(expected)
+      expect(canpanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array when the URL names no blog', () => {
-      expect(canpanHandler.resolve('https://blog.canpan.info/')).toHaveLength(0)
+      expect(canpanHandler.resolve('https://blog.canpan.info/', {})).toHaveLength(0)
     })
   })
 

@@ -248,11 +248,11 @@ describe('parseHatenaBookmarkUrl', () => {
 describe('hatenaBookmarkHandler', () => {
   describe('match', () => {
     it('should match a Hatena Bookmark URL', () => {
-      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp')).toBe(true)
+      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(hatenaBookmarkHandler.match('https://example.com')).toBe(false)
+      expect(hatenaBookmarkHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -263,7 +263,7 @@ describe('hatenaBookmarkHandler', () => {
         uri: 'https://b.hatena.ne.jp/site/example.com/c+plus?mode=rss',
         hint: { key: 'hatena-bookmark:site', label: 'Site' },
       }
-      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
+      const [siteFeed] = await hatenaBookmarkHandler.resolve(value, {})
 
       expect(siteFeed).toEqual(expected)
     })
@@ -274,13 +274,13 @@ describe('hatenaBookmarkHandler', () => {
         uri: 'https://b.hatena.ne.jp/site/example.com/news%2Fweekly?mode=rss',
         hint: { key: 'hatena-bookmark:site', label: 'Site' },
       }
-      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
+      const [siteFeed] = await hatenaBookmarkHandler.resolve(value, {})
 
       expect(siteFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Hatena Bookmark', () => {
-      expect(hatenaBookmarkHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hatenaBookmarkHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     const hotEntry: DiscoverUriEntry = {
@@ -294,11 +294,11 @@ describe('hatenaBookmarkHandler', () => {
     const hotEntries: Array<DiscoverUriEntry> = [hotEntry, newEntry]
 
     it('should return hot entries for the homepage', () => {
-      expect(hatenaBookmarkHandler.resolve(base)).toEqual(hotEntries)
+      expect(hatenaBookmarkHandler.resolve(base, {})).toEqual(hotEntries)
     })
 
     it('should return hot entries for the hotentry page', () => {
-      expect(hatenaBookmarkHandler.resolve(`${base}/hotentry`)).toEqual(hotEntries)
+      expect(hatenaBookmarkHandler.resolve(`${base}/hotentry`, {})).toEqual(hotEntries)
     })
 
     it('should return hot entries in category for a category page', () => {
@@ -312,7 +312,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase hot entries in category for a capitalized category page', () => {
@@ -326,22 +326,22 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return hot entries for the all category page', () => {
       const value = `${base}/hotentry/all`
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(hotEntries)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(hotEntries)
     })
 
     it('should return hot entries for an unknown category page', () => {
-      expect(hatenaBookmarkHandler.resolve(`${base}/hotentry/Foo`)).toEqual(hotEntries)
+      expect(hatenaBookmarkHandler.resolve(`${base}/hotentry/Foo`, {})).toEqual(hotEntries)
     })
 
     it('should return new entries for the entrylist page', () => {
       const expected: Array<DiscoverUriEntry> = [newEntry, hotEntry]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/entrylist`)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(`${base}/entrylist`, {})).toEqual(expected)
     })
 
     it('should return new entries in category for a category page', () => {
@@ -355,14 +355,14 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return new entries for the all category page', () => {
       const value = `${base}/entrylist/all`
       const expected: Array<DiscoverUriEntry> = [newEntry, hotEntry]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return a search feed for a query page', () => {
@@ -375,7 +375,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/q/c%2B%2B%20web?target=title`)).toEqual(
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/c%2B%2B%20web?target=title`, {})).toEqual(
         expected,
       )
     })
@@ -390,7 +390,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/q/c++`)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/c++`, {})).toEqual(expected)
     })
 
     it('should write a colon in the query as is', () => {
@@ -403,7 +403,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/q/Re%3AZero`)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/Re%3AZero`, {})).toEqual(expected)
     })
 
     it('should write an at sign in the query as is', () => {
@@ -416,7 +416,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/q/%40nifty`)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/%40nifty`, {})).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII query', () => {
@@ -430,7 +430,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return a site feed for a domain page', () => {
@@ -443,7 +443,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(`${base}/site/example.com`)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(`${base}/site/example.com`, {})).toEqual(expected)
     })
 
     it('should return a site feed without the trailing slash of a site page', () => {
@@ -457,7 +457,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return a site feed with the sort order of a site page', () => {
@@ -471,7 +471,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     const userBookmarks: Array<DiscoverUriEntry> = [
@@ -484,7 +484,7 @@ describe('hatenaBookmarkHandler', () => {
     ]
 
     it('should return bookmarks for a user page', () => {
-      expect(hatenaBookmarkHandler.resolve(`${base}/mizdra/`)).toEqual(userBookmarks)
+      expect(hatenaBookmarkHandler.resolve(`${base}/mizdra/`, {})).toEqual(userBookmarks)
     })
 
     it('should return the tag feed for a user page filtered by tag', () => {
@@ -498,7 +498,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an https feed for an http page', () => {
@@ -512,7 +512,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an https site feed for an http site page', () => {
@@ -526,7 +526,7 @@ describe('hatenaBookmarkHandler', () => {
         newEntry,
       ]
 
-      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+      expect(hatenaBookmarkHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

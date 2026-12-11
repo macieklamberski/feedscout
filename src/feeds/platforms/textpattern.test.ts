@@ -161,7 +161,7 @@ describe('textpatternHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(textpatternHandler.match('https://example.com/')).toBe(false)
+      expect(textpatternHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -183,7 +183,7 @@ describe('textpatternHandler', () => {
         },
       ]
 
-      expect(textpatternHandler.resolve(value)).toEqual(expected)
+      expect(textpatternHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the section feeds before the site feeds for a page in a section', () => {
@@ -207,7 +207,7 @@ describe('textpatternHandler', () => {
         },
       ]
 
-      expect(textpatternHandler.resolve(value)).toEqual(expected)
+      expect(textpatternHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feeds before the site feeds for a category page', () => {
@@ -231,7 +231,7 @@ describe('textpatternHandler', () => {
         },
       ]
 
-      expect(textpatternHandler.resolve(value)).toEqual(expected)
+      expect(textpatternHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds of a site under a sub-path', () => {
@@ -260,7 +260,7 @@ describe('textpatternHandler', () => {
     it('should return empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(textpatternHandler.resolve(value)).toHaveLength(0)
+      expect(textpatternHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

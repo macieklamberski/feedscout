@@ -30,11 +30,11 @@ const playlistRef: DiscoverRef = {
 describe('dailymotionHandler', () => {
   describe('match', () => {
     it('should match user pages', () => {
-      expect(dailymotionHandler.match('https://www.dailymotion.com/alice')).toBe(true)
+      expect(dailymotionHandler.match('https://www.dailymotion.com/alice', {})).toBe(true)
     })
 
     it('should not match channel pages', () => {
-      expect(dailymotionHandler.match('https://www.dailymotion.com/channel/news')).toBe(false)
+      expect(dailymotionHandler.match('https://www.dailymotion.com/channel/news', {})).toBe(false)
     })
   })
 
@@ -42,7 +42,7 @@ describe('dailymotionHandler', () => {
     it('should return a ref for a user page', async () => {
       const expected = [userRef]
 
-      expect(await dailymotionHandler.resolve('https://www.dailymotion.com/alice')).toEqual(
+      expect(await dailymotionHandler.resolve('https://www.dailymotion.com/alice', {})).toEqual(
         expected,
       )
     })
@@ -51,13 +51,13 @@ describe('dailymotionHandler', () => {
       const value = 'https://www.dailymotion.com/playlist/x6abc1'
       const expected = [playlistRef]
 
-      expect(await dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(await dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a page without a user or playlist', async () => {
       const value = 'https://www.dailymotion.com/video/x8abc12'
 
-      expect(await dailymotionHandler.resolve(value)).toHaveLength(0)
+      expect(await dailymotionHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

@@ -16,17 +16,17 @@ describe('buttondownHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(buttondownHandler.match(url)).toBe(expected)
+      expect(buttondownHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(buttondownHandler.match('not-a-url')).toBe(false)
+      expect(buttondownHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(buttondownHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(buttondownHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for newsletter', () => {
@@ -38,7 +38,7 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', () => {
@@ -50,7 +50,7 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -62,13 +62,13 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://buttondown.com/'
 
-      expect(buttondownHandler.resolve(value)).toHaveLength(0)
+      expect(buttondownHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should canonicalise legacy buttondown.email host to buttondown.com feed', () => {
@@ -80,7 +80,7 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

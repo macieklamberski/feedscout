@@ -34,7 +34,7 @@ describe('fluxbbHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(fluxbbHandler.match('https://example.org/')).toBe(false)
+      expect(fluxbbHandler.match('https://example.org/', {})).toBe(false)
     })
   })
 
@@ -56,17 +56,17 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(fluxbbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(fluxbbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return empty array for a URL without an origin', () => {
       const value = 'example://example.org/viewforum.php?id=3'
 
-      expect(fluxbbHandler.resolve(value)).toHaveLength(0)
+      expect(fluxbbHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the forum feed for a capitalized viewforum.php segment', () => {
@@ -86,7 +86,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return both feed formats', () => {
@@ -102,7 +102,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the forum feed for a forum page', () => {
@@ -122,7 +122,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the topic feed for a topic page', () => {
@@ -142,7 +142,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the topic feed for a topic page with a capitalized viewtopic.php segment', () => {
@@ -162,7 +162,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from a board under a sub-path', () => {
@@ -178,7 +178,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the board feeds from a forum page without an id', () => {
@@ -194,7 +194,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from a board under a sub-path with a capitalized php extension', () => {
@@ -210,7 +210,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from a sub-path without a trailing slash', () => {
@@ -226,7 +226,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
+      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

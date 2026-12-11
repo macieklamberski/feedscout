@@ -113,7 +113,7 @@ describe('drupalHandler', () => {
     })
 
     it('should not match without content or headers', () => {
-      expect(drupalHandler.match('https://example.com/')).toBe(false)
+      expect(drupalHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -134,7 +134,7 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value)).toEqual(expected)
+      expect(drupalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the site feed from the base path of an install under a sub-path', () => {
@@ -170,7 +170,7 @@ describe('drupalHandler', () => {
     it('should return empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(drupalHandler.resolve(value)).toHaveLength(0)
+      expect(drupalHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

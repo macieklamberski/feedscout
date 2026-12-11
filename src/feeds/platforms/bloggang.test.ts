@@ -25,13 +25,13 @@ describe('bloggangHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bloggangHandler.match(url)).toBe(expected)
+      expect(bloggangHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bloggang', () => {
-      expect(bloggangHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(bloggangHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should keep the scheme of an http blog page', () => {
@@ -43,7 +43,7 @@ describe('bloggangHandler', () => {
         },
       ]
 
-      expect(bloggangHandler.resolve(value)).toEqual(expected)
+      expect(bloggangHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the posts feed for a blog subdomain', () => {
@@ -55,7 +55,7 @@ describe('bloggangHandler', () => {
         },
       ]
 
-      expect(bloggangHandler.resolve(value)).toEqual(expected)
+      expect(bloggangHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the posts feed for a post page on www', () => {
@@ -67,7 +67,7 @@ describe('bloggangHandler', () => {
         },
       ]
 
-      expect(bloggangHandler.resolve(value)).toEqual(expected)
+      expect(bloggangHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

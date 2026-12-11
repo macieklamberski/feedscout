@@ -70,7 +70,7 @@ export const greasyForkHandler: PlatformHandler = {
     return parseGreasyForkUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getGreasyForkPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

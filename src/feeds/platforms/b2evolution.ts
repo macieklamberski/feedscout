@@ -100,7 +100,7 @@ const getB2evolutionPage = (
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (
       !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
     ) {
@@ -110,7 +110,7 @@ export const b2evolutionHandler: PlatformHandler = {
     return getB2evolutionPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getB2evolutionPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

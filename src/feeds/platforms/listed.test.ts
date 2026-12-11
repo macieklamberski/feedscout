@@ -14,17 +14,17 @@ describe('listedHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(listedHandler.match(url)).toBe(expected)
+      expect(listedHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(listedHandler.match('not-a-url')).toBe(false)
+      expect(listedHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Listed', () => {
-      expect(listedHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(listedHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -36,7 +36,7 @@ describe('listedHandler', () => {
         },
       ]
 
-      expect(listedHandler.resolve(value)).toEqual(expected)
+      expect(listedHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -48,7 +48,7 @@ describe('listedHandler', () => {
         },
       ]
 
-      expect(listedHandler.resolve(value)).toEqual(expected)
+      expect(listedHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -57,7 +57,7 @@ describe('listedHandler', () => {
         uri: 'https://listed.to/@c+plus/feed.rss',
         hint: { key: 'listed:blog', label: 'Blog' },
       }
-      const [blogFeed] = await listedHandler.resolve(value)
+      const [blogFeed] = await listedHandler.resolve(value, {})
 
       expect(blogFeed).toEqual(expected)
     })
@@ -65,13 +65,13 @@ describe('listedHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://listed.to/'
 
-      expect(listedHandler.resolve(value)).toHaveLength(0)
+      expect(listedHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for paths without @ prefix', () => {
       const value = 'https://listed.to/about'
 
-      expect(listedHandler.resolve(value)).toHaveLength(0)
+      expect(listedHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

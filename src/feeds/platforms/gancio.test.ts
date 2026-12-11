@@ -54,7 +54,7 @@ describe('gancioHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(gancioHandler.match('https://example.org/')).toBe(false)
+      expect(gancioHandler.match('https://example.org/', {})).toBe(false)
     })
 
     it('should not match a url that does not parse', () => {

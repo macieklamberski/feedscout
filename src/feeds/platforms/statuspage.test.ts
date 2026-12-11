@@ -75,7 +75,7 @@ describe('statuspageHandler', () => {
         },
       ]
 
-      expect(statuspageHandler.resolve(value)).toEqual(expected)
+      expect(statuspageHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

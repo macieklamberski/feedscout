@@ -53,13 +53,13 @@ describe('aushaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(aushaHandler.match(url)).toBe(expected)
+      expect(aushaHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(aushaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(aushaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the feed read from the page content', () => {
@@ -78,7 +78,7 @@ describe('aushaHandler', () => {
     it('should return empty array when no content provided', () => {
       const value = 'https://podcast.ausha.co/example-show'
 
-      expect(aushaHandler.resolve(value)).toHaveLength(0)
+      expect(aushaHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array when the feed id is not in the content', () => {

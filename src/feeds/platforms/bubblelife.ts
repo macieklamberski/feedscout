@@ -78,7 +78,7 @@ export const bubblelifeHandler: PlatformHandler = {
     return bubblelife.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getBubblelifePage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

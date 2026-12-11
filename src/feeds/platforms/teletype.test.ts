@@ -56,11 +56,11 @@ describe('parseTeletypeUrl', () => {
 describe('teletypeHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(teletypeHandler.match('https://teletype.in/@alice')).toBe(true)
+      expect(teletypeHandler.match('https://teletype.in/@alice', {})).toBe(true)
     })
 
     it('should not match the home page', () => {
-      expect(teletypeHandler.match('https://teletype.in/')).toBe(false)
+      expect(teletypeHandler.match('https://teletype.in/', {})).toBe(false)
     })
   })
 
@@ -78,7 +78,7 @@ describe('teletypeHandler', () => {
         },
       ]
 
-      expect(teletypeHandler.resolve(value)).toEqual(expected)
+      expect(teletypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII username', () => {
@@ -94,7 +94,7 @@ describe('teletypeHandler', () => {
         },
       ]
 
-      expect(teletypeHandler.resolve(value)).toEqual(expected)
+      expect(teletypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -103,13 +103,13 @@ describe('teletypeHandler', () => {
         uri: 'https://teletype.in/rss/alice+bob',
         hint: { key: 'teletype:posts', label: 'Posts', format: 'rss' },
       }
-      const [postsFeed] = await teletypeHandler.resolve(value)
+      const [postsFeed] = await teletypeHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for paths without @ prefix', () => {
-      expect(teletypeHandler.resolve('https://teletype.in/about')).toHaveLength(0)
+      expect(teletypeHandler.resolve('https://teletype.in/about', {})).toHaveLength(0)
     })
   })
 

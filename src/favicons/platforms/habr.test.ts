@@ -91,11 +91,11 @@ const createCompanyPage = (src: string): string => {
 describe('habrHandler', () => {
   describe('match', () => {
     it('should match hub pages', () => {
-      expect(habrHandler.match('https://habr.com/ru/hubs/javascript/')).toBe(true)
+      expect(habrHandler.match('https://habr.com/ru/hubs/javascript/', {})).toBe(true)
     })
 
     it('should not match the article list', () => {
-      expect(habrHandler.match('https://habr.com/ru/articles/')).toBe(false)
+      expect(habrHandler.match('https://habr.com/ru/articles/', {})).toBe(false)
     })
   })
 
@@ -153,7 +153,7 @@ describe('habrHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array when content is missing', async () => {
-        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/')
+        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', {})
 
         expect(result).toHaveLength(0)
       })

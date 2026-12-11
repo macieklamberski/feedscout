@@ -78,7 +78,7 @@ export const getBlogspotPage = (
 }
 
 export const blogspotHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     const page = blogspot.pages.readUrl(url)
 
     if (page && page.key !== 'asset') {
@@ -88,7 +88,7 @@ export const blogspotHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isBlogspotHtml }, url, resolveUrlFn)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getBlogspotPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

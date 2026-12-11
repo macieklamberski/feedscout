@@ -16,17 +16,17 @@ describe('posthavenHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(posthavenHandler.match(url)).toBe(expected)
+      expect(posthavenHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(posthavenHandler.match('not-a-url')).toBe(false)
+      expect(posthavenHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Posthaven', () => {
-      expect(posthavenHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(posthavenHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {
@@ -38,7 +38,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -47,7 +47,7 @@ describe('posthavenHandler', () => {
         uri: 'https://alice.posthaven.com/tag/c+plus.atom',
         hint: { key: 'posthaven:tag', label: 'Tag' },
       }
-      const [tagFeed] = await posthavenHandler.resolve(value)
+      const [tagFeed] = await posthavenHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -61,7 +61,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for an http page', () => {
@@ -73,7 +73,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and posts feeds for /tag/{tag}', () => {
@@ -89,7 +89,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and posts feeds for /tag/{tag} with a capitalized tag segment', () => {
@@ -105,7 +105,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

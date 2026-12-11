@@ -242,7 +242,7 @@ describe('lemmyHandler', () => {
     })
 
     it('should not match without content or headers', () => {
-      expect(lemmyHandler.match('https://example.com/c/programming')).toBe(false)
+      expect(lemmyHandler.match('https://example.com/c/programming', {})).toBe(false)
     })
 
     it('should not match without Lemmy signals', () => {
@@ -264,7 +264,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a community as the page writes it', async () => {
@@ -273,7 +273,7 @@ describe('lemmyHandler', () => {
         uri: 'https://example.com/feeds/c/c+plus.xml',
         hint: { key: 'lemmy:community', label: 'Community' },
       }
-      const [communityFeed] = await lemmyHandler.resolve(value)
+      const [communityFeed] = await lemmyHandler.resolve(value, {})
 
       expect(communityFeed).toEqual(expected)
     })
@@ -287,7 +287,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should preserve the instance origin', () => {
@@ -299,7 +299,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return site-wide feeds for home path', () => {
@@ -315,7 +315,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should forward ?sort= on community feed', () => {
@@ -327,7 +327,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should forward ?sort= on user feed', () => {
@@ -339,7 +339,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should forward ?sort= on home feeds', () => {
@@ -355,7 +355,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should take the sort the home page advertises', () => {
@@ -497,7 +497,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should accept extended sort values', () => {
@@ -509,7 +509,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should pass through numeric ?limit= values', () => {
@@ -521,7 +521,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should pass through ?limit= without sort', () => {
@@ -533,7 +533,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
+      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

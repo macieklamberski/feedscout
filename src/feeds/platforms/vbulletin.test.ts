@@ -145,13 +145,13 @@ describe('vbulletinHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(vbulletinHandler.match('https://juli-forum.de/')).toBe(false)
+      expect(vbulletinHandler.match('https://juli-forum.de/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(vbulletinHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(vbulletinHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the site feed at the origin for a rollup script src that does not parse', () => {

@@ -13,7 +13,7 @@ describe('duckWebcomicsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(duckWebcomicsHandler.match(url)).toBe(expected)
+      expect(duckWebcomicsHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -27,7 +27,7 @@ describe('duckWebcomicsHandler', () => {
         },
       ]
 
-      expect(duckWebcomicsHandler.resolve(value)).toEqual(expected)
+      expect(duckWebcomicsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http page', () => {
@@ -39,11 +39,11 @@ describe('duckWebcomicsHandler', () => {
         },
       ]
 
-      expect(duckWebcomicsHandler.resolve(value)).toEqual(expected)
+      expect(duckWebcomicsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array when the URL names no comic', () => {
-      expect(duckWebcomicsHandler.resolve('https://www.theduckwebcomics.com/')).toHaveLength(0)
+      expect(duckWebcomicsHandler.resolve('https://www.theduckwebcomics.com/', {})).toHaveLength(0)
     })
   })
 

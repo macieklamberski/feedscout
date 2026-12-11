@@ -20,7 +20,7 @@ describe('letterboxdHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(letterboxdHandler.match(url)).toBe(expected)
+      expect(letterboxdHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -38,7 +38,7 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the case of a username', async () => {
@@ -47,7 +47,7 @@ describe('letterboxdHandler', () => {
         uri: 'https://letterboxd.com/Dave/rss/',
         hint: { key: 'letterboxd:diary', label: 'Diary' },
       }
-      const [diaryFeed] = await letterboxdHandler.resolve(value)
+      const [diaryFeed] = await letterboxdHandler.resolve(value, {})
 
       expect(diaryFeed).toEqual(expected)
     })
@@ -58,7 +58,7 @@ describe('letterboxdHandler', () => {
         uri: 'https://letterboxd.com/c+plus/rss/',
         hint: { key: 'letterboxd:diary', label: 'Diary' },
       }
-      const [diaryFeed] = await letterboxdHandler.resolve(value)
+      const [diaryFeed] = await letterboxdHandler.resolve(value, {})
 
       expect(diaryFeed).toEqual(expected)
     })
@@ -72,7 +72,7 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Journal feed for /journal with a capitalized journal segment', () => {
@@ -84,7 +84,7 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Journal feed for a journal article', () => {
@@ -96,14 +96,14 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the homepage', () => {
       const value = 'https://letterboxd.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

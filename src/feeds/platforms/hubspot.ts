@@ -130,7 +130,7 @@ const isNonBlogPage = (headers: Headers): boolean => {
 }
 
 export const hubspotHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
       return false
     }
@@ -142,7 +142,7 @@ export const hubspotHandler: PlatformHandler = {
     return getHubspotPage(url, content, headers, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content, headers, resolveUrlFn } = {}) => {
+  resolve: (url, { content, headers, resolveUrlFn }) => {
     const parsed = getHubspotPage(url, content, headers, resolveUrlFn)
     const page = feeds.forSite(url)
 

@@ -7,22 +7,22 @@ import { learnkuHandler } from './learnku.js'
 describe('learnkuHandler', () => {
   describe('match', () => {
     it('should match a LearnKu URL', () => {
-      expect(learnkuHandler.match('https://learnku.com/laravel')).toBe(true)
-      expect(learnkuHandler.match('https://learnku.com/')).toBe(true)
+      expect(learnkuHandler.match('https://learnku.com/laravel', {})).toBe(true)
+      expect(learnkuHandler.match('https://learnku.com/', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(learnkuHandler.match('https://example.com/laravel')).toBe(false)
+      expect(learnkuHandler.match('https://example.com/laravel', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {
-      expect(learnkuHandler.match('not-a-url')).toBe(false)
+      expect(learnkuHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside LearnKu', () => {
-      expect(learnkuHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(learnkuHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the community and site feeds for a community page', () => {
@@ -35,7 +35,7 @@ describe('learnkuHandler', () => {
         { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
       ]
 
-      expect(learnkuHandler.resolve(value)).toEqual(expected)
+      expect(learnkuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a community as the page writes it', async () => {
@@ -44,7 +44,7 @@ describe('learnkuHandler', () => {
         uri: 'https://learnku.com/c+plus/feed',
         hint: { key: 'learnku:community', label: 'Community' },
       }
-      const [communityFeed] = await learnkuHandler.resolve(value)
+      const [communityFeed] = await learnkuHandler.resolve(value, {})
 
       expect(communityFeed).toEqual(expected)
     })
@@ -55,7 +55,7 @@ describe('learnkuHandler', () => {
         { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
       ]
 
-      expect(learnkuHandler.resolve(value)).toEqual(expected)
+      expect(learnkuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return https feeds on the apex for an http www page', () => {
@@ -68,7 +68,7 @@ describe('learnkuHandler', () => {
         { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
       ]
 
-      expect(learnkuHandler.resolve(value)).toEqual(expected)
+      expect(learnkuHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

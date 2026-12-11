@@ -168,7 +168,7 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should fall back to the origin root for a malformed start link', () => {
@@ -187,7 +187,7 @@ describe('dokuwikiHandler', () => {
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(dokuwikiHandler.resolve(value)).toHaveLength(0)
+      expect(dokuwikiHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

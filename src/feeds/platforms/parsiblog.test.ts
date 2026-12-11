@@ -19,13 +19,13 @@ describe('parsiblogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(parsiblogHandler.match(url)).toBe(expected)
+      expect(parsiblogHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Parsiblog', () => {
-      expect(parsiblogHandler.resolve('http://example.com/')).toHaveLength(0)
+      expect(parsiblogHandler.resolve('http://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS and Atom feeds over http for a blog page', () => {
@@ -41,7 +41,7 @@ describe('parsiblogHandler', () => {
         },
       ]
 
-      expect(parsiblogHandler.resolve(value)).toEqual(expected)
+      expect(parsiblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the parsiblog.com feeds for a parsiblog.ir blog page', () => {
@@ -57,7 +57,7 @@ describe('parsiblogHandler', () => {
         },
       ]
 
-      expect(parsiblogHandler.resolve(value)).toEqual(expected)
+      expect(parsiblogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

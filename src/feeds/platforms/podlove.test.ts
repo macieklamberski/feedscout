@@ -61,7 +61,7 @@ describe('podloveHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(podloveHandler.match('https://example.com/')).toBe(false)
+      expect(podloveHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {

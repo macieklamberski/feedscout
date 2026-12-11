@@ -15,17 +15,17 @@ describe('pagecordHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(pagecordHandler.match(url)).toBe(expected)
+      expect(pagecordHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(pagecordHandler.match('not-a-url')).toBe(false)
+      expect(pagecordHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Pagecord', () => {
-      expect(pagecordHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(pagecordHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -37,7 +37,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -49,7 +49,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a page filtered by tag', () => {
@@ -65,7 +65,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed under the page scheme for an http blog page', () => {
@@ -77,7 +77,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

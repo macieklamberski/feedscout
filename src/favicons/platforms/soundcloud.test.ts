@@ -61,7 +61,7 @@ describe('soundcloudHandler', () => {
     })
 
     it('should return empty array when content is missing', () => {
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice')).toHaveLength(0)
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', {})).toHaveLength(0)
     })
   })
 })

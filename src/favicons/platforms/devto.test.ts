@@ -19,21 +19,21 @@ const aliceRef: DiscoverRef = { platform: 'devto', id: 'alice', url: 'https://de
 describe('devtoHandler', () => {
   describe('match', () => {
     it('should return true for a user profile', () => {
-      expect(devtoHandler.match('https://dev.to/alice')).toBe(true)
+      expect(devtoHandler.match('https://dev.to/alice', {})).toBe(true)
     })
 
     it('should return false for a tag page', () => {
-      expect(devtoHandler.match('https://dev.to/t/javascript')).toBe(false)
+      expect(devtoHandler.match('https://dev.to/t/javascript', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a ref for a user profile', async () => {
-      expect(await devtoHandler.resolve('https://dev.to/alice')).toEqual([aliceRef])
+      expect(await devtoHandler.resolve('https://dev.to/alice', {})).toEqual([aliceRef])
     })
 
     it('should return empty array for a tag page', async () => {
-      expect(await devtoHandler.resolve('https://dev.to/t/javascript')).toHaveLength(0)
+      expect(await devtoHandler.resolve('https://dev.to/t/javascript', {})).toHaveLength(0)
     })
   })
 })

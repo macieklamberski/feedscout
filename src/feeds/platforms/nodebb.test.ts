@@ -41,13 +41,13 @@ describe('nodebbHandler', () => {
     })
 
     it('should not match without the header', () => {
-      expect(nodebbHandler.match('https://example.org/')).toBe(false)
+      expect(nodebbHandler.match('https://example.org/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(nodebbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(nodebbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the page config names', () => {
@@ -93,7 +93,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed for a capitalized category segment', () => {
@@ -113,7 +113,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site feeds', () => {
@@ -126,7 +126,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the category feed on a category page', () => {
@@ -143,7 +143,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the topic feed on a topic page', () => {
@@ -157,12 +157,12 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep a one-digit topic or category id whole', async () => {
-      const [topicFeed] = await nodebbHandler.resolve('https://example.org/topic/1')
-      const [categoryFeed] = await nodebbHandler.resolve('https://example.org/category/1')
+      const [topicFeed] = await nodebbHandler.resolve('https://example.org/topic/1', {})
+      const [categoryFeed] = await nodebbHandler.resolve('https://example.org/category/1', {})
 
       expect(topicFeed).toEqual({
         uri: 'https://example.org/topic/1.rss',
@@ -183,13 +183,18 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve('https://example.org/topic/180abc/who-is-using-nodebb')).toEqual(
-        expected,
+      const topicEntries = nodebbHandler.resolve(
+        'https://example.org/topic/180abc/who-is-using-nodebb',
+        {},
       )
-      expect(nodebbHandler.resolve('https://example.org/category/2abc/general-discussion')).toEqual(
-        expected,
+      const categoryEntries = nodebbHandler.resolve(
+        'https://example.org/category/2abc/general-discussion',
+        {},
       )
-      expect(nodebbHandler.resolve('https://example.org/recent')).toEqual(expected)
+
+      expect(topicEntries).toEqual(expected)
+      expect(categoryEntries).toEqual(expected)
+      expect(nodebbHandler.resolve('https://example.org/recent', {})).toEqual(expected)
     })
 
     it('should add the topic feed on a topic page with a capitalized topic segment', () => {
@@ -203,7 +208,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

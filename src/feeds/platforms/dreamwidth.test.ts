@@ -26,11 +26,11 @@ describe('dreamwidthHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(dreamwidthHandler.match(url)).toBe(expected)
+      expect(dreamwidthHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(dreamwidthHandler.match('not-a-url')).toBe(false)
+      expect(dreamwidthHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -38,23 +38,23 @@ describe('dreamwidthHandler', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.dreamwidth.org/~..'
 
-      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
+      expect(dreamwidthHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return an empty array for a path username with an @', () => {
       const value = 'https://www.dreamwidth.org/~carol@alice'
 
-      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
+      expect(dreamwidthHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return an empty array for a path username that names the www host', () => {
       const value = 'https://www.dreamwidth.org/~www'
 
-      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
+      expect(dreamwidthHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside Dreamwidth', () => {
-      expect(dreamwidthHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(dreamwidthHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for blog', () => {
@@ -74,7 +74,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http journal page', () => {
@@ -94,7 +94,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs regardless of path', () => {
@@ -114,7 +114,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for /tag/ paths', () => {
@@ -142,7 +142,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep a percent-encoded tag encoded once', () => {
@@ -170,11 +170,11 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for www host without user selector', () => {
-      expect(dreamwidthHandler.resolve('https://www.dreamwidth.org/random')).toHaveLength(0)
+      expect(dreamwidthHandler.resolve('https://www.dreamwidth.org/random', {})).toHaveLength(0)
     })
 
     it('should canonicalise www.dreamwidth.org/users/{user} to subdomain with a hyphen', () => {
@@ -194,7 +194,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should canonicalise www.dreamwidth.org/users/{user} to subdomain with a hyphen with a capitalized users segment', () => {
@@ -214,7 +214,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should canonicalise www.dreamwidth.org/~{user} to subdomain', () => {
@@ -234,7 +234,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

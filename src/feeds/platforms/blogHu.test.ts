@@ -18,13 +18,13 @@ describe('blogHuHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(blogHuHandler.match(url)).toBe(expected)
+      expect(blogHuHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside blog.hu', () => {
-      expect(blogHuHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(blogHuHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return posts and comments feeds for a blog', () => {
@@ -48,7 +48,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the post comments feeds first for a post page', () => {
@@ -80,7 +80,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feeds first for a tag page', () => {
@@ -112,7 +112,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a tag as the page writes it', async () => {
@@ -121,7 +121,7 @@ describe('blogHuHandler', () => {
         uri: 'https://example.blog.hu/rss/tags/c+plus',
         hint: { key: 'blog-hu:tag', label: 'Tag', format: 'rss' },
       }
-      const [tagFeed] = await blogHuHandler.resolve(value)
+      const [tagFeed] = await blogHuHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -135,7 +135,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http blog page', () => {
@@ -159,7 +159,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the apex user feed for a user profile on www over http', () => {
@@ -171,7 +171,7 @@ describe('blogHuHandler', () => {
         },
       ]
 
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
+      expect(blogHuHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

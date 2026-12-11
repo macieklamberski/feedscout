@@ -60,17 +60,17 @@ describe('hatenaAntennaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hatenaAntennaHandler.match(url)).toBe(expected)
+      expect(hatenaAntennaHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hatena Antenna', () => {
-      expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toHaveLength(0)
+      expect(hatenaAntennaHandler.resolve('https://example.com/alice/', {})).toHaveLength(0)
     })
 
     it('should return the antenna feed over http for an antenna page', () => {
-      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/')).toEqual(antennaFeed)
+      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/', {})).toEqual(antennaFeed)
     })
 
     it('should return the group feed for a group page', () => {
@@ -81,7 +81,7 @@ describe('hatenaAntennaHandler', () => {
         },
       ]
 
-      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/?gid=390986')).toEqual(
+      expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/?gid=390986', {})).toEqual(
         expected,
       )
     })
@@ -130,7 +130,7 @@ describe('hatenaAntennaHandler', () => {
         },
       ]
 
-      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
+      expect(hatenaAntennaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the ungrouped feed for the ungrouped pages', () => {
@@ -142,7 +142,7 @@ describe('hatenaAntennaHandler', () => {
         },
       ]
 
-      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
+      expect(hatenaAntennaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

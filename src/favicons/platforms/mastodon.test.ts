@@ -64,7 +64,7 @@ describe('mastodonHandler', () => {
     })
 
     it('should not match without content and headers', () => {
-      expect(mastodonHandler.match('https://example.com/@user')).toBe(false)
+      expect(mastodonHandler.match('https://example.com/@user', {})).toBe(false)
     })
 
     it('should not match non-profile paths', () => {
@@ -78,11 +78,11 @@ describe('mastodonHandler', () => {
     it('should return a ref for the profile', async () => {
       const expected = [{ platform: 'mastodon', id: 'user', url: 'https://example.com/@user' }]
 
-      expect(await mastodonHandler.resolve('https://example.com/@user')).toEqual(expected)
+      expect(await mastodonHandler.resolve('https://example.com/@user', {})).toEqual(expected)
     })
 
     it('should return empty array for non-profile path', async () => {
-      expect(await mastodonHandler.resolve('https://example.com/about')).toHaveLength(0)
+      expect(await mastodonHandler.resolve('https://example.com/about', {})).toHaveLength(0)
     })
   })
 })

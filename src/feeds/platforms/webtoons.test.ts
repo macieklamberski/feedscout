@@ -10,11 +10,11 @@ describe('webtoonsHandler', () => {
     it('should match a series page', () => {
       const value = 'https://www.webtoons.com/en/fantasy/example-series/list?title_no=95'
 
-      expect(webtoonsHandler.match(value)).toBe(true)
+      expect(webtoonsHandler.match(value, {})).toBe(true)
     })
 
     it('should not match the homepage', () => {
-      expect(webtoonsHandler.match('https://www.webtoons.com/en/')).toBe(false)
+      expect(webtoonsHandler.match('https://www.webtoons.com/en/', {})).toBe(false)
     })
 
     const unmatched: Array<string> = [
@@ -27,7 +27,7 @@ describe('webtoonsHandler', () => {
     ]
 
     it.each(unmatched)('should not match %s', (value) => {
-      expect(webtoonsHandler.match(value)).toBe(false)
+      expect(webtoonsHandler.match(value, {})).toBe(false)
     })
   })
 
@@ -41,7 +41,7 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value)).toEqual(expected)
+      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
     })
 
     const seriesPages: Array<string> = [
@@ -55,7 +55,7 @@ describe('webtoonsHandler', () => {
         uri: 'https://www.webtoons.com/en/fantasy/example-series/rss?title_no=95',
         hint: { key: 'webtoons:series', label: 'Series' },
       }
-      const [seriesFeed] = await webtoonsHandler.resolve(value)
+      const [seriesFeed] = await webtoonsHandler.resolve(value, {})
 
       expect(seriesFeed).toEqual(expected)
     })
@@ -66,7 +66,7 @@ describe('webtoonsHandler', () => {
         uri: 'https://www.webtoons.com/en/fantasy/c+plus/rss?title_no=95',
         hint: { key: 'webtoons:series', label: 'Series' },
       }
-      const [seriesFeed] = await webtoonsHandler.resolve(value)
+      const [seriesFeed] = await webtoonsHandler.resolve(value, {})
 
       expect(seriesFeed).toEqual(expected)
     })
@@ -80,11 +80,11 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value)).toEqual(expected)
+      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return nothing for a URL outside a series', () => {
-      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/')).toHaveLength(0)
+      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/', {})).toHaveLength(0)
     })
   })
 

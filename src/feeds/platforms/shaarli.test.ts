@@ -44,13 +44,13 @@ describe('shaarliHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(shaarliHandler.match('https://example.org/')).toBe(false)
+      expect(shaarliHandler.match('https://example.org/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(shaarliHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(shaarliHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should try the legacy RSS spelling after the current one', () => {
@@ -66,7 +66,7 @@ describe('shaarliHandler', () => {
         },
       ]
 
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
+      expect(shaarliHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from the base path the page declares', () => {
@@ -116,7 +116,7 @@ describe('shaarliHandler', () => {
         },
       ]
 
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
+      expect(shaarliHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from the directory of a legacy install script with a capitalized php extension', () => {
@@ -132,7 +132,7 @@ describe('shaarliHandler', () => {
         },
       ]
 
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
+      expect(shaarliHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds from a legacy install path without a trailing slash', () => {
@@ -148,7 +148,7 @@ describe('shaarliHandler', () => {
         },
       ]
 
-      expect(shaarliHandler.resolve(value)).toEqual(expected)
+      expect(shaarliHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

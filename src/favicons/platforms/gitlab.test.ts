@@ -33,7 +33,7 @@ const aliceRef = createRef('https://gitlab.com/alice', 'alice')
 describe('gitlabHandler', () => {
   describe('match', () => {
     it('should match gitlab.com user URLs without content', () => {
-      expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.com/gitlab-org', {})).toBe(true)
     })
 
     it('should match a self-hosted project page with GitLab HTML', () => {
@@ -69,31 +69,31 @@ describe('gitlabHandler', () => {
     })
 
     it('should not match self-hosted without content or headers', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/project')).toBe(false)
+      expect(gitlabHandler.match('https://gitlab.example.com/user/project', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a ref for a user page', async () => {
-      expect(await gitlabHandler.resolve('https://gitlab.com/alice')).toEqual([aliceRef])
+      expect(await gitlabHandler.resolve('https://gitlab.com/alice', {})).toEqual([aliceRef])
     })
 
     it('should return a ref for a self-hosted instance', async () => {
       const url = 'https://gitlab.example.com/alice'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'alice')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'alice')])
     })
 
     it('should extract username from repo URL path', async () => {
       const url = 'https://gitlab.com/gitlab-org/gitlab'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'gitlab-org')])
     })
 
     it('should extract group name from groups URL path', async () => {
       const url = 'https://gitlab.com/groups/gitlab-org'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'gitlab-org')])
     })
   })
 })

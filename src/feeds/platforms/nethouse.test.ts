@@ -42,7 +42,7 @@ describe('nethouseHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(nethouseHandler.match(url)).toBe(expected)
+      expect(nethouseHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for a custom domain with the Nethouse generator header', () => {
@@ -66,7 +66,7 @@ describe('nethouseHandler', () => {
         },
       ]
 
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
+      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for a site opened over http', () => {
@@ -82,7 +82,7 @@ describe('nethouseHandler', () => {
         },
       ]
 
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
+      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of a custom domain opened over http', () => {
@@ -98,7 +98,7 @@ describe('nethouseHandler', () => {
         },
       ]
 
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
+      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

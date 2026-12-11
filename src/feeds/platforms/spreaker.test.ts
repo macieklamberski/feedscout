@@ -14,17 +14,17 @@ describe('spreakerHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(spreakerHandler.match(url)).toBe(expected)
+      expect(spreakerHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(spreakerHandler.match('not-a-url')).toBe(false)
+      expect(spreakerHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Spreaker', () => {
-      expect(spreakerHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(spreakerHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -36,7 +36,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for podcast with a capitalized podcast segment', () => {
@@ -48,7 +48,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -60,25 +60,25 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://www.spreaker.com/'
 
-      expect(spreakerHandler.resolve(value)).toHaveLength(0)
+      expect(spreakerHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for paths without podcast ID', () => {
       const value = 'https://www.spreaker.com/podcast/my-show'
 
-      expect(spreakerHandler.resolve(value)).toHaveLength(0)
+      expect(spreakerHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array when the podcast ID runs into letters', () => {
       const value = 'https://www.spreaker.com/podcast/my-show--12345x'
 
-      expect(spreakerHandler.resolve(value)).toHaveLength(0)
+      expect(spreakerHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return feed URL for bare /show/{id} numeric path', () => {
@@ -90,7 +90,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for bare /show/{id} numeric path with a capitalized show segment', () => {
@@ -102,7 +102,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for /show/{id} with deeper path', () => {
@@ -114,7 +114,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -31,7 +31,7 @@ export const isGcsWebPage = (url: string, content: string | undefined): boolean 
 }
 
 export const gcsWebHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
+  match: (url, { content }) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return gcsWeb.pages.readUrl(url)?.key === 'site'
     }

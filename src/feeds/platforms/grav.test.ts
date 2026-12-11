@@ -58,7 +58,7 @@ describe('gravHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(gravHandler.match('https://example.com/blog')).toBe(false)
+      expect(gravHandler.match('https://example.com/blog', {})).toBe(false)
     })
   })
 
@@ -69,13 +69,13 @@ describe('gravHandler', () => {
         uri: 'https://example.com/blog/c+plus.rss',
         hint: { key: 'grav:page', label: 'Page', format: 'rss' },
       }
-      const [pagePathFeed] = await gravHandler.resolve(value)
+      const [pagePathFeed] = await gravHandler.resolve(value, {})
 
       expect(pagePathFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(gravHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(gravHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the page feeds', () => {
@@ -91,7 +91,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop a trailing slash', () => {
@@ -107,7 +107,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the host of the site root', () => {
@@ -123,7 +123,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the page feeds for a page with an html extension', () => {
@@ -139,7 +139,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the listing feeds for a paginated listing', () => {
@@ -155,7 +155,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the root feeds for a paginated home page', () => {
@@ -171,7 +171,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

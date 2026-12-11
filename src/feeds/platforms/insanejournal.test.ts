@@ -42,11 +42,11 @@ describe('insanejournalHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(insanejournalHandler.match(url)).toBe(expected)
+      expect(insanejournalHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(insanejournalHandler.match('not-a-url')).toBe(false)
+      expect(insanejournalHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -54,17 +54,17 @@ describe('insanejournalHandler', () => {
     it('should return an empty array for a path username that is no host label', () => {
       const value = 'https://www.insanejournal.com/~..'
 
-      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
+      expect(insanejournalHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return an empty array for an encoded path username that is no host label', () => {
       const value = 'https://www.insanejournal.com/users/a%20b'
 
-      expect(insanejournalHandler.resolve(value)).toHaveLength(0)
+      expect(insanejournalHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside InsaneJournal', () => {
-      expect(insanejournalHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(insanejournalHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for journal subdomain', () => {
@@ -84,7 +84,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds regardless of path', () => {
@@ -104,7 +104,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for /tag/ paths on journal', () => {
@@ -132,7 +132,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for a tag page on a www users path', () => {
@@ -160,7 +160,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep a percent-encoded tag encoded once', () => {
@@ -188,7 +188,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should canonicalise www.insanejournal.com/users/{user} to subdomain', () => {
@@ -208,7 +208,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a www users page', () => {
@@ -228,7 +228,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should canonicalise www.insanejournal.com/users/{user} to subdomain with a capitalized users segment', () => {
@@ -248,7 +248,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should route www.insanejournal.com/asylum/{name} to asylums subdomain', () => {
@@ -268,7 +268,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should route www.insanejournal.com/asylum/{name} to asylums subdomain with a capitalized asylum segment', () => {
@@ -288,7 +288,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep asylums.insanejournal.com path-scoped feeds', () => {
@@ -308,7 +308,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of an asylum as the page writes it', async () => {
@@ -317,7 +317,7 @@ describe('insanejournalHandler', () => {
         uri: 'https://asylums.insanejournal.com/c+plus/data/rss',
         hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
       }
-      const [postsFeed] = await insanejournalHandler.resolve(value)
+      const [postsFeed] = await insanejournalHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -339,7 +339,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the feeds of a journal the users host serves by path', () => {
@@ -359,7 +359,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for a tag page on the users host', () => {
@@ -387,19 +387,21 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for www host without user/asylum selector', () => {
-      expect(insanejournalHandler.resolve('https://www.insanejournal.com/random')).toHaveLength(0)
+      expect(insanejournalHandler.resolve('https://www.insanejournal.com/random', {})).toHaveLength(
+        0,
+      )
     })
 
     it('should return empty array for asylums host without slug', () => {
-      expect(insanejournalHandler.resolve('https://asylums.insanejournal.com/')).toHaveLength(0)
+      expect(insanejournalHandler.resolve('https://asylums.insanejournal.com/', {})).toHaveLength(0)
     })
 
     it('should return empty array for feeds host without slug', () => {
-      expect(insanejournalHandler.resolve('https://feeds.insanejournal.com/')).toHaveLength(0)
+      expect(insanejournalHandler.resolve('https://feeds.insanejournal.com/', {})).toHaveLength(0)
     })
 
     it('should keep feeds.insanejournal.com path-scoped feeds', () => {
@@ -419,7 +421,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a feeds.insanejournal.com page', () => {
@@ -439,7 +441,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a journal subdomain page', () => {
@@ -459,7 +461,7 @@ describe('insanejournalHandler', () => {
         },
       ]
 
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
+      expect(insanejournalHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

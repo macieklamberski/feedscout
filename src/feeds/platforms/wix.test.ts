@@ -47,7 +47,7 @@ describe('wixHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(wixHandler.match('https://example.com/')).toBe(false)
+      expect(wixHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -61,7 +61,7 @@ describe('wixHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(wixHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(wixHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the blog feed at the site root', () => {
@@ -70,7 +70,7 @@ describe('wixHandler', () => {
         { uri: 'https://example.com/blog-feed.xml', hint: { key: 'wix:blog', label: 'Blog' } },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feed at the root of a wixsite.com host', () => {
@@ -82,7 +82,7 @@ describe('wixHandler', () => {
         },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feed under the site path of a free site', () => {
@@ -94,7 +94,7 @@ describe('wixHandler', () => {
         },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a free site path as the page writes it', async () => {
@@ -103,7 +103,7 @@ describe('wixHandler', () => {
         uri: 'https://account.wixsite.com/c+plus/blog-feed.xml',
         hint: { key: 'wix:blog', label: 'Blog' },
       }
-      const [blogFeed] = await wixHandler.resolve(value)
+      const [blogFeed] = await wixHandler.resolve(value, {})
 
       expect(blogFeed).toEqual(expected)
     })
@@ -117,7 +117,7 @@ describe('wixHandler', () => {
         },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a free site opened over http', () => {
@@ -129,7 +129,7 @@ describe('wixHandler', () => {
         },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a site on its own domain', () => {
@@ -138,7 +138,7 @@ describe('wixHandler', () => {
         { uri: 'http://www.example.com/blog-feed.xml', hint: { key: 'wix:blog', label: 'Blog' } },
       ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

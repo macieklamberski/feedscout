@@ -90,11 +90,11 @@ const getYeswikiPage = (content: string | undefined, headers: Headers | undefine
 }
 
 export const yeswikiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { headers: isYeswikiHeaders }, url)
   },
 
-  resolve: (url, { content, headers } = {}) => {
+  resolve: (url, { content, headers }) => {
     const { installPath, formIds } = getYeswikiPage(content, headers)
     const page = yeswiki.pages.readUrl(url, { isAnyHost: true })
 

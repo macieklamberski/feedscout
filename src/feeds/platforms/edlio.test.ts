@@ -78,7 +78,7 @@ describe('edlioHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(edlioHandler.match('https://example.com/')).toBe(false)
+      expect(edlioHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 

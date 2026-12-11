@@ -16,17 +16,17 @@ describe('podigeeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(podigeeHandler.match(url)).toBe(expected)
+      expect(podigeeHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(podigeeHandler.match('not-a-url')).toBe(false)
+      expect(podigeeHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Podigee', () => {
-      expect(podigeeHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(podigeeHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return podcast feed for show', () => {
@@ -38,7 +38,7 @@ describe('podigeeHandler', () => {
         },
       ]
 
-      expect(podigeeHandler.resolve(value)).toEqual(expected)
+      expect(podigeeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -50,7 +50,7 @@ describe('podigeeHandler', () => {
         },
       ]
 
-      expect(podigeeHandler.resolve(value)).toEqual(expected)
+      expect(podigeeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed under the page scheme for a show opened over http', () => {
@@ -62,7 +62,7 @@ describe('podigeeHandler', () => {
         },
       ]
 
-      expect(podigeeHandler.resolve(value)).toEqual(expected)
+      expect(podigeeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

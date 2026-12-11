@@ -13,11 +13,11 @@ describe('csdnHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(csdnHandler.match(url)).toBe(expected)
+      expect(csdnHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(csdnHandler.match('not-a-url')).toBe(false)
+      expect(csdnHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -28,13 +28,13 @@ describe('csdnHandler', () => {
         uri: 'https://rss.csdn.net/c+plus/rss/map',
         hint: { key: 'csdn:blog', label: 'Blog' },
       }
-      const [feed] = await csdnHandler.resolve(value)
+      const [feed] = await csdnHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(csdnHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(csdnHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return an https feed for an http blog page', () => {
@@ -46,7 +46,7 @@ describe('csdnHandler', () => {
         },
       ]
 
-      expect(csdnHandler.resolve(value)).toEqual(expected)
+      expect(csdnHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for user blog', () => {
@@ -58,7 +58,7 @@ describe('csdnHandler', () => {
         },
       ]
 
-      expect(csdnHandler.resolve(value)).toEqual(expected)
+      expect(csdnHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for user blog with subpath', () => {
@@ -70,13 +70,13 @@ describe('csdnHandler', () => {
         },
       ]
 
-      expect(csdnHandler.resolve(value)).toEqual(expected)
+      expect(csdnHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root page', () => {
       const value = 'https://blog.csdn.net/'
 
-      expect(csdnHandler.resolve(value)).toHaveLength(0)
+      expect(csdnHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -7,11 +7,11 @@ import { lobstersHandler } from './lobsters.js'
 describe('lobstersHandler', () => {
   describe('match', () => {
     it('should match a Lobsters URL', () => {
-      expect(lobstersHandler.match('https://lobste.rs/')).toBe(true)
+      expect(lobstersHandler.match('https://lobste.rs/', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(lobstersHandler.match('https://example.com/lobsters')).toBe(false)
+      expect(lobstersHandler.match('https://example.com/lobsters', {})).toBe(false)
     })
   })
 
@@ -30,14 +30,14 @@ describe('lobstersHandler', () => {
     }
 
     it('should return empty array for a URL outside Lobsters', () => {
-      expect(lobstersHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(lobstersHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return main RSS feed for homepage', () => {
       const value = 'https://lobste.rs/'
       const expected = [storiesFeed, newestFeed, commentsFeed]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return newest RSS feed for newest page', () => {
@@ -48,7 +48,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return newest RSS feed for newest page with trailing slash', () => {
@@ -59,7 +59,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return newest RSS feed for newest page with a capitalized newest segment', () => {
@@ -70,7 +70,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag RSS feed for single tag page', () => {
@@ -82,7 +82,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return domain RSS feed for domain page', () => {
@@ -97,7 +97,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user stories feed for user page', () => {
@@ -112,7 +112,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return top stories feed for top page', () => {
@@ -127,7 +127,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return top stories feed with period', () => {
@@ -142,7 +142,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     const topPeriodValues: Array<[string, string]> = [
@@ -160,7 +160,7 @@ describe('lobstersHandler', () => {
         commentsFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return comments feed for comments page', () => {
@@ -174,7 +174,7 @@ describe('lobstersHandler', () => {
         newestFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return comments feed for comments page with trailing slash', () => {
@@ -188,7 +188,7 @@ describe('lobstersHandler', () => {
         newestFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return comments feed for comments page with a capitalized comments segment', () => {
@@ -202,7 +202,7 @@ describe('lobstersHandler', () => {
         newestFeed,
       ]
 
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
+      expect(lobstersHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

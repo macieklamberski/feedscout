@@ -65,11 +65,11 @@ const otherHostHtml = `
 describe('velogHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(velogHandler.match('https://velog.io/@alice')).toBe(true)
+      expect(velogHandler.match('https://velog.io/@alice', {})).toBe(true)
     })
 
     it('should not match the home page', () => {
-      expect(velogHandler.match('https://velog.io/')).toBe(false)
+      expect(velogHandler.match('https://velog.io/', {})).toBe(false)
     })
   })
 
@@ -120,7 +120,7 @@ describe('velogHandler', () => {
         const url = 'https://velog.io/@alice/series'
         const expected = [{ platform: 'velog', id: 'alice', url }]
 
-        expect(await velogHandler.resolve(url)).toEqual(expected)
+        expect(await velogHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return a ref when HTML has no profile image', async () => {

@@ -16,11 +16,11 @@ describe('rssComHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(rssComHandler.match(url)).toBe(expected)
+      expect(rssComHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(rssComHandler.match('not-a-url')).toBe(false)
+      expect(rssComHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -34,7 +34,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for podcast with a capitalized podcasts segment', () => {
@@ -46,7 +46,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -58,7 +58,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a show as the page writes it', async () => {
@@ -67,7 +67,7 @@ describe('rssComHandler', () => {
         uri: 'https://media.rss.com/c+plus/feed.xml',
         hint: { key: 'rss-com:podcast', label: 'Podcast' },
       }
-      const [podcastFeed] = await rssComHandler.resolve(value)
+      const [podcastFeed] = await rssComHandler.resolve(value, {})
 
       expect(podcastFeed).toEqual(expected)
     })
@@ -75,13 +75,13 @@ describe('rssComHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://rss.com/'
 
-      expect(rssComHandler.resolve(value)).toHaveLength(0)
+      expect(rssComHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for non-podcast paths', () => {
       const value = 'https://rss.com/about'
 
-      expect(rssComHandler.resolve(value)).toHaveLength(0)
+      expect(rssComHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return feed URL for /es/podcasts/{slug}', () => {
@@ -93,7 +93,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for /it/podcasts/{slug}', () => {
@@ -105,7 +105,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

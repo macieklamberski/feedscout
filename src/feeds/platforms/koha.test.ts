@@ -161,7 +161,7 @@ describe('kohaHandler', () => {
     it('should not match without content', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-search.pl?q=agua'
 
-      expect(kohaHandler.match(value)).toBe(false)
+      expect(kohaHandler.match(value, {})).toBe(false)
     })
 
     it('should not match other software', () => {
@@ -193,7 +193,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the news feed for a search page without a query', () => {
@@ -205,13 +205,13 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for a staff interface page', () => {
       const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/mainpage.pl'
 
-      expect(kohaHandler.resolve(value)).toHaveLength(0)
+      expect(kohaHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the search feed for a search page', () => {
@@ -231,7 +231,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the list feed for a list page', () => {
@@ -248,7 +248,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should write one slash for a list page under an install printed with a doubled slash', () => {
@@ -265,7 +265,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comments feed under the base path of an install', () => {
@@ -281,7 +281,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comments feed for the comments page', () => {
@@ -297,7 +297,7 @@ describe('kohaHandler', () => {
         },
       ]
 
-      expect(kohaHandler.resolve(value)).toEqual(expected)
+      expect(kohaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

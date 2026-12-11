@@ -52,7 +52,7 @@ describe('shopifyHandler', () => {
     })
 
     it('should not match without the header', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news')).toBe(false)
+      expect(shopifyHandler.match('https://example.com/blogs/news', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {
@@ -62,7 +62,7 @@ describe('shopifyHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a blog', () => {
-      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt', {})).toHaveLength(0)
     })
 
     it('should return the blog feed', () => {
@@ -74,7 +74,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the bare blog feed for a market page', () => {
@@ -86,7 +86,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the bare blog feed under a three-letter language', () => {
@@ -98,19 +98,19 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array under a well-formed code that names no language', () => {
-      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news', {})).toHaveLength(0)
     })
 
     it('should return empty array for a format with no handle', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs/.atom')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://example.com/blogs/.atom', {})).toHaveLength(0)
     })
 
     it('should return empty array for the blogs index', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://example.com/blogs', {})).toHaveLength(0)
     })
 
     it('should return the bare blog feed for a language, script and country folder', () => {
@@ -122,7 +122,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should use the blog handle from a post page', () => {
@@ -134,7 +134,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feed itself for a blog feed', () => {
@@ -146,7 +146,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the bare blog feed for a market blog feed', () => {
@@ -158,7 +158,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a blog tag page', () => {
@@ -174,7 +174,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a blog tag feed', () => {
@@ -190,7 +190,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a combined tag as the page writes it', async () => {
@@ -199,17 +199,19 @@ describe('shopifyHandler', () => {
         uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
         hint: { key: 'shopify:blog-tag', label: 'Tag' },
       }
-      const [, tagFeed] = await shopifyHandler.resolve(value)
+      const [, tagFeed] = await shopifyHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
 
     it('should return an empty array for a collection feed', () => {
-      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom', {})).toHaveLength(
+        0,
+      )
     })
 
     it('should return an empty array for the store root', () => {
-      expect(shopifyHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

@@ -37,7 +37,7 @@ describe('togetterHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(togetterHandler.match(url)).toBe(expected)
+      expect(togetterHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -98,7 +98,7 @@ describe('togetterHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array without content', () => {
-        expect(togetterHandler.resolve('https://togetter.com/id/example')).toHaveLength(0)
+        expect(togetterHandler.resolve('https://togetter.com/id/example', {})).toHaveLength(0)
       })
 
       it('should return empty array without JSON-LD', () => {

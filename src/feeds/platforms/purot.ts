@@ -75,7 +75,7 @@ export const purotHandler: PlatformHandler = {
     return parsePurotUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getPurotPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

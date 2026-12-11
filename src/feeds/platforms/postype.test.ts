@@ -19,7 +19,7 @@ describe('postypeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(postypeHandler.match(url)).toBe(expected)
+      expect(postypeHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -33,7 +33,7 @@ describe('postypeHandler', () => {
         },
       ]
 
-      expect(postypeHandler.resolve(value)).toEqual(expected)
+      expect(postypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a channel as the page writes it', async () => {
@@ -42,7 +42,7 @@ describe('postypeHandler', () => {
         uri: 'https://www.postype.com/@c+plus/rss',
         hint: { key: 'postype:posts', label: 'Posts' },
       }
-      const [postsFeed] = await postypeHandler.resolve(value)
+      const [postsFeed] = await postypeHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -56,7 +56,7 @@ describe('postypeHandler', () => {
         },
       ]
 
-      expect(postypeHandler.resolve(value)).toEqual(expected)
+      expect(postypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the channel feed for a subdomain form', () => {
@@ -68,7 +68,7 @@ describe('postypeHandler', () => {
         },
       ]
 
-      expect(postypeHandler.resolve(value)).toEqual(expected)
+      expect(postypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the channel feed under the page scheme for a subdomain opened over http', () => {
@@ -80,11 +80,11 @@ describe('postypeHandler', () => {
         },
       ]
 
-      expect(postypeHandler.resolve(value)).toEqual(expected)
+      expect(postypeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the main host root', () => {
-      expect(postypeHandler.resolve('https://www.postype.com/')).toHaveLength(0)
+      expect(postypeHandler.resolve('https://www.postype.com/', {})).toHaveLength(0)
     })
   })
 

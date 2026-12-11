@@ -28,13 +28,13 @@ describe('soundonHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(soundonHandler.match(url)).toBe(expected)
+      expect(soundonHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SoundOn', () => {
-      expect(soundonHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(soundonHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast page', () => {
@@ -46,7 +46,7 @@ describe('soundonHandler', () => {
         },
       ]
 
-      expect(soundonHandler.resolve(value)).toEqual(expected)
+      expect(soundonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed URL for episode page', () => {
@@ -59,7 +59,7 @@ describe('soundonHandler', () => {
         },
       ]
 
-      expect(soundonHandler.resolve(value)).toEqual(expected)
+      expect(soundonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed URL for embed player', () => {
@@ -72,7 +72,7 @@ describe('soundonHandler', () => {
         },
       ]
 
-      expect(soundonHandler.resolve(value)).toEqual(expected)
+      expect(soundonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the case of an uppercase podcast ID', () => {
@@ -84,13 +84,13 @@ describe('soundonHandler', () => {
         },
       ]
 
-      expect(soundonHandler.resolve(value)).toEqual(expected)
+      expect(soundonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for URL without podcast ID', () => {
       const value = 'https://player.soundon.fm/'
 
-      expect(soundonHandler.resolve(value)).toHaveLength(0)
+      expect(soundonHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

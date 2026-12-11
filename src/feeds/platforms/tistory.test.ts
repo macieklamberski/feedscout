@@ -15,17 +15,17 @@ describe('tistoryHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(tistoryHandler.match(url)).toBe(expected)
+      expect(tistoryHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(tistoryHandler.match('not-a-url')).toBe(false)
+      expect(tistoryHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Tistory', () => {
-      expect(tistoryHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(tistoryHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -37,7 +37,7 @@ describe('tistoryHandler', () => {
         },
       ]
 
-      expect(tistoryHandler.resolve(value)).toEqual(expected)
+      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -49,7 +49,7 @@ describe('tistoryHandler', () => {
         },
       ]
 
-      expect(tistoryHandler.resolve(value)).toEqual(expected)
+      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an http feed for an http page', () => {
@@ -61,7 +61,7 @@ describe('tistoryHandler', () => {
         },
       ]
 
-      expect(tistoryHandler.resolve(value)).toEqual(expected)
+      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

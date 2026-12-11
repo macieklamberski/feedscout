@@ -9,13 +9,13 @@ describe('microblogHandler', () => {
     it('should match a blog page', () => {
       const value = 'https://alice.micro.blog/'
 
-      expect(microblogHandler.match(value)).toBe(true)
+      expect(microblogHandler.match(value, {})).toBe(true)
     })
 
     it('should not match the micro.blog apex', () => {
       const value = 'https://micro.blog/alice'
 
-      expect(microblogHandler.match(value)).toBe(false)
+      expect(microblogHandler.match(value, {})).toBe(false)
     })
 
     const unclaimedUrls = [
@@ -26,13 +26,13 @@ describe('microblogHandler', () => {
     ]
 
     it.each(unclaimedUrls)('should not match %s', (value) => {
-      expect(microblogHandler.match(value)).toBe(false)
+      expect(microblogHandler.match(value, {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Micro.blog', () => {
-      expect(microblogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(microblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the category feed for a capitalized categories segment', () => {
@@ -72,7 +72,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS, JSON, and podcast feeds for blog', () => {
@@ -104,7 +104,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feeds for category page', () => {
@@ -144,7 +144,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a category as the page writes it', async () => {
@@ -153,7 +153,7 @@ describe('microblogHandler', () => {
         uri: 'https://example.micro.blog/categories/c+plus/feed.xml',
         hint: { key: 'microblog:category', label: 'Category', format: 'rss' },
       }
-      const [categoryFeed] = await microblogHandler.resolve(value)
+      const [categoryFeed] = await microblogHandler.resolve(value, {})
 
       expect(categoryFeed).toEqual(expected)
     })
@@ -195,7 +195,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return archive feed for archive page', () => {
@@ -227,7 +227,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site feeds for a sibling path of the archive page', () => {
@@ -259,7 +259,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return photos feed for photos page', () => {
@@ -291,7 +291,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feeds for a replies page', () => {
@@ -323,7 +323,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     const capitalizedSectionValues: Array<[string, DiscoverUriEntry, DiscoverUriEntry]> = [
@@ -375,7 +375,7 @@ describe('microblogHandler', () => {
           otherSectionFeed,
         ]
 
-        expect(microblogHandler.resolve(value)).toEqual(expected)
+        expect(microblogHandler.resolve(value, {})).toEqual(expected)
       },
     )
 
@@ -408,7 +408,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for an http blog page', () => {
@@ -440,7 +440,7 @@ describe('microblogHandler', () => {
         },
       ]
 
-      expect(microblogHandler.resolve(value)).toEqual(expected)
+      expect(microblogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

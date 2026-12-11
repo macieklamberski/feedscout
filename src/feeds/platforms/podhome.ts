@@ -45,11 +45,11 @@ const getPodhomePage = (url: string, content: string | undefined): PodhomePage |
 }
 
 export const podhomeHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
+  match: (url, { content }) => {
     return getPodhomePage(url, content) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getPodhomePage(url, content)
 
     if (!page) {

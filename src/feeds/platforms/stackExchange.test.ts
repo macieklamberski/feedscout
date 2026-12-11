@@ -110,17 +110,17 @@ describe('stackExchangeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(stackExchangeHandler.match(url)).toBe(expected)
+      expect(stackExchangeHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(stackExchangeHandler.match('not-a-url')).toBe(false)
+      expect(stackExchangeHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Stack Exchange', () => {
-      expect(stackExchangeHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(stackExchangeHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return tag feed for tag page on Stack Overflow', () => {
@@ -136,7 +136,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag feed for tag page on Stack Overflow with a capitalized questions segment', () => {
@@ -152,7 +152,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the %2B of a tag as the page writes it', () => {
@@ -168,7 +168,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag feed for combined tags on Stack Overflow', () => {
@@ -184,7 +184,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return question feed for question page on Stack Overflow', () => {
@@ -200,7 +200,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return question feed for question page on Stack Overflow with a capitalized questions segment', () => {
@@ -216,7 +216,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user feed for user page on Stack Overflow', () => {
@@ -232,7 +232,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user feed for user page on Stack Overflow with a capitalized users segment', () => {
@@ -248,7 +248,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag feed with correct origin for Stack Exchange subdomain', () => {
@@ -264,7 +264,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return question feed for question page on Server Fault', () => {
@@ -280,7 +280,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user feed for user page on Ask Ubuntu', () => {
@@ -296,7 +296,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return question feed for question page on MathOverflow', () => {
@@ -312,7 +312,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return site-wide newest feed for homepage', () => {
@@ -324,7 +324,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return site-wide newest feed for subdomain homepage', () => {
@@ -336,7 +336,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return collective feed for collectives page', () => {
@@ -352,7 +352,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a collective as the page writes it', async () => {
@@ -361,7 +361,7 @@ describe('stackExchangeHandler', () => {
         uri: 'https://stackoverflow.com/feeds/collectives/c+plus',
         hint: { key: 'stackexchange:collective', label: 'Collective' },
       }
-      const [collectiveFeed] = await stackExchangeHandler.resolve(value)
+      const [collectiveFeed] = await stackExchangeHandler.resolve(value, {})
 
       expect(collectiveFeed).toEqual(expected)
     })
@@ -379,7 +379,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     const allowedSortValues: Array<[string, Array<DiscoverUriEntry>]> = [
@@ -427,7 +427,7 @@ describe('stackExchangeHandler', () => {
     it.each(allowedSortValues)(
       'should pass through allowed ?sort= value for %s',
       (url, expected) => {
-        expect(stackExchangeHandler.resolve(url)).toEqual(expected)
+        expect(stackExchangeHandler.resolve(url, {})).toEqual(expected)
       },
     )
 
@@ -444,7 +444,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should spell a ?sort= value in another case as Stack Exchange does', () => {
@@ -460,7 +460,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop a sort the tag feed serves in the active order', () => {
@@ -476,7 +476,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop disallowed ?tab= values silently', () => {
@@ -492,7 +492,7 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop unknown sort values silently', () => {
@@ -508,11 +508,11 @@ describe('stackExchangeHandler', () => {
         },
       ]
 
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
+      expect(stackExchangeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for unrecognized path', () => {
-      expect(stackExchangeHandler.resolve('https://stackoverflow.com/company')).toHaveLength(0)
+      expect(stackExchangeHandler.resolve('https://stackoverflow.com/company', {})).toHaveLength(0)
     })
   })
 

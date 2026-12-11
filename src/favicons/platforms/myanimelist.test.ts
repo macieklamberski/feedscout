@@ -47,11 +47,11 @@ const createRef = (url: string): DiscoverRef => {
 describe('myanimelistHandler', () => {
   describe('match', () => {
     it('should match a profile page', () => {
-      expect(myanimelistHandler.match('https://myanimelist.net/profile/example')).toBe(true)
+      expect(myanimelistHandler.match('https://myanimelist.net/profile/example', {})).toBe(true)
     })
 
     it('should not match the news page', () => {
-      expect(myanimelistHandler.match('https://myanimelist.net/news')).toBe(false)
+      expect(myanimelistHandler.match('https://myanimelist.net/news', {})).toBe(false)
     })
   })
 
@@ -90,7 +90,7 @@ describe('myanimelistHandler', () => {
         const value = 'https://myanimelist.net/profile/example'
         const expected = [createRef(value)]
 
-        expect(myanimelistHandler.resolve(value)).toEqual(expected)
+        expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
       })
     })
 

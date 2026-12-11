@@ -62,26 +62,29 @@ describe('isJiraHtml', () => {
 describe('jiraHandler', () => {
   describe('match', () => {
     it('should match a Cloud site without content', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1')).toBe(true)
-      expect(jiraHandler.match('https://example.atlassian.net/jira/software/projects/ABC')).toBe(
-        true,
+      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1', {})).toBe(true)
+      const isMatch = jiraHandler.match(
+        'https://example.atlassian.net/jira/software/projects/ABC',
+        {},
       )
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match the www host without content', () => {
-      expect(jiraHandler.match('https://www.atlassian.net/browse/ABC-1')).toBe(false)
+      expect(jiraHandler.match('https://www.atlassian.net/browse/ABC-1', {})).toBe(false)
     })
 
     it('should not match a nested subdomain without content', () => {
-      expect(jiraHandler.match('https://a.b.atlassian.net/browse/ABC-1')).toBe(false)
+      expect(jiraHandler.match('https://a.b.atlassian.net/browse/ABC-1', {})).toBe(false)
     })
 
     it('should not match Confluence on a Cloud site', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS')).toBe(false)
+      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS', {})).toBe(false)
     })
 
     it('should not match Confluence on a Cloud site with a capitalized wiki segment', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/Wiki/spaces/DOCS')).toBe(false)
+      expect(jiraHandler.match('https://example.atlassian.net/Wiki/spaces/DOCS', {})).toBe(false)
     })
 
     it('should match a Data Center issue path with content', () => {
@@ -133,7 +136,7 @@ describe('jiraHandler', () => {
     })
 
     it('should not match a Data Center path without content', () => {
-      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1')).toBe(false)
+      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1', {})).toBe(false)
     })
 
     it('should not match a URL that does not parse', () => {
@@ -178,7 +181,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the project and site streams for an issue path', () => {
@@ -214,7 +217,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should prefix the context path', () => {
@@ -246,7 +249,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for an http Cloud page', () => {
@@ -266,17 +269,19 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for a Confluence path', () => {
-      expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toHaveLength(0)
+      const entries = jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS', {})
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return an empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(jiraHandler.resolve(value)).toHaveLength(0)
+      expect(jiraHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

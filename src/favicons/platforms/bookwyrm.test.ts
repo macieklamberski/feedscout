@@ -141,7 +141,7 @@ describe('bookwyrmHandler', () => {
         const value = 'https://books.example.com/user/reader'
         const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
-        expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+        expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
       })
 
       it('should return a ref instead of reading an avatar on a shelf page', () => {

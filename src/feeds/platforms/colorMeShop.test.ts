@@ -26,7 +26,7 @@ describe('colorMeShopHandler', () => {
     ]
 
     it.each(values)('should return %s for %s without headers', (expected, url) => {
-      expect(colorMeShopHandler.match(url)).toBe(expected)
+      expect(colorMeShopHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a shop on its own domain by the session cookie', () => {
@@ -62,7 +62,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http shop page', () => {
@@ -78,7 +78,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds at the origin of a shop on its own domain', () => {
@@ -94,7 +94,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

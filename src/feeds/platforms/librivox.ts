@@ -40,7 +40,7 @@ export const librivoxHandler: PlatformHandler = {
     return isHostOf(url, hosts)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getLibrivoxPage(url, content)
 
     if (!page) {

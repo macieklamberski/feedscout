@@ -49,11 +49,11 @@ describe('goodreadsHandler', () => {
     it('should match a user page with a slug', () => {
       const value = 'https://www.goodreads.com/user/show/1-alice-smith'
 
-      expect(goodreadsHandler.match(value)).toBe(true)
+      expect(goodreadsHandler.match(value, {})).toBe(true)
     })
 
     it('should not match a review list page', () => {
-      expect(goodreadsHandler.match('https://www.goodreads.com/review/list/1')).toBe(false)
+      expect(goodreadsHandler.match('https://www.goodreads.com/review/list/1', {})).toBe(false)
     })
   })
 
@@ -96,7 +96,7 @@ describe('goodreadsHandler', () => {
         const value = 'https://www.goodreads.com/user/show/1-alice-smith'
         const expected = [{ platform: 'goodreads', id: '1', url: value }]
 
-        expect(goodreadsHandler.resolve(value)).toEqual(expected)
+        expect(goodreadsHandler.resolve(value, {})).toEqual(expected)
       })
     })
 

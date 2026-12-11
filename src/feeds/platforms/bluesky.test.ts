@@ -7,11 +7,11 @@ import { blueskyHandler } from './bluesky.js'
 describe('blueskyHandler', () => {
   describe('match', () => {
     it('should match any Bluesky URL', () => {
-      expect(blueskyHandler.match('https://bsky.app/profile/user.bsky.social')).toBe(true)
+      expect(blueskyHandler.match('https://bsky.app/profile/user.bsky.social', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(blueskyHandler.match('https://example.com/user')).toBe(false)
+      expect(blueskyHandler.match('https://example.com/user', {})).toBe(false)
     })
   })
 
@@ -25,7 +25,7 @@ describe('blueskyHandler', () => {
         },
       ]
 
-      expect(blueskyHandler.resolve(value)).toEqual(expected)
+      expect(blueskyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a handle as the page writes it', () => {
@@ -37,11 +37,11 @@ describe('blueskyHandler', () => {
         },
       ]
 
-      expect(blueskyHandler.resolve(value)).toEqual(expected)
+      expect(blueskyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array when the URL names no profile', () => {
-      expect(blueskyHandler.resolve('https://bsky.app/about')).toHaveLength(0)
+      expect(blueskyHandler.resolve('https://bsky.app/about', {})).toHaveLength(0)
     })
   })
 

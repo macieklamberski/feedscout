@@ -7,41 +7,41 @@ import { sakuraBlogHandler } from './sakuraBlog.js'
 describe('sakuraBlogHandler', () => {
   describe('match', () => {
     it('should return true for a blog subdomain', () => {
-      expect(sakuraBlogHandler.match('http://alice.sblo.jp/')).toBe(true)
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/', {})).toBe(true)
     })
 
     it('should return true for an article page', () => {
-      expect(sakuraBlogHandler.match('http://alice.sblo.jp/article/123456.html')).toBe(true)
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/article/123456.html', {})).toBe(true)
     })
 
     it('should return false for the apex domain', () => {
-      expect(sakuraBlogHandler.match('http://sblo.jp/')).toBe(false)
+      expect(sakuraBlogHandler.match('http://sblo.jp/', {})).toBe(false)
     })
 
     it('should return false for a Seesaa blog', () => {
-      expect(sakuraBlogHandler.match('https://alice.seesaa.net/')).toBe(false)
+      expect(sakuraBlogHandler.match('https://alice.seesaa.net/', {})).toBe(false)
     })
 
     it('should return false for a url that does not parse', () => {
-      expect(sakuraBlogHandler.match('not a url')).toBe(false)
+      expect(sakuraBlogHandler.match('not a url', {})).toBe(false)
     })
 
     it('should return false for the www host', () => {
-      expect(sakuraBlogHandler.match('http://www.sblo.jp/')).toBe(false)
+      expect(sakuraBlogHandler.match('http://www.sblo.jp/', {})).toBe(false)
     })
 
     it('should return false for a nested subdomain', () => {
-      expect(sakuraBlogHandler.match('http://blog.alice.sblo.jp/')).toBe(false)
+      expect(sakuraBlogHandler.match('http://blog.alice.sblo.jp/', {})).toBe(false)
     })
 
     it('should return false for another host', () => {
-      expect(sakuraBlogHandler.match('https://example.com/')).toBe(false)
+      expect(sakuraBlogHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sakura blog', () => {
-      expect(sakuraBlogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(sakuraBlogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the classic feeds over http and rss.xml on the page scheme', () => {
@@ -57,7 +57,7 @@ describe('sakuraBlogHandler', () => {
         },
       ]
 
-      expect(sakuraBlogHandler.resolve(value)).toEqual(expected)
+      expect(sakuraBlogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

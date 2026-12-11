@@ -12,11 +12,11 @@ const alicePage = createPage(
 describe('amebloHandler', () => {
   describe('match', () => {
     it('should match blog URLs', () => {
-      expect(amebloHandler.match('https://ameblo.jp/alice/')).toBe(true)
+      expect(amebloHandler.match('https://ameblo.jp/alice/', {})).toBe(true)
     })
 
     it('should not match URLs that name no blog', () => {
-      expect(amebloHandler.match('https://ameblo.jp/')).toBe(false)
+      expect(amebloHandler.match('https://ameblo.jp/', {})).toBe(false)
     })
   })
 
@@ -89,7 +89,7 @@ describe('amebloHandler', () => {
     })
 
     it('should return empty array when content is not provided', async () => {
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/')
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', {})
 
       expect(result).toHaveLength(0)
     })

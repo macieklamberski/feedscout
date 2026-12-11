@@ -204,7 +204,7 @@ describe('opencartJournalHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(opencartJournalHandler.match('https://example.com/')).toBe(false)
+      expect(opencartJournalHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match the default OpenCart theme', () => {
@@ -218,7 +218,7 @@ describe('opencartJournalHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array without content', () => {
-      expect(opencartJournalHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(opencartJournalHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the blog feed of a Journal 3 store', () => {

@@ -64,7 +64,7 @@ describe('chambermasterHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page without feeds', () => {
-      expect(chambermasterHandler.resolve('https://www.example.com/about')).toHaveLength(0)
+      expect(chambermasterHandler.resolve('https://www.example.com/about', {})).toHaveLength(0)
     })
 
     it('should return the event feeds for the events page', () => {
@@ -112,7 +112,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve(value)).toEqual(expected)
+      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the page origin on a gochambermaster.com preview host', () => {
@@ -160,7 +160,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve(value)).toEqual(expected)
+      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the member feeds for the directory page', () => {
@@ -208,7 +208,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve(value)).toEqual(expected)
+      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the jobs feed for the jobs page', () => {
@@ -255,7 +255,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/jobs')).toEqual(expected)
+      expect(chambermasterHandler.resolve('https://members.example.com/jobs', {})).toEqual(expected)
     })
 
     it('should return the coupons feed for the hot deals page', () => {
@@ -302,7 +302,9 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/hotdeals')).toEqual(expected)
+      expect(chambermasterHandler.resolve('https://members.example.com/hotdeals', {})).toEqual(
+        expected,
+      )
     })
 
     it('should return the market items feed for the marketspace page', () => {
@@ -349,7 +351,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/marketspace')).toEqual(
+      expect(chambermasterHandler.resolve('https://members.example.com/marketspace', {})).toEqual(
         expected,
       )
     })
@@ -398,7 +400,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/news')).toEqual(expected)
+      expect(chambermasterHandler.resolve('https://members.example.com/news', {})).toEqual(expected)
     })
 
     it('should return the deals feed for the member to member deals page', () => {
@@ -445,7 +447,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://www.example.com/MemberToMember/')).toEqual(
+      expect(chambermasterHandler.resolve('https://www.example.com/MemberToMember/', {})).toEqual(
         expected,
       )
     })

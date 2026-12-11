@@ -16,17 +16,17 @@ describe('hackernewsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hackernewsHandler.match(url)).toBe(expected)
+      expect(hackernewsHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(hackernewsHandler.match('not-a-url')).toBe(false)
+      expect(hackernewsHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hacker News', () => {
-      expect(hackernewsHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hackernewsHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return front page feed for root', () => {
@@ -46,7 +46,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return front page feed for any non-show path', () => {
@@ -66,7 +66,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
 
     const showValues: Array<string> = [
@@ -92,7 +92,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Show HN feed for /show with a capitalized show segment', () => {
@@ -112,7 +112,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -26,7 +26,7 @@ describe('peertubeHandler', () => {
     })
 
     it('should not match without the header', () => {
-      expect(peertubeHandler.match('https://example.org/c/channel')).toBe(false)
+      expect(peertubeHandler.match('https://example.org/c/channel', {})).toBe(false)
     })
   })
 
@@ -44,7 +44,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an escaped channel name escaped once in the query value', () => {
@@ -60,7 +60,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII channel name in the query value', () => {
@@ -76,7 +76,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an account name with & inside the query value', () => {
@@ -92,11 +92,11 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(peertubeHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(peertubeHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the channel and instance feeds', () => {
@@ -112,7 +112,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the podcast feed the channel page links', () => {
@@ -195,7 +195,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {
@@ -207,7 +207,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

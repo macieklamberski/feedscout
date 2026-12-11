@@ -13,23 +13,23 @@ describe('mailArchiveHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(mailArchiveHandler.match(url)).toBe(expected)
+      expect(mailArchiveHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a message page', () => {
       const value = 'https://www.mail-archive.com/gnupg-users@gnupg.org/msg43000.html'
 
-      expect(mailArchiveHandler.match(value)).toBe(true)
+      expect(mailArchiveHandler.match(value, {})).toBe(true)
     })
 
     it('should not match a site page', () => {
-      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html')).toBe(false)
+      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside The Mail Archive', () => {
-      expect(mailArchiveHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(mailArchiveHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should encode a space in the list name', () => {
@@ -45,7 +45,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a list address as the page writes it', async () => {
@@ -54,7 +54,7 @@ describe('mailArchiveHandler', () => {
         uri: 'https://www.mail-archive.com/c+plus@example.com/maillist.xml',
         hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
       }
-      const [listFeed] = await mailArchiveHandler.resolve(value)
+      const [listFeed] = await mailArchiveHandler.resolve(value, {})
 
       expect(listFeed).toEqual(expected)
     })
@@ -72,7 +72,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the list feed on the apex host', () => {
@@ -88,7 +88,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the list feeds for a list address with a percent-encoded at sign', () => {
@@ -104,7 +104,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep a percent-encoded slash in the list address as written', () => {
@@ -120,7 +120,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of the page', () => {
@@ -136,7 +136,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

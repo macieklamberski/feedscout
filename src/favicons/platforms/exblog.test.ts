@@ -45,11 +45,11 @@ const createRef = (url: string): DiscoverRef => {
 describe('exblogHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(exblogHandler.match('https://example.exblog.jp/')).toBe(true)
+      expect(exblogHandler.match('https://example.exblog.jp/', {})).toBe(true)
     })
 
     it('should not match the portal', () => {
-      expect(exblogHandler.match('https://www.exblog.jp/')).toBe(false)
+      expect(exblogHandler.match('https://www.exblog.jp/', {})).toBe(false)
     })
   })
 
@@ -67,7 +67,7 @@ describe('exblogHandler', () => {
         const value = 'https://example.exblog.jp/37927093'
         const expected = [{ platform: 'exblog', id: 'example', url: value }]
 
-        expect(exblogHandler.resolve(value)).toEqual(expected)
+        expect(exblogHandler.resolve(value, {})).toEqual(expected)
       })
     })
 

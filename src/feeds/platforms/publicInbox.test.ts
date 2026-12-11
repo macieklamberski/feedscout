@@ -341,7 +341,7 @@ describe('publicInboxHandler', () => {
         },
       ]
 
-      expect(publicInboxHandler.resolve(value)).toEqual(expected)
+      expect(publicInboxHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of a self-hosted inbox over http', () => {

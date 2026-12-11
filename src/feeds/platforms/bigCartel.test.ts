@@ -76,11 +76,11 @@ describe('bigCartelHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bigCartelHandler.match(url)).toBe(expected)
+      expect(bigCartelHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a store subdomain without content', () => {
-      expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
+      expect(bigCartelHandler.match('https://alice.bigcartel.com/', {})).toBe(true)
     })
 
     it('should match a store on its own domain by the theme stylesheet', () => {
@@ -115,7 +115,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value)).toEqual(expected)
+      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the products feed for a store on its own domain', () => {
@@ -127,7 +127,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value)).toEqual(expected)
+      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

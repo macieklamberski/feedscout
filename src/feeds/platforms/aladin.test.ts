@@ -19,21 +19,21 @@ describe('aladinHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(aladinHandler.match(url)).toBe(expected)
+      expect(aladinHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a blog page', () => {
-      expect(aladinHandler.match('https://blog.aladin.co.kr/alice')).toBe(true)
+      expect(aladinHandler.match('https://blog.aladin.co.kr/alice', {})).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(aladinHandler.match('https://blog.aladin.co.kr/')).toBe(false)
+      expect(aladinHandler.match('https://blog.aladin.co.kr/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(aladinHandler.resolve('https://example.com/alice')).toHaveLength(0)
+      expect(aladinHandler.resolve('https://example.com/alice', {})).toHaveLength(0)
     })
 
     it('should return the blog feed for a blog page', () => {
@@ -45,7 +45,7 @@ describe('aladinHandler', () => {
         },
       ]
 
-      expect(aladinHandler.resolve(value)).toEqual(expected)
+      expect(aladinHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', () => {
@@ -57,7 +57,7 @@ describe('aladinHandler', () => {
         },
       ]
 
-      expect(aladinHandler.resolve(value)).toEqual(expected)
+      expect(aladinHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed before the blog feed for a category page', () => {
@@ -73,7 +73,7 @@ describe('aladinHandler', () => {
         },
       ]
 
-      expect(aladinHandler.resolve(value)).toEqual(expected)
+      expect(aladinHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

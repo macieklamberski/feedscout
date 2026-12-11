@@ -92,11 +92,11 @@ export const getSportadminPage = (
 }
 
 export const sportadminHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
+  match: (url, { content, resolveUrlFn }) => {
     return getSportadminPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getSportadminPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

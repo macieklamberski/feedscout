@@ -63,7 +63,7 @@ describe('firstoryHandler', () => {
     })
 
     it('should return false when no content provided', () => {
-      expect(firstoryHandler.match('https://open.firstory.fm/user/example')).toBe(false)
+      expect(firstoryHandler.match('https://open.firstory.fm/user/example', {})).toBe(false)
     })
   })
 
@@ -81,7 +81,7 @@ describe('firstoryHandler', () => {
     })
 
     it('should return empty array when no content provided', () => {
-      expect(firstoryHandler.resolve('https://open.firstory.fm/user/example')).toHaveLength(0)
+      expect(firstoryHandler.resolve('https://open.firstory.fm/user/example', {})).toHaveLength(0)
     })
   })
 

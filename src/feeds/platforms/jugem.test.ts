@@ -101,7 +101,7 @@ describe('jugemHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(jugemHandler.match(url)).toBe(expected)
+      expect(jugemHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a custom domain carrying the marker', () => {
@@ -115,7 +115,7 @@ describe('jugemHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the portal host', () => {
-      expect(jugemHandler.resolve('https://www.jugem.jp/')).toHaveLength(0)
+      expect(jugemHandler.resolve('https://www.jugem.jp/', {})).toHaveLength(0)
     })
 
     it('should return RSS 1.0 and Atom feeds for blog', () => {
@@ -131,7 +131,7 @@ describe('jugemHandler', () => {
         },
       ]
 
-      expect(jugemHandler.resolve(value)).toEqual(expected)
+      expect(jugemHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the theme feed for a portal theme page', () => {
@@ -143,7 +143,7 @@ describe('jugemHandler', () => {
         },
       ]
 
-      expect(jugemHandler.resolve(value)).toEqual(expected)
+      expect(jugemHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS 1.0 and Atom feeds for custom domain', () => {

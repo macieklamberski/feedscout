@@ -25,15 +25,15 @@ describe('comicfuryHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(comicfuryHandler.match(url)).toBe(expected)
+      expect(comicfuryHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a comic page', () => {
-      expect(comicfuryHandler.match('https://carolcomic.thecomicstrip.org/')).toBe(true)
+      expect(comicfuryHandler.match('https://carolcomic.thecomicstrip.org/', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(comicfuryHandler.match('https://example.com/')).toBe(false)
+      expect(comicfuryHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -47,7 +47,7 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http comic page', () => {
@@ -59,7 +59,7 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comic feed on thecomicseries.com for a profile', () => {
@@ -71,7 +71,7 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the reader feed for a reader page', () => {
@@ -83,11 +83,11 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for a URL outside ComicFury', () => {
-      expect(comicfuryHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(comicfuryHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

@@ -29,7 +29,7 @@ describe('githubGistHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(githubGistHandler.match(url)).toBe(expected)
+      expect(githubGistHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -40,7 +40,7 @@ describe('githubGistHandler', () => {
         uri: 'https://gist.github.com/c+plus.atom',
         hint: { key: 'github-gist:gists', label: 'Gists' },
       }
-      const [usernameFeed] = await githubGistHandler.resolve(value)
+      const [usernameFeed] = await githubGistHandler.resolve(value, {})
 
       expect(usernameFeed).toEqual(expected)
     })
@@ -58,7 +58,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     const gainedValues: Array<string> = [
@@ -78,7 +78,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return starred gists feed for user starred page', () => {
@@ -94,7 +94,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forked gists feed for user forks page', () => {
@@ -110,7 +110,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return discover feed for discover page', () => {
@@ -122,7 +122,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return discover feed for discover page with a capitalized discover segment', () => {
@@ -134,7 +134,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return discover feed with trailing slash', () => {
@@ -146,14 +146,14 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return nothing for the homepage', () => {
       const value = 'https://gist.github.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(githubGistHandler.resolve(value)).toEqual(expected)
+      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -207,7 +207,7 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
 }
 
 export const dspaceHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (hasMarker(content, headers, { html: isDspaceHtml }, url)) {
       return true
     }
@@ -223,7 +223,7 @@ export const dspaceHandler: PlatformHandler = {
     return page !== undefined && 'feeds' in page
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getDspacePage(url, content)
     const pageFeeds = feeds.forSite(url)
 

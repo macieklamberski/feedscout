@@ -61,7 +61,7 @@ export const tischtennisliveHandler: PlatformHandler = {
     return tischtennislive.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getTischtennislivePage(url, content)
     const pageFeeds = feeds.forSite(url)
 

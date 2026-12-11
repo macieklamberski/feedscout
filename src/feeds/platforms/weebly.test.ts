@@ -15,21 +15,21 @@ describe('weeblyHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(weeblyHandler.match(url)).toBe(expected)
+      expect(weeblyHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(weeblyHandler.match('not-a-url')).toBe(false)
+      expect(weeblyHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Weebly', () => {
-      expect(weeblyHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(weeblyHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(weeblyHandler.resolve('not a url')).toHaveLength(0)
+      expect(weeblyHandler.resolve('not a url', {})).toHaveLength(0)
     })
 
     it('should return default feed for blog root', () => {
@@ -41,7 +41,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed of every page the root links beside the default feed', () => {
@@ -134,7 +134,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     const pageUrls: Array<string> = [
@@ -152,7 +152,7 @@ describe('weeblyHandler', () => {
           },
         ]
 
-        expect(weeblyHandler.resolve(value)).toEqual(expected)
+        expect(weeblyHandler.resolve(value, {})).toEqual(expected)
       },
     )
 
@@ -165,7 +165,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return default feed once for blog page', () => {
@@ -177,7 +177,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return default feed once for blog page with a capitalized blog segment', () => {
@@ -189,7 +189,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of the page', () => {
@@ -201,7 +201,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

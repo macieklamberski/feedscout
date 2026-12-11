@@ -79,11 +79,11 @@ const getMediawikiPage = (
 }
 
 export const mediawikiHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     return hasMarker(content, headers, { html: isMediawikiHtml }, url, resolveUrlFn)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getMediawikiPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

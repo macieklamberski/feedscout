@@ -63,11 +63,11 @@ const getDokuwikiPage = (
 }
 
 export const dokuwikiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { headers: isDokuwikiHeaders }, url)
   },
 
-  resolve: (url, { content, headers, resolveUrlFn } = {}) => {
+  resolve: (url, { content, headers, resolveUrlFn }) => {
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

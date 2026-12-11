@@ -45,16 +45,16 @@ describe('isOcnkHtml', () => {
 describe('ocnkHandler', () => {
   describe('match', () => {
     it('should match a shop subdomain', () => {
-      expect(ocnkHandler.match('https://example.ocnk.net/')).toBe(true)
+      expect(ocnkHandler.match('https://example.ocnk.net/', {})).toBe(true)
     })
 
     it('should not match a nested subdomain or the apex domain', () => {
-      expect(ocnkHandler.match('https://a.example.ocnk.net/')).toBe(false)
-      expect(ocnkHandler.match('https://ocnk.net/')).toBe(false)
+      expect(ocnkHandler.match('https://a.example.ocnk.net/', {})).toBe(false)
+      expect(ocnkHandler.match('https://ocnk.net/', {})).toBe(false)
     })
 
     it('should not match another host', () => {
-      expect(ocnkHandler.match('https://example.com/')).toBe(false)
+      expect(ocnkHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should match a custom domain carrying the cart script', () => {
@@ -72,7 +72,7 @@ describe('ocnkHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(ocnkHandler.resolve('https://www.ocnk.net/')).toHaveLength(0)
+      expect(ocnkHandler.resolve('https://www.ocnk.net/', {})).toHaveLength(0)
     })
 
     it('should return the products feed for a shop', () => {
@@ -84,7 +84,7 @@ describe('ocnkHandler', () => {
         },
       ]
 
-      expect(ocnkHandler.resolve(value)).toEqual(expected)
+      expect(ocnkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed under the page scheme for a shop page on http', () => {
@@ -96,7 +96,7 @@ describe('ocnkHandler', () => {
         },
       ]
 
-      expect(ocnkHandler.resolve(value)).toEqual(expected)
+      expect(ocnkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the products feed on the origin for a custom domain', () => {

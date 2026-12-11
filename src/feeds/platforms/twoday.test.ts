@@ -7,11 +7,11 @@ import { twodayHandler } from './twoday.js'
 describe('twodayHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(twodayHandler.match('https://alice.twoday.net/')).toBe(true)
+      expect(twodayHandler.match('https://alice.twoday.net/', {})).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(twodayHandler.match('https://example.com/')).toBe(false)
+      expect(twodayHandler.match('https://example.com/', {})).toBe(false)
     })
 
     const unmatched: Array<string> = [
@@ -22,13 +22,13 @@ describe('twodayHandler', () => {
     ]
 
     it.each(unmatched)('should return false for %s', (url) => {
-      expect(twodayHandler.match(url)).toBe(false)
+      expect(twodayHandler.match(url, {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(twodayHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(twodayHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog page', () => {
@@ -52,7 +52,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feeds for the topic index', async () => {
@@ -61,7 +61,7 @@ describe('twodayHandler', () => {
         uri: 'https://alice.twoday.net/rss',
         hint: { key: 'twoday:posts', label: 'Posts' },
       }
-      const [firstFeed] = await twodayHandler.resolve(value)
+      const [firstFeed] = await twodayHandler.resolve(value, {})
 
       expect(firstFeed).toEqual(expected)
     })
@@ -72,7 +72,7 @@ describe('twodayHandler', () => {
         uri: 'https://alice.twoday.net/topics/.Der+Rest/index.rdf',
         hint: { key: 'twoday:topic', label: 'Topic' },
       }
-      const [topicFeed] = await twodayHandler.resolve(value)
+      const [topicFeed] = await twodayHandler.resolve(value, {})
 
       expect(topicFeed).toEqual(expected)
     })
@@ -102,7 +102,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of an http blog page', () => {
@@ -126,7 +126,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of an http topic page', () => {
@@ -154,7 +154,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the %2B and the escapes of a topic as the page writes them', async () => {
@@ -163,7 +163,7 @@ describe('twodayHandler', () => {
         uri: 'https://alice.twoday.net/topics/Wo%2Bder+H%C3%A4se/index.rdf',
         hint: { key: 'twoday:topic', label: 'Topic' },
       }
-      const [topicFeed] = await twodayHandler.resolve(value)
+      const [topicFeed] = await twodayHandler.resolve(value, {})
 
       expect(topicFeed).toEqual(expected)
     })

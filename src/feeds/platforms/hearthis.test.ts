@@ -14,11 +14,11 @@ describe('hearthisHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hearthisHandler.match(url)).toBe(expected)
+      expect(hearthisHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(hearthisHandler.match('not-a-url')).toBe(false)
+      expect(hearthisHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -29,13 +29,13 @@ describe('hearthisHandler', () => {
         uri: 'https://hearthis.at/c+plus/podcast/',
         hint: { key: 'hearthis:tracks', label: 'Tracks' },
       }
-      const [usernameFeed] = await hearthisHandler.resolve(value)
+      const [usernameFeed] = await hearthisHandler.resolve(value, {})
 
       expect(usernameFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside hearthis.at', () => {
-      expect(hearthisHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hearthisHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for user', () => {
@@ -55,7 +55,7 @@ describe('hearthisHandler', () => {
         },
       ]
 
-      expect(hearthisHandler.resolve(value)).toEqual(expected)
+      expect(hearthisHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -75,13 +75,13 @@ describe('hearthisHandler', () => {
         },
       ]
 
-      expect(hearthisHandler.resolve(value)).toEqual(expected)
+      expect(hearthisHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://hearthis.at/'
 
-      expect(hearthisHandler.resolve(value)).toHaveLength(0)
+      expect(hearthisHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -28,23 +28,25 @@ const createContext = (finalUrls: Record<string, string>): FaviconEnricherContex
 describe('hatenaBookmarkHandler', () => {
   describe('match', () => {
     it('should match user page URLs', () => {
-      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp/alice/')).toBe(true)
+      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp/alice/', {})).toBe(true)
     })
 
     it('should not match category pages', () => {
-      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp/hotentry/it')).toBe(false)
+      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp/hotentry/it', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a ref for a user page', async () => {
-      expect(await hatenaBookmarkHandler.resolve('https://b.hatena.ne.jp/alice/')).toEqual([ref])
+      expect(await hatenaBookmarkHandler.resolve('https://b.hatena.ne.jp/alice/', {})).toEqual([
+        ref,
+      ])
     })
 
     it('should return empty array for category pages', async () => {
       const value = 'https://b.hatena.ne.jp/hotentry/it'
 
-      expect(await hatenaBookmarkHandler.resolve(value)).toHaveLength(0)
+      expect(await hatenaBookmarkHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

@@ -20,7 +20,7 @@ describe('sourcehutHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(sourcehutHandler.match(url)).toBe(expected)
+      expect(sourcehutHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -38,7 +38,7 @@ describe('sourcehutHandler', () => {
         },
       ]
 
-      expect(sourcehutHandler.resolve(value)).toEqual(expected)
+      expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a repository as the page writes it', async () => {
@@ -47,7 +47,7 @@ describe('sourcehutHandler', () => {
         uri: 'https://git.sr.ht/~alice/c+plus/log/rss.xml',
         hint: { key: 'sourcehut:commits', label: 'Commits' },
       }
-      const [commitsFeed] = await sourcehutHandler.resolve(value)
+      const [commitsFeed] = await sourcehutHandler.resolve(value, {})
 
       expect(commitsFeed).toEqual(expected)
     })
@@ -65,7 +65,7 @@ describe('sourcehutHandler', () => {
         },
       ]
 
-      expect(sourcehutHandler.resolve(value)).toEqual(expected)
+      expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the project feed for a project page', () => {
@@ -77,18 +77,18 @@ describe('sourcehutHandler', () => {
         },
       ]
 
-      expect(sourcehutHandler.resolve(value)).toEqual(expected)
+      expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a tracker page', () => {
       const value = 'https://todo.sr.ht/~example/project'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(sourcehutHandler.resolve(value)).toEqual(expected)
+      expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a user path', () => {
-      expect(sourcehutHandler.resolve('https://git.sr.ht/~example')).toHaveLength(0)
+      expect(sourcehutHandler.resolve('https://git.sr.ht/~example', {})).toHaveLength(0)
     })
   })
 

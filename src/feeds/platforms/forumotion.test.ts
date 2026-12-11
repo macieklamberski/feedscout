@@ -141,7 +141,7 @@ describe('forumotionHandler', () => {
     it('should return true for a forum on a Forumotion domain without content', () => {
       const value = 'https://alice.forumotion.com/'
 
-      expect(forumotionHandler.match(value)).toBe(true)
+      expect(forumotionHandler.match(value, {})).toBe(true)
     })
 
     it('should return false for the Forumotion site', () => {

@@ -7,13 +7,13 @@ describe('dblpHandler', () => {
     it('should match a dblp page', () => {
       const value = 'https://dblp.org/rec/conf/igarss/HuTJZY23'
 
-      expect(dblpHandler.match(value)).toBe(true)
+      expect(dblpHandler.match(value, {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
       const value = 'https://example.com/rec/conf/igarss/HuTJZY23'
 
-      expect(dblpHandler.match(value)).toBe(false)
+      expect(dblpHandler.match(value, {})).toBe(false)
     })
   })
 
@@ -27,7 +27,7 @@ describe('dblpHandler', () => {
         },
       ]
 
-      expect(dblpHandler.resolve(value)).toEqual(expected)
+      expect(dblpHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the person feed for a person page', () => {
@@ -39,7 +39,7 @@ describe('dblpHandler', () => {
         },
       ]
 
-      expect(dblpHandler.resolve(value)).toEqual(expected)
+      expect(dblpHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the updates feed for any other page', () => {
@@ -51,7 +51,7 @@ describe('dblpHandler', () => {
         },
       ]
 
-      expect(dblpHandler.resolve(value)).toEqual(expected)
+      expect(dblpHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the updates feed for the venue type index', () => {
@@ -63,13 +63,13 @@ describe('dblpHandler', () => {
         },
       ]
 
-      expect(dblpHandler.resolve(value)).toEqual(expected)
+      expect(dblpHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a page on another host', () => {
       const value = 'https://example.com/'
 
-      expect(dblpHandler.resolve(value)).toHaveLength(0)
+      expect(dblpHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

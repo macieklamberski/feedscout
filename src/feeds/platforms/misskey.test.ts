@@ -45,7 +45,7 @@ describe('misskeyHandler', () => {
     })
 
     it('should return false without content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai')).toBe(false)
+      expect(misskeyHandler.match('https://example.com/@ai', {})).toBe(false)
     })
 
     it('should return false for non-Misskey content', () => {
@@ -61,7 +61,7 @@ describe('misskeyHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(misskeyHandler.resolve('https://misskey.io/explore')).toHaveLength(0)
+      expect(misskeyHandler.resolve('https://misskey.io/explore', {})).toHaveLength(0)
     })
 
     it('should return atom, rss, and json feeds for profile', () => {
@@ -81,7 +81,7 @@ describe('misskeyHandler', () => {
         },
       ]
 
-      expect(misskeyHandler.resolve(value)).toEqual(expected)
+      expect(misskeyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -90,7 +90,7 @@ describe('misskeyHandler', () => {
         uri: 'https://misskey.io/@alice+bob.atom',
         hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
       }
-      const [postsFeed] = await misskeyHandler.resolve(value)
+      const [postsFeed] = await misskeyHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -112,7 +112,7 @@ describe('misskeyHandler', () => {
         },
       ]
 
-      expect(misskeyHandler.resolve(value)).toEqual(expected)
+      expect(misskeyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the host of a remote account', async () => {
@@ -121,7 +121,7 @@ describe('misskeyHandler', () => {
         uri: 'https://misskey.io/@alice@mastodon.social.atom',
         hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
       }
-      const [postsFeed] = await misskeyHandler.resolve(value)
+      const [postsFeed] = await misskeyHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -132,7 +132,7 @@ describe('misskeyHandler', () => {
         uri: 'https://misskey.io/@first.last@mastodon.social.atom',
         hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
       }
-      const [postsFeed] = await misskeyHandler.resolve(value)
+      const [postsFeed] = await misskeyHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -148,7 +148,7 @@ describe('misskeyHandler', () => {
         'https://misskey.io/@alice.json',
         'https://misskey.io/@alice.atom',
       ]) {
-        const [postsFeed] = await misskeyHandler.resolve(value)
+        const [postsFeed] = await misskeyHandler.resolve(value, {})
 
         expect(postsFeed).toEqual(expected)
       }
@@ -160,13 +160,13 @@ describe('misskeyHandler', () => {
         uri: 'https://misskey.io/@alice.html.atom',
         hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
       }
-      const [postsFeed] = await misskeyHandler.resolve(value)
+      const [postsFeed] = await misskeyHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(misskeyHandler.resolve('https://example.com/explore')).toHaveLength(0)
+      expect(misskeyHandler.resolve('https://example.com/explore', {})).toHaveLength(0)
     })
   })
 })

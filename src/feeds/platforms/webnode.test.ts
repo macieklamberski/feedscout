@@ -71,7 +71,7 @@ describe('webnodeHandler', () => {
         },
       ]
 
-      expect(webnodeHandler.resolve(value)).toEqual(expected)
+      expect(webnodeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a section as the page writes it', async () => {
@@ -80,7 +80,7 @@ describe('webnodeHandler', () => {
         uri: 'https://bob.webnode.page/rss/c+plus.xml',
         hint: { key: 'webnode:section', label: 'Section articles' },
       }
-      const [sectionFeed] = await webnodeHandler.resolve(value)
+      const [sectionFeed] = await webnodeHandler.resolve(value, {})
 
       expect(sectionFeed).toEqual(expected)
     })
@@ -106,7 +106,7 @@ describe('webnodeHandler', () => {
     ]
 
     it.each(firstFeeds)('should return the first feed of %s', async (value, expected) => {
-      const [firstFeed] = await webnodeHandler.resolve(value)
+      const [firstFeed] = await webnodeHandler.resolve(value, {})
 
       expect(firstFeed).toMatchObject({ uri: expected })
     })
@@ -120,7 +120,7 @@ describe('webnodeHandler', () => {
         },
       ]
 
-      expect(webnodeHandler.resolve(value)).toEqual(expected)
+      expect(webnodeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

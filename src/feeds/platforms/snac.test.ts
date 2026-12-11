@@ -48,13 +48,13 @@ describe('snacHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(snacHandler.match('https://example.org/alice')).toBe(false)
+      expect(snacHandler.match('https://example.org/alice', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for the root', () => {
-      expect(snacHandler.resolve('https://snac.example/')).toHaveLength(0)
+      expect(snacHandler.resolve('https://snac.example/', {})).toHaveLength(0)
     })
 
     it('should build the feed from the page path, not the origin', () => {
@@ -63,7 +63,7 @@ describe('snacHandler', () => {
         { uri: 'https://example.org/snac/alice.rss', hint: { key: 'snac:posts', label: 'Posts' } },
       ]
 
-      expect(snacHandler.resolve(value)).toEqual(expected)
+      expect(snacHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a user as the page writes it', async () => {
@@ -72,7 +72,7 @@ describe('snacHandler', () => {
         uri: 'https://example.org/snac/alice+bob.rss',
         hint: { key: 'snac:posts', label: 'Posts' },
       }
-      const [postsFeed] = await snacHandler.resolve(value)
+      const [postsFeed] = await snacHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -83,7 +83,7 @@ describe('snacHandler', () => {
         { uri: 'https://example.org/snac/alice.rss', hint: { key: 'snac:posts', label: 'Posts' } },
       ]
 
-      expect(snacHandler.resolve(value)).toEqual(expected)
+      expect(snacHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the user feed from a post page', () => {
@@ -95,7 +95,7 @@ describe('snacHandler', () => {
         },
       ]
 
-      expect(snacHandler.resolve(value)).toEqual(expected)
+      expect(snacHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the user feed from a post page with a capitalized p segment', () => {
@@ -107,7 +107,7 @@ describe('snacHandler', () => {
         },
       ]
 
-      expect(snacHandler.resolve(value)).toEqual(expected)
+      expect(snacHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the user feed from a history page', () => {
@@ -119,16 +119,16 @@ describe('snacHandler', () => {
         },
       ]
 
-      expect(snacHandler.resolve(value)).toEqual(expected)
+      expect(snacHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the origin root', () => {
-      expect(snacHandler.resolve('https://example.org/')).toHaveLength(0)
+      expect(snacHandler.resolve('https://example.org/', {})).toHaveLength(0)
     })
     it('should return an empty array for a url without an origin', () => {
       const value = 'web+snac://example.org/alice'
 
-      expect(snacHandler.resolve(value)).toHaveLength(0)
+      expect(snacHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

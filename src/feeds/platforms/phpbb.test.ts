@@ -55,13 +55,13 @@ describe('phpbbHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(phpbbHandler.match('https://example.com/community/')).toBe(false)
+      expect(phpbbHandler.match('https://example.com/community/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(phpbbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(phpbbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     const getBoardFeeds = (boardUrl: string): Array<DiscoverUriEntry> => {
@@ -81,7 +81,7 @@ describe('phpbbHandler', () => {
     }
 
     it('should build the board feeds from a board mounted under a sub-path', () => {
-      expect(phpbbHandler.resolve('https://example.com/community/')).toEqual(
+      expect(phpbbHandler.resolve('https://example.com/community/', {})).toEqual(
         getBoardFeeds('https://example.com/community'),
       )
     })
@@ -96,7 +96,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the topic feed before the forum feed', () => {
@@ -113,7 +113,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop the script segment and add the forum feed with a capitalized viewforum segment', () => {
@@ -126,7 +126,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should read the forum id name in uppercase', () => {
@@ -139,7 +139,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should read the topic id name in uppercase', () => {
@@ -152,7 +152,7 @@ describe('phpbbHandler', () => {
         ...getBoardFeeds('https://example.com/community'),
       ]
 
-      expect(phpbbHandler.resolve(value)).toEqual(expected)
+      expect(phpbbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should read the topic from the canonical link of a post link', () => {
@@ -215,7 +215,9 @@ describe('phpbbHandler', () => {
     it('should give the board feeds for a forum id with a letter', () => {
       const value = 'https://example.com/community/viewforum.php?f=12abc'
 
-      expect(phpbbHandler.resolve(value)).toEqual(getBoardFeeds('https://example.com/community'))
+      expect(phpbbHandler.resolve(value, {})).toEqual(
+        getBoardFeeds('https://example.com/community'),
+      )
     })
 
     it('should read the canonical link when the topic id in the url has a letter', () => {
@@ -266,7 +268,7 @@ describe('phpbbHandler', () => {
         },
       ]
 
-      expect(phpbbHandler.resolve('https://example.com/')).toEqual(expected)
+      expect(phpbbHandler.resolve('https://example.com/', {})).toEqual(expected)
     })
   })
 })

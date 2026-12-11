@@ -82,11 +82,11 @@ export const getPukiwikiPage = (
 }
 
 export const pukiwikiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isPukiwikiHtml, headers: isPukiwikiHeaders }, url)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getPukiwikiPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

@@ -65,11 +65,11 @@ describe('gcsWebHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(gcsWebHandler.match(url)).toBe(expected)
+      expect(gcsWebHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a company subdomain without content', () => {
-      expect(gcsWebHandler.match('https://example.gcs-web.com/')).toBe(true)
+      expect(gcsWebHandler.match('https://example.gcs-web.com/', {})).toBe(true)
     })
 
     it('should match a site on a company domain by the files path', () => {
@@ -115,7 +115,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value)).toEqual(expected)
+      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the three feeds from the origin of a company domain', () => {
@@ -135,7 +135,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value)).toEqual(expected)
+      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the three feeds over http for a company subdomain', () => {
@@ -155,7 +155,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value)).toEqual(expected)
+      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

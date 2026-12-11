@@ -55,11 +55,11 @@ const channelQueryData = JSON.stringify({
 describe('nebulaHandler', () => {
   describe('match', () => {
     it('should match channel URLs', () => {
-      expect(nebulaHandler.match('https://nebula.tv/alicescience')).toBe(true)
+      expect(nebulaHandler.match('https://nebula.tv/alicescience', {})).toBe(true)
     })
 
     it('should not match the home page', () => {
-      expect(nebulaHandler.match('https://nebula.tv/')).toBe(false)
+      expect(nebulaHandler.match('https://nebula.tv/', {})).toBe(false)
     })
   })
 
@@ -78,7 +78,7 @@ describe('nebulaHandler', () => {
         const url = 'https://nebula.tv/alicescience'
         const expected = [{ platform: 'nebula', id: 'alicescience', url }]
 
-        expect(nebulaHandler.resolve(url)).toEqual(expected)
+        expect(nebulaHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return a ref with the channel slug when the page has no query data', () => {

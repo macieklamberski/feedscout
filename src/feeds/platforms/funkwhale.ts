@@ -30,7 +30,7 @@ export const parseFunkwhaleUrl = (url: string): FunkwhaleUrl | undefined => {
 }
 
 export const funkwhaleHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { html: isFunkwhaleHtml }, url)) {
       return false
     }

@@ -76,7 +76,7 @@ describe('friendicaHandler', () => {
     })
 
     it('should return false without content or headers', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin')).toBe(false)
+      expect(friendicaHandler.match('https://example.com/profile/admin', {})).toBe(false)
     })
 
     it('should return false for non-profile paths with Friendica headers', () => {
@@ -109,7 +109,7 @@ describe('friendicaHandler', () => {
         uri: 'https://example.com/feed/c+plus',
         hint: { key: 'friendica:posts', label: 'Posts' },
       }
-      const [usernameFeed] = await friendicaHandler.resolve(value)
+      const [usernameFeed] = await friendicaHandler.resolve(value, {})
 
       expect(usernameFeed).toEqual(expected)
     })
@@ -135,7 +135,7 @@ describe('friendicaHandler', () => {
         },
       ]
 
-      expect(friendicaHandler.resolve(value)).toEqual(expected)
+      expect(friendicaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return all feeds regardless of subpath', () => {
@@ -159,11 +159,11 @@ describe('friendicaHandler', () => {
         },
       ]
 
-      expect(friendicaHandler.resolve(value)).toEqual(expected)
+      expect(friendicaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(friendicaHandler.resolve('https://example.com/about')).toHaveLength(0)
+      expect(friendicaHandler.resolve('https://example.com/about', {})).toHaveLength(0)
     })
   })
 })

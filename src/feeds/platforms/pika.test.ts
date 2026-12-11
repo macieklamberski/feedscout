@@ -15,17 +15,17 @@ describe('pikaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(pikaHandler.match(url)).toBe(expected)
+      expect(pikaHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(pikaHandler.match('not-a-url')).toBe(false)
+      expect(pikaHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Pika', () => {
-      expect(pikaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(pikaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the tag feed for a capitalized tag segment', () => {
@@ -49,7 +49,7 @@ describe('pikaHandler', () => {
         },
       ]
 
-      expect(pikaHandler.resolve(value)).toEqual(expected)
+      expect(pikaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -58,7 +58,7 @@ describe('pikaHandler', () => {
         uri: 'https://example.pika.page/tag/c+plus/feed',
         hint: { key: 'pika:tag', label: 'Tag', format: 'atom' },
       }
-      const [tagFeed] = await pikaHandler.resolve(value)
+      const [tagFeed] = await pikaHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -76,7 +76,7 @@ describe('pikaHandler', () => {
         },
       ]
 
-      expect(pikaHandler.resolve(value)).toEqual(expected)
+      expect(pikaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and main feeds for tag page', () => {
@@ -100,7 +100,7 @@ describe('pikaHandler', () => {
         },
       ]
 
-      expect(pikaHandler.resolve(value)).toEqual(expected)
+      expect(pikaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs regardless of path', () => {
@@ -116,7 +116,7 @@ describe('pikaHandler', () => {
         },
       ]
 
-      expect(pikaHandler.resolve(value)).toEqual(expected)
+      expect(pikaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for an http blog page', () => {
@@ -140,7 +140,7 @@ describe('pikaHandler', () => {
         },
       ]
 
-      expect(pikaHandler.resolve(value)).toEqual(expected)
+      expect(pikaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

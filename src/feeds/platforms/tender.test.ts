@@ -181,7 +181,7 @@ describe('getTenderPage', () => {
 describe('tenderHandler', () => {
   describe('match', () => {
     it('should return true for a site on tenderapp.com', () => {
-      expect(tenderHandler.match('https://alice.tenderapp.com/')).toBe(true)
+      expect(tenderHandler.match('https://alice.tenderapp.com/', {})).toBe(true)
     })
 
     it('should return true for a custom domain with the settings script', () => {
@@ -297,7 +297,7 @@ describe('tenderHandler', () => {
     })
 
     it('should return empty array for the www host', () => {
-      expect(tenderHandler.resolve('https://www.tenderapp.com/')).toHaveLength(0)
+      expect(tenderHandler.resolve('https://www.tenderapp.com/', {})).toHaveLength(0)
     })
   })
 

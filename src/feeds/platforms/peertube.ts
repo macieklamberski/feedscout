@@ -43,7 +43,7 @@ const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): strin
 }
 
 export const peertubeHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
       return false
     }
@@ -51,7 +51,7 @@ export const peertubeHandler: PlatformHandler = {
     return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const parsedUrl = parseUrl(url)
     const page = peertube.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)

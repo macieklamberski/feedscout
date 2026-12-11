@@ -97,7 +97,7 @@ describe('publiiHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(publiiHandler.match('https://example.com/')).toBe(false)
+      expect(publiiHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should match a page under the site root its media links name', () => {

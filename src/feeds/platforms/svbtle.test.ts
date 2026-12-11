@@ -41,7 +41,7 @@ describe('svbtleHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(svbtleHandler.match('https://example.com/')).toBe(false)
+      expect(svbtleHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -52,11 +52,11 @@ describe('svbtleHandler', () => {
         { uri: 'https://example.com/feed', hint: { key: 'svbtle:posts', label: 'Posts' } },
       ]
 
-      expect(svbtleHandler.resolve(value)).toEqual(expected)
+      expect(svbtleHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the platform host', () => {
-      expect(svbtleHandler.resolve('https://www.svbtle.com/alice')).toHaveLength(0)
+      expect(svbtleHandler.resolve('https://www.svbtle.com/alice', {})).toHaveLength(0)
     })
 
     it('should keep the http scheme of the blog', () => {
@@ -65,7 +65,7 @@ describe('svbtleHandler', () => {
         { uri: 'http://alice.svbtle.com/feed', hint: { key: 'svbtle:posts', label: 'Posts' } },
       ]
 
-      expect(svbtleHandler.resolve(value)).toEqual(expected)
+      expect(svbtleHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -7,11 +7,11 @@ import { naverBlogHandler } from './naverBlog.js'
 describe('naverBlogHandler', () => {
   describe('match', () => {
     it('should match a Naver Blog URL', () => {
-      expect(naverBlogHandler.match('https://blog.naver.com/prologue')).toBe(true)
+      expect(naverBlogHandler.match('https://blog.naver.com/prologue', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(naverBlogHandler.match('https://naver.com')).toBe(false)
+      expect(naverBlogHandler.match('https://naver.com', {})).toBe(false)
     })
 
     const unclaimedUrls = [
@@ -21,7 +21,7 @@ describe('naverBlogHandler', () => {
     ]
 
     it.each(unclaimedUrls)('should not match %s', (value) => {
-      expect(naverBlogHandler.match(value)).toBe(false)
+      expect(naverBlogHandler.match(value, {})).toBe(false)
     })
   })
 
@@ -43,7 +43,7 @@ describe('naverBlogHandler', () => {
         },
       ]
 
-      expect(naverBlogHandler.resolve(value)).toEqual(expected)
+      expect(naverBlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a blog id as the page writes it', async () => {
@@ -52,7 +52,7 @@ describe('naverBlogHandler', () => {
         uri: 'https://rss.blog.naver.com/alice+bob.xml',
         hint: { key: 'naver-blog:blog', label: 'Blog', format: 'rss' },
       }
-      const [blogFeed] = await naverBlogHandler.resolve(value)
+      const [blogFeed] = await naverBlogHandler.resolve(value, {})
 
       expect(blogFeed).toEqual(expected)
     })
@@ -74,11 +74,11 @@ describe('naverBlogHandler', () => {
         },
       ]
 
-      expect(naverBlogHandler.resolve(value)).toEqual(expected)
+      expect(naverBlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the root', () => {
-      expect(naverBlogHandler.resolve('https://blog.naver.com/')).toHaveLength(0)
+      expect(naverBlogHandler.resolve('https://blog.naver.com/', {})).toHaveLength(0)
     })
   })
 

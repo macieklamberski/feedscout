@@ -76,11 +76,11 @@ const getMybbPage = (url: string, content: string | undefined): MybbPage | undef
 }
 
 export const mybbHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders }, url)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getMybbPage(url, content)
 
     if (!page) {

@@ -26,7 +26,7 @@ export const aushaHandler: PlatformHandler = {
     return ausha.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getAushaPage(url, content)
 
     if (!page) {

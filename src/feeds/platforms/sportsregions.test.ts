@@ -37,7 +37,7 @@ describe('isSportsregionsHtml', () => {
 describe('sportsregionsHandler', () => {
   describe('match', () => {
     it('should return true for a club subdomain without content', () => {
-      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/')).toBe(true)
+      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/', {})).toBe(true)
     })
 
     it('should return true for a custom domain with the footer link', () => {
@@ -51,11 +51,11 @@ describe('sportsregionsHandler', () => {
     })
 
     it('should return false for the apex domain', () => {
-      expect(sportsregionsHandler.match('https://sportsregions.fr/')).toBe(false)
+      expect(sportsregionsHandler.match('https://sportsregions.fr/', {})).toBe(false)
     })
 
     it('should return false for a nested subdomain', () => {
-      expect(sportsregionsHandler.match('https://www.example.sportsregions.fr/')).toBe(false)
+      expect(sportsregionsHandler.match('https://www.example.sportsregions.fr/', {})).toBe(false)
     })
 
     it('should return false for a custom domain without the footer link', () => {
@@ -86,7 +86,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return news and events feeds for a custom domain', () => {
@@ -121,7 +121,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a custom domain', () => {
@@ -157,7 +157,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the events feed filtered by group for an events page of a group', () => {
@@ -177,7 +177,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of a filtered events page of a custom domain', () => {
@@ -213,7 +213,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

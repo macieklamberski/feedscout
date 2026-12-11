@@ -91,15 +91,15 @@ describe('parseOdyseeUrl', () => {
 describe('odyseeHandler', () => {
   describe('match', () => {
     it('should match a channel with its claim ID', () => {
-      expect(odyseeHandler.match('https://odysee.com/@alice:f')).toBe(true)
+      expect(odyseeHandler.match('https://odysee.com/@alice:f', {})).toBe(true)
     })
 
     it('should not match a channel without its claim ID', () => {
-      expect(odyseeHandler.match('https://odysee.com/@alice')).toBe(false)
+      expect(odyseeHandler.match('https://odysee.com/@alice', {})).toBe(false)
     })
 
     it('should not match another host', () => {
-      expect(odyseeHandler.match('https://example.com')).toBe(false)
+      expect(odyseeHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -113,7 +113,7 @@ describe('odyseeHandler', () => {
         },
       ]
 
-      expect(odyseeHandler.resolve(value)).toEqual(expected)
+      expect(odyseeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII channel name', () => {
@@ -125,7 +125,7 @@ describe('odyseeHandler', () => {
         },
       ]
 
-      expect(odyseeHandler.resolve(value)).toEqual(expected)
+      expect(odyseeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an encoded URL delimiter in a channel name encoded', () => {
@@ -137,7 +137,7 @@ describe('odyseeHandler', () => {
         },
       ]
 
-      expect(odyseeHandler.resolve(value)).toEqual(expected)
+      expect(odyseeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a channel name as the page writes it', async () => {
@@ -146,7 +146,7 @@ describe('odyseeHandler', () => {
         uri: 'https://odysee.com/$/rss/@alice+bob:3f',
         hint: { key: 'odysee:videos', label: 'Videos' },
       }
-      const [videosFeed] = await odyseeHandler.resolve(value)
+      const [videosFeed] = await odyseeHandler.resolve(value, {})
 
       expect(videosFeed).toEqual(expected)
     })
@@ -154,7 +154,7 @@ describe('odyseeHandler', () => {
     it('should return empty array for channel without claim ID', () => {
       const value = 'https://odysee.com/@alice'
 
-      expect(odyseeHandler.resolve(value)).toHaveLength(0)
+      expect(odyseeHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

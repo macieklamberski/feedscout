@@ -37,7 +37,7 @@ describe('shopserveHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(shopserveHandler.match('https://example.com/')).toBe(false)
+      expect(shopserveHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -51,7 +51,7 @@ describe('shopserveHandler', () => {
         },
       ]
 
-      expect(shopserveHandler.resolve(value)).toEqual(expected)
+      expect(shopserveHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

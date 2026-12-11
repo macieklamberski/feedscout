@@ -478,7 +478,7 @@ describe('platform handler invariant', () => {
     for (const path of paths) {
       const url = `https://example.org${path}`
 
-      if (defaultPlatformOptions.handlers.some((handler) => handler.match(url))) {
+      if (defaultPlatformOptions.handlers.some((handler) => handler.match(url, {}))) {
         violations.push(url)
       }
     }

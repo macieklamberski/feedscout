@@ -15,17 +15,17 @@ describe('mataroaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(mataroaHandler.match(url)).toBe(expected)
+      expect(mataroaHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(mataroaHandler.match('not-a-url')).toBe(false)
+      expect(mataroaHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Mataroa', () => {
-      expect(mataroaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(mataroaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -37,7 +37,7 @@ describe('mataroaHandler', () => {
         },
       ]
 
-      expect(mataroaHandler.resolve(value)).toEqual(expected)
+      expect(mataroaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -49,7 +49,7 @@ describe('mataroaHandler', () => {
         },
       ]
 
-      expect(mataroaHandler.resolve(value)).toEqual(expected)
+      expect(mataroaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of the page', () => {
@@ -61,7 +61,7 @@ describe('mataroaHandler', () => {
         },
       ]
 
-      expect(mataroaHandler.resolve(value)).toEqual(expected)
+      expect(mataroaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

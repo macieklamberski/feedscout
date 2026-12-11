@@ -18,17 +18,17 @@ describe('bearblogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bearblogHandler.match(url)).toBe(expected)
+      expect(bearblogHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(bearblogHandler.match('not-a-url')).toBe(false)
+      expect(bearblogHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(bearblogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(bearblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return Atom and RSS feeds for blog', () => {
@@ -44,7 +44,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value)).toEqual(expected)
+      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http blog page', () => {
@@ -60,7 +60,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value)).toEqual(expected)
+      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs regardless of path', () => {
@@ -76,7 +76,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value)).toEqual(expected)
+      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return apex discover feeds for bearblog.dev', () => {
@@ -92,7 +92,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value)).toEqual(expected)
+      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag-filtered and main feeds when q query param is set', () => {
@@ -116,7 +116,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value)).toEqual(expected)
+      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

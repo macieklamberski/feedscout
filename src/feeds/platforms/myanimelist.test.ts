@@ -7,11 +7,11 @@ import { myanimelistHandler } from './myanimelist.js'
 describe('myanimelistHandler', () => {
   describe('match', () => {
     it('should match a myanimelist.net URL', () => {
-      expect(myanimelistHandler.match('https://myanimelist.net/profile/Bob')).toBe(true)
+      expect(myanimelistHandler.match('https://myanimelist.net/profile/Bob', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(myanimelistHandler.match('https://example.com')).toBe(false)
+      expect(myanimelistHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -49,7 +49,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an escaped username escaped once in the u query value', () => {
@@ -85,7 +85,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return all five feeds for /profile/{user}', () => {
@@ -121,7 +121,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds for /animelist/{user}', () => {
@@ -157,7 +157,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds for /mangalist/{user}', () => {
@@ -193,7 +193,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds for /history/{user}', () => {
@@ -229,7 +229,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return news feed for /news', () => {
@@ -245,7 +245,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return news feed for /news with a capitalized news segment', () => {
@@ -261,7 +261,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return news feed for /news/{slug}', () => {
@@ -277,7 +277,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return featured feed for /featured', () => {
@@ -293,7 +293,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return featured feed for /featured with a capitalized featured segment', () => {
@@ -309,7 +309,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return featured feed for /featured/{slug}', () => {
@@ -325,7 +325,7 @@ describe('myanimelistHandler', () => {
         },
       ]
 
-      expect(myanimelistHandler.resolve(value)).toEqual(expected)
+      expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

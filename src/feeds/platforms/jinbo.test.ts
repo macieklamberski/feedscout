@@ -19,13 +19,13 @@ describe('jinboHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(jinboHandler.match(url)).toBe(expected)
+      expect(jinboHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(jinboHandler.resolve('https://example.com/alice')).toHaveLength(0)
+      expect(jinboHandler.resolve('https://example.com/alice', {})).toHaveLength(0)
     })
 
     it('should return https posts and responses feeds for a blog', () => {
@@ -73,7 +73,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value)).toEqual(expected)
+      expect(jinboHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the responses feeds of a post first for a post page', () => {
@@ -137,7 +137,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value)).toEqual(expected)
+      expect(jinboHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should spell the user as the page links its feed', () => {
@@ -308,7 +308,7 @@ describe('jinboHandler', () => {
         uri: 'https://blog.jinbo.net/alice/atom/tag/c+plus',
         hint: { key: 'jinbo:tag', label: 'Tag', format: 'atom' },
       }
-      const [tagFeed] = await jinboHandler.resolve(value)
+      const [tagFeed] = await jinboHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -518,7 +518,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value)).toEqual(expected)
+      expect(jinboHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

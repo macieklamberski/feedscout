@@ -120,21 +120,23 @@ describe('getGreasyForkPage', () => {
 describe('greasyForkHandler', () => {
   describe('match', () => {
     it('should match a Greasy Fork page', () => {
-      expect(greasyForkHandler.match('https://greasyfork.org/en/users/1-jasonbarnabe')).toBe(true)
+      expect(greasyForkHandler.match('https://greasyfork.org/en/users/1-jasonbarnabe', {})).toBe(
+        true,
+      )
     })
 
     it('should not match other hosts', () => {
-      expect(greasyForkHandler.match('https://example.com/en/users/1-jasonbarnabe')).toBe(false)
+      expect(greasyForkHandler.match('https://example.com/en/users/1-jasonbarnabe', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Greasy Fork', () => {
-      expect(greasyForkHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(greasyForkHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(greasyForkHandler.resolve('not a url')).toHaveLength(0)
+      expect(greasyForkHandler.resolve('not a url', {})).toHaveLength(0)
     })
 
     it('should return the user scripts feed for a user page', () => {
@@ -146,7 +148,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the user scripts feed on the Sleazy Fork api host', () => {
@@ -158,7 +160,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the author scripts feed for a script page', () => {
@@ -187,7 +189,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the English feeds of a user page without a locale', () => {
@@ -199,7 +201,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

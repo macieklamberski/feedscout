@@ -23,7 +23,7 @@ const createPage = (jsonLd: string): string => {
 describe('behanceHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(behanceHandler.match('https://www.behance.net/alice')).toBe(true)
+      expect(behanceHandler.match('https://www.behance.net/alice', {})).toBe(true)
     })
   })
 
@@ -65,7 +65,7 @@ describe('behanceHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array when content is missing', async () => {
-        const result = await behanceHandler.resolve('https://www.behance.net/alice')
+        const result = await behanceHandler.resolve('https://www.behance.net/alice', {})
 
         expect(result).toHaveLength(0)
       })

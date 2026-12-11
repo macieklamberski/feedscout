@@ -51,7 +51,7 @@ export const isGravHeaders = (headers: Headers): boolean => {
 }
 
 export const gravHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     const markers = { html: isGravHtml, headers: isGravHeaders }
 
     if (!hasMarker(content, headers, markers, url, resolveUrlFn)) {

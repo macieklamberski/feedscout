@@ -46,7 +46,7 @@ describe('cocologHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(cocologHandler.match(url)).toBe(expected)
+      expect(cocologHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for the home page linking its blog feeds', () => {
@@ -92,13 +92,13 @@ describe('cocologHandler', () => {
         uri: 'https://alice.cocolog-nifty.com/c+plus/atom.xml',
         hint: { key: 'cocolog:posts', label: 'Posts', format: 'atom' },
       }
-      const [feed] = await cocologHandler.resolve(value)
+      const [feed] = await cocologHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(cocologHandler.resolve('not a url')).toHaveLength(0)
+      expect(cocologHandler.resolve('not a url', {})).toHaveLength(0)
     })
 
     it('should return the posts feeds of the blog in the URL', () => {
@@ -126,7 +126,7 @@ describe('cocologHandler', () => {
         },
       ]
 
-      expect(cocologHandler.resolve(value)).toEqual(expected)
+      expect(cocologHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the http scheme of the page', () => {
@@ -154,7 +154,7 @@ describe('cocologHandler', () => {
         },
       ]
 
-      expect(cocologHandler.resolve(value)).toEqual(expected)
+      expect(cocologHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the posts feeds of the blog the home page links', () => {
@@ -186,7 +186,7 @@ describe('cocologHandler', () => {
     })
 
     it('should return empty array for the home page without feed links', () => {
-      expect(cocologHandler.resolve('https://example.cocolog-nifty.com/')).toHaveLength(0)
+      expect(cocologHandler.resolve('https://example.cocolog-nifty.com/', {})).toHaveLength(0)
     })
   })
 

@@ -74,11 +74,11 @@ describe('substackHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(substackHandler.match(url)).toBe(expected)
+      expect(substackHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(substackHandler.match('not-a-url')).toBe(false)
+      expect(substackHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -92,7 +92,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value)).toEqual(expected)
+      expect(substackHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -104,7 +104,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value)).toEqual(expected)
+      expect(substackHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the section feed for a section page', () => {
@@ -162,7 +162,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value)).toEqual(expected)
+      expect(substackHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the custom domain feed a profile page names', () => {
@@ -231,15 +231,15 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value)).toEqual(expected)
+      expect(substackHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for an apex URL without a profile path', () => {
-      expect(substackHandler.resolve('https://substack.com/home')).toHaveLength(0)
+      expect(substackHandler.resolve('https://substack.com/home', {})).toHaveLength(0)
     })
 
     it('should return empty array for a page on the API host', () => {
-      expect(substackHandler.resolve('https://api.substack.com/p/post')).toHaveLength(0)
+      expect(substackHandler.resolve('https://api.substack.com/p/post', {})).toHaveLength(0)
     })
 
     it('should return the podcast feed of a publication with a podcast', () => {

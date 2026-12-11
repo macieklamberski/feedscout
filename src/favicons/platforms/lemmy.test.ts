@@ -78,14 +78,14 @@ describe('lemmyHandler', () => {
         const url = 'https://example.com/c/technology'
         const expected = [createRef(url, 'c/technology')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return a user ref without content', () => {
         const url = 'https://example.com/u/alice'
         const expected = [createRef(url, 'u/alice')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(url, {})).toEqual(expected)
       })
     })
 

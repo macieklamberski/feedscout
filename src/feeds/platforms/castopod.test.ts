@@ -28,7 +28,7 @@ describe('castopodHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(castopodHandler.match('https://example.org/@podcast')).toBe(false)
+      expect(castopodHandler.match('https://example.org/@podcast', {})).toBe(false)
     })
 
     it('should not match the instance home page', () => {

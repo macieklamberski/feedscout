@@ -15,11 +15,11 @@ describe('ghostHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(ghostHandler.match(url)).toBe(expected)
+      expect(ghostHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(ghostHandler.match('not-a-url')).toBe(false)
+      expect(ghostHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -30,13 +30,13 @@ describe('ghostHandler', () => {
         uri: 'https://alice.ghost.io/tag/c+plus/rss/',
         hint: { key: 'ghost:tag', label: 'Tag' },
       }
-      const [tagFeed] = await ghostHandler.resolve(value)
+      const [tagFeed] = await ghostHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Ghost', () => {
-      expect(ghostHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(ghostHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -48,7 +48,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and blog feeds for tag page', () => {
@@ -64,7 +64,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and blog feeds for tag page with a capitalized tag segment', () => {
@@ -80,7 +80,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return author and blog feeds for author page', () => {
@@ -96,7 +96,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return author and blog feeds for author page with a capitalized author segment', () => {
@@ -112,7 +112,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http page', () => {
@@ -128,7 +128,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -140,7 +140,7 @@ describe('ghostHandler', () => {
         },
       ]
 
-      expect(ghostHandler.resolve(value)).toEqual(expected)
+      expect(ghostHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -64,7 +64,7 @@ export const sapoBlogsHandler: PlatformHandler = {
     return parseSapoBlogsUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getSapoBlogsPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

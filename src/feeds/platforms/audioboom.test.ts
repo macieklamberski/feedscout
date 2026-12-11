@@ -18,17 +18,17 @@ describe('audioboomHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(audioboomHandler.match(url)).toBe(expected)
+      expect(audioboomHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(audioboomHandler.match('not-a-url')).toBe(false)
+      expect(audioboomHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(audioboomHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(audioboomHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the playlist feed for a playlist page', () => {
@@ -40,7 +40,7 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed for channel', () => {
@@ -52,7 +52,7 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed for channel with a capitalized channels segment', () => {
@@ -64,7 +64,7 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -76,19 +76,19 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://audioboom.com/'
 
-      expect(audioboomHandler.resolve(value)).toHaveLength(0)
+      expect(audioboomHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for non-channel paths', () => {
       const value = 'https://audioboom.com/posts/12345'
 
-      expect(audioboomHandler.resolve(value)).toHaveLength(0)
+      expect(audioboomHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

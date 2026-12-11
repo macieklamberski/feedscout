@@ -21,13 +21,13 @@ export type PlatformResolveContext = PlatformMatchContext & {
 }
 
 export type PlatformHandler = {
-  match: (url: string, context?: PlatformMatchContext) => boolean
+  match: (url: string, context: PlatformMatchContext) => boolean
   // TODO: Fold DiscoverRef into DiscoverUriEntry as an optional `ref`, as feedsweep's placeholder
   // carries its result and its ref in one item, so an entry can hold a page URL with the enriched
   // URLs as its fallbacks. It makes `uri` optional in an exported type.
   resolve: (
     url: string,
-    context?: PlatformResolveContext,
+    context: PlatformResolveContext,
   ) => MaybePromise<Array<DiscoverUriEntry | DiscoverRef | undefined>>
   // The hint of the feed the URL is, when it is one of the feeds the handler builds.
   getFeedHint?: (url: string) => DiscoverUriHint | undefined

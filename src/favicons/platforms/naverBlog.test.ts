@@ -66,11 +66,11 @@ const desktopPage = `
 describe('naverBlogHandler', () => {
   describe('match', () => {
     it('should match mobile blog URLs', () => {
-      expect(naverBlogHandler.match('https://m.blog.naver.com/alice')).toBe(true)
+      expect(naverBlogHandler.match('https://m.blog.naver.com/alice', {})).toBe(true)
     })
 
     it('should not match paths with dots', () => {
-      expect(naverBlogHandler.match('https://m.blog.naver.com/BlogList.naver')).toBe(false)
+      expect(naverBlogHandler.match('https://m.blog.naver.com/BlogList.naver', {})).toBe(false)
     })
   })
 
@@ -113,7 +113,7 @@ describe('naverBlogHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array when content is missing', () => {
-        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice')
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {})
 
         expect(result).toHaveLength(0)
       })

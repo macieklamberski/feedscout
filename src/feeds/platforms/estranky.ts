@@ -52,7 +52,7 @@ const getSliceUrl = (url: string, content: string | undefined): string => {
 }
 
 export const estrankyHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     const isOwnHost = estranky.pages.readUrl(url) !== undefined
 
     if (!isOwnHost && !hasMarker(content, headers, { html: isEstrankyHtml }, url, resolveUrlFn)) {
@@ -67,7 +67,7 @@ export const estrankyHandler: PlatformHandler = {
 
   // A site serves the article feeds, the Web Slice feeds or both, by its template, and answers
   // 404 on a set it lacks. Its `photos.xml` and `comments.xml` links serve the posts feed.
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const siteFeeds = feeds.forSite(url)
     const sliceFeeds = feeds.forSite(getSliceUrl(url, content))
 

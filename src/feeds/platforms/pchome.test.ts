@@ -7,11 +7,11 @@ import { pchomeHandler } from './pchome.js'
 describe('pchomeHandler', () => {
   describe('match', () => {
     it('should match a paper page', () => {
-      expect(pchomeHandler.match('https://mypaper.pchome.com.tw/alice')).toBe(true)
+      expect(pchomeHandler.match('https://mypaper.pchome.com.tw/alice', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(pchomeHandler.match('https://example.com/alice')).toBe(false)
+      expect(pchomeHandler.match('https://example.com/alice', {})).toBe(false)
     })
 
     const values: Array<[boolean, string]> = [
@@ -23,13 +23,13 @@ describe('pchomeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(pchomeHandler.match(url)).toBe(expected)
+      expect(pchomeHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside PChome', () => {
-      expect(pchomeHandler.resolve('https://example.com/alice')).toHaveLength(0)
+      expect(pchomeHandler.resolve('https://example.com/alice', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a paper page', () => {
@@ -41,7 +41,7 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve(value)).toEqual(expected)
+      expect(pchomeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category and posts feeds for a category page', () => {
@@ -57,7 +57,7 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve(value)).toEqual(expected)
+      expect(pchomeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed first for another spelling of a category page', async () => {
@@ -70,7 +70,7 @@ describe('pchomeHandler', () => {
         'https://mypaper.m.pchome.com.tw/alice/category/14',
         'https://mypaper.pchome.com.tw/alice/Category/14',
       ]) {
-        const [categoryFeed] = await pchomeHandler.resolve(value)
+        const [categoryFeed] = await pchomeHandler.resolve(value, {})
 
         expect(categoryFeed).toEqual(expected)
       }
@@ -84,10 +84,10 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category/new')).toEqual(
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category/new', {})).toEqual(
         expected,
       )
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category')).toEqual(
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/alice/category', {})).toEqual(
         expected,
       )
     })
@@ -100,7 +100,7 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/Alice_01')).toEqual(expected)
+      expect(pchomeHandler.resolve('https://mypaper.pchome.com.tw/Alice_01', {})).toEqual(expected)
     })
   })
 

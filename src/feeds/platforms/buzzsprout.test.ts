@@ -16,17 +16,17 @@ describe('buzzsproutHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(buzzsproutHandler.match(url)).toBe(expected)
+      expect(buzzsproutHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(buzzsproutHandler.match('not-a-url')).toBe(false)
+      expect(buzzsproutHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(buzzsproutHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(buzzsproutHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -38,7 +38,7 @@ describe('buzzsproutHandler', () => {
         },
       ]
 
-      expect(buzzsproutHandler.resolve(value)).toEqual(expected)
+      expect(buzzsproutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -50,19 +50,19 @@ describe('buzzsproutHandler', () => {
         },
       ]
 
-      expect(buzzsproutHandler.resolve(value)).toEqual(expected)
+      expect(buzzsproutHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://www.buzzsprout.com/'
 
-      expect(buzzsproutHandler.resolve(value)).toHaveLength(0)
+      expect(buzzsproutHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for non-numeric paths', () => {
       const value = 'https://www.buzzsprout.com/about'
 
-      expect(buzzsproutHandler.resolve(value)).toHaveLength(0)
+      expect(buzzsproutHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

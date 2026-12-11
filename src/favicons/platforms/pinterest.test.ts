@@ -42,11 +42,11 @@ const expectedIcon = [
 describe('pinterestHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(pinterestHandler.match('https://www.pinterest.com/alice')).toBe(true)
+      expect(pinterestHandler.match('https://www.pinterest.com/alice', {})).toBe(true)
     })
 
     it('should not match pin.it short links', () => {
-      expect(pinterestHandler.match('https://pin.it/abc123')).toBe(false)
+      expect(pinterestHandler.match('https://pin.it/abc123', {})).toBe(false)
     })
   })
 
@@ -95,7 +95,7 @@ describe('pinterestHandler', () => {
         const url = 'https://www.pinterest.com/alice/'
         const expected = [{ platform: 'pinterest', id: 'alice', url }]
 
-        expect(pinterestHandler.resolve(url)).toEqual(expected)
+        expect(pinterestHandler.resolve(url, {})).toEqual(expected)
       })
     })
 

@@ -15,11 +15,11 @@ const channelHtml = `
 describe('bitchuteHandler', () => {
   describe('match', () => {
     it('should match channel URLs', () => {
-      expect(bitchuteHandler.match('https://www.bitchute.com/channel/example/')).toBe(true)
+      expect(bitchuteHandler.match('https://www.bitchute.com/channel/example/', {})).toBe(true)
     })
 
     it('should not match video pages', () => {
-      expect(bitchuteHandler.match('https://www.bitchute.com/video/aBcDeFgH1234/')).toBe(false)
+      expect(bitchuteHandler.match('https://www.bitchute.com/video/aBcDeFgH1234/', {})).toBe(false)
     })
   })
 
@@ -67,7 +67,7 @@ describe('bitchuteHandler', () => {
     })
 
     it('should return empty array when content is not provided', async () => {
-      const result = await bitchuteHandler.resolve('https://www.bitchute.com/channel/example/')
+      const result = await bitchuteHandler.resolve('https://www.bitchute.com/channel/example/', {})
 
       expect(result).toHaveLength(0)
     })

@@ -25,17 +25,17 @@ describe('seesaaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(seesaaHandler.match(url)).toBe(expected)
+      expect(seesaaHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(seesaaHandler.match('not-a-url')).toBe(false)
+      expect(seesaaHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Seesaa', () => {
-      expect(seesaaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(seesaaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS 2.0, RDF and podcast feeds for blog', () => {
@@ -55,7 +55,7 @@ describe('seesaaHandler', () => {
         },
       ]
 
-      expect(seesaaHandler.resolve(value)).toEqual(expected)
+      expect(seesaaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs regardless of path', () => {
@@ -75,7 +75,7 @@ describe('seesaaHandler', () => {
         },
       ]
 
-      expect(seesaaHandler.resolve(value)).toEqual(expected)
+      expect(seesaaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return https feeds for an http page', () => {
@@ -95,7 +95,7 @@ describe('seesaaHandler', () => {
         },
       ]
 
-      expect(seesaaHandler.resolve(value)).toEqual(expected)
+      expect(seesaaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return http feeds for a stablo.jp blog', () => {
@@ -115,7 +115,7 @@ describe('seesaaHandler', () => {
         },
       ]
 
-      expect(seesaaHandler.resolve(value)).toEqual(expected)
+      expect(seesaaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

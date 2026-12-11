@@ -63,7 +63,7 @@ describe('writefreelyHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(writefreelyHandler.match('https://example.org/alice')).toBe(false)
+      expect(writefreelyHandler.match('https://example.org/alice', {})).toBe(false)
     })
     it('should not match a url that does not parse', () => {
       const value = 'not a url'
@@ -86,7 +86,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should use the blog name from a post page', () => {
@@ -102,7 +102,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should use the blog name from a later page of a blog', () => {
@@ -118,7 +118,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should use the blog name of a blog named page', () => {
@@ -134,7 +134,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the tag feed for a tag page', () => {
@@ -154,7 +154,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds of a single-user instance from the blog title link', () => {
@@ -189,7 +189,7 @@ describe('writefreelyHandler', () => {
         uri: 'https://example.org/c+plus/tag:c+plus/feed/',
         hint: { key: 'writefreely:tag', label: 'Tag' },
       }
-      const [tagFeed] = await writefreelyHandler.resolve(value)
+      const [tagFeed] = await writefreelyHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -241,7 +241,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the tag feed of a single-user instance from an uppercase tag segment without a blog title link', () => {
@@ -257,7 +257,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from a later page without a blog title link', () => {
@@ -269,7 +269,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from a capitalized page segment without a blog title link', () => {
@@ -281,7 +281,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from a language page without a blog title link', () => {
@@ -293,7 +293,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from an uppercase language segment without a blog title link', () => {
@@ -305,7 +305,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from the archive page without a blog title link', () => {
@@ -317,7 +317,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from a capitalized archive segment without a blog title link', () => {
@@ -329,7 +329,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should fall back to the blog name when the blog title links elsewhere', () => {
@@ -386,7 +386,7 @@ describe('writefreelyHandler', () => {
     })
 
     it('should return an empty array for the instance root', () => {
-      expect(writefreelyHandler.resolve('https://example.org/')).toHaveLength(0)
+      expect(writefreelyHandler.resolve('https://example.org/', {})).toHaveLength(0)
     })
   })
 })

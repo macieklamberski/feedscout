@@ -29,32 +29,36 @@ const userRef: DiscoverRef = {
 describe('redditHandler', () => {
   describe('match', () => {
     it('should match subreddit URLs', () => {
-      expect(redditHandler.match('https://reddit.com/r/javascript')).toBe(true)
+      expect(redditHandler.match('https://reddit.com/r/javascript', {})).toBe(true)
     })
 
     it('should not match domain pages', () => {
-      expect(redditHandler.match('https://reddit.com/domain/example.com')).toBe(false)
+      expect(redditHandler.match('https://reddit.com/domain/example.com', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a subreddit ref', async () => {
-      expect(await redditHandler.resolve('https://reddit.com/r/javascript')).toEqual([subredditRef])
+      expect(await redditHandler.resolve('https://reddit.com/r/javascript', {})).toEqual([
+        subredditRef,
+      ])
     })
 
     it('should return a user ref for /u/ paths', async () => {
-      expect(await redditHandler.resolve('https://reddit.com/u/alice')).toEqual([userRef])
+      expect(await redditHandler.resolve('https://reddit.com/u/alice', {})).toEqual([userRef])
     })
 
     it('should return the owner ref for a multireddit', async () => {
       const url = 'https://reddit.com/user/alice/m/news'
       const expected = [{ platform: 'reddit', id: 'user/alice', url }]
 
-      expect(await redditHandler.resolve(url)).toEqual(expected)
+      expect(await redditHandler.resolve(url, {})).toEqual(expected)
     })
 
     it('should return empty array for domain pages', async () => {
-      expect(await redditHandler.resolve('https://reddit.com/domain/example.com')).toHaveLength(0)
+      expect(await redditHandler.resolve('https://reddit.com/domain/example.com', {})).toHaveLength(
+        0,
+      )
     })
   })
 })

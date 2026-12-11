@@ -18,17 +18,17 @@ describe('libsynHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(libsynHandler.match(url)).toBe(expected)
+      expect(libsynHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(libsynHandler.match('not-a-url')).toBe(false)
+      expect(libsynHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Libsyn', () => {
-      expect(libsynHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(libsynHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -40,7 +40,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of path', () => {
@@ -52,7 +52,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should preserve show ID for feeds.libsyn.com canonical URL', () => {
@@ -64,7 +64,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should preserve show ID for feeds.libsyn.com without /rss suffix', () => {
@@ -76,13 +76,13 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for feeds.libsyn.com without numeric show ID', () => {
       const value = 'https://feeds.libsyn.com/something-non-numeric'
 
-      expect(libsynHandler.resolve(value)).toHaveLength(0)
+      expect(libsynHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the show feed for a sites host page', () => {
@@ -94,7 +94,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed under the page scheme for an http podcast page', () => {
@@ -106,7 +106,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

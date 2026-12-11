@@ -57,7 +57,7 @@ const isHomePage = (url: string): boolean => {
 }
 
 export const netcrewHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!hasMarker(content, headers, { html: isNetcrewHtml }, url, resolveUrlFn)) {
       return false
     }

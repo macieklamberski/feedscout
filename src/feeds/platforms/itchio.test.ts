@@ -180,11 +180,11 @@ describe('itchioHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(itchioHandler.match(url)).toBe(expected)
+      expect(itchioHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(itchioHandler.match('not-a-url')).toBe(false)
+      expect(itchioHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -205,7 +205,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an encoded slash inside a listing filter', async () => {
@@ -214,7 +214,7 @@ describe('itchioHandler', () => {
         uri: 'https://itch.io/games/tag-horror%2Fgore/tag-pixel-art.xml',
         hint: { key: 'itchio:games', label: 'Games' },
       }
-      const [listingFeed] = await itchioHandler.resolve(value)
+      const [listingFeed] = await itchioHandler.resolve(value, {})
 
       expect(listingFeed).toEqual(expected)
     })
@@ -235,7 +235,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the creator feed of a sorted creator listing', () => {
@@ -254,11 +254,11 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL outside itch.io', () => {
-      expect(itchioHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(itchioHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return devlog feed for game page on subdomain', () => {
@@ -277,7 +277,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return devlog feed for game page with subpath', () => {
@@ -296,7 +296,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http game page in its devlog feed', () => {
@@ -315,7 +315,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return creator feed for creator root', () => {
@@ -334,7 +334,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return creator feed for by-username path', () => {
@@ -353,7 +353,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return creator feed for by-username path with a capitalized games segment', () => {
@@ -372,7 +372,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag feed for tag path', () => {
@@ -391,7 +391,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a tag as the page writes it', async () => {
@@ -400,7 +400,7 @@ describe('itchioHandler', () => {
         uri: 'https://itch.io/games/tag-c+plus.xml',
         hint: { key: 'itchio:tag', label: 'Tag' },
       }
-      const [tagFeed] = await itchioHandler.resolve(value)
+      const [tagFeed] = await itchioHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -421,7 +421,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return platform feed for platform path', () => {
@@ -440,7 +440,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return platform feed for platform path with a capitalized games segment', () => {
@@ -459,7 +459,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return genre feed for genre path', () => {
@@ -478,7 +478,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return genre feed for genre path with a capitalized games segment', () => {
@@ -497,7 +497,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return made-with feed for made-with path', () => {
@@ -516,7 +516,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return made-with feed for made-with path with a capitalized games segment', () => {
@@ -535,7 +535,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for sort path', () => {
@@ -554,7 +554,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for released path', () => {
@@ -573,7 +573,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for in-development path', () => {
@@ -592,7 +592,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site-wide feeds for the blog page', () => {
@@ -607,7 +607,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site-wide feeds for a capitalized blog segment', () => {
@@ -622,7 +622,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for sort path with a capitalized games segment', () => {
@@ -641,7 +641,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for top-rated path', () => {
@@ -660,7 +660,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase sort feed for a capitalized top-rated path', () => {
@@ -679,7 +679,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sort feed for free path', () => {
@@ -698,7 +698,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return games feed for /games path', () => {
@@ -714,7 +714,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return games feed for /games path with a capitalized games segment', () => {
@@ -730,7 +730,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return games feed for /games path with trailing slash', () => {
@@ -746,7 +746,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return devlogs feed for /devlogs path', () => {
@@ -761,7 +761,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return devlogs feed for /devlogs path with a capitalized devlogs segment', () => {
@@ -776,7 +776,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return devlogs feed for /devlogs path with trailing slash', () => {
@@ -791,7 +791,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return section feed for tools path', () => {
@@ -807,7 +807,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase section feed for a capitalized tools path', () => {
@@ -823,7 +823,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return section feed for game-assets path', () => {
@@ -842,7 +842,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return section feed for soundtracks path', () => {
@@ -861,7 +861,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return curated feeds for root path', () => {
@@ -876,7 +876,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return curated feeds for www subdomain root', () => {
@@ -891,7 +891,7 @@ describe('itchioHandler', () => {
         { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
       ]
 
-      expect(itchioHandler.resolve(value)).toEqual(expected)
+      expect(itchioHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

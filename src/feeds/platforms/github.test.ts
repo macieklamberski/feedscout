@@ -23,7 +23,7 @@ describe('githubHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(githubHandler.match(url)).toBe(expected)
+      expect(githubHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -38,7 +38,7 @@ describe('githubHandler', () => {
     ]
 
     it.each(firstFeedValues)('should return the page feed of %s first', async (url, expected) => {
-      const [pageFeed] = await githubHandler.resolve(url)
+      const [pageFeed] = await githubHandler.resolve(url, {})
 
       expect(pageFeed).toMatchObject({ uri: expected })
     })
@@ -64,7 +64,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the wiki feed for a capitalized wiki segment', () => {
@@ -88,7 +88,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not return the wiki feed for a repository named wiki', () => {
@@ -108,7 +108,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not return the discussions feed for a repository named discussions', () => {
@@ -128,7 +128,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return releases, commits, and tags feeds for repository', () => {
@@ -148,7 +148,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include wiki feed when on wiki page', () => {
@@ -172,7 +172,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include branch-specific commits feed when on branch page', () => {
@@ -196,7 +196,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include branch-specific commits feed when on branch page with a capitalized tree segment', () => {
@@ -220,7 +220,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not include branch commits feed for tree path with subdirectory', () => {
@@ -240,7 +240,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include discussions feed when on discussions page', () => {
@@ -264,7 +264,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include discussions feed when on discussions page with a capitalized discussions segment', () => {
@@ -288,7 +288,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on category page', () => {
@@ -316,7 +316,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on category page with a capitalized categories segment', () => {
@@ -344,7 +344,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the discussions feed for an organization discussions page', () => {
@@ -356,7 +356,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on organization category page', () => {
@@ -372,7 +372,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on organization category page with a capitalized categories segment', () => {
@@ -388,7 +388,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user activity feed for user profile page', () => {
@@ -400,7 +400,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the owner activity feed for an organization page', () => {
@@ -412,7 +412,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     const routeSuffixValues: Array<string> = [
@@ -428,7 +428,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not include wiki feed for repos with wiki in name', () => {
@@ -448,7 +448,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not include discussions feed for repos with discussions in name', () => {
@@ -468,7 +468,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include file-specific commits feed when viewing a file', () => {
@@ -492,7 +492,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include file-specific commits feed when viewing a file with a capitalized blob segment', () => {
@@ -516,7 +516,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include file-specific commits feed when on file history page', () => {
@@ -540,7 +540,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the directory history feed without the trailing slash of the page', () => {
@@ -564,7 +564,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

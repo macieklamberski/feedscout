@@ -20,13 +20,13 @@ describe('alloforumHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(alloforumHandler.match(url)).toBe(expected)
+      expect(alloforumHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside AlloForum', () => {
-      expect(alloforumHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(alloforumHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the latest topics feed for a forum', () => {
@@ -38,7 +38,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the scheme of an http forum', () => {
@@ -50,7 +50,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category and latest topics feeds for a category', () => {
@@ -66,7 +66,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a category slug as the page writes it', () => {
@@ -82,7 +82,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should mint lowercase route letters for a subcategory spelled in uppercase', () => {
@@ -98,7 +98,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the subcategory and latest topics feeds for a subcategory', () => {
@@ -114,7 +114,7 @@ describe('alloforumHandler', () => {
         },
       ]
 
-      expect(alloforumHandler.resolve(value)).toEqual(expected)
+      expect(alloforumHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

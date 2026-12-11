@@ -14,11 +14,11 @@ describe('heyWorldHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(heyWorldHandler.match(url)).toBe(expected)
+      expect(heyWorldHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(heyWorldHandler.match('not-a-url')).toBe(false)
+      expect(heyWorldHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -29,13 +29,13 @@ describe('heyWorldHandler', () => {
         uri: 'https://world.hey.com/c+plus/feed.atom',
         hint: { key: 'hey-world:blog', label: 'Blog' },
       }
-      const [usernameFeed] = await heyWorldHandler.resolve(value)
+      const [usernameFeed] = await heyWorldHandler.resolve(value, {})
 
       expect(usernameFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside HEY World', () => {
-      expect(heyWorldHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(heyWorldHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -47,7 +47,7 @@ describe('heyWorldHandler', () => {
         },
       ]
 
-      expect(heyWorldHandler.resolve(value)).toEqual(expected)
+      expect(heyWorldHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -59,13 +59,13 @@ describe('heyWorldHandler', () => {
         },
       ]
 
-      expect(heyWorldHandler.resolve(value)).toEqual(expected)
+      expect(heyWorldHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://world.hey.com/'
 
-      expect(heyWorldHandler.resolve(value)).toHaveLength(0)
+      expect(heyWorldHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

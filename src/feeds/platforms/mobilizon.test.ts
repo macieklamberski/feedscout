@@ -29,13 +29,13 @@ describe('mobilizonHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(mobilizonHandler.match('https://example.org/@group')).toBe(false)
+      expect(mobilizonHandler.match('https://example.org/@group', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mobilizonHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(mobilizonHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the group and instance feeds for a group page', () => {
@@ -51,7 +51,7 @@ describe('mobilizonHandler', () => {
         },
       ]
 
-      expect(mobilizonHandler.resolve(value)).toEqual(expected)
+      expect(mobilizonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a group as the page writes it', async () => {
@@ -60,7 +60,7 @@ describe('mobilizonHandler', () => {
         uri: 'https://example.org/@board+games/feed/atom',
         hint: { key: 'mobilizon:group', label: 'Group' },
       }
-      const [groupFeed] = await mobilizonHandler.resolve(value)
+      const [groupFeed] = await mobilizonHandler.resolve(value, {})
 
       expect(groupFeed).toEqual(expected)
     })
@@ -74,7 +74,7 @@ describe('mobilizonHandler', () => {
         },
       ]
 
-      expect(mobilizonHandler.resolve(value)).toEqual(expected)
+      expect(mobilizonHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

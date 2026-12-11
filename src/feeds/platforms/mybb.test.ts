@@ -87,7 +87,7 @@ describe('mybbHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mybbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(mybbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should build the board feeds from the root path', () => {
@@ -106,7 +106,7 @@ describe('mybbHandler', () => {
     it('should build the board feeds from the page directory without a root path', () => {
       const value = 'https://example.com/community/index.php'
 
-      expect(mybbHandler.resolve(value)).toEqual(boardFeeds)
+      expect(mybbHandler.resolve(value, {})).toEqual(boardFeeds)
     })
 
     it('should add the forum feeds on a forum page', () => {

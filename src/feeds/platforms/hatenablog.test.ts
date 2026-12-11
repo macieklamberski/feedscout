@@ -23,11 +23,11 @@ describe('hatenablogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hatenablogHandler.match(url)).toBe(expected)
+      expect(hatenablogHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(hatenablogHandler.match('not-a-url')).toBe(false)
+      expect(hatenablogHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -38,13 +38,13 @@ describe('hatenablogHandler', () => {
         uri: 'https://example.hatenablog.com/rss/category/c+plus',
         hint: { key: 'hatenablog:category', label: 'Category', format: 'rss' },
       }
-      const [categoryFeed] = await hatenablogHandler.resolve(value)
+      const [categoryFeed] = await hatenablogHandler.resolve(value, {})
 
       expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Hatena Blog', () => {
-      expect(hatenablogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hatenablogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should keep the scheme of an http blog page', () => {
@@ -60,7 +60,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed for a capitalized archive segment', () => {
@@ -84,7 +84,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS and Atom feed URLs for blog', () => {
@@ -100,7 +100,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs for hatenablog.jp domain', () => {
@@ -116,7 +116,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return only the posts feeds for an entry whose slug starts with category', () => {
@@ -132,7 +132,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return only the posts feeds for an entry whose slug starts with archive', () => {
@@ -148,7 +148,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs for hateblo.jp domain', () => {
@@ -164,7 +164,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feeds and main feeds for category page', () => {
@@ -188,7 +188,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return author feeds and main feeds for author page', () => {
@@ -212,7 +212,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return author feeds and main feeds for author page with a capitalized archive segment', () => {
@@ -236,7 +236,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -34,7 +34,7 @@ const samePageOptions: NormalizeOptions = {
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   try {
-    return handler.match(url)
+    return handler.match(url, {})
   } catch {}
 
   return false
@@ -138,7 +138,7 @@ export const discoverUrisFromPlatform = async (
 
         // A handler that takes the fetched URL alone and refuses it with its content has read the
         // page and declined it, the sign-up page of an unregistered blog for example.
-        if (page !== fetchedPage && handler.match(fetchedPageUrl)) {
+        if (page !== fetchedPage && handler.match(fetchedPageUrl, {})) {
           const hasDeclined = !handler.match(fetchedPageUrl, { content, headers, resolveUrlFn })
 
           if (hasDeclined) {

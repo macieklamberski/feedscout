@@ -22,13 +22,13 @@ describe('acastHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(acastHandler.match(url)).toBe(expected)
+      expect(acastHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(acastHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(acastHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return podcast feed for show', () => {
@@ -40,7 +40,7 @@ describe('acastHandler', () => {
         },
       ]
 
-      expect(acastHandler.resolve(value)).toEqual(expected)
+      expect(acastHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL regardless of subpath', () => {
@@ -52,13 +52,13 @@ describe('acastHandler', () => {
         },
       ]
 
-      expect(acastHandler.resolve(value)).toEqual(expected)
+      expect(acastHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://shows.acast.com/'
 
-      expect(acastHandler.resolve(value)).toHaveLength(0)
+      expect(acastHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return podcast feed for play.acast.com/s/{slug}', () => {
@@ -70,7 +70,7 @@ describe('acastHandler', () => {
         },
       ]
 
-      expect(acastHandler.resolve(value)).toEqual(expected)
+      expect(acastHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed for embed.acast.com/{slug}', () => {
@@ -82,7 +82,7 @@ describe('acastHandler', () => {
         },
       ]
 
-      expect(acastHandler.resolve(value)).toEqual(expected)
+      expect(acastHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a slug as the page writes it', () => {
@@ -94,13 +94,13 @@ describe('acastHandler', () => {
         },
       ]
 
-      expect(acastHandler.resolve(value)).toEqual(expected)
+      expect(acastHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for play.acast.com/s without slug', () => {
       const value = 'https://play.acast.com/s'
 
-      expect(acastHandler.resolve(value)).toHaveLength(0)
+      expect(acastHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

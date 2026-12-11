@@ -127,7 +127,7 @@ describe('parseGoopeUrl', () => {
 describe('goopeHandler', () => {
   describe('match', () => {
     it('should match a free site without content', () => {
-      expect(goopeHandler.match('https://r.goope.jp/example')).toBe(true)
+      expect(goopeHandler.match('https://r.goope.jp/example', {})).toBe(true)
     })
 
     it('should match a custom domain with the marker', () => {
@@ -150,7 +150,7 @@ describe('goopeHandler', () => {
         uri: 'https://r.goope.jp/c+plus/feed.rss',
         hint: { key: 'goope:news', label: 'News', format: 'rdf' },
       }
-      const [siteFeed] = await goopeHandler.resolve(value)
+      const [siteFeed] = await goopeHandler.resolve(value, {})
 
       expect(siteFeed).toEqual(expected)
     })
@@ -168,7 +168,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the plain association news feed for a template page of a free site', () => {
@@ -184,11 +184,11 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the root of r.goope.jp', () => {
-      expect(goopeHandler.resolve('https://r.goope.jp/')).toHaveLength(0)
+      expect(goopeHandler.resolve('https://r.goope.jp/', {})).toHaveLength(0)
     })
 
     it('should return the news feed of a free site', () => {
@@ -200,7 +200,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the https news feed of a free site opened over http', () => {
@@ -212,7 +212,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the plain news feed for a template page of a free site', () => {
@@ -224,7 +224,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the news feed of a custom domain opened over http', () => {
@@ -236,7 +236,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the plain news feed for a template page of a custom domain', () => {
@@ -248,7 +248,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the member news and news feeds of a member page', () => {
@@ -264,7 +264,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the plain member news feed for a template page of a custom domain', () => {
@@ -280,7 +280,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

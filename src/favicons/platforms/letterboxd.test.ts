@@ -58,11 +58,11 @@ const largeUploadedAvatar =
 describe('letterboxdHandler', () => {
   describe('match', () => {
     it('should match member profile URLs', () => {
-      expect(letterboxdHandler.match('https://letterboxd.com/alice/')).toBe(true)
+      expect(letterboxdHandler.match('https://letterboxd.com/alice/', {})).toBe(true)
     })
 
     it('should not match the journal', () => {
-      expect(letterboxdHandler.match('https://letterboxd.com/journal/')).toBe(false)
+      expect(letterboxdHandler.match('https://letterboxd.com/journal/', {})).toBe(false)
     })
   })
 
@@ -210,14 +210,14 @@ describe('letterboxdHandler', () => {
     })
 
     it('should return a ref when content is absent', () => {
-      expect(letterboxdHandler.resolve('https://letterboxd.com/alice/')).toEqual([aliceRef])
+      expect(letterboxdHandler.resolve('https://letterboxd.com/alice/', {})).toEqual([aliceRef])
     })
 
     it('should return a ref for a member feed URL', () => {
       const value = 'https://letterboxd.com/alice/rss/'
       const expected = [{ platform: 'letterboxd', id: 'alice', url: value }]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

@@ -50,13 +50,13 @@ describe('bloggoHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bloggoHandler.match(url)).toBe(expected)
+      expect(bloggoHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bloggo', () => {
-      expect(bloggoHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(bloggoHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for the blog home', () => {
@@ -67,7 +67,7 @@ describe('bloggoHandler', () => {
         },
       ]
 
-      expect(bloggoHandler.resolve('https://alice.bloggo.nu/')).toEqual(expected)
+      expect(bloggoHandler.resolve('https://alice.bloggo.nu/', {})).toEqual(expected)
     })
 
     it('should keep the plus of a slug as the page writes it', async () => {
@@ -76,7 +76,7 @@ describe('bloggoHandler', () => {
         uri: 'https://alice.bloggo.nu/c+plus/feed/',
         hint: { key: 'bloggo:post-comments', label: 'Post comments' },
       }
-      const [postCommentsFeed] = await bloggoHandler.resolve(value)
+      const [postCommentsFeed] = await bloggoHandler.resolve(value, {})
 
       expect(postCommentsFeed).toEqual(expected)
     })
@@ -93,7 +93,9 @@ describe('bloggoHandler', () => {
         },
       ]
 
-      expect(bloggoHandler.resolve('https://alice.bloggo.nu/Min-forsta-resa/')).toEqual(expected)
+      expect(bloggoHandler.resolve('https://alice.bloggo.nu/Min-forsta-resa/', {})).toEqual(
+        expected,
+      )
     })
 
     it('should return the post comments and posts feeds for a post page with content', () => {
@@ -168,7 +170,7 @@ describe('bloggoHandler', () => {
         },
       ]
 
-      expect(bloggoHandler.resolve('http://alice.bloggo.nu/')).toEqual(expected)
+      expect(bloggoHandler.resolve('http://alice.bloggo.nu/', {})).toEqual(expected)
     })
   })
 

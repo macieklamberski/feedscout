@@ -21,7 +21,7 @@ describe('librivoxHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(librivoxHandler.match(url)).toBe(expected)
+      expect(librivoxHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -51,7 +51,7 @@ describe('librivoxHandler', () => {
         },
       ]
 
-      expect(librivoxHandler.resolve(value)).toEqual(expected)
+      expect(librivoxHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the new releases feed for a page that is no audiobook', () => {

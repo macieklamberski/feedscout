@@ -17,7 +17,7 @@ export const isPixelfedHtml = (content: string): boolean => {
 }
 
 export const pixelfedHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }

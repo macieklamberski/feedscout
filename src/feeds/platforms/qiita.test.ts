@@ -14,11 +14,11 @@ describe('qiitaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(qiitaHandler.match(url)).toBe(expected)
+      expect(qiitaHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(qiitaHandler.match('not-a-url')).toBe(false)
+      expect(qiitaHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -49,7 +49,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -58,7 +58,7 @@ describe('qiitaHandler', () => {
         uri: 'https://qiita.com/tags/c+plus/feed',
         hint: { key: 'qiita:tag', label: 'Tag' },
       }
-      const [tagFeed] = await qiitaHandler.resolve(value)
+      const [tagFeed] = await qiitaHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -74,7 +74,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for tag page', () => {
@@ -88,7 +88,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for tag page with a capitalized tags segment', () => {
@@ -102,7 +102,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for organization page', () => {
@@ -116,7 +116,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for organization page with a capitalized organizations segment', () => {
@@ -130,7 +130,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for popular items page', () => {
@@ -143,7 +143,7 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for popular items page with a capitalized popular-items segment', () => {
@@ -156,13 +156,13 @@ describe('qiitaHandler', () => {
         ...zineFeeds,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://qiita.com/'
 
-      expect(qiitaHandler.resolve(value)).toHaveLength(0)
+      expect(qiitaHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return Qiita Zine feeds for /official-columns', () => {
@@ -179,7 +179,7 @@ describe('qiitaHandler', () => {
         popularFeed,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Qiita Zine feeds for /official-columns with a capitalized official-columns segment', () => {
@@ -196,7 +196,7 @@ describe('qiitaHandler', () => {
         popularFeed,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Qiita Zine feeds for /official-columns/{slug}', () => {
@@ -213,7 +213,7 @@ describe('qiitaHandler', () => {
         popularFeed,
       ]
 
-      expect(qiitaHandler.resolve(value)).toEqual(expected)
+      expect(qiitaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

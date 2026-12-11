@@ -55,7 +55,7 @@ describe('peertubeHandler', () => {
     })
 
     it('should not match without headers', () => {
-      expect(peertubeHandler.match('https://example.com/c/news')).toBe(false)
+      expect(peertubeHandler.match('https://example.com/c/news', {})).toBe(false)
     })
   })
 
@@ -107,20 +107,20 @@ describe('peertubeHandler', () => {
         const url = 'https://example.com/c/news'
         const expected = [createRef(url, 'c/news')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return an account ref without content', () => {
         const url = 'https://example.com/a/alice'
         const expected = [createRef(url, 'a/alice')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(url, {})).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for a video page', () => {
-        expect(peertubeHandler.resolve('https://example.com/w/abc123')).toHaveLength(0)
+        expect(peertubeHandler.resolve('https://example.com/w/abc123', {})).toHaveLength(0)
       })
     })
 

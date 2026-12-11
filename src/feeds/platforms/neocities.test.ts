@@ -7,40 +7,40 @@ import { neocitiesHandler } from './neocities.js'
 describe('neocitiesHandler', () => {
   describe('match', () => {
     it('should match a site subdomain', () => {
-      expect(neocitiesHandler.match('https://example-site.neocities.org/')).toBe(true)
+      expect(neocitiesHandler.match('https://example-site.neocities.org/', {})).toBe(true)
     })
 
     it('should match a subdomain named static', () => {
-      expect(neocitiesHandler.match('https://static.neocities.org/')).toBe(true)
+      expect(neocitiesHandler.match('https://static.neocities.org/', {})).toBe(true)
     })
 
     it('should match a profile path on the main host', () => {
-      expect(neocitiesHandler.match('https://neocities.org/site/example-site')).toBe(true)
+      expect(neocitiesHandler.match('https://neocities.org/site/example-site', {})).toBe(true)
     })
 
     it('should match a profile path on the main host with a capitalized site segment', () => {
-      expect(neocitiesHandler.match('https://neocities.org/Site/example-site')).toBe(true)
+      expect(neocitiesHandler.match('https://neocities.org/Site/example-site', {})).toBe(true)
     })
 
     it('should not match the main host without a site path', () => {
-      expect(neocitiesHandler.match('https://neocities.org/')).toBe(false)
-      expect(neocitiesHandler.match('https://neocities.org/browse')).toBe(false)
+      expect(neocitiesHandler.match('https://neocities.org/', {})).toBe(false)
+      expect(neocitiesHandler.match('https://neocities.org/browse', {})).toBe(false)
     })
 
     it('should not match the www host without a site path', () => {
-      expect(neocitiesHandler.match('https://www.neocities.org/')).toBe(false)
+      expect(neocitiesHandler.match('https://www.neocities.org/', {})).toBe(false)
     })
 
     it('should not match a nested subdomain', () => {
-      expect(neocitiesHandler.match('https://blog.example-site.neocities.org/')).toBe(false)
+      expect(neocitiesHandler.match('https://blog.example-site.neocities.org/', {})).toBe(false)
     })
 
     it('should not match a custom domain', () => {
-      expect(neocitiesHandler.match('https://example.com/')).toBe(false)
+      expect(neocitiesHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {
-      expect(neocitiesHandler.match('not-a-url')).toBe(false)
+      expect(neocitiesHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
@@ -54,7 +54,7 @@ describe('neocitiesHandler', () => {
         },
       ]
 
-      expect(neocitiesHandler.resolve(value)).toEqual(expected)
+      expect(neocitiesHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the updates feed for a profile path', () => {
@@ -66,7 +66,7 @@ describe('neocitiesHandler', () => {
         },
       ]
 
-      expect(neocitiesHandler.resolve(value)).toEqual(expected)
+      expect(neocitiesHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -75,13 +75,13 @@ describe('neocitiesHandler', () => {
         uri: 'https://neocities.org/site/alice+bob.rss',
         hint: { key: 'neocities:updates', label: 'Site updates' },
       }
-      const [updatesFeed] = await neocitiesHandler.resolve(value)
+      const [updatesFeed] = await neocitiesHandler.resolve(value, {})
 
       expect(updatesFeed).toEqual(expected)
     })
 
     it('should return an empty array for the main host root', () => {
-      expect(neocitiesHandler.resolve('https://neocities.org/')).toHaveLength(0)
+      expect(neocitiesHandler.resolve('https://neocities.org/', {})).toHaveLength(0)
     })
   })
 

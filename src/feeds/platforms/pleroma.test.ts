@@ -86,7 +86,7 @@ describe('pleromaHandler', () => {
     })
 
     it('should return false without content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain')).toBe(false)
+      expect(pleromaHandler.match('https://example.com/users/lain', {})).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
@@ -102,7 +102,7 @@ describe('pleromaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toHaveLength(0)
+      expect(pleromaHandler.resolve('https://pleroma.example/main/all', {})).toHaveLength(0)
     })
 
     it('should return atom feed for profile', () => {
@@ -118,7 +118,7 @@ describe('pleromaHandler', () => {
         },
       ]
 
-      expect(pleromaHandler.resolve(value)).toEqual(expected)
+      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return atom feed regardless of subpath', () => {
@@ -134,7 +134,7 @@ describe('pleromaHandler', () => {
         },
       ]
 
-      expect(pleromaHandler.resolve(value)).toEqual(expected)
+      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the profile feeds for a single-segment path', () => {
@@ -150,7 +150,7 @@ describe('pleromaHandler', () => {
         },
       ]
 
-      expect(pleromaHandler.resolve(value)).toEqual(expected)
+      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

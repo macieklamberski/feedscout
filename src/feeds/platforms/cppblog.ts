@@ -28,7 +28,7 @@ export const cppblogHandler: PlatformHandler = {
     return cppblog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = cppblog.pages.readUrl(url)
 
     if (!page) {

@@ -119,7 +119,7 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 }
 
 export const ploneHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
       return false
     }
@@ -127,7 +127,7 @@ export const ploneHandler: PlatformHandler = {
     return getPlonePage(url, content) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getPlonePage(url, content)
     const pageFeeds = feeds.forSite(url)
 

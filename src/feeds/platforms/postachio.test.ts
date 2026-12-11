@@ -16,17 +16,17 @@ describe('postachioHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(postachioHandler.match(url)).toBe(expected)
+      expect(postachioHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(postachioHandler.match('not-a-url')).toBe(false)
+      expect(postachioHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Postach.io', () => {
-      expect(postachioHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(postachioHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return posts feed for site', () => {
@@ -38,7 +38,7 @@ describe('postachioHandler', () => {
         },
       ]
 
-      expect(postachioHandler.resolve(value)).toEqual(expected)
+      expect(postachioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the posts feed under the page scheme for an http site', () => {
@@ -50,7 +50,7 @@ describe('postachioHandler', () => {
         },
       ]
 
-      expect(postachioHandler.resolve(value)).toEqual(expected)
+      expect(postachioHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

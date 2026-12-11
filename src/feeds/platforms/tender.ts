@@ -77,7 +77,7 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
 }
 
 export const tenderHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
     if (!tender.isOwnHost(url) && !hasMarker(content, headers, markers, url)) {
@@ -87,7 +87,7 @@ export const tenderHandler: PlatformHandler = {
     return getTenderPage(url, content) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getTenderPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

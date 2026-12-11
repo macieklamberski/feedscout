@@ -25,7 +25,7 @@ export const arenaHandler: PlatformHandler = {
     return isAnyOf(arena.pages.readUrl(url)?.key, ownerKeys)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = arena.pages.readUrl(url)
 
     // The og:image of a channel page is one of its blocks, not the owner's avatar.

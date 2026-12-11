@@ -48,7 +48,7 @@ describe('sourcehutHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(sourcehutHandler.match(url)).toBe(expected)
+      expect(sourcehutHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -66,20 +66,20 @@ describe('sourcehutHandler', () => {
         const value = 'https://git.sr.ht/~example/project/tree'
         const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
 
-        expect(sourcehutHandler.resolve(value)).toEqual(expected)
+        expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
       })
 
       it('should return a ref to the owner for a repository feed', () => {
         const value = 'https://git.sr.ht/~example/project/log/rss.xml'
         const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
 
-        expect(sourcehutHandler.resolve(value)).toEqual(expected)
+        expect(sourcehutHandler.resolve(value, {})).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for a user page passed without its content', () => {
-        expect(sourcehutHandler.resolve('https://todo.sr.ht/~example')).toHaveLength(0)
+        expect(sourcehutHandler.resolve('https://todo.sr.ht/~example', {})).toHaveLength(0)
       })
 
       it('should return empty array for a user without an avatar', () => {

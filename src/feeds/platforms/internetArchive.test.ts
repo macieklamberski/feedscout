@@ -37,7 +37,7 @@ describe('internetArchiveHandler', () => {
     ]
 
     it.each(searchValues)('should return %s for %s', (expected, url) => {
-      expect(internetArchiveHandler.match(url)).toBe(expected)
+      expect(internetArchiveHandler.match(url, {})).toBe(expected)
     })
 
     it('should not match an item page', () => {
@@ -47,7 +47,9 @@ describe('internetArchiveHandler', () => {
     })
 
     it('should not match a details page without content', () => {
-      expect(internetArchiveHandler.match('https://archive.org/details/oldtimeradio')).toBe(false)
+      expect(internetArchiveHandler.match('https://archive.org/details/oldtimeradio', {})).toBe(
+        false,
+      )
     })
 
     it('should not match invalid URLs', () => {
@@ -121,7 +123,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value)).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should write a colon in the search query as is', () => {
@@ -133,7 +135,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value)).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should write a space in the search query as %20', () => {
@@ -145,7 +147,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value)).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for an item page', () => {
@@ -157,7 +159,7 @@ describe('internetArchiveHandler', () => {
     it('should return an empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(internetArchiveHandler.resolve(value)).toHaveLength(0)
+      expect(internetArchiveHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

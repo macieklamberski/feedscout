@@ -51,7 +51,7 @@ export const prlogHandler: PlatformHandler = {
     return parsePrlogUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const page = getPrlogPage(url, content)
 
     if (!page) {

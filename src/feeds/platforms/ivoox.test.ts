@@ -47,13 +47,13 @@ describe('ivooxHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(ivooxHandler.match(url)).toBe(expected)
+      expect(ivooxHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside iVoox', () => {
-      expect(ivooxHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(ivooxHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast page', () => {
@@ -65,7 +65,7 @@ describe('ivooxHandler', () => {
         },
       ]
 
-      expect(ivooxHandler.resolve(value)).toEqual(expected)
+      expect(ivooxHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for podcast page under a locale prefix', () => {
@@ -77,7 +77,7 @@ describe('ivooxHandler', () => {
         },
       ]
 
-      expect(ivooxHandler.resolve(value)).toEqual(expected)
+      expect(ivooxHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL of the series an episode page names', () => {
@@ -101,7 +101,7 @@ describe('ivooxHandler', () => {
     it('should return empty array for episode page without content', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
 
-      expect(ivooxHandler.resolve(value)).toHaveLength(0)
+      expect(ivooxHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should ignore partOfSeries outside an episode page', () => {

@@ -175,7 +175,7 @@ describe('typechoHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(typechoHandler.match('https://example.com/')).toBe(false)
+      expect(typechoHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 

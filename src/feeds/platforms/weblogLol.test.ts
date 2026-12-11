@@ -15,17 +15,17 @@ describe('weblogLolHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(weblogLolHandler.match(url)).toBe(expected)
+      expect(weblogLolHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(weblogLolHandler.match('not-a-url')).toBe(false)
+      expect(weblogLolHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside weblog.lol', () => {
-      expect(weblogLolHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(weblogLolHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and JSON feeds for blog', () => {
@@ -45,7 +45,7 @@ describe('weblogLolHandler', () => {
         },
       ]
 
-      expect(weblogLolHandler.resolve(value)).toEqual(expected)
+      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs regardless of path', () => {
@@ -65,7 +65,7 @@ describe('weblogLolHandler', () => {
         },
       ]
 
-      expect(weblogLolHandler.resolve(value)).toEqual(expected)
+      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return https feeds for an http blog page', () => {
@@ -85,7 +85,7 @@ describe('weblogLolHandler', () => {
         },
       ]
 
-      expect(weblogLolHandler.resolve(value)).toEqual(expected)
+      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

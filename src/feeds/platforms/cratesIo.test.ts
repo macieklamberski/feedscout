@@ -13,13 +13,13 @@ describe('cratesIoHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(cratesIoHandler.match(url)).toBe(expected)
+      expect(cratesIoHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(cratesIoHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(cratesIoHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the releases feed for a crate page', () => {
@@ -39,7 +39,7 @@ describe('cratesIoHandler', () => {
         },
       ]
 
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
+      expect(cratesIoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the releases feed for a crate version page', () => {
@@ -59,7 +59,7 @@ describe('cratesIoHandler', () => {
         },
       ]
 
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
+      expect(cratesIoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the case of the crate name', () => {
@@ -79,7 +79,7 @@ describe('cratesIoHandler', () => {
         },
       ]
 
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
+      expect(cratesIoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site-wide feeds for the home page', () => {
@@ -95,11 +95,11 @@ describe('cratesIoHandler', () => {
         },
       ]
 
-      expect(cratesIoHandler.resolve(value)).toEqual(expected)
+      expect(cratesIoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the crate list', () => {
-      expect(cratesIoHandler.resolve('https://crates.io/crates')).toHaveLength(0)
+      expect(cratesIoHandler.resolve('https://crates.io/crates', {})).toHaveLength(0)
     })
   })
 

@@ -67,7 +67,7 @@ describe('discourseHandler', () => {
     })
 
     it('should return false without content or headers', () => {
-      expect(discourseHandler.match('https://forum.example.com/')).toBe(false)
+      expect(discourseHandler.match('https://forum.example.com/', {})).toBe(false)
     })
 
     it('should return false for non-Discourse content', () => {
@@ -84,13 +84,13 @@ describe('discourseHandler', () => {
         uri: 'https://example.com/tag/c+plus.rss',
         hint: { key: 'discourse:tag', label: 'Tag' },
       }
-      const [feed] = await discourseHandler.resolve(value)
+      const [feed] = await discourseHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(discourseHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(discourseHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the topic feed under the sub-path the setup meta names', () => {
@@ -131,7 +131,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user activity feed for /u/{user} path', () => {
@@ -151,7 +151,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page with its id', () => {
@@ -171,7 +171,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page without its id', () => {
@@ -191,7 +191,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep an encoded slash inside the tag', () => {
@@ -211,7 +211,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for /c/{slug} path', () => {
@@ -231,7 +231,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for nested /c/{slug}/{slug}/{id} path', () => {
@@ -251,7 +251,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the nested category feed under the sub-path the setup meta names', () => {
@@ -292,7 +292,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for a capitalized category list filter path', () => {
@@ -312,7 +312,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for a category without subcategories path', () => {
@@ -332,7 +332,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for a category with all subcategories path', () => {
@@ -352,7 +352,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return topic feed for /t/{slug}/{id} path', () => {
@@ -372,7 +372,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return topic feed for /t/{slug}/{id} path with a capitalized t segment', () => {
@@ -392,7 +392,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return latest topics + latest posts feeds for root path', () => {
@@ -408,7 +408,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return latest + posts feeds for unknown paths', () => {
@@ -424,7 +424,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return top feed for /top path', () => {
@@ -444,7 +444,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return top feed for /top path with a capitalized top segment', () => {
@@ -464,7 +464,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     const topPeriodValues: Array<[string, string]> = [
@@ -492,7 +492,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should pass through period via ?period= query param', () => {
@@ -512,7 +512,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should spell a ?period= value in another case as Discourse does', () => {
@@ -532,7 +532,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should prefer path period over ?period= query param', () => {
@@ -552,7 +552,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase period for a capitalized path period', () => {
@@ -572,7 +572,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop unknown period values silently', () => {
@@ -592,7 +592,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

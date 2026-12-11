@@ -315,11 +315,7 @@ describe('discoverUris', () => {
                 match: () => true,
                 resolve: (
                   _url,
-                  {
-                    content: resolveContent,
-                    headers: resolveHeaders,
-                    fetchFn: resolveFetchFn,
-                  } = {},
+                  { content: resolveContent, headers: resolveHeaders, fetchFn: resolveFetchFn },
                 ) => {
                   received = {
                     content: resolveContent,

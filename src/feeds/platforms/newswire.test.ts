@@ -7,23 +7,23 @@ import { newswireHandler } from './newswire.js'
 describe('newswireHandler', () => {
   describe('match', () => {
     it('should return true for a newsroom', () => {
-      expect(newswireHandler.match('https://acme.newswire.com/')).toBe(true)
+      expect(newswireHandler.match('https://acme.newswire.com/', {})).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(newswireHandler.match('https://example.com/')).toBe(false)
+      expect(newswireHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should return false for a Newswire host that is not a newsroom', () => {
-      expect(newswireHandler.match('https://www.acme.newswire.com/')).toBe(false)
-      expect(newswireHandler.match('https://www.newswire.com/')).toBe(false)
-      expect(newswireHandler.match('https://newswire.com/')).toBe(false)
+      expect(newswireHandler.match('https://www.acme.newswire.com/', {})).toBe(false)
+      expect(newswireHandler.match('https://www.newswire.com/', {})).toBe(false)
+      expect(newswireHandler.match('https://newswire.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Newswire', () => {
-      expect(newswireHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(newswireHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the newsroom feed for a newsroom', () => {
@@ -63,7 +63,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the newsroom feed first for a page without its own feed', async () => {
@@ -79,7 +79,7 @@ describe('newswireHandler', () => {
         'https://acme.newswire.com/browse/podcasts',
         'https://acme.newswire.com/browse/tag/marketing',
       ]) {
-        const [newsroomFeed] = await newswireHandler.resolve(value)
+        const [newsroomFeed] = await newswireHandler.resolve(value, {})
 
         expect(newsroomFeed).toEqual(expected)
       }
@@ -91,7 +91,7 @@ describe('newswireHandler', () => {
         uri: 'https://mediaroom.newswire.com/browse/rss',
         hint: { key: 'newswire:newsroom', label: 'Newsroom' },
       }
-      const [newsroomFeed] = await newswireHandler.resolve(value)
+      const [newsroomFeed] = await newswireHandler.resolve(value, {})
 
       expect(newsroomFeed).toEqual(expected)
     })
@@ -102,7 +102,7 @@ describe('newswireHandler', () => {
         uri: 'https://acme.newswire.com/browse/rss/beat/business-marketing',
         hint: { key: 'newswire:beat', label: 'Beat' },
       }
-      const [beatFeed] = await newswireHandler.resolve(value)
+      const [beatFeed] = await newswireHandler.resolve(value, {})
 
       expect(beatFeed).toEqual(expected)
     })
@@ -113,7 +113,7 @@ describe('newswireHandler', () => {
         uri: 'https://acme.newswire.com/browse/rss/pr',
         hint: { key: 'newswire:press-releases', label: 'Press releases' },
       }
-      const [pressReleasesFeed] = await newswireHandler.resolve(value)
+      const [pressReleasesFeed] = await newswireHandler.resolve(value, {})
 
       expect(pressReleasesFeed).toEqual(expected)
     })
@@ -155,7 +155,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the videos feed first for a videos page', () => {
@@ -195,7 +195,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the audio feed first for an audio page', () => {
@@ -235,7 +235,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the events feed first for an events page', () => {
@@ -275,7 +275,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the beat feed first for a beat page', () => {
@@ -319,7 +319,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the press releases feed first for a press releases page', () => {
@@ -359,7 +359,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the news feed first for a news page', () => {
@@ -399,7 +399,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the social wire feed first for a social wire page', () => {
@@ -439,7 +439,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds under the page scheme for an http page', () => {
@@ -479,7 +479,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

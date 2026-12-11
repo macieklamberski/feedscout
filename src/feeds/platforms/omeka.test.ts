@@ -269,7 +269,7 @@ describe('omekaHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(omekaHandler.match('https://example.com/')).toBe(false)
+      expect(omekaHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match a plugin asset on another host', () => {

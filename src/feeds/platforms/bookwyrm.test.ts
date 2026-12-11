@@ -47,7 +47,7 @@ describe('bookwyrmHandler', () => {
     })
 
     it('should return false without content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse')).toBe(false)
+      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', {})).toBe(false)
     })
 
     it('should return false for non-BookWyrm content', () => {
@@ -89,7 +89,7 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a shelf as the page writes it', async () => {
@@ -98,7 +98,7 @@ describe('bookwyrmHandler', () => {
         uri: 'https://books.example.com/user/mouse/books/c+plus/rss',
         hint: { key: 'bookwyrm:shelf', label: 'Shelf' },
       }
-      const [shelfFeed] = await bookwyrmHandler.resolve(value)
+      const [shelfFeed] = await bookwyrmHandler.resolve(value, {})
 
       expect(shelfFeed).toEqual(expected)
     })
@@ -124,7 +124,7 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should prepend shelf feed for /user/{user}/books/{shelf}', () => {
@@ -152,7 +152,7 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feeds of an install under a sub-path', () => {
@@ -176,11 +176,11 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a page outside a user', () => {
-      expect(bookwyrmHandler.resolve('https://books.example.com/about')).toHaveLength(0)
+      expect(bookwyrmHandler.resolve('https://books.example.com/about', {})).toHaveLength(0)
     })
   })
 })

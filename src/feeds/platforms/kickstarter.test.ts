@@ -15,17 +15,17 @@ describe('kickstarterHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(kickstarterHandler.match(url)).toBe(expected)
+      expect(kickstarterHandler.match(url, {})).toBe(expected)
     })
 
     it('should return false for invalid URL', () => {
-      expect(kickstarterHandler.match('not-a-url')).toBe(false)
+      expect(kickstarterHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Kickstarter', () => {
-      expect(kickstarterHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(kickstarterHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return atom feed for project page', () => {
@@ -41,7 +41,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return atom feed for project page with a capitalized projects segment', () => {
@@ -57,7 +57,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return atom feed for project subpage', () => {
@@ -73,7 +73,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a project as the page writes it', async () => {
@@ -82,7 +82,7 @@ describe('kickstarterHandler', () => {
         uri: 'https://www.kickstarter.com/projects/alice/c+plus/posts.atom',
         hint: { key: 'kickstarter:updates', label: 'Updates' },
       }
-      const [updatesFeed] = await kickstarterHandler.resolve(value)
+      const [updatesFeed] = await kickstarterHandler.resolve(value, {})
 
       expect(updatesFeed).toEqual(expected)
     })
@@ -96,7 +96,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return global projects feed for discover page', () => {
@@ -108,7 +108,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return global projects feed for other non-project paths', () => {
@@ -120,7 +120,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return curated page feed for a curated page', () => {
@@ -136,7 +136,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should handle URLs with query params', () => {
@@ -152,7 +152,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should handle URLs with trailing slashes', () => {
@@ -168,7 +168,7 @@ describe('kickstarterHandler', () => {
         },
       ]
 
-      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+      expect(kickstarterHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

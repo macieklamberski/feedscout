@@ -62,7 +62,7 @@ describe('soundcloudHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(soundcloudHandler.match(url)).toBe(expected)
+      expect(soundcloudHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -95,7 +95,7 @@ describe('soundcloudHandler', () => {
       const value = 'https://soundcloud.com/alice'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(soundcloudHandler.resolve(value)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

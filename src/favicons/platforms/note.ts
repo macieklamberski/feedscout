@@ -35,7 +35,7 @@ export const noteHandler: PlatformHandler = {
     return !!getOwner(url)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content }) => {
     const owner = getOwner(url)
 
     if (!owner) {

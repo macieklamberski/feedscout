@@ -30,15 +30,15 @@ const watchHtml = `
 describe('youtubeHandler', () => {
   describe('match', () => {
     it('should match a handle page', () => {
-      expect(youtubeHandler.match('https://www.youtube.com/@creator')).toBe(true)
+      expect(youtubeHandler.match('https://www.youtube.com/@creator', {})).toBe(true)
     })
 
     it('should not match a shorts page', () => {
-      expect(youtubeHandler.match('https://www.youtube.com/shorts/abc123')).toBe(false)
+      expect(youtubeHandler.match('https://www.youtube.com/shorts/abc123', {})).toBe(false)
     })
 
     it('should not match a playlist page', () => {
-      expect(youtubeHandler.match('https://www.youtube.com/playlist?list=PLabc123')).toBe(false)
+      expect(youtubeHandler.match('https://www.youtube.com/playlist?list=PLabc123', {})).toBe(false)
     })
   })
 
@@ -105,7 +105,7 @@ describe('youtubeHandler', () => {
     })
 
     it('should return empty array when content is missing', async () => {
-      expect(await youtubeHandler.resolve('https://www.youtube.com/@creator')).toHaveLength(0)
+      expect(await youtubeHandler.resolve('https://www.youtube.com/@creator', {})).toHaveLength(0)
     })
 
     it('should return empty array for a playlist page', async () => {

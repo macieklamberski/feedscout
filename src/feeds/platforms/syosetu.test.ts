@@ -7,29 +7,29 @@ import { syosetuHandler } from './syosetu.js'
 describe('syosetuHandler', () => {
   describe('match', () => {
     it('should match an author page', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/135790/')).toBe(true)
+      expect(syosetuHandler.match('https://mypage.syosetu.com/135790/', {})).toBe(true)
     })
 
     it('should not match a novel page', () => {
-      expect(syosetuHandler.match('https://ncode.syosetu.com/n4830bu/')).toBe(false)
+      expect(syosetuHandler.match('https://ncode.syosetu.com/n4830bu/', {})).toBe(false)
     })
 
     it('should not match an author host without an id', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/')).toBe(false)
+      expect(syosetuHandler.match('https://mypage.syosetu.com/', {})).toBe(false)
     })
 
     it('should not match a writer id with a letter', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/372556abc/')).toBe(false)
+      expect(syosetuHandler.match('https://mypage.syosetu.com/372556abc/', {})).toBe(false)
     })
 
     it('should not match invalid URLs', () => {
-      expect(syosetuHandler.match('not-a-url')).toBe(false)
+      expect(syosetuHandler.match('not-a-url', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Syosetu', () => {
-      expect(syosetuHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(syosetuHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the author, activity and all novels feeds', () => {
@@ -49,11 +49,11 @@ describe('syosetuHandler', () => {
         },
       ]
 
-      expect(syosetuHandler.resolve(value)).toEqual(expected)
+      expect(syosetuHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array without an author id', () => {
-      expect(syosetuHandler.resolve('https://mypage.syosetu.com/')).toHaveLength(0)
+      expect(syosetuHandler.resolve('https://mypage.syosetu.com/', {})).toHaveLength(0)
     })
   })
 

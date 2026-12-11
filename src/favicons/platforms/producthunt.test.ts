@@ -28,15 +28,17 @@ const foreignImagePage = `
 describe('producthuntHandler', () => {
   describe('match', () => {
     it('should match a product page', () => {
-      expect(producthuntHandler.match('https://www.producthunt.com/products/notion')).toBe(true)
+      expect(producthuntHandler.match('https://www.producthunt.com/products/notion', {})).toBe(true)
     })
 
     it('should match a topic page', () => {
-      expect(producthuntHandler.match('https://www.producthunt.com/topics/productivity')).toBe(true)
+      expect(producthuntHandler.match('https://www.producthunt.com/topics/productivity', {})).toBe(
+        true,
+      )
     })
 
     it('should not match the home page', () => {
-      expect(producthuntHandler.match('https://www.producthunt.com/')).toBe(false)
+      expect(producthuntHandler.match('https://www.producthunt.com/', {})).toBe(false)
     })
   })
 
@@ -98,7 +100,7 @@ describe('producthuntHandler', () => {
     it('should return empty array without content', () => {
       const value = 'https://www.producthunt.com/products/notion'
 
-      expect(producthuntHandler.resolve(value)).toHaveLength(0)
+      expect(producthuntHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for a page outside a product', () => {
@@ -134,7 +136,7 @@ describe('producthuntHandler', () => {
     it('should return empty array for a topic page without content', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 
-      expect(producthuntHandler.resolve(value)).toHaveLength(0)
+      expect(producthuntHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

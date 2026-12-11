@@ -14,25 +14,25 @@ describe('lichessHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(lichessHandler.match(url)).toBe(expected)
+      expect(lichessHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a lichess.org URL', () => {
-      expect(lichessHandler.match('https://lichess.org/@/alice/blog')).toBe(true)
+      expect(lichessHandler.match('https://lichess.org/@/alice/blog', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(lichessHandler.match('https://example.com/@/alice/blog')).toBe(false)
+      expect(lichessHandler.match('https://example.com/@/alice/blog', {})).toBe(false)
     })
 
     it('should not match a page whose only feed is the site updates feed', () => {
-      expect(lichessHandler.match('https://lichess.org/@/alice')).toBe(false)
+      expect(lichessHandler.match('https://lichess.org/@/alice', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Lichess', () => {
-      expect(lichessHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(lichessHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the blog feed for a user blog', () => {
@@ -44,7 +44,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feed for a user blog post', () => {
@@ -56,7 +56,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the username case', () => {
@@ -68,7 +68,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the Lichess blog feed for the official blog', () => {
@@ -80,7 +80,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the Lichess blog feed for an old official blog post', () => {
@@ -92,7 +92,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the community blogs feed for the community page', () => {
@@ -104,7 +104,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the language community blogs feed for a language community page', () => {
@@ -116,7 +116,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the case of an uppercase language code', () => {
@@ -128,7 +128,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value)).toEqual(expected)
+      expect(lichessHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

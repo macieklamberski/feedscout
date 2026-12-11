@@ -47,7 +47,7 @@ describe('pixelfedHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice')).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', {})).toBe(false)
     })
 
     it('should not match post paths', () => {
@@ -75,7 +75,7 @@ describe('pixelfedHandler', () => {
 
     describe('sad paths', () => {
       it('should return a ref without content', () => {
-        const result = pixelfedHandler.resolve('https://example.com/alice')
+        const result = pixelfedHandler.resolve('https://example.com/alice', {})
         const expected = [{ platform: 'pixelfed', id: 'alice', url: 'https://example.com/alice' }]
 
         expect(result).toEqual(expected)

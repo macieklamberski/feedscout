@@ -68,11 +68,11 @@ const channelJson = JSON.stringify({
 describe('arenaHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(arenaHandler.match('https://www.are.na/alice-smith')).toBe(true)
+      expect(arenaHandler.match('https://www.are.na/alice-smith', {})).toBe(true)
     })
 
     it('should not match editorial pages', () => {
-      expect(arenaHandler.match('https://www.are.na/editorial')).toBe(false)
+      expect(arenaHandler.match('https://www.are.na/editorial', {})).toBe(false)
     })
   })
 
@@ -108,7 +108,7 @@ describe('arenaHandler', () => {
       })
 
       it('should return empty array without content', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith')
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {})
 
         expect(result).toHaveLength(0)
       })

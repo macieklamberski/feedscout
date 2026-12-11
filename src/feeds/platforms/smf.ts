@@ -83,11 +83,11 @@ const getSmfPage = (
 }
 
 export const smfHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isSmfHtml }, url)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getSmfPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
