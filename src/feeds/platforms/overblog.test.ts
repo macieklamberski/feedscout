@@ -21,6 +21,7 @@ describe('overblogHandler', () => {
       'https://alice.overblog.com/',
       'https://alice.overblog.fr/',
       'https://admin.over-blog.fr/',
+      'https://www.alice.over-blog.com/',
     ]
 
     it.each(blogUrls)('should return true for %s', (url) => {
@@ -31,7 +32,6 @@ describe('overblogHandler', () => {
       'https://over-blog.com/',
       'https://www.over-blog.com/',
       'https://www.over-blog.fr/',
-      'https://www.alice.over-blog.com/',
       'https://alice.kazeo.com/',
       'https://alice.eklablog.com/',
       'https://example.com/',
