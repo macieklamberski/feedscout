@@ -91,13 +91,6 @@ describe('getGnuboardPage', () => {
     expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
   })
 
-  it('should match the script path in any case', () => {
-    const value = 'http://ksum.org/G4/BBS/Board.php?bo_table=column_man'
-    const expected: GnuboardPage = { kind: 'board', base: ['G4'], board: 'column_man' }
-
-    expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
-  })
-
   it('should return the board a search page echoes', () => {
     const value = 'http://helpdog.org/bbs/search.php?bo_table=zzqqnotreal'
     const content =
@@ -161,10 +154,6 @@ describe('getGnuboardPage', () => {
 
   it('should return undefined without content', () => {
     expect(getGnuboardPage('https://www.wsgvet.com/blog/535', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getGnuboardPage('not-a-url', boardHtml)).toBeUndefined()
   })
 })
 

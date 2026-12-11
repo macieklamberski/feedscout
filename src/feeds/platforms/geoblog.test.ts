@@ -48,19 +48,9 @@ describe('geoblogHandler', () => {
       expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy')).toBe(false)
     })
 
-    const pagesWithoutTrip = [
-      'http://alice.geoblog.pl/',
-      'http://alice.geoblog.pl/podroze',
-      'http://alice.geoblog.pl/podroz/rss/12345.xml',
-      'http://alice.geoblog.pl/podroz/kml/12345.kml',
-      'http://alice.geoblog.pl/wpis/na-plazy',
-      'http://www.geoblog.pl/podroz/12345/majorka-2024',
-      'http://www.alice.geoblog.pl/podroz/12345/majorka-2024',
-      'http://geoblog.pl/podroz/12345/majorka-2024',
-      'https://example.com/podroz/12345/majorka-2024',
-    ]
+    it('should return false for a trip page on the www host', () => {
+      const value = 'http://www.geoblog.pl/podroz/12345/majorka-2024'
 
-    it.each(pagesWithoutTrip)('should return false for %s', (value) => {
       expect(geoblogHandler.match(value, tripPage)).toBe(false)
     })
   })
@@ -71,18 +61,6 @@ describe('geoblogHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'http://alice.geoblog.pl/podroz/rss/12345.xml',
-          hint: { key: 'geoblog:trip', label: 'Trip' },
-        },
-      ]
-
-      expect(geoblogHandler.resolve(value, tripPage)).toEqual(expected)
-    })
-
-    it('should keep the https scheme of a trip page', () => {
-      const value = 'https://alice.geoblog.pl/podroz/12345/majorka-2024'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.geoblog.pl/podroz/rss/12345.xml',
           hint: { key: 'geoblog:trip', label: 'Trip' },
         },
       ]

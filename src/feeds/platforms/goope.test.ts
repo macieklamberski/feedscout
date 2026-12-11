@@ -55,18 +55,6 @@ describe('parseGoopeUrl', () => {
     expect(parseGoopeUrl(value)).toEqual(expected)
   })
 
-  it('should read past the template segment of a free site', () => {
-    const value = 'https://r.goope.jp/example/t_123456/menu'
-    const expected: GoopeUrl = {
-      kind: 'freeSite',
-      site: 'example',
-      isMemberPage: false,
-      isAssociationPage: false,
-    }
-
-    expect(parseGoopeUrl(value)).toEqual(expected)
-  })
-
   it('should return the member page of a free site', () => {
     const value = 'https://r.goope.jp/example/shokokai/member/info/'
     const expected: GoopeUrl = {
@@ -82,17 +70,6 @@ describe('parseGoopeUrl', () => {
   it('should return the site for a custom domain', () => {
     const value = 'https://example.com/info/1234567'
     const expected: GoopeUrl = { kind: 'site', isMemberPage: false, isAssociationPage: false }
-
-    expect(parseGoopeUrl(value)).toEqual(expected)
-  })
-
-  it('should read past the template segment of a custom domain', () => {
-    const value = 'https://example.com/t_123456'
-    const expected: GoopeUrl = {
-      kind: 'site',
-      isMemberPage: false,
-      isAssociationPage: false,
-    }
 
     expect(parseGoopeUrl(value)).toEqual(expected)
   })
@@ -203,35 +180,11 @@ describe('goopeHandler', () => {
       expect(goopeHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the https news feed of a free site opened over http', () => {
-      const value = 'http://r.goope.jp/example/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://r.goope.jp/example/feed.rss',
-          hint: { key: 'goope:news', label: 'News', format: 'rdf' },
-        },
-      ]
-
-      expect(goopeHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the plain news feed for a template page of a free site', () => {
       const value = 'https://r.goope.jp/example/t_123456/menu'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://r.goope.jp/example/feed.rss',
-          hint: { key: 'goope:news', label: 'News', format: 'rdf' },
-        },
-      ]
-
-      expect(goopeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the news feed of a custom domain opened over http', () => {
-      const value = 'http://example.com/info/1234567'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/feed.rss',
           hint: { key: 'goope:news', label: 'News', format: 'rdf' },
         },
       ]

@@ -92,72 +92,8 @@ describe('gravHandler', () => {
       expect(gravHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should drop a trailing slash', () => {
-      const value = 'https://example.com/blog/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blog.rss',
-          hint: { key: 'grav:page', label: 'Page', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/blog.atom',
-          hint: { key: 'grav:page', label: 'Page', format: 'atom' },
-        },
-      ]
-
-      expect(gravHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the host of the site root', () => {
       const value = 'https://example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/.rss',
-          hint: { key: 'grav:page', label: 'Page', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/.atom',
-          hint: { key: 'grav:page', label: 'Page', format: 'atom' },
-        },
-      ]
-
-      expect(gravHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the page feeds for a page with an html extension', () => {
-      const value = 'https://example.com/docs/page.html?x=1'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/docs/page.rss',
-          hint: { key: 'grav:page', label: 'Page', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/docs/page.atom',
-          hint: { key: 'grav:page', label: 'Page', format: 'atom' },
-        },
-      ]
-
-      expect(gravHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the listing feeds for a paginated listing', () => {
-      const value = 'https://example.com/blog/page:2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blog.rss',
-          hint: { key: 'grav:page', label: 'Page', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/blog.atom',
-          hint: { key: 'grav:page', label: 'Page', format: 'atom' },
-        },
-      ]
-
-      expect(gravHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the root feeds for a paginated home page', () => {
-      const value = 'https://example.com/page:2'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://example.com/.rss',

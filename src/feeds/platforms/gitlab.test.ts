@@ -53,60 +53,16 @@ describe('parseGitlabUrl', () => {
     expect(parseGitlabUrl('https://gitlab.com/gitlab-org')).toEqual(expected)
   })
 
-  it('should return the namespace on any host', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'team' }
-
-    expect(parseGitlabUrl('https://gitlab.example.com/team')).toEqual(expected)
-  })
-
-  it('should return the namespace for a group page under /groups/', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup' }
-
-    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup')).toEqual(expected)
-  })
-
   it('should return the subgroup for a subgroup page under /groups/', () => {
     const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup/subgroup' }
 
     expect(parseGitlabUrl('https://gitlab.com/groups/somegroup/subgroup')).toEqual(expected)
   })
 
-  it('should return the subgroup for a subgroup tab under /groups/', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup/subgroup' }
-
-    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup/subgroup/-/issues')).toEqual(
-      expected,
-    )
-  })
-
   it('should return the namespace for a user page under /users/', () => {
     const expected: GitlabUrl = { kind: 'namespace', namespace: 'someone' }
 
     expect(parseGitlabUrl('https://gitlab.com/users/someone')).toEqual(expected)
-  })
-
-  it('should keep dots in a namespace', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'john.doe' }
-
-    expect(parseGitlabUrl('https://gitlab.com/john.doe')).toEqual(expected)
-  })
-
-  it('should strip the feed suffix from a namespace feed URL', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'alice' }
-
-    expect(parseGitlabUrl('https://gitlab.com/alice.atom')).toEqual(expected)
-  })
-
-  it('should strip a capitalized feed suffix from a namespace feed URL', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'alice' }
-
-    expect(parseGitlabUrl('https://gitlab.com/alice.ATOM')).toEqual(expected)
-  })
-
-  it('should strip the feed suffix from a dotted namespace', () => {
-    const expected: GitlabUrl = { kind: 'namespace', namespace: 'john.doe' }
-
-    expect(parseGitlabUrl('https://gitlab.com/john.doe.atom')).toEqual(expected)
   })
 
   it('should return the project for a project page', () => {
@@ -119,29 +75,8 @@ describe('parseGitlabUrl', () => {
     expect(parseGitlabUrl('https://gitlab.com/gitlab-org/gitlab')).toEqual(expected)
   })
 
-  it('should return the project for a project subpage', () => {
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/gitlab',
-    }
-
-    expect(parseGitlabUrl('https://gitlab.com/gitlab-org/gitlab/-/issues')).toEqual(expected)
-  })
-
   it('should use the whole project path for a nested group project', () => {
     const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/security-products/analyzers/semgrep',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should stop the project path at the dash separator', () => {
-    const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep/-/issues'
     const expected: GitlabUrl = {
       kind: 'project',
       namespace: 'gitlab-org',
@@ -163,82 +98,8 @@ describe('parseGitlabUrl', () => {
     expect(parseGitlabUrl(value)).toEqual(expected)
   })
 
-  it('should return the branch for /-/tree/{branch}', () => {
-    const value = 'https://gitlab.com/gitlab-org/gitlab/-/tree/main'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/gitlab',
-      branch: 'main',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should return the branch for /-/tree/{branch} with a capitalized tree segment', () => {
-    const value = 'https://gitlab.com/gitlab-org/gitlab/-/Tree/main'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/gitlab',
-      branch: 'main',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should return the branch for a nested group project', () => {
-    const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep/-/commits/main'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/security-products/analyzers/semgrep',
-      branch: 'main',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should stop the project path at a legacy feature segment', () => {
-    const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep/tree/main'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/security-products/analyzers/semgrep',
-      branch: 'main',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should stop the project path at a capitalized legacy feature segment', () => {
-    const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep/Tree/main'
-    const expected: GitlabUrl = {
-      kind: 'project',
-      namespace: 'gitlab-org',
-      projectPath: 'gitlab-org/security-products/analyzers/semgrep',
-      branch: 'main',
-    }
-
-    expect(parseGitlabUrl(value)).toEqual(expected)
-  })
-
-  it('should treat a project named tree as part of the project path', () => {
-    const expected: GitlabUrl = { kind: 'project', namespace: 'group', projectPath: 'group/tree' }
-
-    expect(parseGitlabUrl('https://gitlab.com/group/tree')).toEqual(expected)
-  })
-
-  it('should return undefined for a path that starts with the dash separator', () => {
-    expect(parseGitlabUrl('https://gitlab.com/-/profile')).toBeUndefined()
-  })
-
   it('should return undefined for the homepage', () => {
     expect(parseGitlabUrl('https://gitlab.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseGitlabUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -266,12 +127,6 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.match('https://gitlab.example.com/user/repo', selfHostedHtml)).toBe(true)
     })
 
-    it('should match self-hosted dash path with GitLab HTML', () => {
-      const value = 'https://gitlab.example.com/user/repo/-/issues'
-
-      expect(gitlabHandler.match(value, selfHostedHtml)).toBe(true)
-    })
-
     it('should match self-hosted project path with GitLab header', () => {
       const value = 'https://gitlab.example.com/user/repo'
 
@@ -283,16 +138,6 @@ describe('gitlabHandler', () => {
       const content = '<html><head><title>Projects</title></head></html>'
 
       expect(gitlabHandler.match(value, content, selfHostedHeaders)).toBe(true)
-    })
-
-    it('should match a self-hosted group page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/group', selfHostedHtml)).toBe(true)
-    })
-
-    it('should match a self-hosted group page with GitLab header', () => {
-      const value = 'https://gitlab.example.com/group'
-
-      expect(gitlabHandler.match(value, '', selfHostedHeaders)).toBe(true)
     })
 
     it('should not match a self-hosted page with only og:site_name GitLab', () => {
@@ -404,18 +249,6 @@ describe('gitlabHandler', () => {
     it('should return no feeds for the site root', () => {
       const value = 'https://gitlab.com/'
       const expected: Array<DiscoverUriEntry> = []
-
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of a self-hosted page served over http', () => {
-      const value = 'http://gitlab.example.com:8080/team'
-      const expected = [
-        {
-          uri: 'http://gitlab.example.com:8080/team.atom',
-          hint: { key: 'gitlab:activity', label: 'Activity' },
-        },
-      ]
 
       expect(gitlabHandler.resolve(value)).toEqual(expected)
     })

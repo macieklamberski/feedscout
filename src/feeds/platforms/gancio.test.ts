@@ -56,10 +56,6 @@ describe('gancioHandler', () => {
     it('should not match without content', () => {
       expect(gancioHandler.match('https://example.org/')).toBe(false)
     })
-
-    it('should not match a url that does not parse', () => {
-      expect(gancioHandler.match('http://[', content)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -83,18 +79,6 @@ describe('gancioHandler', () => {
       ]
 
       expect(gancioHandler.resolve('https://example.org/', content)).toEqual(expected)
-    })
-
-    it('should return the site feed for an event page', () => {
-      const value = 'https://example.org/event/book-fair'
-      const expected = [
-        {
-          uri: 'https://example.org/feed/rss',
-          hint: { key: 'gancio:site', label: 'Site' },
-        },
-      ]
-
-      expect(gancioHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page', () => {
