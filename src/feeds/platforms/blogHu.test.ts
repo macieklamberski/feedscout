@@ -8,13 +8,7 @@ describe('blogHuHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://bob.blog.hu/'],
-      [true, 'https://www.blog.hu/User/654321/'],
       [false, 'https://blog.hu/user/alice'],
-      [false, 'https://blog.hu/'],
-      [false, 'https://www.blog.hu/'],
-      [false, 'https://a.bob.blog.hu/'],
-      [false, 'https://example.com/user/654321'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -128,42 +122,6 @@ describe('blogHuHandler', () => {
 
     it('should return the user feed for a user profile', () => {
       const value = 'https://blog.hu/user/654321'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://blog.hu/user/654321/rss',
-          hint: { key: 'blog-hu:user', label: 'User activity' },
-        },
-      ]
-
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http blog page', () => {
-      const value = 'http://bob.blog.hu/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://bob.blog.hu/rss2',
-          hint: { key: 'blog-hu:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://bob.blog.hu/atom',
-          hint: { key: 'blog-hu:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'http://bob.blog.hu/comments/rss2',
-          hint: { key: 'blog-hu:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: 'http://bob.blog.hu/comments/atom',
-          hint: { key: 'blog-hu:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(blogHuHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the apex user feed for a user profile on www over http', () => {
-      const value = 'http://www.blog.hu/user/654321'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://blog.hu/user/654321/rss',

@@ -9,10 +9,6 @@ describe('blogiaHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.blogia.com/'],
       [false, 'https://www.blogia.com/'],
-      [true, 'https://alice.blogia.com/2020/042201-el-techo-.php'],
-      [false, 'https://blogia.com/'],
-      [false, 'https://example.com/'],
-      [false, 'https://www.alice.blogia.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

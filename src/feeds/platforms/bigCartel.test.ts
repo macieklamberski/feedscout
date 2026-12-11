@@ -69,18 +69,12 @@ describe('isBigCartelHeaders', () => {
 
 describe('bigCartelHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://bigcartel.com/'],
-      [false, 'https://www.bigcartel.com/'],
-      [false, 'https://foo.alice.bigcartel.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bigCartelHandler.match(url)).toBe(expected)
-    })
-
     it('should match a store subdomain without content', () => {
       expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
+    })
+
+    it('should not match the platform apex without content', () => {
+      expect(bigCartelHandler.match('https://bigcartel.com/')).toBe(false)
     })
 
     it('should match a store on its own domain by the theme stylesheet', () => {

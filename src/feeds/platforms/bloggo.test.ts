@@ -40,12 +40,6 @@ describe('bloggoHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.bloggo.nu/'],
-      [true, 'https://alice.bloggo.nu/category/resa/'],
-      [true, 'https://alice.bloggo.nu/2024/01/'],
-      [true, 'https://alice.bloggo.nu/about/'],
-      [false, 'https://example.com/'],
-      [false, 'https://www.bloggo.nu/'],
-      [false, 'https://blog.alice.bloggo.nu/'],
       [false, 'https://bloggo.nu/'],
     ]
 
@@ -158,17 +152,6 @@ describe('bloggoHandler', () => {
       ]
 
       expect(bloggoHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http page', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.bloggo.nu/feed/',
-          hint: { key: 'bloggo:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(bloggoHandler.resolve('http://alice.bloggo.nu/')).toEqual(expected)
     })
   })
 

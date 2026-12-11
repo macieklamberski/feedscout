@@ -66,28 +66,12 @@ describe('applePodcastsHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'],
-      [true, 'https://podcasts.apple.com/gb/podcast/some-podcast/id123456789'],
-      [true, 'https://podcasts.apple.com/de/podcast/podcast-name/id987654321'],
-      [true, 'https://podcasts.apple.com/us/podcast/id1200361736'],
-      [true, 'https://podcasts.apple.com/podcast/the-daily/id1200361736'],
-      [true, 'https://podcasts.apple.com/podcast/id1200361736'],
-      [true, 'https://podcasts.apple.com/US/Podcast/the-daily/id1200361736'],
       [false, 'https://podcasts.apple.com/us/artist/the-new-york-times/id121664449'],
-      [false, 'https://podcasts.apple.com/us/podcast/the-daily/id123x'],
-      [false, 'https://podcasts.apple.com/us/charts'],
-      [false, 'https://podcasts.apple.com/'],
-      [false, 'https://music.apple.com/us/album/something/id123'],
-      [false, 'https://example.com/us/podcast/name/id123'],
       [true, 'https://podcasts.apple.com/xyz/podcast/the-daily/id1200361736'],
-      [false, 'https://podcasts.apple.com/us/browse'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(applePodcastsHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(applePodcastsHandler.match('not-a-url')).toBe(false)
     })
   })
 

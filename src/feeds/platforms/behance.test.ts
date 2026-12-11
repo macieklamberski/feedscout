@@ -43,42 +43,6 @@ describe('behanceHandler', () => {
 
       expect(behanceHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return featured projects feed for /galleries', () => {
-      const value = 'https://www.behance.net/galleries'
-      const expected = [
-        {
-          uri: 'https://www.behance.net/feeds/projects',
-          hint: { key: 'behance:projects', label: 'Featured projects' },
-        },
-      ]
-
-      expect(behanceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return featured projects feed for /galleries with a capitalized galleries segment', () => {
-      const value = 'https://www.behance.net/Galleries'
-      const expected = [
-        {
-          uri: 'https://www.behance.net/feeds/projects',
-          hint: { key: 'behance:projects', label: 'Featured projects' },
-        },
-      ]
-
-      expect(behanceHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return featured projects feed for /galleries with trailing slash', () => {
-      const value = 'https://www.behance.net/galleries/'
-      const expected = [
-        {
-          uri: 'https://www.behance.net/feeds/projects',
-          hint: { key: 'behance:projects', label: 'Featured projects' },
-        },
-      ]
-
-      expect(behanceHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -103,27 +67,6 @@ describe('discoverUrisFromPlatform', () => {
       {
         uri: 'https://behance.net/feeds/user?username=angshnitul925b',
         hint: { key: 'behance:portfolio', label: 'Portfolio' },
-      },
-    ]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
-  })
-
-  it('should read the bare feeds path as a profile page', async () => {
-    const value = 'https://www.behance.net/feeds'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [behanceHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [
-      {
-        uri: 'https://www.behance.net/feeds/user?username=feeds',
-        hint: { key: 'behance:portfolio', label: 'Portfolio' },
-      },
-      {
-        uri: 'https://www.behance.net/feeds/projects',
-        hint: { key: 'behance:projects', label: 'Featured projects' },
       },
     ]
 

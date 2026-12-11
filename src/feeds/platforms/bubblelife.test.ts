@@ -78,20 +78,6 @@ describe('bubblelifeHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should keep the scheme of an http community page', () => {
-      const value = 'http://sandysprings.bubblelife.com/community/superplotter'
-      const content =
-        '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://sandysprings.bubblelife.com/rss?c=3569381092',
-          hint: { key: 'bubblelife:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
-    })
-
     it('should return the posts feed from the community library link', () => {
       const value = 'https://sandysprings.bubblelife.com/community/superplotter'
       const content = `

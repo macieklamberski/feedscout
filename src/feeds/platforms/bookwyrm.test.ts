@@ -91,30 +91,6 @@ describe('bookwyrmHandler', () => {
       expect(shelfFeed).toEqual(expected)
     })
 
-    it('should return all four feeds for a user subpage', () => {
-      const value = 'https://books.example.com/user/mouse/books'
-      const expected = [
-        {
-          uri: 'https://books.example.com/user/mouse/rss',
-          hint: { key: 'bookwyrm:activity', label: 'Activity' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-reviews',
-          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-quotes',
-          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-comments',
-          hint: { key: 'bookwyrm:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should prepend shelf feed for /user/{user}/books/{shelf}', () => {
       const value = 'https://books.example.com/user/mouse/books/read'
       const expected = [

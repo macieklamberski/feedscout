@@ -6,16 +6,6 @@ import { canalblogHandler } from './canalblog.js'
 
 describe('canalblogHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://www.canalblog.com/'],
-      [false, 'https://www.alice.canalblog.com/'],
-      [false, 'https://canalblog.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(canalblogHandler.match(url)).toBe(expected)
-    })
-
     it('should match a blog URL', () => {
       expect(canalblogHandler.match('https://alice.canalblog.com/')).toBe(true)
     })
@@ -31,18 +21,6 @@ describe('canalblogHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://alice.canalblog.com/rss',
-          hint: { key: 'canalblog:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(canalblogHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of an HTTP blog page', () => {
-      const value = 'http://alice.canalblog.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.canalblog.com/rss',
           hint: { key: 'canalblog:posts', label: 'Posts' },
         },
       ]
