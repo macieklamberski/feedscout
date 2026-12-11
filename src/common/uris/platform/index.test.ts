@@ -6,6 +6,7 @@ import type {
   DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
+  DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
 import { withHintLabels } from './feeds.js'
@@ -317,6 +318,87 @@ describe('discoverUrisFromPlatform', () => {
     ]
 
     expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should report a matchUrlFn throw to onError with the page URL', async () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Match URL error')
+    const handler: PlatformHandler = {
+      match: () => false,
+      resolve: () => [],
+    }
+    const onError: DiscoverOnErrorFn = (error, context) => {
+      reported.push([error, context])
+    }
+    const options = {
+      baseUrl: 'https://example.com/r/programming',
+      handlers: [handler],
+      matchUrlFn: () => {
+        throw error
+      },
+    }
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'platformHandler', url: 'https://example.com/r/programming' }],
+    ]
+
+    await discoverUrisFromPlatform(undefined, undefined, options, undefined, onError)
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should pass handlers the page URL as it arrived when matchUrlFn throws', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: (url) => {
+        receivedUrls.push(url)
+
+        return false
+      },
+      resolve: () => [],
+    }
+    const options = {
+      baseUrl: 'https://example.com/r//programming',
+      handlers: [handler],
+      matchUrlFn: () => {
+        throw new Error('Match URL error')
+      },
+    }
+    const expected = ['https://example.com/r//programming']
+
+    await discoverUrisFromPlatform(undefined, undefined, options)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should claim a feed by the URL a custom matchUrlFn gives', async () => {
+    const hint: DiscoverUriHint = {
+      key: 'example:posts',
+      label: 'Posts',
+    }
+    const handler: PlatformHandler = {
+      match: () => false,
+      resolve: () => [],
+      getFeedHint: (url) => {
+        if (url !== 'https://example.com/feed.xml') {
+          return
+        }
+
+        return hint
+      },
+    }
+    const options = {
+      baseUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Ffeed.xml',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+    const expected: Array<DiscoverUriEntry> = [
+      {
+        uri: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Ffeed.xml',
+        hint,
+      },
+    ]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 
   it('should keep repeated slashes in the query string', async () => {

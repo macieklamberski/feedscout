@@ -7,7 +7,7 @@ import {
   stripWww,
   trimUrlValues,
 } from 'trousse'
-import { reportError } from '../../discover/utils.js'
+import { attempt, reportError } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
   DiscoverMatchUrlFn,
@@ -96,14 +96,19 @@ export const discoverUrisFromPlatform = async (
     return entries
   }
 
+  // A matchUrlFn that throws leaves the URL as it arrived.
+  const readPageUrl = (url: string): string => {
+    return attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
+  }
+
+  const fetchedPageUrl = readPageUrl(baseUrl)
   // A URL that is one of a handler's feeds is that feed, and no page parser reads it.
-  const ownFeedHint = getFeedHint(handlers, baseUrl)
+  const ownFeedHint = getFeedHint(handlers, fetchedPageUrl)
 
   if (ownFeedHint) {
     return [{ uri: baseUrl, hint: ownFeedHint }]
   }
 
-  const fetchedPageUrl = matchUrlFn(baseUrl)
   const fetchedPage: PlatformPage = { url: fetchedPageUrl, content, headers }
   const candidatePages = [fetchedPage]
   let refsUrl = fetchedPageUrl
@@ -111,7 +116,7 @@ export const discoverUrisFromPlatform = async (
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl && isHttpUrl(requestedUrl)) {
-    const requestedPageUrl = matchUrlFn(requestedUrl)
+    const requestedPageUrl = readPageUrl(requestedUrl)
     const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
     const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
     const requestedHost = parseUrl(requestedPageUrl)?.hostname

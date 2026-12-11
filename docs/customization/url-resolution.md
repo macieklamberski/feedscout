@@ -183,7 +183,7 @@ const feeds = await discoverFeeds(url, {
 type DiscoverMatchUrlFn = (url: string) => string
 ```
 
-The URL `matchUrlFn` returns is only compared, never fetched. Until the next major version, the default collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`. `matchUrlFn` applies to `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+The URL `matchUrlFn` returns is only compared, never fetched. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. Until the next major version, the default collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`. `matchUrlFn` applies to `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
 
 ## Combining with Other Options
 
