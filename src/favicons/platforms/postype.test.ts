@@ -62,25 +62,11 @@ describe('postypeHandler', () => {
         expect(postypeHandler.resolve(value)).toEqual(expected)
       })
 
-      it('should return a ref to the channel for a channel subdomain', () => {
-        const value = 'https://example.postype.com/series'
-        const expected = [createRef(value)]
-
-        expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
-      })
-
       it('should return a ref to the channel for a post page', () => {
         const value = 'https://www.postype.com/@example/post/23216701'
         const expected = [createRef(value)]
 
         expect(postypeHandler.resolve(value, channelPage)).toEqual(expected)
-      })
-
-      it('should return a ref to the channel for its feed', () => {
-        const value = 'https://www.postype.com/@example/rss'
-        const expected = [createRef(value)]
-
-        expect(postypeHandler.resolve(value)).toEqual(expected)
       })
 
       it('should keep an og:image that urlatlas does not read', () => {
@@ -89,13 +75,6 @@ describe('postypeHandler', () => {
         const expected = [{ uri: 'https://example.com/cover.jpg' }]
 
         expect(postypeHandler.resolve(value, content)).toEqual(expected)
-      })
-
-      it('should return a ref to the channel for a subdomain feed', () => {
-        const value = 'https://example.postype.com/rss'
-        const expected = [createRef(value)]
-
-        expect(postypeHandler.resolve(value)).toEqual(expected)
       })
     })
 

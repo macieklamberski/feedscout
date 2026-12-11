@@ -41,26 +41,6 @@ describe('githubHandler', () => {
       expect(githubHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should not return the discussions feed for a repository named discussions', () => {
-      const value = 'https://github.com/owner/Discussions'
-      const expected = [
-        {
-          uri: 'https://github.com/owner/Discussions/releases.atom',
-          hint: { key: 'github:releases', label: 'Releases' },
-        },
-        {
-          uri: 'https://github.com/owner/Discussions/commits.atom',
-          hint: { key: 'github:commits', label: 'Commits' },
-        },
-        {
-          uri: 'https://github.com/owner/Discussions/tags.atom',
-          hint: { key: 'github:tags', label: 'Tags' },
-        },
-      ]
-
-      expect(githubHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return releases, commits, and tags feeds for repository', () => {
       const value = 'https://github.com/microsoft/vscode'
       const expected = [

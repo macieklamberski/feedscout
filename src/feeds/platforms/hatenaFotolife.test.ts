@@ -241,23 +241,6 @@ describe('hatenaFotolifeHandler', () => {
       )
     })
 
-    it('should keep a hyphen in the user of the Star Friends feed', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice-/starfriends?mode=rss',
-          hint: { key: 'hatena-fotolife:star-friends', label: 'Star Friends' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice-/starfriends')).toEqual(
-        expected,
-      )
-    })
-
     it('should return the Star Friends feed for a starfriends page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {

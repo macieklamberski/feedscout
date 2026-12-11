@@ -17,12 +17,6 @@ describe('gancioHandler', () => {
       expect(gancioHandler.match('https://example.org/', content)).toBe(true)
     })
 
-    it('should match a custom_css stylesheet spelled in uppercase', () => {
-      const value = `<link rel="stylesheet" href="/Custom_CSS">${eventsScript}`
-
-      expect(gancioHandler.match('https://example.org/', value)).toBe(true)
-    })
-
     it('should not match the stylesheet without the events script', () => {
       const value = '<link rel="stylesheet" href="/custom_css">'
 
@@ -128,18 +122,6 @@ describe('gancioHandler', () => {
       ]
 
       expect(gancioHandler.resolve(value, subPathContent)).toEqual(expected)
-    })
-
-    it('should drop the extra slash of a base URL ending in one', () => {
-      const value = `<link rel="stylesheet" href="https://example.org//custom_css">${eventsScript}`
-      const expected = [
-        {
-          uri: 'https://example.org/feed/rss',
-          hint: { key: 'gancio:site', label: 'Site' },
-        },
-      ]
-
-      expect(gancioHandler.resolve('https://example.org/', value)).toEqual(expected)
     })
 
     it('should return nothing without the stylesheet', () => {

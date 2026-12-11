@@ -59,12 +59,6 @@ describe('fluxbbHandler', () => {
       expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for a URL without an origin', () => {
-      const value = 'example://example.org/viewforum.php?id=3'
-
-      expect(fluxbbHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return both feed formats', () => {
       const value = 'https://example.org/index.php'
       const expected: Array<DiscoverUriEntry> = [

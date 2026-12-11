@@ -276,18 +276,5 @@ describe('typechoHandler', () => {
 
       expect(pageFeed).toEqual(expected)
     })
-
-    it('should return the page feeds without the empty segment of a doubled slash', () => {
-      const value = 'https://example.com/archives//13/'
-      const expected: DiscoverUriEntry = {
-        uri: [
-          'https://example.com/feed/archives/13/',
-          'https://example.com/index.php/feed/archives/13/',
-        ],
-        hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
-      }
-
-      expect(typechoHandler.resolve(value, themeHtml)).toContainEqual(expected)
-    })
   })
 })

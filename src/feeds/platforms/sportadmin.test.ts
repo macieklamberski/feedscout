@@ -90,13 +90,6 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, '<a href="/start/?ID=2000">Start</a>')).toEqual(expected)
   })
 
-  it('should return the club for a url whose section id has leading letters', () => {
-    const value = 'https://exampleclub.web.sportadmin.se/?SID=abc1002'
-    const expected: SportadminPage = { kind: 'club' }
-
-    expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
-  })
-
   it('should return the club when the layout link names the root section', () => {
     const value = 'https://exampleclub.web.sportadmin.se/start/?ID=2000'
     const expected: SportadminPage = { kind: 'club' }

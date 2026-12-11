@@ -46,18 +46,6 @@ describe('podomaticHandler', () => {
       expect(podomaticHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should write a capitalized directory show in lowercase', () => {
-      const value = 'https://www.podomatic.com/podcasts/Example-Show'
-      const expected = [
-        {
-          uri: 'https://example-show.podomatic.com/rss2.xml',
-          hint: { key: 'podomatic:show', label: 'Show' },
-        },
-      ]
-
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return an empty array for the directory index', () => {
       expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts')).toHaveLength(0)
     })

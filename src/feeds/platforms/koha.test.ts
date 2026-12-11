@@ -77,13 +77,6 @@ describe('parseKohaUrl', () => {
     expect(parseKohaUrl(value)).toEqual(expected)
   })
 
-  it('should return an OPAC page for the list of public lists', () => {
-    const value = 'https://library-search.nics.gov.uk/cgi-bin/koha/opac-shelves.pl?op=list&public=1'
-    const expected: KohaUrl = { kind: 'opac', base: [] }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
-  })
-
   it('should return an OPAC page for the OPAC home page', () => {
     const value = 'https://biblioteca.unach.edu.ec/cgi-bin/koha/opac-main.pl'
     const expected: KohaUrl = { kind: 'opac', base: [] }

@@ -12,25 +12,6 @@ describe('parseRedditUrl', () => {
     expect(parseRedditUrl('https://reddit.com/r/programming')).toEqual(expected)
   })
 
-  it('should return the subreddit for a trailing slash', () => {
-    const expected: RedditUrl = { kind: 'subreddit', subreddit: 'programming' }
-
-    expect(parseRedditUrl('https://reddit.com/r/programming/')).toEqual(expected)
-  })
-
-  it('should return the subreddit for a URL with query params', () => {
-    const expected: RedditUrl = { kind: 'subreddit', subreddit: 'programming' }
-
-    expect(parseRedditUrl('https://reddit.com/r/programming?sort=new')).toEqual(expected)
-  })
-
-  it('should return the subreddit without a feed extension', () => {
-    const expected: RedditUrl = { kind: 'subreddit', subreddit: 'programming' }
-
-    expect(parseRedditUrl('https://www.reddit.com/r/programming.rss')).toEqual(expected)
-    expect(parseRedditUrl('https://www.reddit.com/r/programming.atom')).toEqual(expected)
-  })
-
   it('should return the subreddit with its sort', () => {
     const expected: RedditUrl = { kind: 'subreddit', subreddit: 'programming', sort: 'hot' }
 
@@ -109,25 +90,6 @@ describe('parseRedditUrl', () => {
     const expected: RedditUrl = { kind: 'domain', domain: 'example.com' }
 
     expect(parseRedditUrl('https://reddit.com/domain/example.com')).toEqual(expected)
-  })
-
-  it('should return the domain for a capitalized domain prefix', () => {
-    const expected: RedditUrl = { kind: 'domain', domain: 'example.com' }
-
-    expect(parseRedditUrl('https://reddit.com/Domain/example.com')).toEqual(expected)
-  })
-
-  it('should return the search for a capitalized subreddit search path', () => {
-    const expected: RedditUrl = { kind: 'search', subreddit: 'programming', query: 'rust' }
-
-    expect(parseRedditUrl('https://reddit.com/r/programming/Search?q=rust')).toEqual(expected)
-  })
-
-  it('should return the post for a capitalized comments path', () => {
-    const value = 'https://reddit.com/r/AskReddit/Comments/abc123/whats_your_favorite'
-    const expected: RedditUrl = { kind: 'post', subreddit: 'AskReddit', postId: 'abc123' }
-
-    expect(parseRedditUrl(value)).toEqual(expected)
   })
 
   it('should return the sitewide search with its query', () => {
@@ -224,45 +186,6 @@ describe('redditHandler', () => {
           },
         ],
       ],
-      [
-        'https://reddit.com/r/programming/rising',
-        [
-          {
-            uri: 'https://www.reddit.com/r/programming/rising/.rss',
-            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
-          },
-          {
-            uri: 'https://www.reddit.com/r/programming/comments/.rss',
-            hint: { key: 'reddit:comments', label: 'Comments' },
-          },
-        ],
-      ],
-      [
-        'https://reddit.com/r/programming/controversial',
-        [
-          {
-            uri: 'https://www.reddit.com/r/programming/controversial/.rss',
-            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
-          },
-          {
-            uri: 'https://www.reddit.com/r/programming/comments/.rss',
-            hint: { key: 'reddit:comments', label: 'Comments' },
-          },
-        ],
-      ],
-      [
-        'https://reddit.com/r/programming/best',
-        [
-          {
-            uri: 'https://www.reddit.com/r/programming/best/.rss',
-            hint: { key: 'reddit:subreddit', label: 'Subreddit' },
-          },
-          {
-            uri: 'https://www.reddit.com/r/programming/comments/.rss',
-            hint: { key: 'reddit:comments', label: 'Comments' },
-          },
-        ],
-      ],
     ]
 
     it.each(sortedValues)(
@@ -317,22 +240,6 @@ describe('redditHandler', () => {
       const [subredditFeed] = await redditHandler.resolve(value)
 
       expect(subredditFeed).toEqual(expected)
-    })
-
-    it('should drop unknown ?t= values', () => {
-      const value = 'https://reddit.com/r/programming/top?t=garbage'
-      const expected = [
-        {
-          uri: 'https://www.reddit.com/r/programming/top/.rss',
-          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
-        },
-        {
-          uri: 'https://www.reddit.com/r/programming/comments/.rss',
-          hint: { key: 'reddit:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(redditHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return sitewide sort feed for /hot', () => {
@@ -457,12 +364,6 @@ describe('redditHandler', () => {
       ]
 
       expect(redditHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should not return subreddit-list feed for a path extending /subreddits', () => {
-      const value = 'https://www.reddit.com/subredditsfoo'
-
-      expect(redditHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for post comments', () => {

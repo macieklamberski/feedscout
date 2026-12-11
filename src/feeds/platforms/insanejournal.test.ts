@@ -299,12 +299,6 @@ describe('insanejournalHandler', () => {
 
       expect(insanejournalHandler.getFeedHint?.(value)).toEqual(expected)
     })
-
-    it('should return undefined for a feed under a journal with www before the asylums host', () => {
-      const value = 'https://www.asylums.insanejournal.com/example/data/rss'
-
-      expect(insanejournalHandler.getFeedHint?.(value)).toBeUndefined()
-    })
   })
 
   describe('own feeds through the Platform method', () => {

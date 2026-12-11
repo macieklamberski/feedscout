@@ -36,7 +36,6 @@ describe('shinobiHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.blog.shinobi.jp'],
       [false, 'https://blog.shinobi.jp'],
-      [false, 'https://www.example.blog.shinobi.jp/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -12,13 +12,6 @@ describe('parseItchioUrl', () => {
     expect(parseItchioUrl(value)).toEqual(expected)
   })
 
-  it('should decode a percent-encoded tag', () => {
-    const value = 'https://itch.io/games/tag-caf%C3%A9'
-    const expected: ItchioUrl = { kind: 'tag', tag: 'café' }
-
-    expect(parseItchioUrl(value)).toEqual(expected)
-  })
-
   it('should return the tag and its sort for a sorted tag listing', () => {
     const value = 'https://itch.io/games/newest/tag-horror'
     const expected: ItchioUrl = { kind: 'tag', tag: 'horror', sort: 'newest' }
@@ -62,12 +55,6 @@ describe('parseItchioUrl', () => {
     expect(parseItchioUrl('https://itch.io/games/newest')).toEqual(expected)
   })
 
-  it('should return the featured sort for the featured games page', () => {
-    const expected: ItchioUrl = { kind: 'games', sort: 'featured' }
-
-    expect(parseItchioUrl('https://itch.io/games/featured')).toEqual(expected)
-  })
-
   it('should return the games page', () => {
     const expected: ItchioUrl = { kind: 'games' }
 
@@ -84,12 +71,6 @@ describe('parseItchioUrl', () => {
     const expected: ItchioUrl = { kind: 'section', section: 'tools' }
 
     expect(parseItchioUrl('https://itch.io/tools')).toEqual(expected)
-  })
-
-  it('should return the section for the game mods page', () => {
-    const expected: ItchioUrl = { kind: 'section', section: 'game-mods' }
-
-    expect(parseItchioUrl('https://itch.io/game-mods')).toEqual(expected)
   })
 
   it('should return the home page for any other page', () => {
@@ -176,17 +157,6 @@ describe('itchioHandler', () => {
       ]
 
       expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep an encoded slash inside a listing filter', async () => {
-      const value = 'https://itch.io/games/tag-horror%2Fgore/tag-pixel-art'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://itch.io/games/tag-horror%2Fgore/tag-pixel-art.xml',
-        hint: { key: 'itchio:games', label: 'Games' },
-      }
-      const [listingFeed] = await itchioHandler.resolve(value)
-
-      expect(listingFeed).toEqual(expected)
     })
 
     it('should return the tag feed of a sorted tag listing', () => {

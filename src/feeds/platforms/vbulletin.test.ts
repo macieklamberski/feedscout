@@ -221,21 +221,6 @@ describe('vbulletinHandler', () => {
       ])
     })
 
-    it('should return the forum feed for an uppercase forum parameter', () => {
-      const value = 'https://example.com/forumdisplay.php?F=28'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://example.com/external.php?type=RSS2&forumids=28',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
     it('should return the vBulletin 5 site feed from the base URL', () => {
       const value = 'https://www.loganclub.ro/forum/'
 

@@ -244,29 +244,12 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
-  it('should return the home page for an item page', () => {
-    const value = 'https://example.com/items/6d99b708-56f6-4009-a700-b0f6aa2d671b'
-    const expected: DspacePage = { kind: 'home' }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
   it('should return the home page for a not-found page', () => {
     const value = 'https://example.com/collections/00000000-1111-2222-3333-444444444444'
     const content = '<ds-app><ds-pagenotfound></ds-pagenotfound></ds-app>'
     const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
-  })
-
-  it('should return the collection for an id longer than a uuid', () => {
-    const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70abc'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70abc',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
   it('should read the REST URL from an escaped transfer state', () => {

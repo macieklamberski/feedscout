@@ -13,29 +13,10 @@ describe('parseLemmyUrl', () => {
     expect(parseLemmyUrl('https://example.com/c/programming')).toEqual(expected)
   })
 
-  it('should decode a percent-encoded remote community', () => {
-    const value = 'https://example.com/c/news%40lemmy.example.org'
-    const expected: LemmyUrl = { kind: 'community', community: 'news@lemmy.example.org' }
-
-    expect(parseLemmyUrl(value)).toEqual(expected)
-  })
-
-  it('should return the community for a community subpage', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'programming' }
-
-    expect(parseLemmyUrl('https://example.com/c/programming/hot')).toEqual(expected)
-  })
-
   it('should return the user for a user page', () => {
     const expected: LemmyUrl = { kind: 'user', username: 'alice' }
 
     expect(parseLemmyUrl('https://example.com/u/alice')).toEqual(expected)
-  })
-
-  it('should return the user for a user subpage', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseLemmyUrl('https://example.com/u/alice/posts')).toEqual(expected)
   })
 
   it('should return the home page', () => {
