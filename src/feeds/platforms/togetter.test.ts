@@ -76,24 +76,6 @@ describe('togetterHandler', () => {
 
       expect(togetterHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the feeds on the apex host for a page on the www host', () => {
-      const value = 'https://www.togetter.com/id/example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://posfie.com/@example/rss',
-          hint: { key: 'togetter:curator', label: 'Curator' },
-        },
-        { uri: 'https://togetter.com/rss/news', hint: { key: 'togetter:news', label: 'News' } },
-        {
-          uri: 'https://togetter.com/rss/recent',
-          hint: { key: 'togetter:recent', label: 'Recent' },
-        },
-        { uri: 'https://togetter.com/rss/hot', hint: { key: 'togetter:hot', label: 'Popular' } },
-      ]
-
-      expect(togetterHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

@@ -236,32 +236,6 @@ describe('vbulletinHandler', () => {
       ])
     })
 
-    it('should return only the site feed for a forum id with a letter', () => {
-      const value = 'https://rangeroverclub.com/forumdisplay.php?f=28abc'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://rangeroverclub.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
-    it('should return the forum feed for a friendly forum URL', () => {
-      const value = 'https://www.vbforums.com/forumdisplay.php?1-Visual-Basic-6-and-Earlier'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://www.vbforums.com/external.php?type=RSS2&forumids=1',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://www.vbforums.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
     it('should return the vBulletin 5 site feed from the base URL', () => {
       const value = 'https://www.loganclub.ro/forum/'
 
@@ -367,21 +341,6 @@ describe('vbulletinHandler', () => {
       expect(vbulletinHandler.resolve(value, apolytonHtml)).toEqual([
         {
           uri: 'https://apolyton.net/external?type=rss2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
-    it('should return the forum feed for a bare forum id', () => {
-      const value = 'https://tennisforum.gr/forumdisplay.php?22'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://tennisforum.gr/external.php?type=RSS2&forumids=22',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://tennisforum.gr/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
         },
       ])

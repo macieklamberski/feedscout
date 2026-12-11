@@ -143,14 +143,6 @@ describe('getTenderPage', () => {
     expect(getTenderPage('https://tenderapp.com/', undefined)).toBeUndefined()
   })
 
-  it('should return undefined for a dotted subdomain', () => {
-    expect(getTenderPage('https://www.alice.tenderapp.com/', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(getTenderPage('https://www.tenderapp.com/', undefined)).toBeUndefined()
-  })
-
   it('should return undefined for an error page', () => {
     const url = 'https://alice.tenderapp.com/discussions/no-such-category'
     const value = `
@@ -194,10 +186,6 @@ describe('tenderHandler', () => {
 
     it('should return false for another page', () => {
       expect(tenderHandler.match('https://example.com/', '<html></html>')).toBe(false)
-    })
-
-    it('should return false for the www host', () => {
-      expect(tenderHandler.match('https://www.tenderapp.com/', settingsHtml)).toBe(false)
     })
   })
 

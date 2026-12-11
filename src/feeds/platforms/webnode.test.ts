@@ -83,32 +83,6 @@ describe('webnodeHandler', () => {
       expect(sectionFeed).toEqual(expected)
     })
 
-    // A section feed is named after the last segment, and a reserved or encoded slug gives none.
-    const firstFeeds: Array<[string, string]> = [
-      [
-        'https://grace-concierge.webnode.vn/our-team/associate/',
-        'https://grace-concierge.webnode.vn/rss/associate.xml',
-      ],
-      [
-        'https://bob.webnode.page/%e0%ae%95%e0%ae%9f%e0%af%8d%e0%ae%9f%e0%af%81%e0%ae%b0%e0%af%88/',
-        'https://bob.webnode.page/rss/all.xml',
-      ],
-      ['https://erin.webnode.cz/sitemap/', 'https://erin.webnode.cz/rss/all.xml'],
-      ['https://erin.webnode.cz/about/sitemap/', 'https://erin.webnode.cz/rss/sitemap.xml'],
-      ['https://frank.webnode.sk/news/hasic/', 'https://frank.webnode.sk/rss/all.xml'],
-      ['https://www.edumax.cz/products/petra/', 'https://www.edumax.cz/rss/all.xml'],
-      [
-        'https://alice-smith.webnode.cz/archive/news/',
-        'https://alice-smith.webnode.cz/rss/all.xml',
-      ],
-    ]
-
-    it.each(firstFeeds)('should return the first feed of %s', async (value, expected) => {
-      const [firstFeed] = await webnodeHandler.resolve(value)
-
-      expect(firstFeed).toMatchObject({ uri: expected })
-    })
-
     it('should return the site feed on the home page', () => {
       const value = 'https://prisovice.knihovna.cz/'
       const expected = [

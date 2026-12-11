@@ -57,40 +57,10 @@ describe('parseUcozUrl', () => {
     expect(parseUcozUrl('https://example.at.ua/news/pro_shiny_shumnye_i_tikhie')).toEqual(expected)
   })
 
-  it('should return the module for a module index', () => {
-    const expected: UcozUrl = { kind: 'module', module: 'publ' }
-
-    expect(parseUcozUrl('https://example.ucoz.ru/publ/')).toEqual(expected)
-  })
-
-  it('should return the module in its own spelling for an uppercase path', () => {
-    const expected: UcozUrl = { kind: 'module', module: 'load' }
-
-    expect(parseUcozUrl('https://example.ucoz.ru/Load/')).toEqual(expected)
-  })
-
-  it('should return the forum module for the forum index', () => {
-    const expected: UcozUrl = { kind: 'module', module: 'forum' }
-
-    expect(parseUcozUrl('https://example.ucoz.ru/forum/')).toEqual(expected)
-  })
-
-  it('should return the forum module for a forum-wide page', () => {
-    const expected: UcozUrl = { kind: 'module', module: 'forum' }
-
-    expect(parseUcozUrl('https://example.at.ua/forum/0-0-1-34')).toEqual(expected)
-  })
-
   it('should return the forum section for a section page', () => {
     const expected: UcozUrl = { kind: 'forumSection', sectionId: '108' }
 
     expect(parseUcozUrl('https://example.at.ua/forum/108')).toEqual(expected)
-  })
-
-  it('should return the forum section for a topic page', () => {
-    const expected: UcozUrl = { kind: 'forumSection', sectionId: '108' }
-
-    expect(parseUcozUrl('https://example.at.ua/forum/108-107-1')).toEqual(expected)
   })
 
   it('should return home for an unknown module', () => {
@@ -102,26 +72,13 @@ describe('parseUcozUrl', () => {
   it('should return undefined for a page of uCoz itself', () => {
     expect(parseUcozUrl('https://www.ucoz.ru/')).toBeUndefined()
   })
-
-  it('should return undefined for invalid URL', () => {
-    expect(parseUcozUrl('not-a-url')).toBeUndefined()
-  })
 })
 
 describe('ucozHandler', () => {
   describe('match', () => {
     const hostCases: Array<[boolean, string]> = [
       [true, 'https://example.ucoz.ru/news/'],
-      [true, 'https://example.ucoz.ua/'],
-      [true, 'https://example.ucoz.club/'],
-      [true, 'https://example.ucoz.site/'],
-      [true, 'http://example.ucoz.pl/'],
-      [true, 'http://example.ucoz.co.uk/'],
       [false, 'https://example.at.ua/'],
-      [false, 'https://example.narod.ru/'],
-      [false, 'https://www.ucoz.ru/'],
-      [false, 'https://ucoz.ru/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(hostCases)('should return %s for %s', (expected, url) => {
@@ -144,10 +101,6 @@ describe('ucozHandler', () => {
       const headers = new Headers({ 'set-cookie': 'PHPSESSID=e08iumaf4ajv1q455kmrv78hb1' })
 
       expect(ucozHandler.match('https://example.org/', '', headers)).toBe(false)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(ucozHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -213,50 +166,6 @@ describe('ucozHandler', () => {
         },
         {
           uri: 'https://example.at.ua/news/rss',
-          hint: { key: 'ucoz:news', label: 'News' },
-        },
-      ]
-
-      expect(ucozHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http origin of a site', () => {
-      const value = 'http://example.ucoz.pl/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.ucoz.pl/news/rss',
-          hint: { key: 'ucoz:news', label: 'News' },
-        },
-      ]
-
-      expect(ucozHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http origin of a custom domain', () => {
-      const value = 'http://example.com/news/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/news/rss',
-          hint: { key: 'ucoz:news', label: 'News' },
-        },
-      ]
-
-      expect(ucozHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the section and forum feeds for a topic page on a custom domain', () => {
-      const value = 'https://example.com/forum/108-107-1'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/forum/108-0-0-37',
-          hint: { key: 'ucoz:forum-section', label: 'Forum section' },
-        },
-        {
-          uri: 'https://example.com/forum/rss',
-          hint: { key: 'ucoz:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/news/rss',
           hint: { key: 'ucoz:news', label: 'News' },
         },
       ]

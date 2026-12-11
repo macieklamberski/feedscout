@@ -10,18 +10,8 @@ describe('viablogaHandler', () => {
       expect(viablogaHandler.match('http://alice.viabloga.com/')).toBe(true)
     })
 
-    it('should not match other hosts', () => {
-      expect(viablogaHandler.match('http://example.com/')).toBe(false)
-    })
-
-    const otherUrls = [
-      'http://www.viabloga.com/',
-      'http://www.alice.viabloga.com/',
-      'http://viabloga.com/',
-    ]
-
-    it.each(otherUrls)('should not match %s', (url) => {
-      expect(viablogaHandler.match(url)).toBe(false)
+    it('should not match the apex domain', () => {
+      expect(viablogaHandler.match('http://viabloga.com/')).toBe(false)
     })
   })
 

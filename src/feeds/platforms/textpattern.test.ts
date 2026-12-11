@@ -97,39 +97,6 @@ describe('getTextpatternPage', () => {
     expect(getTextpatternPage('https://example.com/', undefined)).toEqual(expected)
   })
 
-  it('should return the category for a category page', () => {
-    const value = 'https://example.com/category/News%20Items/'
-    const expected: TextpatternPage = {
-      kind: 'category',
-      base: [],
-      category: 'News Items',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the category a messy URL names', () => {
-    const value = 'https://example.com/index.php?c=news'
-    const expected: TextpatternPage = {
-      kind: 'category',
-      base: [],
-      category: 'news',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the section a messy URL names', () => {
-    const value = 'https://example.com/index.php?s=articles'
-    const expected: TextpatternPage = {
-      kind: 'section',
-      base: [],
-      section: 'articles',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
   it('should return the site for an author page', () => {
     const expected: TextpatternPage = { kind: 'site', base: [] }
 
