@@ -64,7 +64,7 @@ The Platform method extracts avatars and icons directly from known platforms usi
 | Dev.to | Profile or organization image, also on article pages | Public API, through an [enricher](#enriching-platform-icons) |
 | DeviantArt | User avatar | URL pattern |
 | Exblog | Blog logo | Page HTML, or the blog's top page through an [enricher](#enriching-platform-icons) |
-| Flickr | User buddyicon, also on favorites, albums and galleries pages | Page HTML |
+| Flickr | User buddyicon, also on favorites, albums, galleries and profile pages | Page HTML |
 | Gitea (Codeberg, gitea.com, self-hosted) | User avatar | URL pattern, on a self-hosted Gitea or Forgejo instance once its window config or Gitea's session cookie marks the page |
 | GitHub | User avatar | URL pattern |
 | GitHub Gist | User avatar | URL pattern |

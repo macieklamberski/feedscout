@@ -30,6 +30,10 @@ describe('flickrHandler', () => {
       expect(flickrHandler.match('https://www.flickr.com/photos/alice/galleries')).toBe(true)
     })
 
+    it('should match a profile page', () => {
+      expect(flickrHandler.match('https://www.flickr.com/people/nasahqphoto/')).toBe(true)
+    })
+
     it('should not match tag pages', () => {
       expect(flickrHandler.match('https://www.flickr.com/photos/tags/sunset')).toBe(false)
     })
