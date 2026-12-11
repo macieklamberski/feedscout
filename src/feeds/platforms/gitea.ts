@@ -17,10 +17,10 @@ export type GiteaPage = GiteaUrl & { base: Array<string> }
 const hosts = gitea.hosts.exact
 
 const giteaCookieRegex = /(?:^|[;,\s])[\w-]*gitea=/
-// The head template prints the window config on every page. Forgejo and Gitea up to 1.26 write it
-// as a script object, `window.config = { appUrl: '…', appSubUrl: '…'`, with appVer first in older
-// releases, and Gitea 28 as JSON in a script with the id global-window-config.
-const windowConfigRegex = /window\.config\s*=\s*\{[^{}]{0,300}appSubUrl\s*:/
+// The head template prints the window config on every page. Forgejo and Gitea 1.18 to 1.26 write
+// it as a script object opening with appUrl, and Gitea 28 as JSON in a script with the id
+// global-window-config.
+const windowConfigRegex = /window\.config\s*=\s*\{\s*appUrl\s*:/
 // Gitea prints the window config as JSON, `"appSubUrl":"/gitea"`, and Forgejo as a script
 // object with escaped slashes, `appSubUrl: '\/gitea'`.
 const subUrlRegex = /appSubUrl["']?\s*:\s*["']([^"']*)["']/
