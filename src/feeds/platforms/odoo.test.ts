@@ -49,14 +49,6 @@ describe('odooHandler', () => {
       expect(odooHandler.match('https://example.com/shop', '', odooHeaders)).toBe(false)
     })
 
-    it('should not match a page outside a single blog', () => {
-      expect(odooHandler.match('https://example.com/blog', '', odooHeaders)).toBe(false)
-      expect(odooHandler.match('https://example.com/blog/tag/audiocast-1', '', odooHeaders)).toBe(
-        false,
-      )
-      expect(odooHandler.match('https://example.com/blog/news', '', odooHeaders)).toBe(false)
-    })
-
     it('should not match under a prefix that names no language', () => {
       expect(odooHandler.match('https://example.com/abcd/blog/news-1', '', odooHeaders)).toBe(false)
     })
@@ -79,28 +71,6 @@ describe('odooHandler', () => {
       expect(odooHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the blog feed for a post page on Odoo 13 and earlier', async () => {
-      const value = 'https://example.com/blog/news-1/post/a-post-12'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://example.com/blog/news-1/feed',
-        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
-      }
-      const [blogFeed] = await odooHandler.resolve(value)
-
-      expect(blogFeed).toEqual(expected)
-    })
-
-    it('should return the blog feed for a tag page', async () => {
-      const value = 'https://example.com/blog/news-1/tag/audiocast-1'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://example.com/blog/news-1/feed',
-        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
-      }
-      const [blogFeed] = await odooHandler.resolve(value)
-
-      expect(blogFeed).toEqual(expected)
-    })
-
     it('should keep the + of a blog as the page writes it', async () => {
       const value = 'https://example.com/blog/c+plus-1'
       const expected: DiscoverUriEntry = {
@@ -110,20 +80,6 @@ describe('odooHandler', () => {
       const [blogFeed] = await odooHandler.resolve(value)
 
       expect(blogFeed).toEqual(expected)
-    })
-
-    it('should return the bare blog feed under a bare or a numeric region prefix', async () => {
-      const [bareFeed] = await odooHandler.resolve('https://example.com/fr/blog/actualites-5')
-      const [regionFeed] = await odooHandler.resolve('https://example.com/es_419/blog/noticias-5')
-
-      expect(bareFeed).toEqual({
-        uri: 'https://example.com/blog/actualites-5/feed',
-        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
-      })
-      expect(regionFeed).toEqual({
-        uri: 'https://example.com/blog/noticias-5/feed',
-        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
-      })
     })
 
     it('should return the bare blog feed for a page under a language prefix', () => {

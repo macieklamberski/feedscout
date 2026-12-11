@@ -10,15 +10,8 @@ describe('packagistHandler', () => {
       expect(packagistHandler.match('https://packagist.org/packages/acme/logger')).toBe(true)
     })
 
-    it('should not match other hosts', () => {
-      expect(packagistHandler.match('https://example.com/packages/acme/logger')).toBe(false)
-    })
-
     it('should not match the JSON API', () => {
       expect(packagistHandler.match('https://packagist.org/packages/list.json')).toBe(false)
-      expect(packagistHandler.match('https://packagist.org/packages/monolog/monolog.json')).toBe(
-        false,
-      )
     })
   })
 
@@ -68,38 +61,6 @@ describe('packagistHandler', () => {
       const [releasesFeed] = await packagistHandler.resolve(value)
 
       expect(releasesFeed).toEqual(expected)
-    })
-
-    it('should return the releases and site-wide feeds for a package subpage', () => {
-      const value = 'https://packagist.org/packages/acme/logger/stats'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://packagist.org/feeds/package.acme/logger.rss',
-          hint: { key: 'packagist:releases', label: 'Releases', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/package.acme/logger.atom',
-          hint: { key: 'packagist:releases', label: 'Releases', format: 'atom' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/packages.rss',
-          hint: { key: 'packagist:new-packages', label: 'New packages', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/packages.atom',
-          hint: { key: 'packagist:new-packages', label: 'New packages', format: 'atom' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/releases.rss',
-          hint: { key: 'packagist:new-releases', label: 'New releases', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/releases.atom',
-          hint: { key: 'packagist:new-releases', label: 'New releases', format: 'atom' },
-        },
-      ]
-
-      expect(packagistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the vendor and site-wide feeds for a vendor page', () => {

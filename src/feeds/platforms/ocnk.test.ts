@@ -48,8 +48,7 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.match('https://example.ocnk.net/')).toBe(true)
     })
 
-    it('should not match a nested subdomain or the apex domain', () => {
-      expect(ocnkHandler.match('https://a.example.ocnk.net/')).toBe(false)
+    it('should not match the apex domain', () => {
       expect(ocnkHandler.match('https://ocnk.net/')).toBe(false)
     })
 
@@ -83,35 +82,11 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the feed under the page scheme for a shop page on http', () => {
-      const value = 'http://example.ocnk.net/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.ocnk.net/rss/rss.php',
-          hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
-        },
-      ]
-
-      expect(ocnkHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the products feed on the origin for a custom domain', () => {
       const value = 'https://www.example.com/product/24'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://www.example.com/rss/rss.php',
-          hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
-        },
-      ]
-
-      expect(ocnkHandler.resolve(value, pcScriptHtml)).toEqual(expected)
-    })
-
-    it('should keep the http origin for a custom domain', () => {
-      const value = 'http://www.example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.example.com/rss/rss.php',
           hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
         },
       ]

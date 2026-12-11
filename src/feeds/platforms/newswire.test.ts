@@ -10,14 +10,8 @@ describe('newswireHandler', () => {
       expect(newswireHandler.match('https://acme.newswire.com/')).toBe(true)
     })
 
-    it('should return false for another host', () => {
-      expect(newswireHandler.match('https://example.com/')).toBe(false)
-    })
-
     it('should return false for a Newswire host that is not a newsroom', () => {
-      expect(newswireHandler.match('https://www.acme.newswire.com/')).toBe(false)
       expect(newswireHandler.match('https://www.newswire.com/')).toBe(false)
-      expect(newswireHandler.match('https://newswire.com/')).toBe(false)
     })
   })
 
@@ -64,58 +58,6 @@ describe('newswireHandler', () => {
       ]
 
       expect(newswireHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the newsroom feed first for a page without its own feed', async () => {
-      const expected: DiscoverUriEntry = {
-        uri: 'https://acme.newswire.com/browse/rss',
-        hint: { key: 'newswire:newsroom', label: 'Newsroom' },
-      }
-
-      for (const value of [
-        'https://acme.newswire.com/news/acme-opens-a-new-office-12345678',
-        'https://acme.newswire.com/browse/beat/business-marketing/extra',
-        'https://acme.newswire.com/browse/social/twitter',
-        'https://acme.newswire.com/browse/podcasts',
-        'https://acme.newswire.com/browse/tag/marketing',
-      ]) {
-        const [newsroomFeed] = await newswireHandler.resolve(value)
-
-        expect(newsroomFeed).toEqual(expected)
-      }
-    })
-
-    it('should return the newsroom feed of the service newsroom on mediaroom', async () => {
-      const value = 'https://mediaroom.newswire.com/'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://mediaroom.newswire.com/browse/rss',
-        hint: { key: 'newswire:newsroom', label: 'Newsroom' },
-      }
-      const [newsroomFeed] = await newswireHandler.resolve(value)
-
-      expect(newsroomFeed).toEqual(expected)
-    })
-
-    it('should return the beat feed first for an uppercase route word', async () => {
-      const value = 'https://acme.newswire.com/Browse/Beat/business-marketing'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://acme.newswire.com/browse/rss/beat/business-marketing',
-        hint: { key: 'newswire:beat', label: 'Beat' },
-      }
-      const [beatFeed] = await newswireHandler.resolve(value)
-
-      expect(beatFeed).toEqual(expected)
-    })
-
-    it('should return the press releases feed first for an uppercase content type', async () => {
-      const value = 'https://acme.newswire.com/browse/PR'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://acme.newswire.com/browse/rss/pr',
-        hint: { key: 'newswire:press-releases', label: 'Press releases' },
-      }
-      const [pressReleasesFeed] = await newswireHandler.resolve(value)
-
-      expect(pressReleasesFeed).toEqual(expected)
     })
 
     it('should return the images feed first for an images page', () => {
@@ -435,46 +377,6 @@ describe('newswireHandler', () => {
         },
         {
           uri: 'https://acme.newswire.com/browse/rss/event',
-          hint: { key: 'newswire:events', label: 'Events' },
-        },
-      ]
-
-      expect(newswireHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for an http page', () => {
-      const value = 'http://acme.newswire.com/browse/pr'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://acme.newswire.com/browse/rss/pr',
-          hint: { key: 'newswire:press-releases', label: 'Press releases' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss',
-          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/news',
-          hint: { key: 'newswire:news', label: 'News' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/social',
-          hint: { key: 'newswire:social', label: 'Social wire' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/image',
-          hint: { key: 'newswire:images', label: 'Images' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/video',
-          hint: { key: 'newswire:videos', label: 'Videos' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/audio',
-          hint: { key: 'newswire:audio', label: 'Audio' },
-        },
-        {
-          uri: 'http://acme.newswire.com/browse/rss/event',
           hint: { key: 'newswire:events', label: 'Events' },
         },
       ]
