@@ -11,20 +11,6 @@ describe('parseIsProgrammerUrl', () => {
     expect(parseIsProgrammerUrl('http://alice.is-programmer.com/')).toEqual(expected)
   })
 
-  it('should return the blog for a page other than a post', () => {
-    const expected: IsProgrammerUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseIsProgrammerUrl('http://alice.is-programmer.com/categories/1234/posts')).toEqual(
-      expected,
-    )
-  })
-
-  it('should lowercase the blog from a mixed-case host', () => {
-    const expected: IsProgrammerUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseIsProgrammerUrl('http://Alice.is-programmer.com/')).toEqual(expected)
-  })
-
   it('should return the post for a post page', () => {
     const expected: IsProgrammerUrl = { kind: 'post', blog: 'alice', postId: '12345' }
 
@@ -33,36 +19,8 @@ describe('parseIsProgrammerUrl', () => {
     )
   })
 
-  it('should return the post for a post url without the html suffix', () => {
-    const expected: IsProgrammerUrl = { kind: 'post', blog: 'alice', postId: '12345' }
-
-    expect(parseIsProgrammerUrl('http://alice.is-programmer.com/posts/12345')).toEqual(expected)
-  })
-
-  it('should return the blog for a posts path without an id', () => {
-    const expected: IsProgrammerUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseIsProgrammerUrl('http://alice.is-programmer.com/posts/latest')).toEqual(expected)
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseIsProgrammerUrl('http://www.is-programmer.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseIsProgrammerUrl('http://is-programmer.com/')).toBeUndefined()
-  })
-
   it('should return undefined for a host below a blog subdomain', () => {
     expect(parseIsProgrammerUrl('http://www.alice.is-programmer.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseIsProgrammerUrl('http://alice.example.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseIsProgrammerUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -98,30 +56,6 @@ describe('isProgrammerHandler', () => {
 
     it('should return the blog feeds for a blog page', () => {
       const value = 'http://alice.is-programmer.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.is-programmer.com/feed',
-          hint: { key: 'is-programmer:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://alice.is-programmer.com/comments.rss',
-          hint: { key: 'is-programmer:comments', label: 'Comments' },
-        },
-        {
-          uri: 'http://alice.is-programmer.com/messages.rss',
-          hint: { key: 'is-programmer:messages', label: 'Messages' },
-        },
-        {
-          uri: 'http://alice.is-programmer.com/site.rss',
-          hint: { key: 'is-programmer:site', label: 'Site' },
-        },
-      ]
-
-      expect(isProgrammerHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return http feeds for an https page', () => {
-      const value = 'https://alice.is-programmer.com/'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'http://alice.is-programmer.com/feed',

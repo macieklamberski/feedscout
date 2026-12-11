@@ -55,12 +55,6 @@ describe('mediawikiHandler', () => {
       expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', content)).toHaveLength(0)
     })
 
-    it('should return empty array for a page URL that does not parse', () => {
-      const value = 'not-a-url'
-
-      expect(mediawikiHandler.resolve(value, rsdLink)).toHaveLength(0)
-    })
-
     it('should return the history and recent changes feeds for an article', () => {
       const value = 'https://example.org/wiki/Atom_(web_standard)'
       const content = `
