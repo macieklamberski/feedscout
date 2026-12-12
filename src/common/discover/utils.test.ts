@@ -28,7 +28,7 @@ import {
 } from './utils.js'
 
 describe('defaultFetchFn', () => {
-  type MockResponse = Pick<Response, 'headers' | 'text' | 'url' | 'status' | 'statusText'>
+  type MockResponse = Pick<Response, 'headers' | 'text' | 'url' | 'status'>
 
   type MockFetchImplementation = (url: string, options?: RequestInit) => MaybePromise<MockResponse>
 
@@ -48,7 +48,6 @@ describe('defaultFetchFn', () => {
       text: partial.text ?? (async () => ''),
       url: partial.url ?? '',
       status: partial.status ?? 200,
-      statusText: partial.statusText ?? 'OK',
     }
   }
 
@@ -195,7 +194,6 @@ describe('defaultFetchFn', () => {
           text: async () => 'feed content',
           url: 'https://example.com/feed.xml',
           status: 200,
-          statusText: 'OK',
         })
       }),
     )
@@ -252,7 +250,6 @@ describe('defaultFetchFn', () => {
       createFetchMock(() => {
         return createMockResponse({
           status: 404,
-          statusText: 'Not Found',
         })
       }),
     )
@@ -274,7 +271,6 @@ describe('normalizeInput', () => {
       body: '<html>content</html>',
       url,
       status: 200,
-      statusText: 'OK',
     })
   }
 
@@ -296,7 +292,6 @@ describe('normalizeInput', () => {
         body: '<html>content</html>',
         url: 'https://example.com/redirected',
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -394,7 +389,6 @@ describe('normalizeInput', () => {
         body: new ReadableStream(),
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -414,7 +408,6 @@ describe('normalizeInput', () => {
         body: '<html></html>',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -506,7 +499,6 @@ describe('normalizeInput', () => {
         body: '',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -528,7 +520,6 @@ describe('normalizeInput', () => {
         body: '<html></html>',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const value = {
@@ -548,7 +539,6 @@ describe('normalizeInput', () => {
         body: '<html>content</html>',
         url,
         status: 301,
-        statusText: 'Moved Permanently',
       })
     }
     const expected = {
