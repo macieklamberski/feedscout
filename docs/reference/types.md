@@ -377,8 +377,6 @@ type FetchFnResponse = {
 }
 ```
 
-`DiscoverFetchFn`, `DiscoverFetchFnOptions` and `DiscoverFetchFnResponse` are deprecated names for the same types.
-
 ## Extractor Types
 
 ### DiscoverExtractFn

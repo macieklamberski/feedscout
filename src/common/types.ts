@@ -69,15 +69,6 @@ export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
   options?: FetchFnOptions,
 ) => MaybePromise<TResponse>
 
-/** @deprecated Use `FetchFnOptions`. */
-export type DiscoverFetchFnOptions = FetchFnOptions
-
-/** @deprecated Use `FetchFnResponse`. */
-export type DiscoverFetchFnResponse = FetchFnResponse & { statusText?: string }
-
-/** @deprecated Use `FetchFn`. */
-export type DiscoverFetchFn = FetchFn<DiscoverFetchFnResponse>
-
 export type DiscoverProgress<TValid = object> = {
   tested: number
   total: number
