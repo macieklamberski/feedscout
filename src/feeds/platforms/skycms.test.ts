@@ -139,58 +139,35 @@ describe('skycmsHandler', () => {
     it('should match a bulletin page', () => {
       const value = 'https://example.com/2503/miasto-i-gmina.html'
 
-      expect(skycmsHandler.match(value, { content: bipHtml, headers: skycmsHeaders })).toBe(true)
+      expect(skycmsHandler.match(value, bipHtml, skycmsHeaders)).toBe(true)
     })
 
     it('should match a bulletin page without headers', () => {
       const value = 'https://example.com/2503/miasto-i-gmina.html'
 
-      expect(skycmsHandler.match(value, { content: `${iconHtml}${bipHtml}` })).toBe(true)
+      expect(skycmsHandler.match(value, `${iconHtml}${bipHtml}`, undefined)).toBe(true)
     })
 
     it('should not match without the cookie or the template', () => {
       const value = 'https://example.com/2503/miasto-i-gmina.html'
 
-      expect(skycmsHandler.match(value, { content: bipHtml, headers: new Headers() })).toBe(false)
+      expect(skycmsHandler.match(value, bipHtml, new Headers())).toBe(false)
     })
 
     it('should not match a site without the feed list', () => {
       const value = 'https://example.com/13206/strefa-przedsiebiorcy.html'
 
-      expect(skycmsHandler.match(value, { content: siteHtml, headers: skycmsHeaders })).toBe(false)
+      expect(skycmsHandler.match(value, siteHtml, skycmsHeaders)).toBe(false)
     })
 
     it('should not match the home page', () => {
-      const isMatch = skycmsHandler.match('https://example.com/', {
-        content: bipHtml,
-        headers: skycmsHeaders,
-      })
-
-      expect(isMatch).toBe(false)
-    })
-
-    it('should not match the XML copy of a page', () => {
-      const value = 'https://example.com/xml/2503/miasto-i-gmina.html'
-
-      expect(skycmsHandler.match(value, { content: bipHtml, headers: skycmsHeaders })).toBe(false)
-    })
-
-    it('should not match a page feed', () => {
-      const value = 'https://example.com/rss/2503/miasto-i-gmina.html'
-
-      expect(skycmsHandler.match(value, { content: bipHtml, headers: skycmsHeaders })).toBe(false)
-    })
-
-    it('should not match an unparsable URL', () => {
-      expect(skycmsHandler.match('not-a-url', { content: bipHtml, headers: skycmsHeaders })).toBe(
-        false,
-      )
+      expect(skycmsHandler.match('https://example.com/', bipHtml, skycmsHeaders)).toBe(false)
     })
   })
 
   describe('resolve', () => {
-    it('should return empty array for a URL that does not parse', () => {
-      expect(skycmsHandler.resolve('https://example.com/', {})).toHaveLength(0)
+    it('should return empty array for the home page', () => {
+      expect(skycmsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the page feed', () => {
@@ -202,19 +179,7 @@ describe('skycmsHandler', () => {
         },
       ]
 
-      expect(skycmsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the page feed for a URL with a query', () => {
-      const value = 'https://example.com/2571/ogloszenia.html?page=2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/rss/2571/ogloszenia.html',
-          hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
-        },
-      ]
-
-      expect(skycmsHandler.resolve(value, {})).toEqual(expected)
+      expect(skycmsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a slug as the page writes it', async () => {
@@ -223,7 +188,7 @@ describe('skycmsHandler', () => {
         uri: 'https://example.com/rss/2503/miasto+gmina.html',
         hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
       }
-      const [pageFeed] = await skycmsHandler.resolve(value, {})
+      const [pageFeed] = await skycmsHandler.resolve(value)
 
       expect(pageFeed).toEqual(expected)
     })

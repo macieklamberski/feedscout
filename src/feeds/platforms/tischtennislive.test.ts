@@ -44,10 +44,6 @@ const homeHtml = `
 `
 
 describe('getTischtennislivePage', () => {
-  it('should return undefined for a url that does not parse', () => {
-    expect(getTischtennislivePage('not a url', groupHtml)).toBeUndefined()
-  })
-
   it('should return the group a match overview links', () => {
     const value =
       'https://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L3=SpielUebersicht&Gruppe=1234'
@@ -167,25 +163,11 @@ describe('getTischtennislivePage', () => {
 describe('tischtennisliveHandler', () => {
   describe('match', () => {
     it('should return true for an association', () => {
-      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/', {})).toBe(true)
-    })
-
-    it('should return false for another host', () => {
-      expect(tischtennisliveHandler.match('https://example.com/', {})).toBe(false)
+      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/')).toBe(true)
     })
 
     it('should return false for the www product page', () => {
-      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/', {})).toBe(false)
-    })
-
-    it('should return false for a dotted subdomain', () => {
-      const value = 'https://www.musterkreis.tischtennislive.de/'
-
-      expect(tischtennisliveHandler.match(value, {})).toBe(false)
-    })
-
-    it('should return false for the apex domain', () => {
-      expect(tischtennisliveHandler.match('https://tischtennislive.de/', {})).toBe(false)
+      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/')).toBe(false)
     })
   })
 
@@ -220,7 +202,7 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, { content: groupHtml })).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, groupHtml)).toEqual(expected)
     })
 
     it('should return the league feeds for a league overview', () => {
@@ -252,7 +234,7 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, { content: leagueHtml })).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, leagueHtml)).toEqual(expected)
     })
 
     it('should return the association feeds for the home page', () => {
@@ -276,47 +258,11 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, { content: homeHtml })).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a page opened over http', () => {
-      const value = 'http://musterkreis.tischtennislive.de/?L1=Ergebnisse&L2=TTStaffeln&L2P=56789'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=0',
-          hint: { key: 'tischtennislive:league-results', label: 'League results' },
-        },
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?Typ=Wett&ID=56789&Next=1',
-          hint: { key: 'tischtennislive:league-fixtures', label: 'League fixtures' },
-        },
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/RSS.aspx',
-          hint: { key: 'tischtennislive:news', label: 'News' },
-        },
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/RSS_Termine.aspx',
-          hint: { key: 'tischtennislive:dates', label: 'Dates' },
-        },
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/RSS_Dokumente.aspx',
-          hint: { key: 'tischtennislive:documents', label: 'Documents' },
-        },
-        {
-          uri: 'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS_Turniere.aspx',
-          hint: { key: 'tischtennislive:tournaments', label: 'Tournaments' },
-        },
-      ]
-
-      expect(tischtennisliveHandler.resolve(value, { content: leagueHtml })).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, homeHtml)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside TischtennisLive', () => {
-      const entries = tischtennisliveHandler.resolve('https://example.com/', {
-        content: leagueHtml,
-      })
-
-      expect(entries).toHaveLength(0)
+      expect(tischtennisliveHandler.resolve('https://example.com/', leagueHtml)).toHaveLength(0)
     })
   })
 

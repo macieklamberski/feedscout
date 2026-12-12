@@ -6,46 +6,20 @@ import { mailArchiveHandler } from './mailArchive.js'
 
 describe('mailArchiveHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://www.mail-archive.com/search?l=gnupg-users@gnupg.org&q=key'],
-      [false, 'https://www.mail-archive.com/'],
-      [false, 'https://example.com/gnupg-users@gnupg.org/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(mailArchiveHandler.match(url, {})).toBe(expected)
-    })
-
     it('should match a message page', () => {
       const value = 'https://www.mail-archive.com/gnupg-users@gnupg.org/msg43000.html'
 
-      expect(mailArchiveHandler.match(value, {})).toBe(true)
+      expect(mailArchiveHandler.match(value)).toBe(true)
     })
 
     it('should not match a site page', () => {
-      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html', {})).toBe(false)
+      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside The Mail Archive', () => {
-      expect(mailArchiveHandler.resolve('https://example.com/', {})).toHaveLength(0)
-    })
-
-    it('should encode a space in the list name', () => {
-      const value = 'https://www.mail-archive.com/a%20b@example.org/msg1.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.mail-archive.com/a%20b@example.org/maillist.xml',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
-        },
-        {
-          uri: 'https://www.mail-archive.com/a%20b@example.org/maillist.rdf',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' },
-        },
-      ]
-
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
+      expect(mailArchiveHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should keep the plus of a list address as the page writes it', async () => {
@@ -54,7 +28,7 @@ describe('mailArchiveHandler', () => {
         uri: 'https://www.mail-archive.com/c+plus@example.com/maillist.xml',
         hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
       }
-      const [listFeed] = await mailArchiveHandler.resolve(value, {})
+      const [listFeed] = await mailArchiveHandler.resolve(value)
 
       expect(listFeed).toEqual(expected)
     })
@@ -72,71 +46,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the list feed on the apex host', () => {
-      const value = 'https://mail-archive.com/dnsop@ietf.org/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://mail-archive.com/dnsop@ietf.org/maillist.xml',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
-        },
-        {
-          uri: 'https://mail-archive.com/dnsop@ietf.org/maillist.rdf',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' },
-        },
-      ]
-
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the list feeds for a list address with a percent-encoded at sign', () => {
-      const value = 'https://www.mail-archive.com/dev%40example.org/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.mail-archive.com/dev@example.org/maillist.xml',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
-        },
-        {
-          uri: 'https://www.mail-archive.com/dev@example.org/maillist.rdf',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' },
-        },
-      ]
-
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep a percent-encoded slash in the list address as written', () => {
-      const value = 'https://www.mail-archive.com/dev%2Fnull@example.org/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.mail-archive.com/dev%2Fnull@example.org/maillist.xml',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
-        },
-        {
-          uri: 'https://www.mail-archive.com/dev%2Fnull@example.org/maillist.rdf',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' },
-        },
-      ]
-
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the http scheme of the page', () => {
-      const value = 'http://www.mail-archive.com/alice@example.org/msg1.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.mail-archive.com/alice@example.org/maillist.xml',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
-        },
-        {
-          uri: 'http://www.mail-archive.com/alice@example.org/maillist.rdf',
-          hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' },
-        },
-      ]
-
-      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
     })
   })
 

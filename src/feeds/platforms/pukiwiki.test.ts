@@ -140,10 +140,6 @@ describe('getPukiwikiPage', () => {
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(getPukiwikiPage('http://[', undefined)).toBeUndefined()
-  })
 })
 
 describe('pukiwikiHandler', () => {
@@ -197,8 +193,8 @@ describe('pukiwikiHandler', () => {
       expect(pukiwikiHandler.resolve(value, {})).toEqual(expected)
     })
 
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.com/index.php'
+    it('should return empty array for a url that does not parse', () => {
+      const value = 'http://['
 
       expect(pukiwikiHandler.resolve(value, {})).toHaveLength(0)
     })

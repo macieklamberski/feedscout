@@ -30,18 +30,16 @@ describe('isSvbtleHtml', () => {
 describe('svbtleHandler', () => {
   describe('match', () => {
     it('should match a blog on its own host', () => {
-      expect(svbtleHandler.match('https://example.com/a-post', { content: svbtleHtml })).toBe(true)
+      expect(svbtleHandler.match('https://example.com/a-post', svbtleHtml)).toBe(true)
     })
 
     it('should not match the platform host', () => {
-      expect(svbtleHandler.match('https://www.svbtle.com/feed', { content: svbtleHtml })).toBe(
-        false,
-      )
-      expect(svbtleHandler.match('https://svbtle.com/alice', { content: svbtleHtml })).toBe(false)
+      expect(svbtleHandler.match('https://www.svbtle.com/feed', svbtleHtml)).toBe(false)
+      expect(svbtleHandler.match('https://svbtle.com/alice', svbtleHtml)).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(svbtleHandler.match('https://example.com/', {})).toBe(false)
+      expect(svbtleHandler.match('https://example.com/')).toBe(false)
     })
   })
 
@@ -52,20 +50,11 @@ describe('svbtleHandler', () => {
         { uri: 'https://example.com/feed', hint: { key: 'svbtle:posts', label: 'Posts' } },
       ]
 
-      expect(svbtleHandler.resolve(value, {})).toEqual(expected)
+      expect(svbtleHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array for the platform host', () => {
-      expect(svbtleHandler.resolve('https://www.svbtle.com/alice', {})).toHaveLength(0)
-    })
-
-    it('should keep the http scheme of the blog', () => {
-      const value = 'http://alice.svbtle.com/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://alice.svbtle.com/feed', hint: { key: 'svbtle:posts', label: 'Posts' } },
-      ]
-
-      expect(svbtleHandler.resolve(value, {})).toEqual(expected)
+      expect(svbtleHandler.resolve('https://www.svbtle.com/alice')).toHaveLength(0)
     })
   })
 

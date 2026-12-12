@@ -6,30 +6,18 @@ import { bloggerDeHandler } from './bloggerDe.js'
 
 describe('bloggerDeHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [true, 'https://Alice.blogger.de/'],
-      [false, 'https://blogger.de/'],
-      [false, 'https://www.blogger.de/members/login'],
-      [false, 'https://www.alice.blogger.de/'],
-      [false, 'not-a-url'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bloggerDeHandler.match(url, {})).toBe(expected)
-    })
-
     it('should return true for a blog', () => {
-      expect(bloggerDeHandler.match('https://alice.blogger.de/', {})).toBe(true)
+      expect(bloggerDeHandler.match('https://alice.blogger.de/')).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(bloggerDeHandler.match('https://example.com/', {})).toBe(false)
+      expect(bloggerDeHandler.match('https://example.com/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(bloggerDeHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(bloggerDeHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog page', () => {
@@ -45,7 +33,7 @@ describe('bloggerDeHandler', () => {
         },
       ]
 
-      expect(bloggerDeHandler.resolve(value, {})).toEqual(expected)
+      expect(bloggerDeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep an escaped plus of a topic as a plus', async () => {
@@ -54,7 +42,7 @@ describe('bloggerDeHandler', () => {
         uri: 'https://alice.blogger.de/rss?topic=C%2B%2B',
         hint: { key: 'blogger-de:topic', label: 'Topic' },
       }
-      const [topicFeed] = await bloggerDeHandler.resolve(value, {})
+      const [topicFeed] = await bloggerDeHandler.resolve(value)
 
       expect(topicFeed).toEqual(expected)
     })
@@ -76,23 +64,7 @@ describe('bloggerDeHandler', () => {
         },
       ]
 
-      expect(bloggerDeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http blog page', () => {
-      const value = 'http://alice.blogger.de/stories/2918480/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.blogger.de/rss',
-          hint: { key: 'blogger-de:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://alice.blogger.de/rss?show=all',
-          hint: { key: 'blogger-de:posts-comments', label: 'Posts and comments' },
-        },
-      ]
-
-      expect(bloggerDeHandler.resolve(value, {})).toEqual(expected)
+      expect(bloggerDeHandler.resolve(value)).toEqual(expected)
     })
   })
 

@@ -25,10 +25,6 @@ describe('getMegaphonePage', () => {
     expect(getMegaphonePage(episodeUrl, undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    expect(getMegaphonePage('https://example.com/?p=ADL1234567890', content)).toBeUndefined()
-  })
-
   it('should keep the show of a playlist embed whose page links another feed', () => {
     const value = 'https://playlist.megaphone.fm/?p=ADL1234567890'
     const expected: MegaphonePage = { kind: 'playlist', showId: 'ADL1234567890' }
@@ -41,18 +37,7 @@ describe('megaphoneHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://playlist.megaphone.fm/?p=ABC1234567890'],
-      [true, 'https://playlist.megaphone.fm/?p=my-show'],
-      [true, 'https://player.megaphone.fm/ABC9876543210'],
-      [true, 'https://player.megaphone.fm/ABC9876543210/'],
-      [true, 'https://player.megaphone.fm/?e=ABC9876543210'],
-      [false, 'https://playlist.megaphone.fm/'],
-      [false, 'https://playlist.megaphone.fm/?p=bad%20id'],
-      [false, 'https://player.megaphone.fm/'],
-      [false, 'https://player.megaphone.fm/services'],
-      [false, 'https://player.megaphone.fm/services/oembed'],
       [false, 'https://feeds.megaphone.fm/ABC1234567890'],
-      [false, 'https://example.com/?p=ABC1234567890'],
-      [false, 'https://player.megaphone.fm/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

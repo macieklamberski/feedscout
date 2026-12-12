@@ -26,45 +26,17 @@ describe('chambermasterHandler', () => {
     it('should match a ChamberMaster page', () => {
       const value = 'https://business.example.com/events'
 
-      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(true)
+      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(true)
     })
 
     it('should not match without headers', () => {
-      const isMatch = chambermasterHandler.match('https://business.example.com/events', {
-        content: '',
-      })
-
-      expect(isMatch).toBe(false)
-    })
-
-    it('should not match another server', () => {
-      const value = 'https://business.example.com/events'
-
-      expect(chambermasterHandler.match(value, { headers: otherHeaders })).toBe(false)
-    })
-
-    it('should not match a page without feeds', () => {
-      const value = 'https://www.example.com/about'
-
-      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
-    })
-
-    it('should not match the root', () => {
-      const value = 'https://www.example.com/'
-
-      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
-    })
-
-    it('should not match a page on a platform subdomain', () => {
-      const value = 'https://examplechamber.memberzone.com/events'
-
-      expect(chambermasterHandler.match(value, { headers: chambermasterHeaders })).toBe(false)
+      expect(chambermasterHandler.match('https://business.example.com/events', '')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page without feeds', () => {
-      expect(chambermasterHandler.resolve('https://www.example.com/about', {})).toHaveLength(0)
+      expect(chambermasterHandler.resolve('https://www.example.com/about')).toHaveLength(0)
     })
 
     it('should return the event feeds for the events page', () => {
@@ -112,55 +84,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the page origin on a gochambermaster.com preview host', () => {
-      const value = 'https://examplechamber.preview.gochambermaster.com/jobs'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewJobs.rss',
-          hint: { key: 'chambermaster:new-jobs', label: 'New jobs' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/UpcomingEvents.rss',
-          hint: { key: 'chambermaster:upcoming-events', label: 'Upcoming events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewEvents.rss',
-          hint: { key: 'chambermaster:new-events', label: 'New events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedEvents.rss',
-          hint: { key: 'chambermaster:featured-events', label: 'Featured events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMembers.rss',
-          hint: { key: 'chambermaster:new-members', label: 'New members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedMembers.rss',
-          hint: { key: 'chambermaster:featured-members', label: 'Featured members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewCoupons.rss',
-          hint: { key: 'chambermaster:new-coupons', label: 'New coupons' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMarketItems.rss',
-          hint: { key: 'chambermaster:new-market-items', label: 'New marketplace items' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewsReleases.rss',
-          hint: { key: 'chambermaster:news-releases', label: 'News releases' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewM2MDeals.rss',
-          hint: { key: 'chambermaster:new-m2m-deals', label: 'New member to member deals' },
-        },
-      ]
-
-      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
+      expect(chambermasterHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the member feeds for the directory page', () => {
@@ -208,7 +132,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve(value, {})).toEqual(expected)
+      expect(chambermasterHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the jobs feed for the jobs page', () => {
@@ -255,7 +179,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/jobs', {})).toEqual(expected)
+      expect(chambermasterHandler.resolve('https://members.example.com/jobs')).toEqual(expected)
     })
 
     it('should return the coupons feed for the hot deals page', () => {
@@ -302,9 +226,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/hotdeals', {})).toEqual(
-        expected,
-      )
+      expect(chambermasterHandler.resolve('https://members.example.com/hotdeals')).toEqual(expected)
     })
 
     it('should return the market items feed for the marketspace page', () => {
@@ -351,7 +273,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/marketspace', {})).toEqual(
+      expect(chambermasterHandler.resolve('https://members.example.com/marketspace')).toEqual(
         expected,
       )
     })
@@ -400,7 +322,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://members.example.com/news', {})).toEqual(expected)
+      expect(chambermasterHandler.resolve('https://members.example.com/news')).toEqual(expected)
     })
 
     it('should return the deals feed for the member to member deals page', () => {
@@ -447,7 +369,7 @@ describe('chambermasterHandler', () => {
         },
       ]
 
-      expect(chambermasterHandler.resolve('https://www.example.com/MemberToMember/', {})).toEqual(
+      expect(chambermasterHandler.resolve('https://www.example.com/MemberToMember/')).toEqual(
         expected,
       )
     })

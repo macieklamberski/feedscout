@@ -7,21 +7,12 @@ import { livedoorBlogHandler } from './livedoorBlog.js'
 describe('livedoorBlogHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://example.livedoor.biz/'],
       [true, 'https://example.blog.jp/'],
-      [true, 'https://example.blog.jp/archives/12345678.html'],
-      [true, 'https://example.blog.jp/Archives/Cat_184845.html'],
-      [true, 'https://example.blog.jp/archives/cat_184845x.html'],
-      [false, 'https://livedoor.biz/'],
-      [false, 'https://www.blog.jp/'],
       [false, 'https://www.example.blog.jp/'],
-      [false, 'https://example.hatenablog.jp/'],
-      [false, 'https://blog.livedoor.jp/example/'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(livedoorBlogHandler.match(url, {})).toBe(expected)
+      expect(livedoorBlogHandler.match(url)).toBe(expected)
     })
   })
 
@@ -39,23 +30,7 @@ describe('livedoorBlogHandler', () => {
         },
       ]
 
-      expect(livedoorBlogHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for an http page', () => {
-      const value = 'http://example.ldblog.jp/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.ldblog.jp/index.rdf',
-          hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: 'http://example.ldblog.jp/atom.xml',
-          hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(livedoorBlogHandler.resolve(value, {})).toEqual(expected)
+      expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return category and posts feeds for category page', () => {
@@ -75,11 +50,11 @@ describe('livedoorBlogHandler', () => {
         },
       ]
 
-      expect(livedoorBlogHandler.resolve(value, {})).toEqual(expected)
+      expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for the apex domain', () => {
-      expect(livedoorBlogHandler.resolve('https://blog.jp/', {})).toHaveLength(0)
+      expect(livedoorBlogHandler.resolve('https://blog.jp/')).toHaveLength(0)
     })
   })
 

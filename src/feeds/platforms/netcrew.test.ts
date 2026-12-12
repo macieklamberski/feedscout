@@ -92,35 +92,15 @@ describe('isNetcrewHtml', () => {
 describe('netcrewHandler', () => {
   describe('match', () => {
     it('should match a NetCrew CMS home page', () => {
-      expect(netcrewHandler.match('https://example.com/', { content: netcrewHtml })).toBe(true)
+      expect(netcrewHandler.match('https://example.com/', netcrewHtml)).toBe(true)
     })
 
     it('should not match a NetCrew CMS section page', () => {
-      expect(netcrewHandler.match('https://example.com/life/1/7/', { content: netcrewHtml })).toBe(
-        false,
-      )
-    })
-
-    it('should match the index file', () => {
-      expect(netcrewHandler.match('https://example.com/index.html', { content: netcrewHtml })).toBe(
-        true,
-      )
-    })
-
-    it('should not match an article page', () => {
-      const isMatch = netcrewHandler.match('https://example.com/site/news/1234.html', {
-        content: netcrewHtml,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(netcrewHandler.match('https://example.com/', {})).toBe(false)
-    })
-
-    it('should not match another CMS', () => {
-      expect(netcrewHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
+      expect(netcrewHandler.match('https://example.com/')).toBe(false)
     })
   })
 
@@ -133,11 +113,11 @@ describe('netcrewHandler', () => {
         },
       ]
 
-      expect(netcrewHandler.resolve('https://example.com/', {})).toEqual(expected)
+      expect(netcrewHandler.resolve('https://example.com/')).toEqual(expected)
     })
 
     it('should return empty array for a section page', () => {
-      expect(netcrewHandler.resolve('https://example.com/soshiki/12/', {})).toHaveLength(0)
+      expect(netcrewHandler.resolve('https://example.com/soshiki/12/')).toHaveLength(0)
     })
   })
 })

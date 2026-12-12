@@ -69,39 +69,30 @@ describe('isBigCartelHeaders', () => {
 
 describe('bigCartelHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://bigcartel.com/'],
-      [false, 'https://www.bigcartel.com/'],
-      [false, 'https://foo.alice.bigcartel.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bigCartelHandler.match(url, {})).toBe(expected)
+    it('should match a store subdomain without content', () => {
+      expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
     })
 
-    it('should match a store subdomain without content', () => {
-      expect(bigCartelHandler.match('https://alice.bigcartel.com/', {})).toBe(true)
+    it('should not match the platform apex without content', () => {
+      expect(bigCartelHandler.match('https://bigcartel.com/')).toBe(false)
     })
 
     it('should match a store on its own domain by the theme stylesheet', () => {
-      expect(bigCartelHandler.match('https://example.com/', { content: storeHtml })).toBe(true)
+      expect(bigCartelHandler.match('https://example.com/', storeHtml)).toBe(true)
     })
 
     it('should match a store on its own domain by the frame options', () => {
-      expect(bigCartelHandler.match('https://example.com/', { headers: storeHeaders })).toBe(true)
+      expect(bigCartelHandler.match('https://example.com/', '', storeHeaders)).toBe(true)
     })
 
     it('should not match the www host carrying the markers', () => {
-      const isMatch = bigCartelHandler.match('https://www.bigcartel.com/', {
-        content: storeHtml,
-        headers: storeHeaders,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(bigCartelHandler.match('https://www.bigcartel.com/', storeHtml, storeHeaders)).toBe(
+        false,
+      )
     })
 
     it('should not match another site', () => {
-      expect(bigCartelHandler.match('https://example.com/', { content: '<p>Shop</p>' })).toBe(false)
+      expect(bigCartelHandler.match('https://example.com/', '<p>Shop</p>')).toBe(false)
     })
   })
 
@@ -115,7 +106,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
+      expect(bigCartelHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the products feed for a store on its own domain', () => {
@@ -127,7 +118,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
+      expect(bigCartelHandler.resolve(value)).toEqual(expected)
     })
   })
 

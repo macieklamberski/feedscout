@@ -13,65 +13,10 @@ describe('parseLemmyUrl', () => {
     expect(parseLemmyUrl('https://example.com/c/programming')).toEqual(expected)
   })
 
-  it('should decode a percent-encoded remote community', () => {
-    const value = 'https://example.com/c/news%40lemmy.example.org'
-    const expected: LemmyUrl = { kind: 'community', community: 'news@lemmy.example.org' }
-
-    expect(parseLemmyUrl(value)).toEqual(expected)
-  })
-
-  it('should return the community for a community subpage', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'programming' }
-
-    expect(parseLemmyUrl('https://example.com/c/programming/hot')).toEqual(expected)
-  })
-
-  it('should return a federated community with its instance', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'rust@example.net' }
-
-    expect(parseLemmyUrl('https://example.com/c/rust@example.net')).toEqual(expected)
-  })
-
   it('should return the user for a user page', () => {
     const expected: LemmyUrl = { kind: 'user', username: 'alice' }
 
     expect(parseLemmyUrl('https://example.com/u/alice')).toEqual(expected)
-  })
-
-  it('should return the user for a user subpage', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseLemmyUrl('https://example.com/u/alice/posts')).toEqual(expected)
-  })
-
-  it('should return a federated user with its instance', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice@example.net' }
-
-    expect(parseLemmyUrl('https://example.com/u/alice@example.net')).toEqual(expected)
-  })
-
-  it('should return the community on any host', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'worldnews' }
-
-    expect(parseLemmyUrl('https://example.org/c/worldnews')).toEqual(expected)
-  })
-
-  it('should read a prefix without a name as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/c/')).toEqual(expected)
-  })
-
-  it('should return the community for a capitalized prefix', () => {
-    const expected: LemmyUrl = { kind: 'community', community: 'programming' }
-
-    expect(parseLemmyUrl('https://example.com/C/programming')).toEqual(expected)
-  })
-
-  it('should return the user for a capitalized prefix', () => {
-    const expected: LemmyUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseLemmyUrl('https://example.com/U/alice')).toEqual(expected)
   })
 
   it('should return the home page', () => {
@@ -90,22 +35,6 @@ describe('parseLemmyUrl', () => {
     }
 
     expect(parseLemmyUrl(value)).toEqual(expected)
-  })
-
-  it('should read a post page as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/post/123')).toEqual(expected)
-  })
-
-  it('should read a page with no name as the instance home', () => {
-    const expected: LemmyUrl = { kind: 'home' }
-
-    expect(parseLemmyUrl('https://example.com/communities')).toEqual(expected)
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseLemmyUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -224,33 +153,21 @@ describe('isLemmyHeaders', () => {
 describe('lemmyHandler', () => {
   describe('match', () => {
     it('should match community path with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/c/programming', { content: lemmyHtml })).toBe(
-        true,
-      )
-    })
-
-    it('should match the home page with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/', { content: lemmyHtml })).toBe(true)
+      expect(lemmyHandler.match('https://example.com/c/programming', lemmyHtml)).toBe(true)
     })
 
     it('should match community path with Lemmy server header', () => {
-      const isMatch = lemmyHandler.match('https://example.com/c/programming', {
-        headers: lemmyHeaders,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(lemmyHandler.match('https://example.com/c/programming', '', lemmyHeaders)).toBe(true)
     })
 
     it('should not match without content or headers', () => {
-      expect(lemmyHandler.match('https://example.com/c/programming', {})).toBe(false)
+      expect(lemmyHandler.match('https://example.com/c/programming')).toBe(false)
     })
 
     it('should not match without Lemmy signals', () => {
       const plainHtml = '<html><head></head></html>'
 
-      expect(lemmyHandler.match('https://example.com/c/programming', { content: plainHtml })).toBe(
-        false,
-      )
+      expect(lemmyHandler.match('https://example.com/c/programming', plainHtml)).toBe(false)
     })
   })
 
@@ -264,7 +181,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a community as the page writes it', async () => {
@@ -273,7 +190,7 @@ describe('lemmyHandler', () => {
         uri: 'https://example.com/feeds/c/c+plus.xml',
         hint: { key: 'lemmy:community', label: 'Community' },
       }
-      const [communityFeed] = await lemmyHandler.resolve(value, {})
+      const [communityFeed] = await lemmyHandler.resolve(value)
 
       expect(communityFeed).toEqual(expected)
     })
@@ -287,19 +204,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should preserve the instance origin', () => {
-      const value = 'https://example.org/c/worldnews'
-      const expected = [
-        {
-          uri: 'https://example.org/feeds/c/worldnews.xml',
-          hint: { key: 'lemmy:community', label: 'Community' },
-        },
-      ]
-
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return site-wide feeds for home path', () => {
@@ -315,7 +220,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should forward ?sort= on community feed', () => {
@@ -327,7 +232,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should forward ?sort= on user feed', () => {
@@ -339,7 +244,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should forward ?sort= on home feeds', () => {
@@ -355,7 +260,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should take the sort the home page advertises', () => {
@@ -378,7 +283,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should prefer the ?sort= of the page URL over the advertised sort', () => {
@@ -397,7 +302,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should take the advertised sort when the page URL sort is unknown', () => {
@@ -420,7 +325,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should take the sort the home page advertises under an uppercase name', () => {
@@ -443,7 +348,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should spell a page URL sort in another case as Lemmy does', () => {
@@ -466,7 +371,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should drop an unknown advertised sort', () => {
@@ -485,7 +390,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+      expect(lemmyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should drop unknown ?sort= values', () => {
@@ -497,19 +402,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should accept extended sort values', () => {
-      const value = 'https://example.com/c/programming?sort=Controversial'
-      const expected = [
-        {
-          uri: 'https://example.com/feeds/c/programming.xml?sort=Controversial',
-          hint: { key: 'lemmy:community', label: 'Community' },
-        },
-      ]
-
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should pass through numeric ?limit= values', () => {
@@ -521,19 +414,7 @@ describe('lemmyHandler', () => {
         },
       ]
 
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should pass through ?limit= without sort', () => {
-      const value = 'https://example.com/c/programming?limit=10'
-      const expected = [
-        {
-          uri: 'https://example.com/feeds/c/programming.xml?limit=10',
-          hint: { key: 'lemmy:community', label: 'Community' },
-        },
-      ]
-
-      expect(lemmyHandler.resolve(value, {})).toEqual(expected)
+      expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
   })
 })

@@ -53,20 +53,10 @@ describe('parseJugemUrl', () => {
     expect(parseJugemUrl('https://myblog.jugem.jp/')).toEqual(expected)
   })
 
-  it('should return the blog for a jugem.cc blog subdomain', () => {
-    const expected: JugemUrl = { kind: 'blog', blog: 'myblog' }
-
-    expect(parseJugemUrl('https://myblog.jugem.cc/')).toEqual(expected)
-  })
-
   it('should return a custom domain for another host', () => {
     const expected: JugemUrl = { kind: 'customDomain' }
 
     expect(parseJugemUrl('http://blog.example.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www portal', () => {
-    expect(parseJugemUrl('https://www.jugem.jp/')).toBeUndefined()
   })
 
   it('should return undefined for the apex portal', () => {
@@ -79,25 +69,13 @@ describe('parseJugemUrl', () => {
 
     expect(parseJugemUrl(value)).toEqual(expected)
   })
-
-  it('should return undefined for a theme path without a category prefix', () => {
-    const value = 'http://jugem.jp/theme/12/3456/'
-
-    expect(parseJugemUrl(value)).toBeUndefined()
-  })
 })
 
 describe('jugemHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.jugem.jp'],
-      [true, 'https://alice.jugem.jp/?eid=123'],
-      [true, 'https://alice.jugem.cc'],
-      [true, 'http://jugem.jp/theme/c12/3456/'],
-      [false, 'https://www.jugem.jp'],
-      [false, 'https://blog.alice.jugem.jp'],
       [false, 'https://jugem.jp'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

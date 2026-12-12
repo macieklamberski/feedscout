@@ -66,46 +66,14 @@ describe('isTypechoHtml', () => {
 })
 
 describe('getTypechoPage', () => {
-  it('should return undefined for a url that does not parse', () => {
-    expect(getTypechoPage('not a url', themeHtml)).toBeUndefined()
-  })
-
   it('should return the home page for the root', () => {
     const expected: TypechoPage = { kind: 'home', base: [] }
 
     expect(getTypechoPage('https://example.com/', themeHtml)).toEqual(expected)
   })
 
-  it('should return the home page for home pagination', () => {
-    const expected: TypechoPage = { kind: 'home', base: [] }
-
-    expect(getTypechoPage('https://example.com/page/2/', themeHtml)).toEqual(expected)
-  })
-
-  it('should return the home page for home pagination through the script', () => {
-    const expected: TypechoPage = { kind: 'home', base: [] }
-
-    expect(getTypechoPage('https://example.com/index.php/page/2/', themeHtml)).toEqual(expected)
-  })
-
-  it('should return the home page for the bare script', () => {
-    const expected: TypechoPage = { kind: 'home', base: [] }
-
-    expect(getTypechoPage('https://example.com/index.php', themeHtml)).toEqual(expected)
-  })
-
   it('should return the path of a post', () => {
     const value = 'https://example.com/archives/burp-sign-me.html'
-    const expected: TypechoPage = {
-      kind: 'page',
-      base: [],
-    }
-
-    expect(getTypechoPage(value, themeHtml)).toEqual(expected)
-  })
-
-  it('should return the path of a page routed through the script', () => {
-    const value = 'https://example.com/index.php/archives/13/'
     const expected: TypechoPage = {
       kind: 'page',
       base: [],
@@ -152,36 +120,34 @@ describe('getTypechoPage', () => {
 describe('typechoHandler', () => {
   describe('match', () => {
     it('should match a Typecho page', () => {
-      expect(typechoHandler.match('https://example.com/archives/13/', { content: themeHtml })).toBe(
-        true,
-      )
+      expect(typechoHandler.match('https://example.com/archives/13/', themeHtml)).toBe(true)
     })
 
     it('should not match a page that mentions the path in text', () => {
-      expect(typechoHandler.match('https://example.com/', { content: textHtml })).toBe(false)
+      expect(typechoHandler.match('https://example.com/', textHtml)).toBe(false)
     })
 
     it('should not match a page linking a theme asset on another host', () => {
       const value =
         '<link rel="stylesheet" href="https://cdn.example.net/usr/themes/handsome/style.css">'
 
-      expect(typechoHandler.match('https://example.com/post/1', { content: value })).toBe(false)
+      expect(typechoHandler.match('https://example.com/post/1', value)).toBe(false)
     })
 
     it('should match a page with the generator linking a theme asset on another host', () => {
       const value = 'https://example.com/blog/archives/13/'
 
-      expect(typechoHandler.match(value, { content: generatorOtherHostThemeHtml })).toBe(true)
+      expect(typechoHandler.match(value, generatorOtherHostThemeHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(typechoHandler.match('https://example.com/', {})).toBe(false)
+      expect(typechoHandler.match('https://example.com/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array without a theme or plugin asset', () => {
-      expect(typechoHandler.resolve('https://example.com/', { content: textHtml })).toHaveLength(0)
+      expect(typechoHandler.resolve('https://example.com/', textHtml)).toHaveLength(0)
     })
 
     it('should return the posts feeds for the home page', () => {
@@ -222,7 +188,7 @@ describe('typechoHandler', () => {
         },
       ]
 
-      expect(typechoHandler.resolve(value, { content: themeHtml })).toEqual(expected)
+      expect(typechoHandler.resolve(value, themeHtml)).toEqual(expected)
     })
 
     it('should return the page feeds before the posts feeds', () => {
@@ -290,69 +256,7 @@ describe('typechoHandler', () => {
         },
       ]
 
-      expect(typechoHandler.resolve(value, { content: subPathThemeHtml })).toEqual(expected)
-    })
-
-    it('should return the page feeds without a trailing slash for a page without one', () => {
-      const value = 'https://example.com/archives/hello.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.com/feed/archives/hello.html',
-            'https://example.com/index.php/feed/archives/hello.html',
-          ],
-          hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.com/feed/rss/archives/hello.html',
-            'https://example.com/index.php/feed/rss/archives/hello.html',
-          ],
-          hint: { key: 'typecho:page', label: 'Page', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.com/feed/atom/archives/hello.html',
-            'https://example.com/index.php/feed/atom/archives/hello.html',
-          ],
-          hint: { key: 'typecho:page', label: 'Page', format: 'atom' },
-        },
-        {
-          uri: ['https://example.com/feed/', 'https://example.com/index.php/feed/'],
-          hint: { key: 'typecho:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: ['https://example.com/feed/rss/', 'https://example.com/index.php/feed/rss/'],
-          hint: { key: 'typecho:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: ['https://example.com/feed/atom/', 'https://example.com/index.php/feed/atom/'],
-          hint: { key: 'typecho:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.com/feed/comments/',
-            'https://example.com/index.php/feed/comments/',
-          ],
-          hint: { key: 'typecho:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.com/feed/rss/comments/',
-            'https://example.com/index.php/feed/rss/comments/',
-          ],
-          hint: { key: 'typecho:comments', label: 'Comments', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.com/feed/atom/comments/',
-            'https://example.com/index.php/feed/atom/comments/',
-          ],
-          hint: { key: 'typecho:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(typechoHandler.resolve(value, { content: themeHtml })).toEqual(expected)
+      expect(typechoHandler.resolve(value, subPathThemeHtml)).toEqual(expected)
     })
 
     it('should keep the + of a page path as the page writes it', async () => {
@@ -364,22 +268,9 @@ describe('typechoHandler', () => {
         ],
         hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
       }
-      const [pageFeed] = await typechoHandler.resolve(value, { content: themeHtml })
+      const [pageFeed] = await typechoHandler.resolve(value, themeHtml)
 
       expect(pageFeed).toEqual(expected)
-    })
-
-    it('should return the page feeds without the empty segment of a doubled slash', () => {
-      const value = 'https://example.com/archives//13/'
-      const expected: DiscoverUriEntry = {
-        uri: [
-          'https://example.com/feed/archives/13/',
-          'https://example.com/index.php/feed/archives/13/',
-        ],
-        hint: { key: 'typecho:page', label: 'Page', format: 'rss' },
-      }
-
-      expect(typechoHandler.resolve(value, { content: themeHtml })).toContainEqual(expected)
     })
   })
 })

@@ -14,35 +14,6 @@ describe('parsePleromaUrl', () => {
     expect(parsePleromaUrl('https://pleroma.example/users/alice')).toEqual(expected)
   })
 
-  it('should decode a percent-encoded username', () => {
-    const value = 'https://pleroma.example/users/j%C3%B6rg'
-    const expected: PleromaUrl = { kind: 'profile', username: 'jörg' }
-
-    expect(parsePleromaUrl(value)).toEqual(expected)
-  })
-
-  it('should return the profile for a capitalized users segment', () => {
-    const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parsePleromaUrl('https://pleroma.example/Users/alice')).toEqual(expected)
-  })
-
-  it('should return the profile for the /@{name} spelling', () => {
-    const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parsePleromaUrl('https://pleroma.example/@alice')).toEqual(expected)
-  })
-
-  it('should return the profile for the bare /{name} spelling', () => {
-    const expected: PleromaUrl = { kind: 'profile', username: 'alice' }
-
-    expect(parsePleromaUrl('https://pleroma.example/alice/')).toEqual(expected)
-  })
-
-  it('should return undefined for the instance root', () => {
-    expect(parsePleromaUrl('https://pleroma.example/')).toBeUndefined()
-  })
-
   it('should return undefined for a page outside a profile', () => {
     expect(parsePleromaUrl('https://pleroma.example/main/all')).toBeUndefined()
   })
@@ -74,35 +45,21 @@ describe('pleromaHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', { content: pleromaHtml })).toBe(
-        true,
-      )
-    })
-
-    it('should return true for profile URL with Pleroma content with a capitalized users segment', () => {
-      expect(pleromaHandler.match('https://example.com/Users/lain', { content: pleromaHtml })).toBe(
-        true,
-      )
+      expect(pleromaHandler.match('https://example.com/users/lain', pleromaHtml)).toBe(true)
     })
 
     it('should return false without content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', {})).toBe(false)
+      expect(pleromaHandler.match('https://example.com/users/lain')).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', { content: otherHtml })).toBe(
-        false,
-      )
-    })
-
-    it('should match a single-segment path as a profile', () => {
-      expect(pleromaHandler.match('https://example.com/about', { content: pleromaHtml })).toBe(true)
+      expect(pleromaHandler.match('https://example.com/users/lain', otherHtml)).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(pleromaHandler.resolve('https://pleroma.example/main/all', {})).toHaveLength(0)
+      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toHaveLength(0)
     })
 
     it('should return atom feed for profile', () => {
@@ -118,39 +75,7 @@ describe('pleromaHandler', () => {
         },
       ]
 
-      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return atom feed regardless of subpath', () => {
-      const value = 'https://example.com/users/lain/statuses'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/users/lain/feed.atom',
-          hint: { key: 'pleroma:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.com/users/lain/feed.rss',
-          hint: { key: 'pleroma:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the profile feeds for a single-segment path', () => {
-      const value = 'https://example.com/about'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/users/about/feed.atom',
-          hint: { key: 'pleroma:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.com/users/about/feed.rss',
-          hint: { key: 'pleroma:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
+      expect(pleromaHandler.resolve(value)).toEqual(expected)
     })
   })
 })

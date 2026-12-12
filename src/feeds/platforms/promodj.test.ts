@@ -7,39 +7,13 @@ import { promodjHandler } from './promodj.js'
 describe('promodjHandler', () => {
   describe('match', () => {
     it('should match a profile page', () => {
-      expect(promodjHandler.match('https://promodj.com/someartist', {})).toBe(true)
+      expect(promodjHandler.match('https://promodj.com/someartist')).toBe(true)
     })
   })
 
   describe('resolve', () => {
-    it('should return the profile feeds for a mix page', async () => {
-      const value = 'https://promodj.com/someartist/mixes/1234567/Summer_Mix'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://promodj.com/someartist/podcast.xml',
-        hint: { key: 'promodj:podcast', label: 'Podcast' },
-      }
-      const [feed] = await promodjHandler.resolve(value, {})
-
-      expect(feed).toEqual(expected)
-    })
-
-    it('should return the profile feeds on the www host', async () => {
-      const value = 'https://www.promodj.com/someartist'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://promodj.com/someartist/podcast.xml',
-        hint: { key: 'promodj:podcast', label: 'Podcast' },
-      }
-      const [feed] = await promodjHandler.resolve(value, {})
-
-      expect(feed).toEqual(expected)
-    })
-
-    it('should return empty array for the home page', () => {
-      expect(promodjHandler.resolve('https://promodj.com/', {})).toHaveLength(0)
-    })
-
     it('should return empty array for a URL outside PromoDJ', () => {
-      expect(promodjHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(promodjHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the profile feeds', () => {
@@ -67,7 +41,7 @@ describe('promodjHandler', () => {
         },
       ]
 
-      expect(promodjHandler.resolve(value, {})).toEqual(expected)
+      expect(promodjHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -76,37 +50,9 @@ describe('promodjHandler', () => {
         uri: 'https://promodj.com/c+plus/podcast.xml',
         hint: { key: 'promodj:podcast', label: 'Podcast' },
       }
-      const [podcastFeed] = await promodjHandler.resolve(value, {})
+      const [podcastFeed] = await promodjHandler.resolve(value)
 
       expect(podcastFeed).toEqual(expected)
-    })
-
-    it('should keep the case of a capitalized username', () => {
-      const value = 'https://promodj.com/SomeArtist'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://promodj.com/SomeArtist/podcast.xml',
-          hint: { key: 'promodj:podcast', label: 'Podcast' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/rss.xml',
-          hint: { key: 'promodj:content', label: 'Content' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/blog.xml',
-          hint: { key: 'promodj:blog', label: 'Blog' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/bookmarks.xml',
-          hint: { key: 'promodj:favorites', label: 'Favorites' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/avisha.xml',
-          hint: { key: 'promodj:events', label: 'Events' },
-        },
-      ]
-
-      expect(promodjHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

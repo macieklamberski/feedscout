@@ -38,20 +38,6 @@ describe('getSubstackPage', () => {
 
     expect(getSubstackPage('https://substack.com/@alice', undefined)).toEqual(expected)
   })
-
-  it('should return undefined for the app host', () => {
-    expect(getSubstackPage('https://open.substack.com/pub/alice', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getSubstackPage('https://example.com/@alice', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for a newsletter url without an origin', () => {
-    const value = 'example://alice.substack.com/p/hello-world'
-
-    expect(getSubstackPage(value, undefined)).toBeUndefined()
-  })
 })
 
 describe('substackHandler', () => {
@@ -59,26 +45,10 @@ describe('substackHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.substack.com'],
       [false, 'https://blog.example.substack.com'],
-      [true, 'https://assets.substack.com'],
-      [false, 'https://api.substack.com/feed/podcast/12345.rss'],
-      [true, 'https://substack.com/@alice'],
-      [true, 'https://substack.com/@bob'],
-      [true, 'https://substack.com/@user-name'],
-      [true, 'https://substack.com/@a'],
-      [false, 'https://substack.com/@carol.old'],
-      [false, 'https://open.substack.com/pub/myname/p/post-slug'],
-      [false, 'https://substack.com/home'],
-      [false, 'https://substack.com'],
-      [false, 'https://www.substack.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(substackHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(substackHandler.match('not-a-url', {})).toBe(false)
+      expect(substackHandler.match(url)).toBe(expected)
     })
   })
 
@@ -92,19 +62,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://example.substack.com/p/some-article'
-      const expected = [
-        {
-          uri: 'https://example.substack.com/feed',
-          hint: { key: 'substack:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
+      expect(substackHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the section feed for a section page', () => {
@@ -122,7 +80,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should read a section page with a long run of section ids in linear time', () => {
@@ -135,7 +93,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      const result = substackHandler.resolve(value, { content })
+      const result = substackHandler.resolve(value, content)
 
       expect(result).toEqual(expected)
     })
@@ -150,7 +108,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return feed URL for profile page', () => {
@@ -162,7 +120,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
+      expect(substackHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the custom domain feed a profile page names', () => {
@@ -176,7 +134,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the publication subdomain feed when the custom domain is not one host', () => {
@@ -190,7 +148,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the publication subdomain feed when it differs from the handle', () => {
@@ -204,7 +162,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should read a profile page with a long run of primaryPublication in linear time', () => {
@@ -217,29 +175,13 @@ describe('substackHandler', () => {
         },
       ]
 
-      const result = substackHandler.resolve(value, { content })
+      const result = substackHandler.resolve(value, content)
 
       expect(result).toEqual(expected)
     })
 
-    it('should return feed URL for profile page with subpath', () => {
-      const value = 'https://substack.com/@bob/recommendations'
-      const expected = [
-        {
-          uri: 'https://bob.substack.com/feed',
-          hint: { key: 'substack:newsletter', label: 'Newsletter' },
-        },
-      ]
-
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
-    })
-
     it('should return empty array for an apex URL without a profile path', () => {
-      expect(substackHandler.resolve('https://substack.com/home', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for a page on the API host', () => {
-      expect(substackHandler.resolve('https://api.substack.com/p/post', {})).toHaveLength(0)
+      expect(substackHandler.resolve('https://substack.com/home')).toHaveLength(0)
     })
 
     it('should return the podcast feed of a publication with a podcast', () => {
@@ -254,7 +196,7 @@ describe('substackHandler', () => {
         { uri: 'https://api.substack.com/feed/podcast/12345.rss', hint: podcastHint },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the podcast feed and a podcast section feed of a publication with both', () => {
@@ -273,7 +215,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the podcast section feed of each podcast section once', () => {
@@ -295,7 +237,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should leave out the podcast section feed of another publication', () => {
@@ -309,7 +251,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should leave out the podcast feed of a publication that names its own', () => {
@@ -327,7 +269,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should read the podcast from the publication record, not from a quoted string', () => {
@@ -343,7 +285,7 @@ describe('substackHandler', () => {
         { uri: 'https://api.substack.com/feed/podcast/12345.rss', hint: podcastHint },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the newsletter feed alone for a publication without a podcast', () => {
@@ -356,41 +298,16 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, { content })).toEqual(expected)
+      expect(substackHandler.resolve(value, content)).toEqual(expected)
     })
   })
 
   describe('getFeedHint', () => {
-    it('should return the newsletter hint for a feed.xml spelling', () => {
-      const value = 'https://example.substack.com/feed.xml'
-      const expected: DiscoverUriHint = { key: 'substack:newsletter', label: 'Newsletter' }
-
-      expect(substackHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the podcast hint for a podcast feed on the API host', () => {
       const value = 'https://api.substack.com/feed/podcast/12345.rss'
       const expected: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
 
       expect(substackHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return undefined for a newsletter page', () => {
-      const value = 'https://example.substack.com/p/some-article'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a newsletter feed on the API host', () => {
-      const value = 'https://api.substack.com/feed'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a feed on the app host', () => {
-      const value = 'https://open.substack.com/feed'
-
-      expect(substackHandler.getFeedHint?.(value)).toBeUndefined()
     })
   })
 

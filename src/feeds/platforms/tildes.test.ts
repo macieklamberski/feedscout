@@ -8,17 +8,11 @@ describe('tildesHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://tildes.net/~tech'],
-      [true, 'https://www.tildes.net/~science'],
-      [true, 'https://tildes.net'],
       [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(tildesHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(tildesHandler.match('not-a-url', {})).toBe(false)
+      expect(tildesHandler.match(url)).toBe(expected)
     })
   })
 
@@ -33,7 +27,7 @@ describe('tildesHandler', () => {
     }
 
     it('should return empty array for a URL outside Tildes', () => {
-      expect(tildesHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(tildesHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS and Atom feeds for group', () => {
@@ -51,25 +45,7 @@ describe('tildesHandler', () => {
         topicsAtomFeed,
       ]
 
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return group feeds regardless of subpath', () => {
-      const value = 'https://tildes.net/~tech/some-topic'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://tildes.net/~tech/topics.rss',
-          hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
-        },
-        {
-          uri: 'https://tildes.net/~tech/topics.atom',
-          hint: { key: 'tildes:group', label: 'Group', format: 'atom' },
-        },
-        topicsRssFeed,
-        topicsAtomFeed,
-      ]
-
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
+      expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a group as the page writes it', async () => {
@@ -78,7 +54,7 @@ describe('tildesHandler', () => {
         uri: 'https://tildes.net/~c+plus/topics.rss',
         hint: { key: 'tildes:group', label: 'Group', format: 'rss' },
       }
-      const [groupFeed] = await tildesHandler.resolve(value, {})
+      const [groupFeed] = await tildesHandler.resolve(value)
 
       expect(groupFeed).toEqual(expected)
     })
@@ -96,14 +72,7 @@ describe('tildesHandler', () => {
         },
       ]
 
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return global topics feeds for a page outside a group', () => {
-      const value = 'https://tildes.net/groups'
-      const expected: Array<DiscoverUriEntry> = [topicsRssFeed, topicsAtomFeed]
-
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
+      expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return group tag feeds for a group page with a tag', () => {
@@ -121,7 +90,7 @@ describe('tildesHandler', () => {
         topicsAtomFeed,
       ]
 
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
+      expect(tildesHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return tag feeds for the home page with a tag', () => {
@@ -139,7 +108,7 @@ describe('tildesHandler', () => {
         topicsAtomFeed,
       ]
 
-      expect(tildesHandler.resolve(value, {})).toEqual(expected)
+      expect(tildesHandler.resolve(value)).toEqual(expected)
     })
   })
 

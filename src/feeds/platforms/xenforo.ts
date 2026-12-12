@@ -41,11 +41,7 @@ const getConfigBase = (url: string, content: string | undefined): Array<string> 
   return basePath.split('/').slice(1)
 }
 
-export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
-  if (!parseUrl(url)) {
-    return
-  }
-
+export const parseXenforoUrl = (url: string): XenforoUrl => {
   const page = xenforo.pages.readUrl(url, { isAnyHost: true })
 
   // A board is routinely mounted under a sub-path such as `/community`, in front of the route.
@@ -57,15 +53,8 @@ export const parseXenforoUrl = (url: string): XenforoUrl | undefined => {
   return { kind: 'board' }
 }
 
-export const getXenforoPage = (
-  url: string,
-  content: string | undefined,
-): XenforoPage | undefined => {
+export const getXenforoPage = (url: string, content: string | undefined): XenforoPage => {
   const parsed = parseXenforoUrl(url)
-
-  if (!parsed) {
-    return
-  }
 
   if (parsed.kind === 'forum') {
     return parsed
@@ -76,18 +65,14 @@ export const getXenforoPage = (
 
 export const xenforoHandler: PlatformHandler = {
   match: (url, { content, headers }) => {
-    if (!hasMarker(content, headers, { html: isXenforoHtml }, url)) {
-      return false
-    }
-
-    return parseXenforoUrl(url) !== undefined
+    return hasMarker(content, headers, { html: isXenforoHtml }, url)
   },
 
   resolve: (url, { content }) => {
     const page = getXenforoPage(url, content)
     const match = xenforo.pages.readUrl(url, { isAnyHost: true })
 
-    if (!page || !match) {
+    if (!match) {
       return []
     }
 

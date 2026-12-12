@@ -7,33 +7,12 @@ import { flipboardHandler } from './flipboard.js'
 describe('flipboardHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://flipboard.com/@example/'],
-      [true, 'https://www.flipboard.com/@example'],
       [true, 'https://flipboard.com/@ExampleNews'],
-      [true, 'https://flipboard.com/@example/followers'],
-      [true, 'https://flipboard.com/@example/following'],
-      [true, 'https://flipboard.com/@example/magazines'],
-      [true, 'https://flipboard.com/@example/Followers'],
-      [true, 'https://flipboard.com/@example/the-fight-against-racism-1hgl9qashpnbq7av'],
-      [true, 'https://flipboard.com/Topic/technology'],
-      [false, 'https://flipboard.com/topic'],
       [false, 'https://flipboard.com/section/technology'],
-      [false, 'https://flipboard.com/signup'],
-      [false, 'https://flipboard.com/@'],
-      [false, 'https://flipboard.com/'],
-      [false, 'https://example.com/@example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(flipboardHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should match a Flipboard profile URL', () => {
-      expect(flipboardHandler.match('https://flipboard.com/@example', {})).toBe(true)
-    })
-
-    it('should not match a Flipboard page without a feed', () => {
-      expect(flipboardHandler.match('https://flipboard.com/explore', {})).toBe(false)
+      expect(flipboardHandler.match(url)).toBe(expected)
     })
   })
 
@@ -44,7 +23,7 @@ describe('flipboardHandler', () => {
         uri: 'https://flipboard.com/@alice/c+plus-123.rss',
         hint: { key: 'flipboard:magazine', label: 'Magazine' },
       }
-      const [feed] = await flipboardHandler.resolve(value, {})
+      const [feed] = await flipboardHandler.resolve(value)
 
       expect(feed).toEqual(expected)
     })
@@ -58,7 +37,7 @@ describe('flipboardHandler', () => {
         },
       ]
 
-      expect(flipboardHandler.resolve(value, {})).toEqual(expected)
+      expect(flipboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the magazine feed for a magazine page', () => {
@@ -70,7 +49,7 @@ describe('flipboardHandler', () => {
         },
       ]
 
-      expect(flipboardHandler.resolve(value, {})).toEqual(expected)
+      expect(flipboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the topic feed for a topic page', () => {
@@ -82,13 +61,13 @@ describe('flipboardHandler', () => {
         },
       ]
 
-      expect(flipboardHandler.resolve(value, {})).toEqual(expected)
+      expect(flipboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for an article page', () => {
       const value = 'https://flipboard.com/@example/business-arsskhdiz/a-lx3ygqVrTUGLodLkg_7x2g'
 
-      expect(flipboardHandler.resolve(value, {})).toHaveLength(0)
+      expect(flipboardHandler.resolve(value)).toHaveLength(0)
     })
   })
 

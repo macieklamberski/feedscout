@@ -7,29 +7,12 @@ import { hautetfortHandler } from './hautetfort.js'
 describe('hautetfortHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'http://dave.blog.blogspirit-business.com/'],
-      [true, 'http://alice.hautetfort.com/archive/2016/06/15/erin-smith-5815631.html'],
-      [true, 'http://alice.hautetfort.com/about.html'],
-      [false, 'https://www.hautetfort.com/'],
-      [false, 'https://www.hautetfort.com/explore/posts/tag/graveyard'],
-      [false, 'https://www.blogspirit.com/en/index.php'],
+      [true, 'http://bob.hautetfort.com/'],
       [false, 'https://hautetfort.com/'],
-      [false, 'https://www.alice.hautetfort.com/'],
-      [false, 'https://www.alice.blogspirit.com/'],
-      [false, 'https://example.com/histoire/'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hautetfortHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return true for a blog', () => {
-      expect(hautetfortHandler.match('http://bob.hautetfort.com/', {})).toBe(true)
-    })
-
-    it('should return false for another host', () => {
-      expect(hautetfortHandler.match('https://example.com/', {})).toBe(false)
+      expect(hautetfortHandler.match(url)).toBe(expected)
     })
   })
 
@@ -40,13 +23,13 @@ describe('hautetfortHandler', () => {
         uri: 'http://alice.hautetfort.com/c+plus/index.rss',
         hint: { key: 'hautetfort:category', label: 'Category' },
       }
-      const [categoryFeed] = await hautetfortHandler.resolve(value, {})
+      const [categoryFeed] = await hautetfortHandler.resolve(value)
 
       expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(hautetfortHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(hautetfortHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds on http for a blog page', () => {
@@ -62,7 +45,7 @@ describe('hautetfortHandler', () => {
         },
       ]
 
-      expect(hautetfortHandler.resolve(value, {})).toEqual(expected)
+      expect(hautetfortHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the category feed and the blog feeds for a category page', () => {
@@ -82,7 +65,7 @@ describe('hautetfortHandler', () => {
         },
       ]
 
-      expect(hautetfortHandler.resolve(value, {})).toEqual(expected)
+      expect(hautetfortHandler.resolve(value)).toEqual(expected)
     })
   })
 

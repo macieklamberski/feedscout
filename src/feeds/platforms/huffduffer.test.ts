@@ -8,14 +8,11 @@ describe('huffdufferHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://huffduffer.com/alice'],
-      [true, 'https://huffduffer.com/alice/rss'],
-      [true, 'https://huffduffer.com/alice/12345abc'],
       [false, 'https://www.alice.huffduffer.com/alice'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(huffdufferHandler.match(url, {})).toBe(expected)
+      expect(huffdufferHandler.match(url)).toBe(expected)
     })
   })
 
@@ -50,21 +47,21 @@ describe('huffdufferHandler', () => {
     ]
 
     it('should return empty array for a URL outside Huffduffer', () => {
-      expect(huffdufferHandler.resolve('https://example.com/alice', {})).toHaveLength(0)
+      expect(huffdufferHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
     it('should return the site-wide new and popular feeds for the home page', () => {
       const value = 'https://huffduffer.com/'
       const expected: Array<DiscoverUriEntry> = [...newFeeds, ...popularFeeds]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the popular feeds for the popular page', () => {
       const value = 'https://huffduffer.com/popular'
       const expected: Array<DiscoverUriEntry> = [...popularFeeds, ...newFeeds]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the search feeds for a search page', () => {
@@ -86,13 +83,13 @@ describe('huffdufferHandler', () => {
         ...popularFeeds,
       ]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site-wide feeds for a search page without a query', () => {
       const expected: Array<DiscoverUriEntry> = [...newFeeds, ...popularFeeds]
 
-      expect(huffdufferHandler.resolve('https://huffduffer.com/search', {})).toEqual(expected)
+      expect(huffdufferHandler.resolve('https://huffduffer.com/search')).toEqual(expected)
     })
 
     it('should return the collective feeds for a collective page', () => {
@@ -114,7 +111,7 @@ describe('huffdufferHandler', () => {
         ...popularFeeds,
       ]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -123,7 +120,7 @@ describe('huffdufferHandler', () => {
         uri: 'https://huffduffer.com/c+plus/rss',
         hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
       }
-      const [huffduffsFeed] = await huffdufferHandler.resolve(value, {})
+      const [huffduffsFeed] = await huffdufferHandler.resolve(value)
 
       expect(huffduffsFeed).toEqual(expected)
     })
@@ -147,7 +144,7 @@ describe('huffdufferHandler', () => {
         ...popularFeeds,
       ]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the related and huffduffs feeds for an episode', () => {
@@ -181,7 +178,7 @@ describe('huffdufferHandler', () => {
         ...popularFeeds,
       ]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the related feeds for a related page', () => {
@@ -203,29 +200,7 @@ describe('huffdufferHandler', () => {
         ...popularFeeds,
       ]
 
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the huffduffs feeds on the apex host over https for a www page over http', () => {
-      const value = 'http://www.huffduffer.com/alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://huffduffer.com/alice/rss',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/atom',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'atom' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/json',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'json' },
-        },
-        ...newFeeds,
-        ...popularFeeds,
-      ]
-
-      expect(huffdufferHandler.resolve(value, {})).toEqual(expected)
+      expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
   })
 

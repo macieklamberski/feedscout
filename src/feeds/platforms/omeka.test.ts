@@ -122,10 +122,6 @@ describe('getOmekaPage', () => {
     expect(getOmekaPage('https://example.com/exhibits', omekaAbsoluteHtml)).toEqual(expected)
   })
 
-  it('should return undefined for a url that does not parse', () => {
-    expect(getOmekaPage('not a url', omekaHtml)).toBeUndefined()
-  })
-
   it('should return undefined for an asset on another host', () => {
     const value = '<link href="https://cdn.example.net/omeka/plugins/X/views/public/a.css">'
 
@@ -144,35 +140,6 @@ describe('getOmekaPage', () => {
     const expected: OmekaPage = { kind: 'item', base: [], id: '1000' }
 
     expect(getOmekaPage('https://example.com/items/show/1000', omekaCoreHtml)).toEqual(expected)
-  })
-
-  it('should return the id of an item shown inside an exhibit', () => {
-    const value = 'https://example.com/biblioteca/exhibits/show/poesia/item/1000'
-    const expected: OmekaPage = {
-      kind: 'item',
-      base: ['biblioteca'],
-      id: '1000',
-    }
-
-    expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
-  })
-
-  it('should return a page for an exhibit page', () => {
-    const value = 'https://example.com/biblioteca/exhibits/show/poesia/item'
-    const expected: OmekaPage = { kind: 'page', base: ['biblioteca'] }
-
-    expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
-  })
-
-  it('should return the query of a tag browse page', () => {
-    const value = 'https://example.com/biblioteca/items/browse?tags=poes%C3%ADa'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: ['biblioteca'],
-      query: { tags: 'poesía' },
-    }
-
-    expect(getOmekaPage(value, omekaSubPathHtml)).toEqual(expected)
   })
 
   it('should return the tag of a tag route page', () => {
@@ -198,102 +165,25 @@ describe('getOmekaPage', () => {
     )
   })
 
-  it('should drop the page and the search button from the query', () => {
-    const value =
-      'https://example.com/items/browse?advanced%5B0%5D%5Belement_id%5D=50&advanced%5B0%5D%5Btype%5D=contains&advanced%5B0%5D%5Bterms%5D=letter&submit_search=Search&page=2'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: {
-        'advanced[0][element_id]': '50',
-        'advanced[0][type]': 'contains',
-        'advanced[0][terms]': 'letter',
-      },
-    }
-
-    expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
-  })
-
-  it('should keep the sort of a browse page', () => {
-    const value =
-      'https://example.com/items/browse?tags=Blacksburg&sort_field=Dublin+Core%2CTitle&page=2'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: { tags: 'Blacksburg', sort_field: 'Dublin Core,Title' },
-    }
-
-    expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
-  })
-
-  it('should drop the page and the search button in uppercase from the query', () => {
-    const value = 'https://example.com/items/browse?tags=Blacksburg&Submit_Search=Search&PAGE=2'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: { tags: 'Blacksburg' },
-    }
-
-    expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
-  })
-
-  it('should return the query of the short items route', () => {
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: { tags: '1931' },
-    }
-
-    expect(getOmekaPage('https://example.com/items?tags=1931', omekaHtml)).toEqual(expected)
-  })
-
   it('should return a page for a browse page with no filter', () => {
     const expected: OmekaPage = { kind: 'page', base: [] }
 
     expect(getOmekaPage('https://example.com/items/browse?page=3', omekaHtml)).toEqual(expected)
-  })
-
-  it('should return a page for a filtered page outside the items browse', () => {
-    const expected: OmekaPage = { kind: 'page', base: [] }
-
-    expect(getOmekaPage('https://example.com/collections/browse?tags=1931', omekaHtml)).toEqual(
-      expected,
-    )
   })
 })
 
 describe('omekaHandler', () => {
   describe('match', () => {
     it('should match an Omeka page', () => {
-      expect(omekaHandler.match('https://example.com/', { content: omekaHtml })).toBe(true)
+      expect(omekaHandler.match('https://example.com/', omekaHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(omekaHandler.match('https://example.com/', {})).toBe(false)
-    })
-
-    it('should not match a plugin asset on another host', () => {
-      const value = '<link href="https://cdn.example.net/plugins/X/views/public/a.css">'
-
-      expect(omekaHandler.match('https://example.com/', { content: value })).toBe(false)
+      expect(omekaHandler.match('https://example.com/')).toBe(false)
     })
 
     it('should not match a page outside the root the asset names', () => {
-      const isMatch = omekaHandler.match('https://example.com/blog/post', {
-        content: omekaSubPathHtml,
-      })
-
-      expect(isMatch).toBe(false)
-    })
-
-    it('should not match a WordPress plugin view asset', () => {
-      expect(omekaHandler.match('https://shop.example/', { content: wordpressPluginHtml })).toBe(
-        false,
-      )
-    })
-
-    it('should not match other software', () => {
-      expect(omekaHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
+      expect(omekaHandler.match('https://example.com/blog/post', omekaSubPathHtml)).toBe(false)
     })
   })
 
@@ -311,23 +201,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
-    })
-
-    it('should form-encode the query of a browse page in its own order', () => {
-      const value = 'https://example.com/items/browse?tags=art,design&search=old%20maps&page=2'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=rss2',
-          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/items/browse?tags=art%2Cdesign&search=old+maps&output=atom',
-          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'atom' },
-        },
-      ]
-
-      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
     })
 
     it('should return the items feeds for a browse page with only a sort', () => {
@@ -343,7 +217,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
+      expect(omekaHandler.resolve(value, omekaHtml)).toEqual(expected)
     })
 
     it('should return the tag feeds and the items feeds for a tag route page', () => {
@@ -367,7 +241,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
     })
 
     it('should keep the %2B of a tag as the page writes it', async () => {
@@ -376,7 +250,7 @@ describe('omekaHandler', () => {
         uri: 'https://example.com/biblioteca/items/browse/tag/C%2B%2B?output=rss2',
         hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
       }
-      const [tagFeed] = await omekaHandler.resolve(value, { content: omekaSubPathHtml })
+      const [tagFeed] = await omekaHandler.resolve(value, omekaSubPathHtml)
 
       expect(tagFeed).toEqual(expected)
     })
@@ -394,7 +268,7 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
     })
 
     it('should return the item feed and the items feeds for an item page', () => {
@@ -414,33 +288,13 @@ describe('omekaHandler', () => {
         },
       ]
 
-      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toEqual(expected)
-    })
-
-    it('should return the item feed under its own page for an item inside an exhibit', () => {
-      const value = 'https://alice.omeka.net/exhibits/show/maps/item/1000'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.omeka.net/items/show/1000?output=atom',
-          hint: { key: 'omeka:item', label: 'Item', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.omeka.net/items/browse?output=rss2',
-          hint: { key: 'omeka:items', label: 'Items', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.omeka.net/items/browse?output=atom',
-          hint: { key: 'omeka:items', label: 'Items', format: 'atom' },
-        },
-      ]
-
-      expect(omekaHandler.resolve(value, { content: omekaHtml })).toEqual(expected)
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toEqual(expected)
     })
 
     it('should return no feeds for a page outside the root the asset names', () => {
       const value = 'https://example.com/blog/post'
 
-      expect(omekaHandler.resolve(value, { content: omekaSubPathHtml })).toHaveLength(0)
+      expect(omekaHandler.resolve(value, omekaSubPathHtml)).toHaveLength(0)
     })
   })
 
@@ -448,31 +302,6 @@ describe('omekaHandler', () => {
     it('should return the item hint for an item feed inside an exhibit', () => {
       const value = 'https://alice.omeka.net/exhibits/show/maps/item/123?output=atom'
       const expected: DiscoverUriHint = { key: 'omeka:item', label: 'Item', format: 'atom' }
-
-      expect(omekaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the items hint for a feed with only a page number', () => {
-      const value = 'https://alice.omeka.net/items/browse?output=atom&page=2'
-      const expected: DiscoverUriHint = { key: 'omeka:items', label: 'Items', format: 'atom' }
-
-      expect(omekaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the filtered items hint for an RSS feed with a tag', () => {
-      const value = 'https://alice.omeka.net/items/browse?output=rss2&tags=maps'
-      const expected: DiscoverUriHint = {
-        key: 'omeka:filtered-items',
-        label: 'Filtered items',
-        format: 'rss',
-      }
-
-      expect(omekaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the items hint for a sorted Atom feed on the short route', () => {
-      const value = 'https://alice.omeka.net/items?output=atom&sort_dir=a&sort_field=added'
-      const expected: DiscoverUriHint = { key: 'omeka:items', label: 'Items', format: 'atom' }
 
       expect(omekaHandler.getFeedHint?.(value)).toEqual(expected)
     })

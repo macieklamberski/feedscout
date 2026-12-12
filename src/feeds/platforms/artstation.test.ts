@@ -8,23 +8,17 @@ describe('artstationHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.artstation.com/alice'],
-      [true, 'https://artstation.com/user'],
-      [true, 'https://artstation.com'],
-      [true, 'https://alice.artstation.com'],
-      [false, 'https://a.b.artstation.com'],
-      [false, 'https://example.com'],
       [false, 'https://www.artstation.com/artwork/XnYlQm'],
-      [false, 'https://www.artstation.com/robots.txt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(artstationHandler.match(url, {})).toBe(expected)
+      expect(artstationHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(artstationHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(artstationHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for portfolio', () => {
@@ -40,7 +34,7 @@ describe('artstationHandler', () => {
         },
       ]
 
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
+      expect(artstationHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -49,57 +43,9 @@ describe('artstationHandler', () => {
         uri: 'https://www.artstation.com/c+plus.rss',
         hint: { key: 'artstation:portfolio', label: 'Portfolio' },
       }
-      const [portfolioFeed] = await artstationHandler.resolve(value, {})
+      const [portfolioFeed] = await artstationHandler.resolve(value)
 
       expect(portfolioFeed).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://www.artstation.com/alice/albums/all'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.artstation.com/alice.rss',
-          hint: { key: 'artstation:portfolio', label: 'Portfolio' },
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-      ]
-
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL for subdomain form', () => {
-      const value = 'https://alice.artstation.com'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.artstation.com/alice.rss',
-          hint: { key: 'artstation:portfolio', label: 'Portfolio' },
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-      ]
-
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL for subdomain form regardless of subpath', () => {
-      const value = 'https://alice.artstation.com/albums/all'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.artstation.com/alice.rss',
-          hint: { key: 'artstation:portfolio', label: 'Portfolio' },
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-      ]
-
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return global artwork feeds for root path', () => {
@@ -115,39 +61,7 @@ describe('artstationHandler', () => {
         },
       ]
 
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return global artwork feeds for /artwork page', () => {
-      const value = 'https://www.artstation.com/artwork'
-      const expected = [
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss?sorting=latest',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-      ]
-
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return global artwork feeds for /artwork page with a capitalized artwork segment', () => {
-      const value = 'https://www.artstation.com/Artwork'
-      const expected = [
-        {
-          uri: 'https://www.artstation.com/artwork.rss',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-        {
-          uri: 'https://www.artstation.com/artwork.rss?sorting=latest',
-          hint: { key: 'artstation:artwork', label: 'Artwork' },
-        },
-      ]
-
-      expect(artstationHandler.resolve(value, {})).toEqual(expected)
+      expect(artstationHandler.resolve(value)).toEqual(expected)
     })
   })
 

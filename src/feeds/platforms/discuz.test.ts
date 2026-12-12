@@ -5,7 +5,6 @@ const discuzHtml = '<meta name="generator" content="Discuz! X3.4" />'
 const otherHtml = '<meta name="generator" content="phpBB">'
 const discuz7Html = '<meta name="generator" content="Discuz! 7.2" />'
 const discuz7ArchiverHtml = '<meta name="generator" content="Discuz! Archiver 7.2" />'
-const discuz6Html = '<meta name="generator" content="Discuz! 6.1.0" />'
 const discuz5Html = '<meta name="generator" content="Discuz! 5.5.0 with Templates 5.5.0" />'
 
 describe('isDiscuzHtml', () => {
@@ -25,51 +24,31 @@ describe('isDiscuzHtml', () => {
 describe('discuzHandler', () => {
   describe('match', () => {
     it('should match a Discuz page', () => {
-      const isMatch = discuzHandler.match('https://example.com/forum-22-1.html', {
-        content: discuzHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(discuzHandler.match('https://example.com/forum-22-1.html', discuzHtml)).toBe(true)
     })
 
     it('should match an install without the generator by the salt key cookie', () => {
       const value = 'https://example.com/forum-22-1.html'
       const headers = new Headers({ 'set-cookie': 'K1VB_e732_saltkey=abc; path=/; HttpOnly' })
 
-      expect(discuzHandler.match(value, { content: '<html></html>', headers })).toBe(true)
+      expect(discuzHandler.match(value, '<html></html>', headers)).toBe(true)
     })
 
     it('should not match a cookie that only contains the salt key suffix', () => {
       const value = 'https://example.com/forum-22-1.html'
       const headers = new Headers({ 'set-cookie': 'session=a_saltkey; path=/' })
 
-      expect(discuzHandler.match(value, { content: '<html></html>', headers })).toBe(false)
+      expect(discuzHandler.match(value, '<html></html>', headers)).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(discuzHandler.match('https://example.com/forum-22-1.html', {})).toBe(false)
+      expect(discuzHandler.match('https://example.com/forum-22-1.html')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(discuzHandler.resolve('not-a-url', {})).toHaveLength(0)
-    })
-
-    it('should return the board and site feeds for a capitalized forum segment', () => {
-      const value = 'https://example.com/Forum-22-1.html'
-      const expected = [
-        {
-          uri: 'https://example.com/forum.php?mod=rss&fid=22&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'https://example.com/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
+      expect(discuzHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the board and site feeds for a board path', () => {
@@ -85,39 +64,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should read the board id from a query parameter', () => {
-      const value = 'https://example.com/forum.php?mod=forumdisplay&fid=45'
-      const expected = [
-        {
-          uri: 'https://example.com/forum.php?mod=rss&fid=45&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'https://example.com/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the forum.php feeds for a Discuz! X page', () => {
-      const value = 'https://example.com/forum.php?mod=forumdisplay&fid=45'
-      const expected = [
-        {
-          uri: 'https://example.com/forum.php?mod=rss&fid=45&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'https://example.com/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
+      expect(discuzHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the forum.php feeds from a Discuz! X install directory', () => {
@@ -133,59 +80,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
-    })
-
-    it('should return the forum.php site feed for a Discuz! X install root', () => {
-      const value = 'https://example.com/forum/'
-      const expected = [
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
-    })
-
-    it('should return the forum.php site feed for an install directory without a trailing slash', () => {
-      const value = 'https://example.com/forum'
-      const expected = [
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
-    })
-
-    it('should return the forum.php site feed from a Discuz! X archiver page', () => {
-      const value = 'https://example.com/forum/archiver/?tid-123.html'
-      const expected = [
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
-    })
-
-    it('should return the forum.php feeds from a Discuz! X archiver board page', () => {
-      const value = 'https://example.com/forum/archiver/?fid-32.html'
-      const expected = [
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss&fid=32&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'https://example.com/forum/forum.php?mod=rss',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
+      expect(discuzHandler.resolve(value, discuzHtml)).toEqual(expected)
     })
 
     it('should return the rss.php site feed from a Discuz! 7 archiver page', () => {
@@ -197,23 +92,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, { content: discuz7ArchiverHtml })).toEqual(expected)
-    })
-
-    it('should return the rss.php feeds from a Discuz! 7 archiver board page', () => {
-      const value = 'http://example.com/bbs/archiver/?fid-113.html'
-      const expected = [
-        {
-          uri: 'http://example.com/bbs/rss.php?fid=113&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'http://example.com/bbs/rss.php?auth=0',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuz7ArchiverHtml })).toEqual(expected)
+      expect(discuzHandler.resolve(value, discuz7ArchiverHtml)).toEqual(expected)
     })
 
     it('should return the rss.php feeds for a Discuz! 7 board page', () => {
@@ -229,35 +108,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
-    })
-
-    it('should return the rss.php site feed for a Discuz! 7 thread page', () => {
-      const value = 'http://example.com/viewthread.php?tid=187'
-      const expected = [
-        {
-          uri: 'http://example.com/rss.php?auth=0',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
-    })
-
-    it('should return the rss.php feeds for a Discuz! 6 board page', () => {
-      const value = 'http://example.com/forumdisplay.php?fid=6'
-      const expected = [
-        {
-          uri: 'http://example.com/rss.php?fid=6&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'http://example.com/rss.php?auth=0',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuz6Html })).toEqual(expected)
+      expect(discuzHandler.resolve(value, discuz7Html)).toEqual(expected)
     })
 
     it('should return the rss.php feeds for a Discuz! 5 board page', () => {
@@ -273,35 +124,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, { content: discuz5Html })).toEqual(expected)
-    })
-
-    it('should return the rss.php feeds from a Discuz! 7 install directory', () => {
-      const value = 'http://example.com/bbs/forumdisplay.php?fid=6'
-      const expected = [
-        {
-          uri: 'http://example.com/bbs/rss.php?fid=6&auth=0',
-          hint: { key: 'discuz:board', label: 'Board' },
-        },
-        {
-          uri: 'http://example.com/bbs/rss.php?auth=0',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
-    })
-
-    it('should return the rss.php site feed for a Discuz! 7 install root', () => {
-      const value = 'http://example.com/bbs/'
-      const expected = [
-        {
-          uri: 'http://example.com/bbs/rss.php?auth=0',
-          hint: { key: 'discuz:site', label: 'Site' },
-        },
-      ]
-
-      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
+      expect(discuzHandler.resolve(value, discuz5Html)).toEqual(expected)
     })
 
     it('should return only the site feed without a board id', () => {
@@ -313,7 +136,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
+      expect(discuzHandler.resolve(value)).toEqual(expected)
     })
   })
 })

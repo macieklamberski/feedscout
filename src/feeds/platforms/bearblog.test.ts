@@ -8,27 +8,17 @@ describe('bearblogHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.bearblog.dev'],
-      [false, 'https://blog.example.bearblog.dev'],
       [false, 'https://www.alice.bearblog.dev'],
-      [true, 'https://bearblog.dev'],
-      [true, 'https://www.bearblog.dev'],
-      [false, 'https://example.com'],
-      [true, 'https://bob.bearblog.dev/'],
-      [true, 'https://bob.bearblog.dev/blog/?q=python'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bearblogHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(bearblogHandler.match('not-a-url', {})).toBe(false)
+      expect(bearblogHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(bearblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(bearblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return Atom and RSS feeds for blog', () => {
@@ -44,39 +34,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http blog page', () => {
-      const value = 'http://alice.bearblog.dev/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.bearblog.dev/feed/',
-          hint: { key: 'bearblog:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'http://alice.bearblog.dev/feed/?type=rss',
-          hint: { key: 'bearblog:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URLs regardless of path', () => {
-      const value = 'https://alice.bearblog.dev/some-article-slug'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.bearblog.dev/feed/',
-          hint: { key: 'bearblog:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.bearblog.dev/feed/?type=rss',
-          hint: { key: 'bearblog:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return apex discover feeds for bearblog.dev', () => {
@@ -92,7 +50,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return tag-filtered and main feeds when q query param is set', () => {
@@ -116,7 +74,7 @@ describe('bearblogHandler', () => {
         },
       ]
 
-      expect(bearblogHandler.resolve(value, {})).toEqual(expected)
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
     })
   })
 

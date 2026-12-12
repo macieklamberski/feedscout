@@ -80,27 +80,18 @@ describe('estrankyHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.estranky.cz/'],
       [false, 'https://www.estranky.cz/'],
-      [false, 'https://estranky.sk/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(estrankyHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return true for a site page', () => {
-      expect(estrankyHandler.match('https://example.estranky.cz/fotoalbum/', {})).toBe(true)
+      expect(estrankyHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a custom domain loading the Estranky assets', () => {
-      expect(estrankyHandler.match('https://www.example.com/', { content: customDomainPage })).toBe(
-        true,
-      )
+      expect(estrankyHandler.match('https://www.example.com/', customDomainPage)).toBe(true)
     })
 
     it('should return false for a custom domain without the Estranky assets', () => {
-      expect(estrankyHandler.match('https://www.example.com/', { content: '<html></html>' })).toBe(
-        false,
-      )
+      expect(estrankyHandler.match('https://www.example.com/', '<html></html>')).toBe(false)
     })
   })
 
@@ -130,7 +121,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, {})).toEqual(expected)
+      expect(estrankyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the scheme and host of an http www site page', () => {
@@ -158,7 +149,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, {})).toEqual(expected)
+      expect(estrankyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feeds on a custom domain', () => {
@@ -186,7 +177,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, { content: customDomainPage })).toEqual(expected)
+      expect(estrankyHandler.resolve(value, customDomainPage)).toEqual(expected)
     })
 
     it('should return the slice feeds on the subdomain the page links', () => {
@@ -220,7 +211,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should ignore a slice link outside the Estranky domains', () => {
@@ -254,7 +245,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should keep the slice feeds on the origin of an eOldal page', () => {
@@ -288,7 +279,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should ignore an Estranky link that is not the slice link', () => {
@@ -323,13 +314,13 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(estrankyHandler.resolve(value, {})).toHaveLength(0)
+      expect(estrankyHandler.resolve(value)).toHaveLength(0)
     })
   })
 

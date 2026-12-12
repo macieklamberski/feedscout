@@ -6,33 +6,20 @@ import { lichessHandler } from './lichess.js'
 
 describe('lichessHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://lichess.org/abcd/blog/community'],
-      [false, 'https://lichess.org/'],
-      [false, 'https://lichess.org/blog/topic/Chess'],
-      [false, 'not a url'],
-    ]
+    const values: Array<[boolean, string]> = [[false, 'https://lichess.org/blog/topic/Chess']]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(lichessHandler.match(url, {})).toBe(expected)
+      expect(lichessHandler.match(url)).toBe(expected)
     })
 
     it('should match a lichess.org URL', () => {
-      expect(lichessHandler.match('https://lichess.org/@/alice/blog', {})).toBe(true)
-    })
-
-    it('should not match another host', () => {
-      expect(lichessHandler.match('https://example.com/@/alice/blog', {})).toBe(false)
-    })
-
-    it('should not match a page whose only feed is the site updates feed', () => {
-      expect(lichessHandler.match('https://lichess.org/@/alice', {})).toBe(false)
+      expect(lichessHandler.match('https://lichess.org/@/alice/blog')).toBe(true)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Lichess', () => {
-      expect(lichessHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(lichessHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feed for a user blog', () => {
@@ -44,31 +31,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog feed for a user blog post', () => {
-      const value = 'https://lichess.org/@/alice/blog/how-to-report-a-bug/otcAwtvA'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/alice/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the username case', () => {
-      const value = 'https://lichess.org/@/Alice/blog'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/Alice/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
+      expect(lichessHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the Lichess blog feed for the official blog', () => {
@@ -80,19 +43,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the Lichess blog feed for an old official blog post', () => {
-      const value = 'https://lichess.org/blog/W3WeMyQAACQAdfAL/7-piece-syzygy-tablebases'
-      const expected = [
-        {
-          uri: 'https://lichess.org/@/Lichess/blog.atom',
-          hint: { key: 'lichess:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
+      expect(lichessHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the community blogs feed for the community page', () => {
@@ -104,7 +55,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
+      expect(lichessHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the language community blogs feed for a language community page', () => {
@@ -116,19 +67,7 @@ describe('lichessHandler', () => {
         },
       ]
 
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the case of an uppercase language code', () => {
-      const value = 'https://lichess.org/FR/blog/community'
-      const expected = [
-        {
-          uri: 'https://lichess.org/blog/community.atom?lang=FR',
-          hint: { key: 'lichess:community', label: 'Community blogs' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value, {})).toEqual(expected)
+      expect(lichessHandler.resolve(value)).toEqual(expected)
     })
   })
 

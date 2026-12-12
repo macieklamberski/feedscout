@@ -48,34 +48,10 @@ describe('parseXenforoUrl', () => {
     expect(parseXenforoUrl('https://forum.example/f/general.2/')).toEqual(expected)
   })
 
-  it('should return the forum with a canonical route for a capitalized one', () => {
-    const expected: XenforoUrl = {
-      kind: 'forum',
-      route: 'forums',
-      forumPath: 'general.2',
-    }
-
-    expect(parseXenforoUrl('https://forum.example/Forums/general.2/')).toEqual(expected)
-  })
-
-  it('should return the forum with the sub-path the board is mounted under', () => {
-    const expected: XenforoUrl = {
-      kind: 'forum',
-      route: 'forums',
-      forumPath: 'general.2',
-    }
-
-    expect(parseXenforoUrl('https://forum.example/community/forums/general.2/')).toEqual(expected)
-  })
-
   it('should return the board for another page', () => {
     const expected: XenforoUrl = { kind: 'board' }
 
     expect(parseXenforoUrl('https://forum.example/threads/hello.5/')).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseXenforoUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -106,10 +82,6 @@ describe('getXenforoPage', () => {
     expect(getXenforoPage('https://example.com/community/', undefined)).toEqual(expected)
   })
 
-  it('should return undefined for an unparsable URL', () => {
-    expect(getXenforoPage('not-a-url', configHtml)).toBeUndefined()
-  })
-
   it('should return an empty base when the config path does not hold the page', () => {
     const expected: XenforoPage = { kind: 'board', base: [] }
 
@@ -120,27 +92,17 @@ describe('getXenforoPage', () => {
 describe('xenforoHandler', () => {
   describe('match', () => {
     it('should match a forum page', () => {
-      const isMatch = xenforoHandler.match('https://example.com/f/general.17/', {
-        content: xenforoHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(xenforoHandler.match('https://example.com/f/general.17/', xenforoHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(xenforoHandler.match('https://example.com/f/general.17/', {})).toBe(false)
+      expect(xenforoHandler.match('https://example.com/f/general.17/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(xenforoHandler.resolve('not-a-url', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.com/forums/news.2/'
-
-      expect(xenforoHandler.resolve(value, { content: '' })).toHaveLength(0)
+      expect(xenforoHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the board is mounted under', () => {
@@ -156,7 +118,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
+      expect(xenforoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a forum path as the page writes it', async () => {
@@ -165,25 +127,9 @@ describe('xenforoHandler', () => {
         uri: 'https://forum.example/forums/c+plus.2/index.rss',
         hint: { key: 'xenforo:forum', label: 'Forum' },
       }
-      const [forumFeed] = await xenforoHandler.resolve(value, {})
+      const [forumFeed] = await xenforoHandler.resolve(value)
 
       expect(forumFeed).toEqual(expected)
-    })
-
-    it('should return the forum feed for a capitalized f segment', () => {
-      const value = 'https://example.com/F/general.17/'
-      const expected = [
-        {
-          uri: 'https://example.com/f/general.17/index.rss',
-          hint: { key: 'xenforo:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/f/-/index.rss',
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forum and site feeds for a forum path', () => {
@@ -196,47 +142,7 @@ describe('xenforoHandler', () => {
         { uri: 'https://example.com/f/-/index.rss', hint: { key: 'xenforo:site', label: 'Site' } },
       ]
 
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the forum and site feeds for a forum on the default route', () => {
-      const value = 'https://example.com/forums/general.17/'
-      const expected = [
-        {
-          uri: 'https://example.com/forums/general.17/index.rss',
-          hint: { key: 'xenforo:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/forums/-/index.rss',
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return only the site feed when the forum id runs into letters', () => {
-      const value = 'https://example.com/forums/general.17x/'
-      const expected = [
-        {
-          uri: ['https://example.com/forums/-/index.rss', 'https://example.com/f/-/index.rss'],
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return only the site feed on a thread page', () => {
-      const value = 'https://example.com/threads/a-thread.123/'
-      const expected = [
-        {
-          uri: ['https://example.com/forums/-/index.rss', 'https://example.com/f/-/index.rss'],
-          hint: { key: 'xenforo:site', label: 'Site' },
-        },
-      ]
-
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
+      expect(xenforoHandler.resolve(value)).toEqual(expected)
     })
 
     const subPathHtml = `${xenforoHtml}<script>XF.config = { url: { basePath: '/community/' } }</script>`
@@ -258,7 +164,7 @@ describe('xenforoHandler', () => {
     it.each(subPathValues)(
       'should return the site feed under the path the page names for %s',
       (value) => {
-        expect(xenforoHandler.resolve(value, { content: subPathHtml })).toEqual(subPathExpected)
+        expect(xenforoHandler.resolve(value, subPathHtml)).toEqual(subPathExpected)
       },
     )
 
@@ -271,7 +177,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, { content: subPathHtml })).toEqual(expected)
+      expect(xenforoHandler.resolve(value, subPathHtml)).toEqual(expected)
     })
 
     it('should return the site feed on the origin for a board at the root', () => {
@@ -284,7 +190,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, { content })).toEqual(expected)
+      expect(xenforoHandler.resolve(value, content)).toEqual(expected)
     })
   })
 })

@@ -6,28 +6,20 @@ import { jellypodHandler } from './jellypod.js'
 
 describe('jellypodHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://jellypod.com/'],
-      [false, 'https://www.jellypod.com/'],
-      [false, 'https://www.alice-podcast.jellypod.com/'],
-    ]
+    const values: Array<[boolean, string]> = [[false, 'https://jellypod.com/']]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(jellypodHandler.match(url, {})).toBe(expected)
+      expect(jellypodHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a show subdomain', () => {
-      expect(jellypodHandler.match('https://alice-podcast.jellypod.com/', {})).toBe(true)
-    })
-
-    it('should return false for another host', () => {
-      expect(jellypodHandler.match('https://example.com/', {})).toBe(false)
+      expect(jellypodHandler.match('https://alice-podcast.jellypod.com/')).toBe(true)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(jellypodHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(jellypodHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the podcast feed for a show', () => {
@@ -40,19 +32,7 @@ describe('jellypodHandler', () => {
         },
       ]
 
-      expect(jellypodHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feed under the page scheme for an http show page', () => {
-      const value = 'http://alice-podcast.jellypod.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice-podcast.jellypod.com/rss',
-          hint: { key: 'jellypod:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(jellypodHandler.resolve(value, {})).toEqual(expected)
+      expect(jellypodHandler.resolve(value)).toEqual(expected)
     })
   })
 

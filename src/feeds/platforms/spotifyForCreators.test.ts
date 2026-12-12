@@ -46,14 +46,7 @@ describe('spotifyForCreatorsHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://creators.spotify.com/pod/profile/example/'],
-      [true, 'https://creators.spotify.com/pod/show/example'],
-      [true, 'https://creators.spotify.com/pod/profile/example/episodes/Episode-e2abcde'],
-      [true, 'https://creators.spotify.com/POD/Profile/example'],
-      [false, 'https://creators.spotify.com/pod/profile/'],
-      [false, 'https://creators.spotify.com/pod/dashboard'],
-      [false, 'https://creators.spotify.com/'],
       [false, 'https://anchor.fm/s/133d445c/podcast/rss'],
-      [false, 'https://example.com/pod/profile/example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

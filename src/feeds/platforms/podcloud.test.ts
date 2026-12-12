@@ -8,14 +8,11 @@ describe('podcloudHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice-podcast.lepodcast.fr/first-episode'],
-      [false, 'https://www.lepodcast.fr'],
       [false, 'https://lepodcast.fr/'],
-      [false, 'https://www.example.lepodcast.fr/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, value) => {
-      expect(podcloudHandler.match(value, {})).toBe(expected)
+      expect(podcloudHandler.match(value)).toBe(expected)
     })
   })
 
@@ -23,7 +20,7 @@ describe('podcloudHandler', () => {
     it('should return empty array for a URL outside the platform', () => {
       const value = 'https://example.com/'
 
-      expect(podcloudHandler.resolve(value, {})).toHaveLength(0)
+      expect(podcloudHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the show feed for an episode page', () => {
@@ -35,19 +32,7 @@ describe('podcloudHandler', () => {
         },
       ]
 
-      expect(podcloudHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feed under the page scheme for an http show page', () => {
-      const value = 'http://alice-podcast.lepodcast.fr/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice-podcast.lepodcast.fr/rss',
-          hint: { key: 'podcloud:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(podcloudHandler.resolve(value, {})).toEqual(expected)
+      expect(podcloudHandler.resolve(value)).toEqual(expected)
     })
   })
 

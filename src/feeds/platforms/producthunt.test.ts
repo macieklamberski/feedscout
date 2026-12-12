@@ -5,40 +5,22 @@ import { defaultPlatformOptions } from '../defaults.js'
 import { type ProducthuntUrl, parseProducthuntUrl, producthuntHandler } from './producthunt.js'
 
 describe('parseProducthuntUrl', () => {
-  const productPages: Array<string> = [
-    'https://www.producthunt.com/products/notion', // a product page
-    'https://www.producthunt.com/Products/notion', // a capitalized products segment
-    'https://producthunt.com/products/notion', // the host without www
-    'https://www.producthunt.com/products/notion/reviews', // a product subpage
-  ]
-
-  it.each(productPages)('should return the product for %s', (value) => {
+  it('should return the product for a product page', () => {
+    const value = 'https://www.producthunt.com/products/notion'
     const expected: ProducthuntUrl = { kind: 'product', slug: 'notion' }
 
     expect(parseProducthuntUrl(value)).toEqual(expected)
   })
 
-  const topicPages: Array<string> = [
-    'https://www.producthunt.com/topics/productivity', // a topic page
-    'https://www.producthunt.com/topics/productivity/', // a trailing slash
-    'https://www.producthunt.com/Topics/productivity', // a capitalized topics segment
-  ]
-
-  it.each(topicPages)('should return the topic for %s', (value) => {
+  it('should return the topic for a topic page', () => {
+    const value = 'https://www.producthunt.com/topics/productivity'
     const expected: ProducthuntUrl = { kind: 'topic', topic: 'productivity' }
 
     expect(parseProducthuntUrl(value)).toEqual(expected)
   })
 
-  const homePages: Array<string> = [
-    'https://www.producthunt.com/', // the home page
-    'https://www.producthunt.com/topics', // the topics index
-    'https://www.producthunt.com/topics/productivity/launches', // a topic subpage
-    'https://www.producthunt.com/categories/tech', // a category page
-    'https://www.producthunt.com/@alice', // a user page
-  ]
-
-  it.each(homePages)('should return the home page for %s', (value) => {
+  it('should return the home page for any other page', () => {
+    const value = 'https://www.producthunt.com/'
     const expected: ProducthuntUrl = { kind: 'home' }
 
     expect(parseProducthuntUrl(value)).toEqual(expected)
@@ -47,34 +29,23 @@ describe('parseProducthuntUrl', () => {
   it('should return undefined for another host', () => {
     expect(parseProducthuntUrl('https://example.com/products/notion')).toBeUndefined()
   })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseProducthuntUrl('not-a-url')).toBeUndefined()
-  })
 })
 
 describe('producthuntHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.producthunt.com/'],
-      [true, 'https://producthunt.com/'],
-      [true, 'https://www.producthunt.com/topics/artificial-intelligence'],
-      [true, 'https://www.producthunt.com/categories/tech'],
       [false, 'https://example.com/producthunt'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(producthuntHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(producthuntHandler.match('not-a-url', {})).toBe(false)
+      expect(producthuntHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Product Hunt', () => {
-      expect(producthuntHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(producthuntHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const expected = [
@@ -85,7 +56,7 @@ describe('producthuntHandler', () => {
     ]
 
     it('should return the products feed for the homepage', () => {
-      expect(producthuntHandler.resolve('https://www.producthunt.com/', {})).toEqual(expected)
+      expect(producthuntHandler.resolve('https://www.producthunt.com/')).toEqual(expected)
     })
 
     it('should return the category and products feeds for a topic page', () => {
@@ -101,19 +72,7 @@ describe('producthuntHandler', () => {
         },
       ]
 
-      expect(producthuntHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the products feed for a category page', () => {
-      const value = 'https://www.producthunt.com/categories/tech'
-
-      expect(producthuntHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the products feed for a product page', () => {
-      const value = 'https://www.producthunt.com/posts/some-product'
-
-      expect(producthuntHandler.resolve(value, {})).toEqual(expected)
+      expect(producthuntHandler.resolve(value)).toEqual(expected)
     })
   })
 

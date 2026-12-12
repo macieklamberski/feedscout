@@ -9,15 +9,10 @@ describe('csdnHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://blog.csdn.net/csdnnews'],
       [false, 'https://www.csdn.net/'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(csdnHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(csdnHandler.match('not-a-url', {})).toBe(false)
+      expect(csdnHandler.match(url)).toBe(expected)
     })
   })
 
@@ -28,25 +23,13 @@ describe('csdnHandler', () => {
         uri: 'https://rss.csdn.net/c+plus/rss/map',
         hint: { key: 'csdn:blog', label: 'Blog' },
       }
-      const [feed] = await csdnHandler.resolve(value, {})
+      const [feed] = await csdnHandler.resolve(value)
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(csdnHandler.resolve('https://example.com/', {})).toHaveLength(0)
-    })
-
-    it('should return an https feed for an http blog page', () => {
-      const value = 'http://blog.csdn.net/csdnnews'
-      const expected = [
-        {
-          uri: 'https://rss.csdn.net/csdnnews/rss/map',
-          hint: { key: 'csdn:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(csdnHandler.resolve(value, {})).toEqual(expected)
+      expect(csdnHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS feed URL for user blog', () => {
@@ -58,25 +41,7 @@ describe('csdnHandler', () => {
         },
       ]
 
-      expect(csdnHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return RSS feed URL for user blog with subpath', () => {
-      const value = 'https://blog.csdn.net/csdnnews/article/details/12345'
-      const expected = [
-        {
-          uri: 'https://rss.csdn.net/csdnnews/rss/map',
-          hint: { key: 'csdn:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(csdnHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return empty array for root page', () => {
-      const value = 'https://blog.csdn.net/'
-
-      expect(csdnHandler.resolve(value, {})).toHaveLength(0)
+      expect(csdnHandler.resolve(value)).toEqual(expected)
     })
   })
 

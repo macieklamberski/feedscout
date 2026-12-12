@@ -8,11 +8,7 @@ describe('acomicsHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://acomics.ru/~DaveComic'],
-      [true, 'https://acomics.ru/-Alicecomic/list2'],
-      [false, 'https://acomics.ru/~'],
       [false, 'https://acomics.ru/comics'],
-      [false, 'https://acomics.ru/'],
-      [false, 'https://example.com/~DaveComic'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

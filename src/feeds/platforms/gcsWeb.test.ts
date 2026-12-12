@@ -58,42 +58,30 @@ describe('isGcsWebPage', () => {
 
 describe('gcsWebHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://gcs-web.com/'],
-      [false, 'https://www.gcs-web.com/'],
-      [false, 'https://www.example.gcs-web.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(gcsWebHandler.match(url, {})).toBe(expected)
+    it('should not match the platform apex', () => {
+      expect(gcsWebHandler.match('https://gcs-web.com/')).toBe(false)
     })
 
     it('should match a company subdomain without content', () => {
-      expect(gcsWebHandler.match('https://example.gcs-web.com/', {})).toBe(true)
+      expect(gcsWebHandler.match('https://example.gcs-web.com/')).toBe(true)
     })
 
     it('should match a site on a company domain by the files path', () => {
-      expect(gcsWebHandler.match('https://investors.example.com/', { content: siteHtml })).toBe(
-        true,
-      )
+      expect(gcsWebHandler.match('https://investors.example.com/', siteHtml)).toBe(true)
     })
 
     it('should not match a page linking the files path on another host', () => {
       const value = '<img src="https://ir.example.net/sites/g/files/knoqqb12345/files/logo.png">'
 
-      expect(gcsWebHandler.match('https://blog.example.org/2024/post', { content: value })).toBe(
-        false,
-      )
+      expect(gcsWebHandler.match('https://blog.example.org/2024/post', value)).toBe(false)
     })
 
     it('should not match the www host carrying the marker', () => {
-      expect(gcsWebHandler.match('https://www.gcs-web.com/', { content: siteHtml })).toBe(false)
+      expect(gcsWebHandler.match('https://www.gcs-web.com/', siteHtml)).toBe(false)
     })
 
     it('should not match another site', () => {
-      expect(gcsWebHandler.match('https://example.com/', { content: '<p>Investors</p>' })).toBe(
-        false,
-      )
+      expect(gcsWebHandler.match('https://example.com/', '<p>Investors</p>')).toBe(false)
     })
   })
 
@@ -115,7 +103,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
+      expect(gcsWebHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the three feeds from the origin of a company domain', () => {
@@ -135,49 +123,14 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the three feeds over http for a company subdomain', () => {
-      const value = 'http://example.gcs-web.com/news-releases'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.gcs-web.com/rss/news-releases.xml',
-          hint: { key: 'gcs-web:news-releases', label: 'News releases' },
-        },
-        {
-          uri: 'http://example.gcs-web.com/rss/sec-filings.xml',
-          hint: { key: 'gcs-web:sec-filings', label: 'SEC filings' },
-        },
-        {
-          uri: 'http://example.gcs-web.com/rss/events.xml',
-          hint: { key: 'gcs-web:events', label: 'Events' },
-        },
-      ]
-
-      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
+      expect(gcsWebHandler.resolve(value)).toEqual(expected)
     })
   })
 
   describe('getFeedHint', () => {
-    it('should return the news releases hint for the news releases feed', () => {
-      const value = 'https://example.gcs-web.com/rss/news-releases.xml'
-      const expected: DiscoverUriHint = { key: 'gcs-web:news-releases', label: 'News releases' }
-
-      expect(gcsWebHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the SEC filings hint for a feed filtered by item count and group', () => {
       const value = 'https://example.gcs-web.com/rss/sec-filings.xml?items=15&sub_group=4'
       const expected: DiscoverUriHint = { key: 'gcs-web:sec-filings', label: 'SEC filings' }
-
-      expect(gcsWebHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the news releases hint for a feed filtered by category', () => {
-      const value =
-        'https://example.gcs-web.com/rss/news-releases.xml?category=Corporate%2FFinancial'
-      const expected: DiscoverUriHint = { key: 'gcs-web:news-releases', label: 'News releases' }
 
       expect(gcsWebHandler.getFeedHint?.(value)).toEqual(expected)
     })

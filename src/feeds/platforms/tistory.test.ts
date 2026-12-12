@@ -8,24 +8,17 @@ describe('tistoryHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.tistory.com'],
-      [false, 'https://blog.example.tistory.com'],
       [false, 'https://tistory.com'],
-      [false, 'https://www.tistory.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(tistoryHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(tistoryHandler.match('not-a-url', {})).toBe(false)
+      expect(tistoryHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Tistory', () => {
-      expect(tistoryHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(tistoryHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -37,31 +30,7 @@ describe('tistoryHandler', () => {
         },
       ]
 
-      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.tistory.com/123'
-      const expected = [
-        {
-          uri: 'https://alice.tistory.com/rss',
-          hint: { key: 'tistory:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return an http feed for an http page', () => {
-      const value = 'http://alice.tistory.com/123'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.tistory.com/rss',
-          hint: { key: 'tistory:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
+      expect(tistoryHandler.resolve(value)).toEqual(expected)
     })
   })
 

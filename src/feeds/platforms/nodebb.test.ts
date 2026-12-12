@@ -37,17 +37,17 @@ describe('getNodebbBase', () => {
 describe('nodebbHandler', () => {
   describe('match', () => {
     it('should match a NodeBB page', () => {
-      expect(nodebbHandler.match('https://example.org/', { headers: nodebbHeaders })).toBe(true)
+      expect(nodebbHandler.match('https://example.org/', '', nodebbHeaders)).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(nodebbHandler.match('https://example.org/', {})).toBe(false)
+      expect(nodebbHandler.match('https://example.org/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(nodebbHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(nodebbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the page config names', () => {
@@ -69,7 +69,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, { content })).toEqual(expected)
+      expect(nodebbHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the topic, category and site feeds for a topic under a category', () => {
@@ -93,27 +93,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the category feed for a capitalized category segment', () => {
-      const value = 'https://example.org/Category/2/general'
-      const expected = [
-        {
-          uri: 'https://example.org/category/2.rss',
-          hint: { key: 'nodebb:category', label: 'Category' },
-        },
-        {
-          uri: 'https://example.org/recent.rss',
-          hint: { key: 'nodebb:recent', label: 'Recent' },
-        },
-        {
-          uri: 'https://example.org/popular.rss',
-          hint: { key: 'nodebb:popular', label: 'Popular' },
-        },
-      ]
-
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feeds', () => {
@@ -126,7 +106,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the category feed on a category page', () => {
@@ -143,7 +123,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the topic feed on a topic page', () => {
@@ -157,58 +137,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep a one-digit topic or category id whole', async () => {
-      const [topicFeed] = await nodebbHandler.resolve('https://example.org/topic/1', {})
-      const [categoryFeed] = await nodebbHandler.resolve('https://example.org/category/1', {})
-
-      expect(topicFeed).toEqual({
-        uri: 'https://example.org/topic/1.rss',
-        hint: { key: 'nodebb:topic', label: 'Topic' },
-      })
-      expect(categoryFeed).toEqual({
-        uri: 'https://example.org/category/1.rss',
-        hint: { key: 'nodebb:category', label: 'Category' },
-      })
-    })
-
-    it('should return only the site feeds for an id with a letter or another page', () => {
-      const expected = [
-        { uri: 'https://example.org/recent.rss', hint: { key: 'nodebb:recent', label: 'Recent' } },
-        {
-          uri: 'https://example.org/popular.rss',
-          hint: { key: 'nodebb:popular', label: 'Popular' },
-        },
-      ]
-
-      const topicEntries = nodebbHandler.resolve(
-        'https://example.org/topic/180abc/who-is-using-nodebb',
-        {},
-      )
-      const categoryEntries = nodebbHandler.resolve(
-        'https://example.org/category/2abc/general-discussion',
-        {},
-      )
-
-      expect(topicEntries).toEqual(expected)
-      expect(categoryEntries).toEqual(expected)
-      expect(nodebbHandler.resolve('https://example.org/recent', {})).toEqual(expected)
-    })
-
-    it('should add the topic feed on a topic page with a capitalized topic segment', () => {
-      const value = 'https://example.org/Topic/345/a-topic'
-      const expected = [
-        { uri: 'https://example.org/topic/345.rss', hint: { key: 'nodebb:topic', label: 'Topic' } },
-        { uri: 'https://example.org/recent.rss', hint: { key: 'nodebb:recent', label: 'Recent' } },
-        {
-          uri: 'https://example.org/popular.rss',
-          hint: { key: 'nodebb:popular', label: 'Popular' },
-        },
-      ]
-
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
   })
 })

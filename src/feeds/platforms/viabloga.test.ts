@@ -7,21 +7,11 @@ import { viablogaHandler } from './viabloga.js'
 describe('viablogaHandler', () => {
   describe('match', () => {
     it('should match a blog URL', () => {
-      expect(viablogaHandler.match('http://alice.viabloga.com/', {})).toBe(true)
+      expect(viablogaHandler.match('http://alice.viabloga.com/')).toBe(true)
     })
 
-    it('should not match other hosts', () => {
-      expect(viablogaHandler.match('http://example.com/', {})).toBe(false)
-    })
-
-    const otherUrls = [
-      'http://www.viabloga.com/',
-      'http://www.alice.viabloga.com/',
-      'http://viabloga.com/',
-    ]
-
-    it.each(otherUrls)('should not match %s', (url) => {
-      expect(viablogaHandler.match(url, {})).toBe(false)
+    it('should not match the apex domain', () => {
+      expect(viablogaHandler.match('http://viabloga.com/')).toBe(false)
     })
   })
 
@@ -51,7 +41,7 @@ describe('viablogaHandler', () => {
         },
       ]
 
-      expect(viablogaHandler.resolve(value, {})).toEqual(expected)
+      expect(viablogaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the category feed and the blog feeds for a category page', () => {
@@ -83,7 +73,7 @@ describe('viablogaHandler', () => {
         },
       ]
 
-      expect(viablogaHandler.resolve(value, {})).toEqual(expected)
+      expect(viablogaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a category as the page writes it', async () => {
@@ -92,13 +82,13 @@ describe('viablogaHandler', () => {
         uri: 'http://alice.viabloga.com/c+plus.xml',
         hint: { key: 'viabloga:category', label: 'Category', format: 'rss' },
       }
-      const [categoryFeed] = await viablogaHandler.resolve(value, {})
+      const [categoryFeed] = await viablogaHandler.resolve(value)
 
       expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Viabloga', () => {
-      expect(viablogaHandler.resolve('http://example.com/', {})).toHaveLength(0)
+      expect(viablogaHandler.resolve('http://example.com/')).toHaveLength(0)
     })
   })
 

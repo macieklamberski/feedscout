@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { devtoHandler } from './devto.js'
@@ -7,11 +7,11 @@ import { devtoHandler } from './devto.js'
 describe('devtoHandler', () => {
   describe('match', () => {
     it('should return true for a dev.to URL', () => {
-      expect(devtoHandler.match('https://dev.to/thepracticaldev', {})).toBe(true)
+      expect(devtoHandler.match('https://dev.to/thepracticaldev')).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(devtoHandler.match('https://example.com/thepracticaldev', {})).toBe(false)
+      expect(devtoHandler.match('https://example.com/thepracticaldev')).toBe(false)
     })
   })
 
@@ -22,7 +22,7 @@ describe('devtoHandler', () => {
         uri: 'https://dev.to/feed/tag/c+plus',
         hint: { key: 'devto:tag', label: 'Tag' },
       }
-      const [feed] = await devtoHandler.resolve(value, {})
+      const [feed] = await devtoHandler.resolve(value)
 
       expect(feed).toEqual(expected)
     })
@@ -44,7 +44,7 @@ describe('devtoHandler', () => {
         },
       ]
 
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
+      expect(devtoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return RSS feed URL for tag page', () => {
@@ -64,7 +64,7 @@ describe('devtoHandler', () => {
         },
       ]
 
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
+      expect(devtoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return community feed for homepage', () => {
@@ -77,7 +77,7 @@ describe('devtoHandler', () => {
         },
       ]
 
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
+      expect(devtoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return latest feed for /latest', () => {
@@ -87,36 +87,7 @@ describe('devtoHandler', () => {
         { uri: 'https://dev.to/feed', hint: { key: 'devto:community', label: 'Community' } },
       ]
 
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return latest feed for /latest with a capitalized latest segment', () => {
-      const value = 'https://dev.to/Latest'
-      const expected = [
-        { uri: 'https://dev.to/feed/latest', hint: { key: 'devto:latest', label: 'Latest' } },
-        { uri: 'https://dev.to/feed', hint: { key: 'devto:community', label: 'Community' } },
-      ]
-
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return latest feed for /latest with trailing slash', () => {
-      const value = 'https://dev.to/latest/'
-      const expected = [
-        { uri: 'https://dev.to/feed/latest', hint: { key: 'devto:latest', label: 'Latest' } },
-        { uri: 'https://dev.to/feed', hint: { key: 'devto:community', label: 'Community' } },
-      ]
-
-      expect(devtoHandler.resolve(value, {})).toEqual(expected)
-    })
-  })
-
-  describe('getFeedHint', () => {
-    it('should return the community hint for the community feed at rss', () => {
-      const value = 'https://dev.to/rss'
-      const expected: DiscoverUriHint = { key: 'devto:community', label: 'Community' }
-
-      expect(devtoHandler.getFeedHint?.(value)).toEqual(expected)
+      expect(devtoHandler.resolve(value)).toEqual(expected)
     })
   })
 

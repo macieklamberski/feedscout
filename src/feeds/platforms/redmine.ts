@@ -150,10 +150,6 @@ export const getRedminePage = (
   content: string | undefined,
   resolveUrlFn?: DiscoverResolveUrlFn,
 ): RedminePage | undefined => {
-  if (!parseUrl(url)) {
-    return
-  }
-
   const body = findElement(content, (element) => element.name === 'body')
 
   // A private project redirects an anonymous reader to the sign-in page.

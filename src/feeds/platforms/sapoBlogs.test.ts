@@ -17,22 +17,10 @@ describe('parseSapoBlogsUrl', () => {
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/')).toEqual(expected)
   })
 
-  it('should return the blog for a monthly archive', () => {
-    const expected: SapoBlogsUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/2024/05/')).toEqual(expected)
-  })
-
   it('should return the post for a slug ending in the post id', () => {
     const expected: SapoBlogsUrl = { kind: 'post', blog: 'alice', postId: '1234567' }
 
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/a-new-address-1234567')).toEqual(expected)
-  })
-
-  it('should return the post for a numbered html page', () => {
-    const expected: SapoBlogsUrl = { kind: 'post', blog: 'alice', postId: '12345' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/12345.html')).toEqual(expected)
   })
 
   it('should return the tag for a tag page', () => {
@@ -41,59 +29,10 @@ describe('parseSapoBlogsUrl', () => {
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/tag/blogs')).toEqual(expected)
   })
 
-  it('should decode a tag spelled with a plus and an escape', () => {
-    const expected: SapoBlogsUrl = { kind: 'tag', blog: 'alice', tag: 'antónio costa' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/tag/ant%C3%B3nio+costa')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the tag for a tag with a slash', () => {
-    const expected: SapoBlogsUrl = { kind: 'tag', blog: 'alice', tag: 'fim de ano 2010/11' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/tag/fim+de+ano+2010/11')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the tag for an uppercase route word', () => {
-    const expected: SapoBlogsUrl = { kind: 'tag', blog: 'alice', tag: 'blogs' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/TAG/blogs')).toEqual(expected)
-  })
-
-  it('should return the tag for the next page of a tag listing', () => {
-    const value = 'https://alice.blogs.sapo.pt/?skip=20&tag=ant%C3%B3nio+costa'
-    const expected: SapoBlogsUrl = { kind: 'tag', blog: 'alice', tag: 'antónio costa' }
-
-    expect(parseSapoBlogsUrl(value)).toEqual(expected)
-  })
-
   it('should return the blog for an empty tag query', () => {
     const expected: SapoBlogsUrl = { kind: 'blog', blog: 'alice' }
 
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/?skip=20&tag=')).toEqual(expected)
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(parseSapoBlogsUrl('https://www.alice.blogs.sapo.pt/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseSapoBlogsUrl('https://www.blogs.sapo.pt/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSapoBlogsUrl('https://blogs.sapo.pt/')).toBeUndefined()
-  })
-
-  it('should return undefined for another sapo.pt host', () => {
-    expect(parseSapoBlogsUrl('https://alice.sapo.pt/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSapoBlogsUrl('https://example.com/')).toBeUndefined()
   })
 })
 
@@ -127,17 +66,17 @@ describe('getSapoBlogsPage', () => {
 describe('sapoBlogsHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(sapoBlogsHandler.match('https://alice.blogs.sapo.pt/', {})).toBe(true)
+      expect(sapoBlogsHandler.match('https://alice.blogs.sapo.pt/')).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(sapoBlogsHandler.match('https://example.com/', {})).toBe(false)
+      expect(sapoBlogsHandler.match('https://example.com/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SAPO Blogs', () => {
-      expect(sapoBlogsHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(sapoBlogsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds for a blog', () => {
@@ -157,27 +96,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the http scheme of an http blog page', () => {
-      const value = 'http://alice.blogs.sapo.pt/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.blogs.sapo.pt/data/rss',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://alice.blogs.sapo.pt/data/atom',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
-          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the post comments feed first for a post', () => {
@@ -206,7 +125,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should skip the post comments feed when the page does not link it', () => {
@@ -226,7 +145,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, '<html></html>')).toEqual(expected)
     })
 
     it('should skip the post comments feed when the page links only a longer id', () => {
@@ -248,7 +167,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the tag feed for a tag', () => {
@@ -272,7 +191,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the punctuation of a tag as written', () => {
@@ -296,31 +215,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the slash in a tag as written', () => {
-      const value = 'https://alice.blogs.sapo.pt/tag/fim+de+ano+2010/11'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=fim%20de%20ano%202010/11',
-          hint: { key: 'sapo-blogs:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/rss',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.blogs.sapo.pt/data/atom',
-          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
-          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
   })
 

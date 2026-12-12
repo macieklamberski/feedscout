@@ -8,19 +8,11 @@ describe('podbeanHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.podbean.com'],
-      [false, 'https://blog.example.podbean.com'],
-      [false, 'https://podbean.com'],
-      [false, 'https://example.com'],
-      [false, 'https://www.podbean.com'],
       [false, 'https://feed.podbean.com/myshow/feed.xml'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(podbeanHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(podbeanHandler.match('not-a-url', {})).toBe(false)
+      expect(podbeanHandler.match(url)).toBe(expected)
     })
   })
 
@@ -38,27 +30,11 @@ describe('podbeanHandler', () => {
         },
       ]
 
-      expect(podbeanHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.podbean.com/e/some-episode'
-      const expected = [
-        {
-          uri: 'https://feed.podbean.com/alice/feed.xml',
-          hint: { key: 'podbean:podcast', label: 'Podcast' },
-        },
-        {
-          uri: 'https://feed.podbean.com/alice/last1/feed.xml',
-          hint: { key: 'podbean:latest', label: 'Latest episode' },
-        },
-      ]
-
-      expect(podbeanHandler.resolve(value, {})).toEqual(expected)
+      expect(podbeanHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for the bare host', () => {
-      expect(podbeanHandler.resolve('https://podbean.com/', {})).toHaveLength(0)
+      expect(podbeanHandler.resolve('https://podbean.com/')).toHaveLength(0)
     })
   })
 

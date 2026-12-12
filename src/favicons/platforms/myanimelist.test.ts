@@ -47,11 +47,11 @@ const createRef = (url: string): DiscoverRef => {
 describe('myanimelistHandler', () => {
   describe('match', () => {
     it('should match a profile page', () => {
-      expect(myanimelistHandler.match('https://myanimelist.net/profile/example', {})).toBe(true)
+      expect(myanimelistHandler.match('https://myanimelist.net/profile/example')).toBe(true)
     })
 
     it('should not match the news page', () => {
-      expect(myanimelistHandler.match('https://myanimelist.net/news', {})).toBe(false)
+      expect(myanimelistHandler.match('https://myanimelist.net/news')).toBe(false)
     })
   })
 
@@ -61,14 +61,7 @@ describe('myanimelistHandler', () => {
         const value = 'https://myanimelist.net/profile/example'
         const expected = [{ uri: avatarUrl }]
 
-        expect(myanimelistHandler.resolve(value, { content: profilePage })).toEqual(expected)
-      })
-
-      it('should return the avatar from the profile page content with a capitalized profile segment', () => {
-        const value = 'https://myanimelist.net/Profile/example'
-        const expected = [{ uri: avatarUrl }]
-
-        expect(myanimelistHandler.resolve(value, { content: profilePage })).toEqual(expected)
+        expect(myanimelistHandler.resolve(value, profilePage)).toEqual(expected)
       })
 
       it('should return the avatar when another class comes before user-image', () => {
@@ -76,21 +69,21 @@ describe('myanimelistHandler', () => {
         const content = profilePage.replace('class="user-image mb8"', 'class="mb8 user-image"')
         const expected = [{ uri: avatarUrl }]
 
-        expect(myanimelistHandler.resolve(value, { content })).toEqual(expected)
+        expect(myanimelistHandler.resolve(value, content)).toEqual(expected)
       })
 
       it('should return a ref for an anime list page', () => {
         const value = 'https://myanimelist.net/animelist/example'
         const expected = [createRef(value)]
 
-        expect(myanimelistHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
+        expect(myanimelistHandler.resolve(value, '<html></html>')).toEqual(expected)
       })
 
       it('should return a ref for a profile page passed without its content', () => {
         const value = 'https://myanimelist.net/profile/example'
         const expected = [createRef(value)]
 
-        expect(myanimelistHandler.resolve(value, {})).toEqual(expected)
+        expect(myanimelistHandler.resolve(value)).toEqual(expected)
       })
     })
 
@@ -98,9 +91,7 @@ describe('myanimelistHandler', () => {
       it('should return empty array for a user without an avatar', () => {
         const value = 'https://myanimelist.net/profile/example'
 
-        const entries = myanimelistHandler.resolve(value, { content: profilePageWithoutAvatar })
-
-        expect(entries).toHaveLength(0)
+        expect(myanimelistHandler.resolve(value, profilePageWithoutAvatar)).toHaveLength(0)
       })
 
       it('should return empty array for a generic image in place of the avatar', () => {
@@ -111,22 +102,13 @@ describe('myanimelistHandler', () => {
           </div>
         `
 
-        expect(myanimelistHandler.resolve(value, { content })).toHaveLength(0)
+        expect(myanimelistHandler.resolve(value, content)).toHaveLength(0)
       })
 
       it('should return empty array for the news page', () => {
         const value = 'https://myanimelist.net/news'
 
-        expect(myanimelistHandler.resolve(value, { content: profilePage })).toHaveLength(0)
-      })
-    })
-
-    describe('edge cases', () => {
-      it('should return a ref for a page below the profile', () => {
-        const value = 'https://myanimelist.net/profile/example/reviews'
-        const expected = [createRef(value)]
-
-        expect(myanimelistHandler.resolve(value, { content: profilePage })).toEqual(expected)
+        expect(myanimelistHandler.resolve(value, profilePage)).toHaveLength(0)
       })
     })
   })

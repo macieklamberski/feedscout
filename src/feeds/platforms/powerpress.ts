@@ -39,14 +39,7 @@ const getPinwBase = (url: string, content: string | undefined): Array<string> | 
   return player.values.base ?? []
 }
 
-export const getPowerpressPage = (
-  url: string,
-  content: string | undefined,
-): PowerpressPage | undefined => {
-  if (!getOrigin(url)) {
-    return
-  }
-
+export const getPowerpressPage = (url: string, content: string | undefined): PowerpressPage => {
   return { kind: 'site', base: getPinwBase(url, content) ?? [] }
 }
 
@@ -59,7 +52,7 @@ export const powerpressHandler: PlatformHandler = {
     const page = getPowerpressPage(url, content)
     const pageFeeds = feeds.forSite(url)
 
-    if (!page || !pageFeeds) {
+    if (!pageFeeds) {
       return []
     }
 

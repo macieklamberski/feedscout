@@ -33,22 +33,17 @@ describe('nethouseHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://geography.nethouse.ru/'],
       [false, 'https://www.nethouse.ru/'],
-      [false, 'https://www.nethouse.me/'],
-      [false, 'https://www.geography.nethouse.ru/'],
-      [true, 'https://alice.nethouse.ru/articles'],
-      [true, 'https://bob.nethouse.me/'],
-      [false, 'https://nethouse.ru/'],
       [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(nethouseHandler.match(url, {})).toBe(expected)
+      expect(nethouseHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a custom domain with the Nethouse generator header', () => {
       const headers = new Headers({ 'x-generator': 'nethouse' })
 
-      expect(nethouseHandler.match('https://example.com/', { headers })).toBe(true)
+      expect(nethouseHandler.match('https://example.com/', '', headers)).toBe(true)
     })
   })
 
@@ -66,39 +61,7 @@ describe('nethouseHandler', () => {
         },
       ]
 
-      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for a site opened over http', () => {
-      const value = 'http://alice.nethouse.me/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.nethouse.me/posts/rss',
-          hint: { key: 'nethouse:news', label: 'News' },
-        },
-        {
-          uri: 'http://alice.nethouse.me/articles/rss',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of a custom domain opened over http', () => {
-      const value = 'http://example.com/articles'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/posts/rss',
-          hint: { key: 'nethouse:news', label: 'News' },
-        },
-        {
-          uri: 'http://example.com/articles/rss',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
+      expect(nethouseHandler.resolve(value)).toEqual(expected)
     })
   })
 

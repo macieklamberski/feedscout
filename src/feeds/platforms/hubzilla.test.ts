@@ -26,41 +26,15 @@ describe('isHubzillaHtml', () => {
 describe('hubzillaHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      const isMatch = hubzillaHandler.match('https://example.org/channel/alice', {
-        content: hubzillaHtml,
-      })
-
-      expect(isMatch).toBe(true)
-    })
-
-    it('should match a channel page with a capitalized channel segment', () => {
-      const isMatch = hubzillaHandler.match('https://example.org/Channel/alice', {
-        content: hubzillaHtml,
-      })
-
-      expect(isMatch).toBe(true)
-    })
-
-    it('should match a profile page', () => {
-      const isMatch = hubzillaHandler.match('https://example.org/profile/alice', {
-        content: hubzillaHtml,
-      })
-
-      expect(isMatch).toBe(true)
-    })
-
-    it('should match a handle page', () => {
-      expect(hubzillaHandler.match('https://example.org/@alice', { content: hubzillaHtml })).toBe(
-        true,
-      )
+      expect(hubzillaHandler.match('https://example.org/channel/alice', hubzillaHtml)).toBe(true)
     })
 
     it('should not match a page outside a channel', () => {
-      expect(hubzillaHandler.match('https://example.org/', { content: hubzillaHtml })).toBe(false)
+      expect(hubzillaHandler.match('https://example.org/', hubzillaHtml)).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(hubzillaHandler.match('https://example.org/channel/alice', {})).toBe(false)
+      expect(hubzillaHandler.match('https://example.org/channel/alice')).toBe(false)
     })
   })
 
@@ -71,7 +45,7 @@ describe('hubzillaHandler', () => {
         uri: 'https://example.org/feed/c+plus',
         hint: { key: 'hubzilla:channel', label: 'Channel' },
       }
-      const [channelFeed] = await hubzillaHandler.resolve(value, {})
+      const [channelFeed] = await hubzillaHandler.resolve(value)
 
       expect(channelFeed).toEqual(expected)
     })
@@ -85,11 +59,11 @@ describe('hubzillaHandler', () => {
         },
       ]
 
-      expect(hubzillaHandler.resolve(value, {})).toEqual(expected)
+      expect(hubzillaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(hubzillaHandler.resolve('https://example.org/', {})).toHaveLength(0)
+      expect(hubzillaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
   })
 })

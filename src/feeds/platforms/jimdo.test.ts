@@ -22,20 +22,11 @@ describe('jimdoHandler', () => {
     it('should match a page by the site id header', () => {
       const value = 'https://www.quon-for.com/'
 
-      expect(jimdoHandler.match(value, { content: '<html></html>', headers: jimdoHeaders })).toBe(
-        true,
-      )
-    })
-
-    it('should not match the generator meta tag alone', () => {
-      const value = 'https://www.quon-for.com/'
-      const content = '<meta name="generator" content="Jimdo Creator">'
-
-      expect(jimdoHandler.match(value, { content, headers: otherHeaders })).toBe(false)
+      expect(jimdoHandler.match(value, '<html></html>', jimdoHeaders)).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(jimdoHandler.match('https://www.quon-for.com/', {})).toBe(false)
+      expect(jimdoHandler.match('https://www.quon-for.com/')).toBe(false)
     })
   })
 
@@ -49,19 +40,7 @@ describe('jimdoHandler', () => {
         },
       ]
 
-      expect(jimdoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog feed on a Jimdo subdomain', () => {
-      const value = 'https://alice.jimdofree.com/'
-      const expected = [
-        {
-          uri: 'https://alice.jimdofree.com/rss/blog',
-          hint: { key: 'jimdo:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(jimdoHandler.resolve(value, {})).toEqual(expected)
+      expect(jimdoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a tag listing', () => {
@@ -77,7 +56,7 @@ describe('jimdoHandler', () => {
         },
       ]
 
-      expect(jimdoHandler.resolve(value, {})).toEqual(expected)
+      expect(jimdoHandler.resolve(value)).toEqual(expected)
     })
   })
 

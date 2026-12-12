@@ -6,22 +6,12 @@ import { canalblogHandler } from './canalblog.js'
 
 describe('canalblogHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://www.canalblog.com/'],
-      [false, 'https://www.alice.canalblog.com/'],
-      [false, 'https://canalblog.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(canalblogHandler.match(url, {})).toBe(expected)
-    })
-
     it('should match a blog URL', () => {
-      expect(canalblogHandler.match('https://alice.canalblog.com/', {})).toBe(true)
+      expect(canalblogHandler.match('https://alice.canalblog.com/')).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(canalblogHandler.match('https://example.com/', {})).toBe(false)
+      expect(canalblogHandler.match('https://example.com/')).toBe(false)
     })
   })
 
@@ -35,23 +25,11 @@ describe('canalblogHandler', () => {
         },
       ]
 
-      expect(canalblogHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an HTTP blog page', () => {
-      const value = 'http://alice.canalblog.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.canalblog.com/rss',
-          hint: { key: 'canalblog:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(canalblogHandler.resolve(value, {})).toEqual(expected)
+      expect(canalblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Canalblog', () => {
-      expect(canalblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(canalblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

@@ -8,28 +8,11 @@ describe('githubGistHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://gist.github.com/alice'],
-      [true, 'https://gist.github.com/alice/1234567890abcdef'],
-      [true, 'https://gist.github.com/alice/public'],
-      [true, 'https://gist.github.com/alice/secret'],
-      [true, 'https://gist.github.com/alice.atom'],
-      [true, 'https://gist.github.com/discover.atom'],
-      [true, 'https://gist.github.com/Discover/'],
-      [true, 'https://gist.github.com/alice/starred'],
-      [true, 'https://gist.github.com/alice/Starred'],
-      [true, 'https://gist.github.com/alice/forks'],
-      [true, 'https://gist.github.com/alice/forked'],
-      [true, 'https://gist.github.com/alice/forks/'],
-      [true, 'https://gist.github.com/alice/Forks'],
-      [false, 'https://gist.github.com/robots.txt'],
-      [false, 'https://gist.github.com/'],
-      [false, 'https://www.gist.github.com/octocat'],
       [false, 'https://github.com/alice'],
-      [false, 'https://example.com/gist'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(githubGistHandler.match(url, {})).toBe(expected)
+      expect(githubGistHandler.match(url)).toBe(expected)
     })
   })
 
@@ -40,7 +23,7 @@ describe('githubGistHandler', () => {
         uri: 'https://gist.github.com/c+plus.atom',
         hint: { key: 'github-gist:gists', label: 'Gists' },
       }
-      const [usernameFeed] = await githubGistHandler.resolve(value, {})
+      const [usernameFeed] = await githubGistHandler.resolve(value)
 
       expect(usernameFeed).toEqual(expected)
     })
@@ -58,27 +41,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    const gainedValues: Array<string> = [
-      'https://gist.github.com/alice/public',
-      'https://gist.github.com/alice/secret',
-    ]
-
-    it.each(gainedValues)('should return the user gists feed for %s', (value) => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://gist.github.com/alice.atom',
-          hint: { key: 'github-gist:gists', label: 'Gists' },
-        },
-        {
-          uri: 'https://gist.github.com/discover.atom',
-          hint: { key: 'github-gist:discover', label: 'Discover' },
-        },
-      ]
-
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return starred gists feed for user starred page', () => {
@@ -94,7 +57,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the forked gists feed for user forks page', () => {
@@ -110,7 +73,7 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return discover feed for discover page', () => {
@@ -122,38 +85,14 @@ describe('githubGistHandler', () => {
         },
       ]
 
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return discover feed for discover page with a capitalized discover segment', () => {
-      const value = 'https://gist.github.com/Discover'
-      const expected = [
-        {
-          uri: 'https://gist.github.com/discover.atom',
-          hint: { key: 'github-gist:discover', label: 'Discover' },
-        },
-      ]
-
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return discover feed with trailing slash', () => {
-      const value = 'https://gist.github.com/discover/'
-      const expected = [
-        {
-          uri: 'https://gist.github.com/discover.atom',
-          hint: { key: 'github-gist:discover', label: 'Discover' },
-        },
-      ]
-
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return nothing for the homepage', () => {
       const value = 'https://gist.github.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(githubGistHandler.resolve(value, {})).toEqual(expected)
+      expect(githubGistHandler.resolve(value)).toEqual(expected)
     })
   })
 

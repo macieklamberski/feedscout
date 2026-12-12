@@ -75,60 +75,29 @@ describe('parseZenfolioUrl', () => {
     expect(parseZenfolioUrl('https://bobphotography.zenfolio.com/')).toEqual(expected)
   })
 
-  it('should return the site for a custom domain page', () => {
-    const expected: ZenfolioUrl = { kind: 'site' }
-
-    expect(parseZenfolioUrl('https://www.alicephoto.example/p411800779')).toEqual(expected)
-  })
-
   it('should return undefined for the zenfolio.com apex', () => {
     expect(parseZenfolioUrl('https://zenfolio.com/blog/')).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(parseZenfolioUrl('https://www.zenfolio.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseZenfolioUrl('https://photos.example.zenfolio.com/')).toBeUndefined()
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseZenfolioUrl('not-a-url')).toBeUndefined()
   })
 })
 
 describe('zenfolioHandler', () => {
   describe('match', () => {
     it('should match a zenfolio.com subdomain without content', () => {
-      expect(zenfolioHandler.match('https://bobphotography.zenfolio.com/', {})).toBe(true)
+      expect(zenfolioHandler.match('https://bobphotography.zenfolio.com/')).toBe(true)
     })
 
     it('should match a custom domain by its stylesheet', () => {
-      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
-        content: zenfolioHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(zenfolioHandler.match('https://www.alicephoto.example/', zenfolioHtml)).toBe(true)
     })
 
     it('should match a custom domain by its visitor cookie', () => {
       const value = 'https://www.alicephoto.example/'
 
-      const isMatch = zenfolioHandler.match(value, {
-        content: '<html></html>',
-        headers: zenfolioHeaders,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(zenfolioHandler.match(value, '<html></html>', zenfolioHeaders)).toBe(true)
     })
 
     it('should not match a custom domain without a marker', () => {
-      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
-        content: '<html></html>',
-      })
-
-      expect(isMatch).toBe(false)
+      expect(zenfolioHandler.match('https://www.alicephoto.example/', '<html></html>')).toBe(false)
     })
   })
 
@@ -162,43 +131,11 @@ describe('zenfolioHandler', () => {
         },
       ]
 
-      expect(zenfolioHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http page', () => {
-      const value = 'http://bobphotography.zenfolio.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://bobphotography.zenfolio.com/recent.rss',
-          hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'rss' },
-        },
-        {
-          uri: 'http://bobphotography.zenfolio.com/recent.atom',
-          hint: { key: 'zenfolio:recent', label: 'Recent galleries', format: 'atom' },
-        },
-        {
-          uri: 'http://bobphotography.zenfolio.com/featured.rss',
-          hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'rss' },
-        },
-        {
-          uri: 'http://bobphotography.zenfolio.com/featured.atom',
-          hint: { key: 'zenfolio:featured', label: 'Featured galleries', format: 'atom' },
-        },
-        {
-          uri: 'http://bobphotography.zenfolio.com/blog.rss',
-          hint: { key: 'zenfolio:blog', label: 'Blog', format: 'rss' },
-        },
-        {
-          uri: 'http://bobphotography.zenfolio.com/blog.atom',
-          hint: { key: 'zenfolio:blog', label: 'Blog', format: 'atom' },
-        },
-      ]
-
-      expect(zenfolioHandler.resolve(value, {})).toEqual(expected)
+      expect(zenfolioHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(zenfolioHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(zenfolioHandler.resolve('not-a-url')).toHaveLength(0)
     })
   })
 

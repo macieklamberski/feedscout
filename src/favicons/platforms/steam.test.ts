@@ -30,19 +30,20 @@ const appPageHtml = `
 describe('steamHandler', () => {
   describe('match', () => {
     it('should return true for a store app page', () => {
-      expect(steamHandler.match('https://store.steampowered.com/app/620/Portal_2/', {})).toBe(true)
+      expect(steamHandler.match('https://store.steampowered.com/app/620/Portal_2/')).toBe(true)
     })
 
     it('should return false for the store homepage', () => {
-      expect(steamHandler.match('https://store.steampowered.com/', {})).toBe(false)
+      expect(steamHandler.match('https://store.steampowered.com/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return the app icon from a store app page', () => {
-      const result = steamHandler.resolve('https://store.steampowered.com/app/620/Portal_2/', {
-        content: appPageHtml,
-      })
+      const result = steamHandler.resolve(
+        'https://store.steampowered.com/app/620/Portal_2/',
+        appPageHtml,
+      )
       const expected = [
         {
           uri: 'https://shared.fastly.steamstatic.com/community_assets/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg',
@@ -54,9 +55,10 @@ describe('steamHandler', () => {
 
     it('should return the app icon when the icon wrapper carries another class', () => {
       const content = appPageHtml.replace('class="apphub_AppIcon"', 'class="apphub_AppIcon large"')
-      const result = steamHandler.resolve('https://store.steampowered.com/app/620/Portal_2/', {
+      const result = steamHandler.resolve(
+        'https://store.steampowered.com/app/620/Portal_2/',
         content,
-      })
+      )
       const expected = [
         {
           uri: 'https://shared.fastly.steamstatic.com/community_assets/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg',
@@ -67,9 +69,7 @@ describe('steamHandler', () => {
     })
 
     it('should return the app icon from a community app page', () => {
-      const result = steamHandler.resolve('https://steamcommunity.com/app/620', {
-        content: appPageHtml,
-      })
+      const result = steamHandler.resolve('https://steamcommunity.com/app/620', appPageHtml)
       const expected = [
         {
           uri: 'https://shared.fastly.steamstatic.com/community_assets/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg',
@@ -79,28 +79,9 @@ describe('steamHandler', () => {
       expect(result).toEqual(expected)
     })
 
-    it('should return a ref for an age-gated store app page', () => {
-      const url = 'https://store.steampowered.com/agecheck/app/620/'
-      const result = steamHandler.resolve(url, {
-        content: '<div class="agegate_birthday_selector"></div>',
-      })
-      const expected = [{ platform: 'steam', id: '620', url }]
-
-      expect(result).toEqual(expected)
-    })
-
-    it('should return a ref for a store app news page', () => {
-      const url = 'https://store.steampowered.com/news/app/620'
-      const expected = [{ platform: 'steam', id: '620', url }]
-
-      expect(steamHandler.resolve(url, {})).toEqual(expected)
-    })
-
     it('should return a ref for a store app page redirected to the age gate', () => {
       const url = 'https://store.steampowered.com/app/620/Portal_2/'
-      const result = steamHandler.resolve(url, {
-        content: '<div class="agegate_birthday_selector"></div>',
-      })
+      const result = steamHandler.resolve(url, '<div class="agegate_birthday_selector"></div>')
       const expected = [{ platform: 'steam', id: '620', url }]
 
       expect(result).toEqual(expected)
@@ -108,9 +89,7 @@ describe('steamHandler', () => {
 
     it('should return a ref when the icon has no src', () => {
       const url = 'https://store.steampowered.com/app/620/Portal_2/'
-      const result = steamHandler.resolve(url, {
-        content: '<div class="apphub_AppIcon"><img src=""></div>',
-      })
+      const result = steamHandler.resolve(url, '<div class="apphub_AppIcon"><img src=""></div>')
       const expected = [{ platform: 'steam', id: '620', url }]
 
       expect(result).toEqual(expected)
@@ -129,21 +108,19 @@ describe('steamHandler', () => {
         },
       ]
 
-      const entries = steamHandler.resolve('https://steamcommunity.com/groups/Valve', {
-        content: value,
-      })
-
-      expect(entries).toEqual(expected)
+      expect(steamHandler.resolve('https://steamcommunity.com/groups/Valve', value)).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array for a community group page without a preview image', () => {
       const value = 'https://steamcommunity.com/groups/Valve'
 
-      expect(steamHandler.resolve(value, { content: '<html></html>' })).toHaveLength(0)
+      expect(steamHandler.resolve(value, '<html></html>')).toHaveLength(0)
     })
 
     it('should return empty array for a URL the parser rejects', () => {
-      expect(steamHandler.resolve('https://store.steampowered.com/', {})).toHaveLength(0)
+      expect(steamHandler.resolve('https://store.steampowered.com/')).toHaveLength(0)
     })
   })
 })

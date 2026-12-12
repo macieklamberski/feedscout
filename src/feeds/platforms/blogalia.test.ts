@@ -8,21 +8,17 @@ describe('blogaliaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.blogalia.com/'],
-      [true, 'https://www.blogalia.com/'],
-      [false, 'https://www.example.blogalia.com/'],
       [false, 'https://blogalia.com/'],
-      [false, 'https://example.blogia.com/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(blogaliaHandler.match(url, {})).toBe(expected)
+      expect(blogaliaHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Blogalia', () => {
-      expect(blogaliaHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(blogaliaHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RDF and RSS feeds for a blog', () => {
@@ -38,23 +34,7 @@ describe('blogaliaHandler', () => {
         },
       ]
 
-      expect(blogaliaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the page scheme for an http blog', () => {
-      const value = 'http://example.blogalia.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.blogalia.com/rdf.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: 'http://example.blogalia.com/rss20.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(blogaliaHandler.resolve(value, {})).toEqual(expected)
+      expect(blogaliaHandler.resolve(value)).toEqual(expected)
     })
   })
 

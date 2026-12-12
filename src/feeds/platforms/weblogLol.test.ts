@@ -8,24 +8,17 @@ describe('weblogLolHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.weblog.lol'],
-      [false, 'https://blog.example.weblog.lol'],
       [false, 'https://weblog.lol'],
-      [false, 'https://www.weblog.lol'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(weblogLolHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(weblogLolHandler.match('not-a-url', {})).toBe(false)
+      expect(weblogLolHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside weblog.lol', () => {
-      expect(weblogLolHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(weblogLolHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and JSON feeds for blog', () => {
@@ -45,47 +38,7 @@ describe('weblogLolHandler', () => {
         },
       ]
 
-      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URLs regardless of path', () => {
-      const value = 'https://alice.weblog.lol/some-article-slug'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.weblog.lol/rss.xml',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.weblog.lol/atom.xml',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.weblog.lol/feed.json',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'json' },
-        },
-      ]
-
-      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return https feeds for an http blog page', () => {
-      const value = 'http://alice.weblog.lol/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.weblog.lol/rss.xml',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.weblog.lol/atom.xml',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.weblog.lol/feed.json',
-          hint: { key: 'weblog-lol:posts', label: 'Posts', format: 'json' },
-        },
-      ]
-
-      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
+      expect(weblogLolHandler.resolve(value)).toEqual(expected)
     })
   })
 

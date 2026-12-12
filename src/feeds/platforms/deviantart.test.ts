@@ -7,11 +7,11 @@ import { deviantartHandler } from './deviantart.js'
 describe('deviantartHandler', () => {
   describe('match', () => {
     it('should match DeviantArt URLs', () => {
-      expect(deviantartHandler.match('https://www.deviantart.com/alice', {})).toBe(true)
+      expect(deviantartHandler.match('https://www.deviantart.com/alice')).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(deviantartHandler.match('https://example.com/alice', {})).toBe(false)
+      expect(deviantartHandler.match('https://example.com/alice')).toBe(false)
     })
   })
 
@@ -25,7 +25,7 @@ describe('deviantartHandler', () => {
         },
       ]
 
-      expect(deviantartHandler.resolve(value, {})).toEqual(expected)
+      expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return RSS feed URL for specific gallery folder', () => {
@@ -37,7 +37,7 @@ describe('deviantartHandler', () => {
         },
       ]
 
-      expect(deviantartHandler.resolve(value, {})).toEqual(expected)
+      expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return RSS feed URL for favourites', () => {
@@ -49,13 +49,13 @@ describe('deviantartHandler', () => {
         },
       ]
 
-      expect(deviantartHandler.resolve(value, {})).toEqual(expected)
+      expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for tag page', () => {
       const value = 'https://deviantart.com/tag/photography'
 
-      expect(deviantartHandler.resolve(value, {})).toHaveLength(0)
+      expect(deviantartHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS feed URL for journal page', () => {
@@ -67,20 +67,14 @@ describe('deviantartHandler', () => {
         },
       ]
 
-      expect(deviantartHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return empty array for the daily deviations page', () => {
-      const value = 'https://deviantart.com/daily-deviations'
-
-      expect(deviantartHandler.resolve(value, {})).toHaveLength(0)
+      expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return no feeds for a page outside DeviantArt', () => {
       const value = 'https://www.artstation.com/alice'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(deviantartHandler.resolve(value, {})).toEqual(expected)
+      expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
   })
 

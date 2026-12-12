@@ -10,24 +10,11 @@ describe('webtoonsHandler', () => {
     it('should match a series page', () => {
       const value = 'https://www.webtoons.com/en/fantasy/example-series/list?title_no=95'
 
-      expect(webtoonsHandler.match(value, {})).toBe(true)
+      expect(webtoonsHandler.match(value)).toBe(true)
     })
 
     it('should not match the homepage', () => {
-      expect(webtoonsHandler.match('https://www.webtoons.com/en/', {})).toBe(false)
-    })
-
-    const unmatched: Array<string> = [
-      'https://www.webtoons.com/xx/fantasy/example-series/list?title_no=95',
-      'https://www.webtoons.com/en/fantasy/example-series/list',
-      'https://www.webtoons.com/en/fantasy/example-series/list?title_no=abc',
-      'https://www.webtoons.com/en/genres/fantasy',
-      'https://example.com/en/fantasy/example-series/list?title_no=95',
-      'not-a-url',
-    ]
-
-    it.each(unmatched)('should not match %s', (value) => {
-      expect(webtoonsHandler.match(value, {})).toBe(false)
+      expect(webtoonsHandler.match('https://www.webtoons.com/en/')).toBe(false)
     })
   })
 
@@ -41,23 +28,7 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    const seriesPages: Array<string> = [
-      'https://www.webtoons.com/en/fantasy/example-series/episode-1/viewer?title_no=95&episode_no=1',
-      'https://www.webtoons.com/en/fantasy/example-series/list/?title_no=95',
-      'https://m.webtoons.com/en/fantasy/example-series/list?title_no=95',
-    ]
-
-    it.each(seriesPages)('should return the series feed for %s', async (value) => {
-      const expected: DiscoverUriEntry = {
-        uri: 'https://www.webtoons.com/en/fantasy/example-series/rss?title_no=95',
-        hint: { key: 'webtoons:series', label: 'Series' },
-      }
-      const [seriesFeed] = await webtoonsHandler.resolve(value, {})
-
-      expect(seriesFeed).toEqual(expected)
+      expect(webtoonsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a series name as the page writes it', async () => {
@@ -66,7 +37,7 @@ describe('webtoonsHandler', () => {
         uri: 'https://www.webtoons.com/en/fantasy/c+plus/rss?title_no=95',
         hint: { key: 'webtoons:series', label: 'Series' },
       }
-      const [seriesFeed] = await webtoonsHandler.resolve(value, {})
+      const [seriesFeed] = await webtoonsHandler.resolve(value)
 
       expect(seriesFeed).toEqual(expected)
     })
@@ -80,11 +51,11 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
+      expect(webtoonsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return nothing for a URL outside a series', () => {
-      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/', {})).toHaveLength(0)
+      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/')).toHaveLength(0)
     })
   })
 

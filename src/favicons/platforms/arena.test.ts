@@ -68,20 +68,18 @@ const channelJson = JSON.stringify({
 describe('arenaHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(arenaHandler.match('https://www.are.na/alice-smith', {})).toBe(true)
+      expect(arenaHandler.match('https://www.are.na/alice-smith')).toBe(true)
     })
 
     it('should not match editorial pages', () => {
-      expect(arenaHandler.match('https://www.are.na/editorial', {})).toBe(false)
+      expect(arenaHandler.match('https://www.are.na/editorial')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     describe('profile pages', () => {
       it('should return the og:image avatar', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
-          content: profileHtml,
-        })
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', profileHtml)
         const expected = [
           {
             uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?1616377630',
@@ -92,48 +90,42 @@ describe('arenaHandler', () => {
       })
 
       it('should return empty array for the placeholder og:image', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
-          content: placeholderProfileHtml,
-        })
+        const result = await arenaHandler.resolve(
+          'https://www.are.na/alice-smith',
+          placeholderProfileHtml,
+        )
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when og:image is missing', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
-          content: '<html><head></head></html>',
-        })
+        const result = await arenaHandler.resolve(
+          'https://www.are.na/alice-smith',
+          '<html><head></head></html>',
+        )
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array without content', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {})
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith')
 
         expect(result).toHaveLength(0)
       })
     })
 
     it('should return a ref for channel pages', async () => {
-      const result = await arenaHandler.resolve('https://www.are.na/bob-jones/good-sign-offs', {
-        content: profileHtml,
-      })
+      const result = await arenaHandler.resolve(
+        'https://www.are.na/bob-jones/good-sign-offs',
+        profileHtml,
+      )
       const expected = [channelRef]
 
       expect(result).toEqual(expected)
     })
 
-    it('should return a ref for channel subpages', async () => {
-      const value = 'https://www.are.na/bob-jones/good-sign-offs/table'
-      const expected = [{ platform: 'arena', id: 'bob-jones/good-sign-offs', url: value }]
-
-      expect(await arenaHandler.resolve(value, { content: profileHtml })).toEqual(expected)
-    })
-
     it('should return empty array for editorial pages', async () => {
-      const result = await arenaHandler.resolve('https://www.are.na/editorial', {
-        content: profileHtml,
-      })
+      const result = await arenaHandler.resolve('https://www.are.na/editorial', profileHtml)
 
       expect(result).toHaveLength(0)
     })

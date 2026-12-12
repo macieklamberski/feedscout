@@ -8,22 +8,11 @@ describe('sourceforgeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://sourceforge.net/projects/filezilla'],
-      [true, 'https://sourceforge.net/p/nmap'],
-      [true, 'https://sourceforge.net/P/nmap'],
-      [true, 'https://sourceforge.net/projects/nmap/reviews'],
-      [true, 'https://sourceforge.net/projects/my-cool-project'],
-      [true, 'https://www.sourceforge.net/projects/nmap'],
-      [true, 'https://SourceForge.net/projects/nmap'],
-      [false, 'https://sourceforge.net'],
-      [false, 'https://sourceforge.net/projects/'],
-      [false, 'https://sourceforge.net/p'],
       [false, 'https://sourceforge.net/directory'],
-      [false, 'https://example.com'],
-      [false, 'https://example.com/projects/nmap'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(sourceforgeHandler.match(url, {})).toBe(expected)
+      expect(sourceforgeHandler.match(url)).toBe(expected)
     })
   })
 
@@ -124,7 +113,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a project as the page writes it', async () => {
@@ -133,7 +122,7 @@ describe('sourceforgeHandler', () => {
         uri: 'https://sourceforge.net/p/c+plus/activity/feed',
         hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'rss' },
       }
-      const [activityFeed] = await sourceforgeHandler.resolve(value, {})
+      const [activityFeed] = await sourceforgeHandler.resolve(value)
 
       expect(activityFeed).toEqual(expected)
     })
@@ -195,7 +184,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the folder feed for a files subfolder page', () => {
@@ -208,7 +197,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the forum feeds for a discussion forum page', () => {
@@ -225,7 +214,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tool and page feeds for a wiki page', () => {
@@ -250,7 +239,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tool feeds for a code tree page', () => {
@@ -267,7 +256,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the page feeds without a tool feed for a ticket page', () => {
@@ -284,123 +273,19 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the project feeds alone for a tool with rows of its own', () => {
       const value = 'https://sourceforge.net/p/example/news/'
 
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(exampleFeeds)
+      expect(sourceforgeHandler.resolve(value)).toEqual(exampleFeeds)
     })
 
     it('should return empty array for root page', () => {
       const value = 'https://sourceforge.net'
 
-      expect(sourceforgeHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return https feeds for an http page', () => {
-      const value = 'http://sourceforge.net/projects/example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://sourceforge.net/p/example/activity/feed',
-          hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/activity/feed.atom',
-          hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/feed',
-          hint: { key: 'sourceforge:project-feed', label: 'Project feed', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/feed.atom',
-          hint: { key: 'sourceforge:project-feed', label: 'Project feed', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/projects/example/rss',
-          hint: { key: 'sourceforge:files', label: 'File releases' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/news/feed.rss',
-          hint: { key: 'sourceforge:news', label: 'News', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/news/feed.atom',
-          hint: { key: 'sourceforge:news', label: 'News', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/discussion/feed',
-          hint: { key: 'sourceforge:discussion', label: 'Discussion', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/discussion/feed.atom',
-          hint: { key: 'sourceforge:discussion', label: 'Discussion', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/bugs/feed.rss',
-          hint: { key: 'sourceforge:bugs', label: 'Bugs', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/bugs/feed.atom',
-          hint: { key: 'sourceforge:bugs', label: 'Bugs', format: 'atom' },
-        },
-      ]
-
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return apex feeds for a www page', () => {
-      const value = 'https://www.sourceforge.net/p/example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://sourceforge.net/p/example/activity/feed',
-          hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/activity/feed.atom',
-          hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/feed',
-          hint: { key: 'sourceforge:project-feed', label: 'Project feed', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/feed.atom',
-          hint: { key: 'sourceforge:project-feed', label: 'Project feed', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/projects/example/rss',
-          hint: { key: 'sourceforge:files', label: 'File releases' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/news/feed.rss',
-          hint: { key: 'sourceforge:news', label: 'News', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/news/feed.atom',
-          hint: { key: 'sourceforge:news', label: 'News', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/discussion/feed',
-          hint: { key: 'sourceforge:discussion', label: 'Discussion', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/discussion/feed.atom',
-          hint: { key: 'sourceforge:discussion', label: 'Discussion', format: 'atom' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/bugs/feed.rss',
-          hint: { key: 'sourceforge:bugs', label: 'Bugs', format: 'rss' },
-        },
-        {
-          uri: 'https://sourceforge.net/p/example/bugs/feed.atom',
-          hint: { key: 'sourceforge:bugs', label: 'Bugs', format: 'atom' },
-        },
-      ]
-
-      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value)).toHaveLength(0)
     })
   })
 

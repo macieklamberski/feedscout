@@ -7,11 +7,11 @@ import { exblogHandler } from './exblog.js'
 describe('exblogHandler', () => {
   describe('match', () => {
     it('should match Exblog URLs', () => {
-      expect(exblogHandler.match('https://example.exblog.jp', {})).toBe(true)
+      expect(exblogHandler.match('https://example.exblog.jp')).toBe(true)
     })
 
     it('should not match the portal', () => {
-      expect(exblogHandler.match('https://www.exblog.jp/', {})).toBe(false)
+      expect(exblogHandler.match('https://www.exblog.jp/')).toBe(false)
     })
   })
 
@@ -29,7 +29,7 @@ describe('exblogHandler', () => {
         },
       ]
 
-      expect(exblogHandler.resolve(value, {})).toEqual(expected)
+      expect(exblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return category feeds for category page', () => {
@@ -53,27 +53,11 @@ describe('exblogHandler', () => {
         },
       ]
 
-      expect(exblogHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an HTTP blog page', () => {
-      const value = 'http://example.exblog.jp/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.exblog.jp/index.xml',
-          hint: { key: 'exblog:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'http://example.exblog.jp/atom.xml',
-          hint: { key: 'exblog:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(exblogHandler.resolve(value, {})).toEqual(expected)
+      expect(exblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for the portal', () => {
-      expect(exblogHandler.resolve('https://www.exblog.jp/', {})).toHaveLength(0)
+      expect(exblogHandler.resolve('https://www.exblog.jp/')).toHaveLength(0)
     })
   })
 

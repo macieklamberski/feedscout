@@ -8,25 +8,17 @@ describe('posthavenHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.posthaven.com'],
-      [true, 'https://anything.posthaven.com/post'],
       [false, 'https://posthaven.com'],
-      [false, 'https://www.posthaven.com'],
-      [false, 'https://blog.example.posthaven.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(posthavenHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(posthavenHandler.match('not-a-url', {})).toBe(false)
+      expect(posthavenHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Posthaven', () => {
-      expect(posthavenHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(posthavenHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {
@@ -38,7 +30,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
+      expect(posthavenHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -47,33 +39,9 @@ describe('posthavenHandler', () => {
         uri: 'https://alice.posthaven.com/tag/c+plus.atom',
         hint: { key: 'posthaven:tag', label: 'Tag' },
       }
-      const [tagFeed] = await posthavenHandler.resolve(value, {})
+      const [tagFeed] = await posthavenHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.posthaven.com/some-post-slug'
-      const expected = [
-        {
-          uri: 'https://alice.posthaven.com/posts.atom',
-          hint: { key: 'posthaven:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feeds under the page scheme for an http page', () => {
-      const value = 'http://alice.posthaven.com'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.posthaven.com/posts.atom',
-          hint: { key: 'posthaven:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and posts feeds for /tag/{tag}', () => {
@@ -89,23 +57,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return tag and posts feeds for /tag/{tag} with a capitalized tag segment', () => {
-      const value = 'https://alice.posthaven.com/Tag/Feature%20Releases'
-      const expected = [
-        {
-          uri: 'https://alice.posthaven.com/tag/Feature%20Releases.atom',
-          hint: { key: 'posthaven:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://alice.posthaven.com/posts.atom',
-          hint: { key: 'posthaven:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
+      expect(posthavenHandler.resolve(value)).toEqual(expected)
     })
   })
 

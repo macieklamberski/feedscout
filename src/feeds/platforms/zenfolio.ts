@@ -28,7 +28,7 @@ export const isZenfolioHeaders = (headers: Headers): boolean => {
 // The apex and the service subdomains of zenfolio.com run Zenfolio itself, not a photographer's
 // site. Every other host belongs to one photographer, so every page leads to the site's feeds.
 export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
-  if (!parseUrl(url) || zenfolio.pages.readUrl(url)?.key === 'platform') {
+  if (zenfolio.pages.readUrl(url)?.key === 'platform') {
     return
   }
 

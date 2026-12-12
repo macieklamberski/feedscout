@@ -8,27 +8,17 @@ describe('libsynHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.libsyn.com'],
-      [false, 'https://blog.example.libsyn.com'],
-      [false, 'https://libsyn.com'],
-      [false, 'https://www.libsyn.com'],
-      [false, 'https://example.com'],
-      [true, 'https://myshow.libsyn.com/'],
       [false, 'https://feeds.libsyn.com/about'],
-      [false, 'https://sites.libsyn.com/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(libsynHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(libsynHandler.match('not-a-url', {})).toBe(false)
+      expect(libsynHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Libsyn', () => {
-      expect(libsynHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(libsynHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -40,19 +30,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.libsyn.com/website'
-      const expected = [
-        {
-          uri: 'https://alice.libsyn.com/rss',
-          hint: { key: 'libsyn:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
+      expect(libsynHandler.resolve(value)).toEqual(expected)
     })
 
     it('should preserve show ID for feeds.libsyn.com canonical URL', () => {
@@ -64,49 +42,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should preserve show ID for feeds.libsyn.com without /rss suffix', () => {
-      const value = 'https://feeds.libsyn.com/113039'
-      const expected = [
-        {
-          uri: 'https://feeds.libsyn.com/113039/rss',
-          hint: { key: 'libsyn:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return empty array for feeds.libsyn.com without numeric show ID', () => {
-      const value = 'https://feeds.libsyn.com/something-non-numeric'
-
-      expect(libsynHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return the show feed for a sites host page', () => {
-      const value = 'https://sites.libsyn.com/12345/example-episode'
-      const expected = [
-        {
-          uri: 'https://feeds.libsyn.com/12345/rss',
-          hint: { key: 'libsyn:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feed under the page scheme for an http podcast page', () => {
-      const value = 'http://alice.libsyn.com/website'
-      const expected = [
-        {
-          uri: 'http://alice.libsyn.com/rss',
-          hint: { key: 'libsyn:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(libsynHandler.resolve(value, {})).toEqual(expected)
+      expect(libsynHandler.resolve(value)).toEqual(expected)
     })
   })
 

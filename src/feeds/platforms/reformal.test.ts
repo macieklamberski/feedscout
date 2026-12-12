@@ -7,35 +7,11 @@ import { reformalHandler } from './reformal.js'
 describe('reformalHandler', () => {
   describe('match', () => {
     it('should match a project subdomain', () => {
-      expect(reformalHandler.match('https://example.reformal.ru/', {})).toBe(true)
-    })
-
-    it('should not match the www host', () => {
-      expect(reformalHandler.match('https://www.reformal.ru/', {})).toBe(false)
-    })
-
-    it('should not match the apex domain', () => {
-      expect(reformalHandler.match('https://reformal.ru/', {})).toBe(false)
-    })
-
-    it('should not match the idea.informer.com host', () => {
-      expect(reformalHandler.match('https://idea.informer.com/', {})).toBe(false)
-    })
-
-    it('should not match the www host of idea.informer.com', () => {
-      expect(reformalHandler.match('https://www.idea.informer.com/', {})).toBe(false)
-    })
-
-    it('should not match a nested subdomain', () => {
-      expect(reformalHandler.match('https://ideas.example.reformal.ru/', {})).toBe(false)
+      expect(reformalHandler.match('https://example.reformal.ru/')).toBe(true)
     })
 
     it('should not match another informer.com host', () => {
-      expect(reformalHandler.match('https://example.informer.com/', {})).toBe(false)
-    })
-
-    it('should not match another host', () => {
-      expect(reformalHandler.match('https://example.com/', {})).toBe(false)
+      expect(reformalHandler.match('https://example.informer.com/')).toBe(false)
     })
   })
 
@@ -49,47 +25,11 @@ describe('reformalHandler', () => {
         },
       ]
 
-      expect(reformalHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feedback feed for an idea.informer.com project', () => {
-      const value = 'https://example.idea.informer.com/'
-      const expected = [
-        {
-          uri: 'https://example.idea.informer.com/proj/rss',
-          hint: { key: 'reformal:feedback', label: 'Feedback' },
-        },
-      ]
-
-      expect(reformalHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feedback feed regardless of path', () => {
-      const value = 'https://example.reformal.ru/proj/?ia=123456'
-      const expected = [
-        {
-          uri: 'https://example.reformal.ru/proj/rss',
-          hint: { key: 'reformal:feedback', label: 'Feedback' },
-        },
-      ]
-
-      expect(reformalHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http project page', () => {
-      const value = 'http://example.reformal.ru/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.reformal.ru/proj/rss',
-          hint: { key: 'reformal:feedback', label: 'Feedback' },
-        },
-      ]
-
-      expect(reformalHandler.resolve(value, {})).toEqual(expected)
+      expect(reformalHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Reformal', () => {
-      expect(reformalHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(reformalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

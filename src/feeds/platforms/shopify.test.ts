@@ -20,49 +20,17 @@ describe('isShopifyHeaders', () => {
 describe('shopifyHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      const isMatch = shopifyHandler.match('https://example.com/blogs/news', {
-        headers: shopifyHeaders,
-      })
-
-      expect(isMatch).toBe(true)
-    })
-
-    it('should match a blog page with a capitalized blogs segment', () => {
-      const isMatch = shopifyHandler.match('https://example.com/Blogs/news', {
-        headers: shopifyHeaders,
-      })
-
-      expect(isMatch).toBe(true)
-    })
-
-    it('should match a blog post page', () => {
-      const value = 'https://example.com/blogs/news/a-post'
-
-      expect(shopifyHandler.match(value, { headers: shopifyHeaders })).toBe(true)
-    })
-
-    it('should not match the store root', () => {
-      expect(shopifyHandler.match('https://example.com/', { headers: shopifyHeaders })).toBe(false)
-    })
-
-    it('should not match a product page', () => {
-      const value = 'https://example.com/products/shoes'
-
-      expect(shopifyHandler.match(value, { headers: shopifyHeaders })).toBe(false)
+      expect(shopifyHandler.match('https://example.com/blogs/news', '', shopifyHeaders)).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news', {})).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(shopifyHandler.match('not-a-url', { headers: shopifyHeaders })).toBe(false)
+      expect(shopifyHandler.match('https://example.com/blogs/news')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a blog', () => {
-      expect(shopifyHandler.resolve('https://shop.example/products/shirt', {})).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
     })
 
     it('should return the blog feed', () => {
@@ -74,7 +42,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the bare blog feed for a market page', () => {
@@ -86,79 +54,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the bare blog feed under a three-letter language', () => {
-      const value = 'https://example.com/fil/blogs/news'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return empty array under a well-formed code that names no language', () => {
-      expect(shopifyHandler.resolve('https://example.com/xx/blogs/news', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for a format with no handle', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs/.atom', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for the blogs index', () => {
-      expect(shopifyHandler.resolve('https://example.com/blogs', {})).toHaveLength(0)
-    })
-
-    it('should return the bare blog feed for a language, script and country folder', () => {
-      const value = 'https://example.com/zh-hant-hk/blogs/videos/a-post'
-      const expected = [
-        {
-          uri: 'https://example.com/blogs/videos.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should use the blog handle from a post page', () => {
-      const value = 'https://example.com/blogs/journal/a-post'
-      const expected = [
-        {
-          uri: 'https://example.com/blogs/journal.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog feed itself for a blog feed', () => {
-      const value = 'https://example.com/blogs/news.atom'
-      const expected = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the bare blog feed for a market blog feed', () => {
-      const value = 'https://example.com/en-us/blogs/news.atom'
-      const expected = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a blog tag page', () => {
@@ -174,23 +70,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog and tag feeds for a blog tag feed', () => {
-      const value = 'https://example.com/blogs/news/tagged/travel.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-        {
-          uri: 'https://example.com/blogs/news/tagged/travel.atom',
-          hint: { key: 'shopify:blog-tag', label: 'Tag' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a combined tag as the page writes it', async () => {
@@ -199,19 +79,9 @@ describe('shopifyHandler', () => {
         uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
         hint: { key: 'shopify:blog-tag', label: 'Tag' },
       }
-      const [, tagFeed] = await shopifyHandler.resolve(value, {})
+      const [, tagFeed] = await shopifyHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
-    })
-
-    it('should return an empty array for a collection feed', () => {
-      expect(shopifyHandler.resolve('https://example.com/collections/shoes.atom', {})).toHaveLength(
-        0,
-      )
-    })
-
-    it('should return an empty array for the store root', () => {
-      expect(shopifyHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

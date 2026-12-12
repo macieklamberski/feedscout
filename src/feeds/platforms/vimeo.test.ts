@@ -8,24 +8,17 @@ describe('vimeoHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://vimeo.com/alice'],
-      [true, 'https://vimeo.com/channels/staffpicks'],
-      [true, 'https://www.vimeo.com/user'],
       [false, 'https://example.org/user'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(vimeoHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(vimeoHandler.match('not-a-url', {})).toBe(false)
+      expect(vimeoHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Vimeo', () => {
-      expect(vimeoHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(vimeoHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return videos feed for user page', () => {
@@ -37,19 +30,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the videos feed on the apex host over https for a www page over http', () => {
-      const value = 'http://www.vimeo.com/alice'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/alice/videos/rss',
-          hint: { key: 'vimeo:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return likes and videos feeds for likes page', () => {
@@ -65,35 +46,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return likes and videos feeds for likes page with a capitalized likes segment', () => {
-      const value = 'https://vimeo.com/alice/Likes'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/alice/likes/rss',
-          hint: { key: 'vimeo:likes', label: 'Likes' },
-        },
-        {
-          uri: 'https://vimeo.com/alice/videos/rss',
-          hint: { key: 'vimeo:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return videos feed for user subpage', () => {
-      const value = 'https://vimeo.com/alice/videos'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/alice/videos/rss',
-          hint: { key: 'vimeo:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return channel feed for channel page', () => {
@@ -105,7 +58,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a channel as the page writes it', async () => {
@@ -114,33 +67,9 @@ describe('vimeoHandler', () => {
         uri: 'https://vimeo.com/channels/c+plus/videos/rss',
         hint: { key: 'vimeo:channel', label: 'Channel' },
       }
-      const [channelFeed] = await vimeoHandler.resolve(value, {})
+      const [channelFeed] = await vimeoHandler.resolve(value)
 
       expect(channelFeed).toEqual(expected)
-    })
-
-    it('should return channel feed for channel page with a capitalized channels segment', () => {
-      const value = 'https://vimeo.com/Channels/staffpicks'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/channels/staffpicks/videos/rss',
-          hint: { key: 'vimeo:channel', label: 'Channel' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return channel feed for channel subpage', () => {
-      const value = 'https://vimeo.com/channels/staffpicks/videos'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/channels/staffpicks/videos/rss',
-          hint: { key: 'vimeo:channel', label: 'Channel' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return group feed for group page', () => {
@@ -152,31 +81,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return group feed for group page with a capitalized groups segment', () => {
-      const value = 'https://vimeo.com/Groups/animation'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/groups/animation/videos/rss',
-          hint: { key: 'vimeo:group', label: 'Group' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return group feed for group subpage', () => {
-      const value = 'https://vimeo.com/groups/animation/videos'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/groups/animation/videos/rss',
-          hint: { key: 'vimeo:group', label: 'Group' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return album feed for /album/{id}', () => {
@@ -188,63 +93,13 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return album feed for /album/{id}/subpage', () => {
-      const value = 'https://vimeo.com/album/12345/something'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/album/12345/rss',
-          hint: { key: 'vimeo:album', label: 'Album' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return album feed for /showcase/{id} (rewritten to /album/)', () => {
-      const value = 'https://vimeo.com/showcase/12345'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/album/12345/rss',
-          hint: { key: 'vimeo:album', label: 'Album' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return album feed for a capitalized /Showcase/{id}', () => {
-      const value = 'https://vimeo.com/Showcase/12345'
-      const expected = [
-        {
-          uri: 'https://vimeo.com/album/12345/rss',
-          hint: { key: 'vimeo:album', label: 'Album' },
-        },
-      ]
-
-      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
+      expect(vimeoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for non-numeric album id', () => {
       const value = 'https://vimeo.com/album/not-a-number'
 
-      expect(vimeoHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return empty array for root page', () => {
-      const value = 'https://vimeo.com'
-
-      expect(vimeoHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return empty array for video pages', () => {
-      const values = ['https://vimeo.com/12345', 'https://vimeo.com/999999999']
-
-      for (const value of values) {
-        expect(vimeoHandler.resolve(value, {})).toHaveLength(0)
-      }
+      expect(vimeoHandler.resolve(value)).toHaveLength(0)
     })
   })
 

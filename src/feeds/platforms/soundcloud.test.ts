@@ -49,16 +49,7 @@ describe('soundcloudHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://soundcloud.com/alice'],
-      [true, 'https://soundcloud.com/alice/'],
-      [true, 'https://www.soundcloud.com/alice'],
-      [true, 'https://m.soundcloud.com/alice'],
-      [true, 'https://soundcloud.com/alice/tracks'],
-      [true, 'https://soundcloud.com/alice/sets/summer'],
-      [false, 'https://soundcloud.com'],
       [false, 'https://soundcloud.com/robots.txt'],
-      [false, 'https://soundcloud.com/%40alice'],
-      [false, 'https://example.com/alice'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

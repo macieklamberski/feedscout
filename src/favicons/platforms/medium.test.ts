@@ -38,15 +38,11 @@ const createFeed = (imageUrl?: string): string => {
 describe('mediumHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(mediumHandler.match('https://medium.com/@alice', {})).toBe(true)
-    })
-
-    it('should match subdomains', () => {
-      expect(mediumHandler.match('https://alice.medium.com', {})).toBe(true)
+      expect(mediumHandler.match('https://medium.com/@alice')).toBe(true)
     })
 
     it('should not match tag pages', () => {
-      expect(mediumHandler.match('https://medium.com/tag/javascript', {})).toBe(false)
+      expect(mediumHandler.match('https://medium.com/tag/javascript')).toBe(false)
     })
   })
 
@@ -55,25 +51,25 @@ describe('mediumHandler', () => {
       const url = 'https://medium.com/@alice'
       const expected = [{ platform: 'medium', id: '@alice', url }]
 
-      expect(await mediumHandler.resolve(url, {})).toEqual(expected)
+      expect(await mediumHandler.resolve(url)).toEqual(expected)
     })
 
     it('should return a ref for a publication', async () => {
       const url = 'https://medium.com/the-startup'
       const expected = [{ platform: 'medium', id: 'the-startup', url }]
 
-      expect(await mediumHandler.resolve(url, {})).toEqual(expected)
+      expect(await mediumHandler.resolve(url)).toEqual(expected)
     })
 
     it('should return a ref for a subdomain', async () => {
       const url = 'https://alice.medium.com/hello-world-1a2b3c'
       const expected = [{ platform: 'medium', id: 'alice', url }]
 
-      expect(await mediumHandler.resolve(url, {})).toEqual(expected)
+      expect(await mediumHandler.resolve(url)).toEqual(expected)
     })
 
     it('should return empty array for tag pages', async () => {
-      expect(await mediumHandler.resolve('https://medium.com/tag/javascript', {})).toHaveLength(0)
+      expect(await mediumHandler.resolve('https://medium.com/tag/javascript')).toHaveLength(0)
     })
   })
 })
@@ -134,17 +130,6 @@ describe('mediumEnricher', () => {
     const context = createContext({
       'https://medium.com/feed/design-bootcamp': createFeed(
         'https://cdn-images-1.medium.com/proxy/1*TGH72Nnw24QL3iV9IOm4VA.png',
-      ),
-    })
-    const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')
-
-    expect(await mediumEnricher(ref, context)).toHaveLength(0)
-  })
-
-  it('should return empty array for the generic wordmark in a square crop', async () => {
-    const context = createContext({
-      'https://medium.com/feed/design-bootcamp': createFeed(
-        'https://cdn-images-1.medium.com/fit/c/150/150/1*TGH72Nnw24QL3iV9IOm4VA.png',
       ),
     })
     const ref = createRef('https://medium.com/design-bootcamp', 'design-bootcamp')

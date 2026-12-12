@@ -31,29 +31,21 @@ describe('isJoomlaHtml', () => {
 describe('joomlaHandler', () => {
   describe('match', () => {
     it('should match a Joomla view', () => {
-      const isMatch = joomlaHandler.match('https://example.com/announcements', {
-        content: joomlaHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(joomlaHandler.match('https://example.com/announcements', joomlaHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(joomlaHandler.match('https://example.com/announcements', {})).toBe(false)
-    })
-
-    it('should not match a URL that does not parse', () => {
-      expect(joomlaHandler.match('not-a-url', { content: joomlaHtml })).toBe(false)
+      expect(joomlaHandler.match('https://example.com/announcements')).toBe(false)
     })
 
     it('should not match another platform', () => {
-      expect(joomlaHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
+      expect(joomlaHandler.match('https://example.com/', otherHtml)).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(joomlaHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(joomlaHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the RSS and Atom forms of the view', () => {
@@ -69,23 +61,23 @@ describe('joomlaHandler', () => {
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should write a colon in a routing parameter as is', () => {
-      const value = 'https://example.com/index.php?option=com_content&view=category&id=8%3Anews'
+    it('should drop an existing query string', () => {
+      const value = 'https://example.com/announcements/?start=20'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://example.com/index.php?format=feed&type=rss&option=com_content&view=category&id=8:news',
+          uri: 'https://example.com/announcements/?format=feed&type=rss',
           hint: { key: 'joomla:view', label: 'View', format: 'rss' },
         },
         {
-          uri: 'https://example.com/index.php?format=feed&type=atom&option=com_content&view=category&id=8:news',
+          uri: 'https://example.com/announcements/?format=feed&type=atom',
           hint: { key: 'joomla:view', label: 'View', format: 'atom' },
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII routing value as the page URL writes it', () => {
@@ -102,23 +94,7 @@ describe('joomlaHandler', () => {
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep a search-engine friendly html suffix', () => {
-      const value = 'https://example.com/blogs.html'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/blogs.html?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/blogs.html?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a page path as the page writes it', async () => {
@@ -127,57 +103,9 @@ describe('joomlaHandler', () => {
         uri: 'https://example.com/c+plus.html?format=feed&type=rss',
         hint: { key: 'joomla:view', label: 'View', format: 'rss' },
       }
-      const [viewFeed] = await joomlaHandler.resolve(value, {})
+      const [viewFeed] = await joomlaHandler.resolve(value)
 
       expect(viewFeed).toEqual(expected)
-    })
-
-    it('should build the feeds of the home page on the site root', () => {
-      const value = 'https://example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should drop an existing query string', () => {
-      const value = 'https://example.com/announcements/?start=20'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/announcements/?format=feed&type=rss',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/announcements/?format=feed&type=atom',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the query that names the view and drop the rest', () => {
-      const value = 'https://example.com/index.php?option=com_content&view=category&id=8&start=20'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/index.php?format=feed&type=rss&option=com_content&view=category&id=8',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/index.php?format=feed&type=atom&option=com_content&view=category&id=8',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

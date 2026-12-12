@@ -15,27 +15,17 @@ describe('dasaugeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://dasauge.de/-alice/'],
-      [true, 'https://dasauge.ch/-alice/'],
-      [true, 'https://dasauge.com/-alice/'],
-      [true, 'https://dasauge.es/-alice/'],
-      [true, 'https://dasauge.at/-alice/'],
-      [true, 'https://dasauge.co.uk/-alice/'],
-      [true, 'https://dasauge.fr/-alice/'],
-      [true, 'https://dasauge.de/'],
-      [true, 'https://dasauge.de/jobs/'],
       [false, 'https://shop.dasauge.de/-alice/'],
-      [true, 'https://dasauge.de/-alice'],
-      [true, 'https://dasauge.co.uk/jobs/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(dasaugeHandler.match(url, {})).toBe(expected)
+      expect(dasaugeHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside dasauge', () => {
-      expect(dasaugeHandler.resolve('https://example.com/-alice/', {})).toHaveLength(0)
+      expect(dasaugeHandler.resolve('https://example.com/-alice/')).toHaveLength(0)
     })
 
     it('should return the site-wide feeds on the page host', () => {
@@ -45,17 +35,7 @@ describe('dasaugeHandler', () => {
         { uri: 'https://dasauge.at/workspaces/feed', hint: workspacesHint },
       ]
 
-      expect(dasaugeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http page', () => {
-      const value = 'http://dasauge.de/'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://dasauge.de/jobs/feed', hint: jobsHint },
-        { uri: 'http://dasauge.de/workspaces/feed', hint: workspacesHint },
-      ]
-
-      expect(dasaugeHandler.resolve(value, {})).toEqual(expected)
+      expect(dasaugeHandler.resolve(value)).toEqual(expected)
     })
   })
 

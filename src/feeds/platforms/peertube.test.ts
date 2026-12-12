@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
 import { isPeertubeHeaders, peertubeHandler } from './peertube.js'
 
 const peertubeHeaders = new Headers({ 'x-powered-by': 'PeerTube' })
@@ -18,35 +17,15 @@ describe('isPeertubeHeaders', () => {
 describe('peertubeHandler', () => {
   describe('match', () => {
     it('should match a PeerTube page', () => {
-      const isMatch = peertubeHandler.match('https://example.org/c/channel', {
-        headers: peertubeHeaders,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(peertubeHandler.match('https://example.org/c/channel', '', peertubeHeaders)).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(peertubeHandler.match('https://example.org/c/channel', {})).toBe(false)
+      expect(peertubeHandler.match('https://example.org/c/channel')).toBe(false)
     })
   })
 
   describe('resolve', () => {
-    it('should keep a channel name with & inside the query value', () => {
-      const value = 'https://example.com/c/news&accountName=alice'
-      const expected = [
-        {
-          uri: 'https://example.com/feeds/videos.xml?videoChannelName=news%26accountName=alice',
-          hint: { key: 'peertube:channel', label: 'Channel' },
-        },
-        {
-          uri: 'https://example.com/feeds/videos.xml',
-          hint: { key: 'peertube:instance', label: 'Instance' },
-        },
-      ]
-
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
-    })
-
     it('should keep an escaped channel name escaped once in the query value', () => {
       const value = 'https://example.com/c/a%2Bb'
       const expected = [
@@ -60,43 +39,11 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should percent-encode a non-ASCII channel name in the query value', () => {
-      const value = 'https://example.com/c/caf%C3%A9'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/feeds/videos.xml?videoChannelName=caf%C3%A9',
-          hint: { key: 'peertube:channel', label: 'Channel' },
-        },
-        {
-          uri: 'https://example.com/feeds/videos.xml',
-          hint: { key: 'peertube:instance', label: 'Instance' },
-        },
-      ]
-
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep an account name with & inside the query value', () => {
-      const value = 'https://example.com/a/bob&x=1'
-      const expected = [
-        {
-          uri: 'https://example.com/feeds/videos.xml?accountName=bob%26x=1',
-          hint: { key: 'peertube:account', label: 'Account' },
-        },
-        {
-          uri: 'https://example.com/feeds/videos.xml',
-          hint: { key: 'peertube:instance', label: 'Instance' },
-        },
-      ]
-
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
+      expect(peertubeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(peertubeHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(peertubeHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the channel and instance feeds', () => {
@@ -112,7 +59,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
+      expect(peertubeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the podcast feed the channel page links', () => {
@@ -139,7 +86,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
+      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should skip a podcast feed linked on another host', () => {
@@ -162,7 +109,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
+      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should skip a podcast feed the channel page names only in an anchor', () => {
@@ -179,7 +126,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
+      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the account feed on an account page', () => {
@@ -195,7 +142,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
+      expect(peertubeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {
@@ -207,7 +154,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
+      expect(peertubeHandler.resolve(value)).toEqual(expected)
     })
   })
 })

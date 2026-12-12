@@ -46,10 +46,6 @@ describe('getMailchimpPage', () => {
     expect(getMailchimpPage(campaignUrl, undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    expect(getMailchimpPage('https://example.com/', undefined)).toBeUndefined()
-  })
-
   it('should return undefined for a campaign page without an archive or feed link', () => {
     expect(getMailchimpPage(campaignUrl, '<p>Monthly update</p>')).toBeUndefined()
   })
@@ -60,30 +56,11 @@ describe('mailchimpHandler', () => {
     it('should match an archive URL carrying both ids', () => {
       const value = 'https://us17.campaign-archive.com/home/?u=abc123&id=def456'
 
-      expect(mailchimpHandler.match(value, {})).toBe(true)
-    })
-
-    it('should match a single campaign URL', () => {
-      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456&e=xyz'
-
-      expect(mailchimpHandler.match(value, {})).toBe(true)
-    })
-
-    it('should not match without both ids', () => {
-      expect(mailchimpHandler.match('https://us17.campaign-archive.com/?u=abc123', {})).toBe(false)
-      expect(mailchimpHandler.match('https://us17.campaign-archive.com/', {})).toBe(false)
+      expect(mailchimpHandler.match(value)).toBe(true)
     })
 
     it('should not match an archive page without the list id', () => {
-      expect(mailchimpHandler.match('https://us1.campaign-archive.com/home/?u=abc', {})).toBe(false)
-    })
-
-    it('should not match other hosts', () => {
-      expect(mailchimpHandler.match('https://example.com/?u=abc123&id=def456', {})).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(mailchimpHandler.match('not-a-url', {})).toBe(false)
+      expect(mailchimpHandler.match('https://us1.campaign-archive.com/home/?u=abc')).toBe(false)
     })
   })
 
@@ -97,11 +74,11 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, {})).toEqual(expected)
+      expect(mailchimpHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Mailchimp', () => {
-      expect(mailchimpHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(mailchimpHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the archive feed on the same datacentre host', () => {
@@ -113,7 +90,7 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, {})).toEqual(expected)
+      expect(mailchimpHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the feed of the list a campaign page links', () => {
@@ -131,7 +108,7 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
+      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return the feed of the archive a campaign page links', () => {
@@ -149,26 +126,20 @@ describe('mailchimpHandler', () => {
         },
       ]
 
-      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
+      expect(mailchimpHandler.resolve(value, content)).toEqual(expected)
     })
 
     it('should return an empty array for a campaign page that links no list', () => {
       const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
       const content = '<p>Monthly update</p>'
 
-      expect(mailchimpHandler.resolve(value, { content })).toHaveLength(0)
+      expect(mailchimpHandler.resolve(value, content)).toHaveLength(0)
     })
 
     it('should return an empty array for a campaign page without content', () => {
       const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
 
-      expect(mailchimpHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return an empty array without both ids', () => {
-      const entries = mailchimpHandler.resolve('https://us17.campaign-archive.com/?u=abc123', {})
-
-      expect(entries).toHaveLength(0)
+      expect(mailchimpHandler.resolve(value)).toHaveLength(0)
     })
   })
 

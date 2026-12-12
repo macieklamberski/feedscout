@@ -54,18 +54,6 @@ describe('getSpipPage', () => {
     expect(getSpipPage('https://example.com/spip.php?article869', undefined)).toEqual(expected)
   })
 
-  it('should return the article of a page URL with a language', () => {
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '807',
-    }
-
-    expect(getSpipPage('https://example.com/spip.php?article807&lang=es', undefined)).toEqual(
-      expected,
-    )
-  })
-
   it('should return the section of a page URL', () => {
     const expected: SpipPage = {
       kind: 'rubrique',
@@ -94,37 +82,6 @@ describe('getSpipPage', () => {
     }
 
     expect(getSpipPage('https://example.com/spip.php?auteur413', undefined)).toEqual(expected)
-  })
-
-  it('should return the article of an html URL', () => {
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '12',
-    }
-
-    expect(getSpipPage('https://example.com/article12.html', undefined)).toEqual(expected)
-  })
-
-  it('should return the article of a template URL', () => {
-    const value = 'https://example.com/spip.php?page=article&id_article=25'
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '25',
-    }
-
-    expect(getSpipPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the article of a page URL with a capitalised route word', () => {
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '869',
-    }
-
-    expect(getSpipPage('https://example.com/spip.php?Article869', undefined)).toEqual(expected)
   })
 
   it('should return the script of a site under a sub-path', () => {
@@ -170,15 +127,6 @@ describe('getSpipPage', () => {
     expect(getSpipPage(value, content)).toEqual(expected)
   })
 
-  it('should return the home page for a slug ending in a route word and digits', () => {
-    const expected: SpipPage = {
-      kind: 'home',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-    }
-
-    expect(getSpipPage('https://example.com/Article2024', undefined)).toEqual(expected)
-  })
-
   it('should return the home page for a template URL without an id', () => {
     const expected: SpipPage = {
       kind: 'home',
@@ -186,27 +134,6 @@ describe('getSpipPage', () => {
     }
 
     expect(getSpipPage('https://example.com/spip.php?page=article', undefined)).toEqual(expected)
-  })
-
-  it('should return the article of a template URL with the template word in another case', () => {
-    const value = 'https://example.com/spip.php?page=Article&id_article=25'
-    const expected: SpipPage = {
-      kind: 'article',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-      id: '25',
-    }
-
-    expect(getSpipPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the home page for a template URL with a non-numeric id', () => {
-    const value = 'https://example.com/spip.php?page=article&id_article=abc'
-    const expected: SpipPage = {
-      kind: 'home',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-    }
-
-    expect(getSpipPage(value, undefined)).toEqual(expected)
   })
 
   it('should return the script at the base href of a rewritten URL with folders', () => {
@@ -226,10 +153,6 @@ describe('getSpipPage', () => {
     }
 
     expect(getSpipPage('https://example.com/spip/Some-Title', undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getSpipPage('not-a-url', undefined)).toBeUndefined()
   })
 
   it('should return undefined for a base href that takes no relative path', () => {

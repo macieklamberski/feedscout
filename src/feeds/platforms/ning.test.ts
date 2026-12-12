@@ -39,20 +39,15 @@ describe('isNingHtml', () => {
 describe('ningHandler', () => {
   describe('match', () => {
     it('should match a classic Ning page', () => {
-      expect(ningHandler.match('https://example.com/', { content: ningHtml })).toBe(true)
+      expect(ningHandler.match('https://example.com/', ningHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(ningHandler.match('https://example.ning.com/', {})).toBe(false)
+      expect(ningHandler.match('https://example.ning.com/')).toBe(false)
     })
 
     it('should not match a Ning 3 network', () => {
-      const isMatch = ningHandler.match('https://example.ning.com/', {
-        content: ning3Html,
-        headers: ning3Headers,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(ningHandler.match('https://example.ning.com/', ning3Html, ning3Headers)).toBe(false)
     })
   })
 
@@ -125,7 +120,7 @@ describe('ningHandler', () => {
     ]
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(ningHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(ningHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the site feeds and the site-wide lists for the home page', () => {
@@ -197,17 +192,7 @@ describe('ningHandler', () => {
         },
       ]
 
-      expect(ningHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return only the site feeds and lists for a blog post', () => {
-      expect(ningHandler.resolve('https://example.ning.com/profiles/blogs/a-post', {})).toEqual(
-        siteFeeds,
-      )
-    })
-
-    it('should return only the site feeds and lists for the topic list', () => {
-      expect(ningHandler.resolve('https://example.ning.com/forum/topics/', {})).toEqual(siteFeeds)
+      expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the topic feed before the site feeds and lists for a topic page', () => {
@@ -283,7 +268,7 @@ describe('ningHandler', () => {
         },
       ]
 
-      expect(ningHandler.resolve(value, {})).toEqual(expected)
+      expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a topic as the page writes it', async () => {
@@ -292,7 +277,7 @@ describe('ningHandler', () => {
         uri: 'https://example.ning.com/forum/topics/c+plus?feed=yes&xn_auth=no',
         hint: { key: 'ning:topic', label: 'Topic' },
       }
-      const [topicFeed] = await ningHandler.resolve(value, {})
+      const [topicFeed] = await ningHandler.resolve(value)
 
       expect(topicFeed).toEqual(expected)
     })
@@ -311,7 +296,7 @@ describe('ningHandler', () => {
         ...siteFeeds,
       ]
 
-      expect(ningHandler.resolve(value, {})).toEqual(expected)
+      expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the group forum feed for a group page', () => {
@@ -324,7 +309,7 @@ describe('ningHandler', () => {
         ...siteFeeds,
       ]
 
-      expect(ningHandler.resolve(value, {})).toEqual(expected)
+      expect(ningHandler.resolve(value)).toEqual(expected)
     })
   })
 

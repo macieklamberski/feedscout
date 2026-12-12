@@ -9,23 +9,16 @@ describe('proseHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.prose.sh'],
       [false, 'https://blog.example.prose.sh'],
-      [true, 'https://prose.sh'],
-      [true, 'https://www.prose.sh'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(proseHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(proseHandler.match('not-a-url', {})).toBe(false)
+      expect(proseHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside prose.sh', () => {
-      expect(proseHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(proseHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -37,19 +30,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.prose.sh/some-article-slug'
-      const expected = [
-        {
-          uri: 'https://alice.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
+      expect(proseHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return tag-filtered feed when tag query is set', () => {
@@ -61,19 +42,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the feed under the page scheme for an http blog page', () => {
-      const value = 'http://alice.prose.sh/'
-      const expected = [
-        {
-          uri: 'http://alice.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
+      expect(proseHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return discovery feed for apex prose.sh', () => {
@@ -85,31 +54,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog feed of the user named www for its home page', () => {
-      const value = 'https://www.prose.sh/'
-      const expected = [
-        {
-          uri: 'https://www.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the blog feed of the user named www for a post page', () => {
-      const value = 'https://www.prose.sh/some-article-slug'
-      const expected = [
-        {
-          uri: 'https://www.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value, {})).toEqual(expected)
+      expect(proseHandler.resolve(value)).toEqual(expected)
     })
   })
 

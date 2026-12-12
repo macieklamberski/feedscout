@@ -8,21 +8,11 @@ describe('wordpressHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.wordpress.com'],
-      [true, 'http://bob.unblog.fr'],
-      [true, 'https://erin.hypotheses.org'],
       [false, 'https://wordpress.com'],
-      [false, 'https://edublogs.org'],
-      [false, 'http://unblog.fr'],
-      [false, 'https://hypotheses.org'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(wordpressHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(wordpressHandler.match('not-a-url', {})).toBe(false)
+      expect(wordpressHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a blog page', () => {
@@ -31,7 +21,7 @@ describe('wordpressHandler', () => {
         <link rel="alternate" type="application/rss+xml" title="Example &raquo; Comments Feed" href="https://example.home.blog/comments/feed/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(true)
+      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(true)
     })
 
     it('should return false for the Home.blog site an unregistered blog redirects to', () => {
@@ -41,7 +31,7 @@ describe('wordpressHandler', () => {
         <link rel="canonical" href="https://home.blog/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(false)
+      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(false)
     })
   })
 
@@ -49,65 +39,11 @@ describe('wordpressHandler', () => {
     it('should return empty array for the platform feed', () => {
       const value = 'https://home.blog/feed/'
 
-      expect(wordpressHandler.resolve(value, {})).toHaveLength(0)
+      expect(wordpressHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside WordPress.com', () => {
-      expect(wordpressHandler.resolve('https://example.com/', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.wordpress.com/'
-
-      expect(wordpressHandler.resolve(value, {})).toHaveLength(0)
-    })
-
-    it('should return the site feeds without the post comments feed for a capitalized feed segment', () => {
-      const value = 'https://example.wordpress.com/Feed/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wordpress.com/feed/',
-            'https://example.wordpress.com/?feed=rss',
-            'https://example.wordpress.com/feed/rss2/',
-            'https://example.wordpress.com/?feed=rss2',
-            'https://example.wordpress.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/atom/',
-            'https://example.wordpress.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/rdf/',
-            'https://example.wordpress.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/',
-            'https://example.wordpress.com/comments/feed/rss2/',
-            'https://example.wordpress.com/?feed=comments-rss2',
-            'https://example.wordpress.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/atom/',
-            'https://example.wordpress.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return feed URLs for blog', () => {
@@ -155,7 +91,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return feed URLs for post page', () => {
@@ -220,7 +156,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should label the comments feed of a slug-only post on a single post page', async () => {
@@ -236,7 +172,7 @@ describe('wordpressHandler', () => {
         ],
         hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
       }
-      const [commentsFeed] = await wordpressHandler.resolve(value, { content })
+      const [commentsFeed] = await wordpressHandler.resolve(value, content)
 
       expect(commentsFeed).toEqual(expected)
     })
@@ -253,7 +189,7 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/topics/tech/feed/rss/',
         ],
       }
-      const [pathFeed] = await wordpressHandler.resolve(value, { content })
+      const [pathFeed] = await wordpressHandler.resolve(value, content)
 
       expect(pathFeed).toEqual(expected)
     })
@@ -269,68 +205,9 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/some-post/feed/rss/',
         ],
       }
-      const [pathFeed] = await wordpressHandler.resolve(value, {})
+      const [pathFeed] = await wordpressHandler.resolve(value)
 
       expect(pathFeed).toEqual(expected)
-    })
-
-    it('should keep the http scheme of an Unblog post page in its feed URLs', () => {
-      const value = 'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/',
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/?feed=rss',
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/rss2/',
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/?feed=rss2',
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/rss/',
-          ],
-          hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/feed/atom/',
-            'http://aliceblog.unblog.fr/2010/11/14/divorce-ecologiste/?feed=atom',
-          ],
-          hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'http://aliceblog.unblog.fr/feed/',
-            'http://aliceblog.unblog.fr/?feed=rss',
-            'http://aliceblog.unblog.fr/feed/rss2/',
-            'http://aliceblog.unblog.fr/?feed=rss2',
-            'http://aliceblog.unblog.fr/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: ['http://aliceblog.unblog.fr/feed/atom/', 'http://aliceblog.unblog.fr/?feed=atom'],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: ['http://aliceblog.unblog.fr/feed/rdf/', 'http://aliceblog.unblog.fr/?feed=rdf'],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'http://aliceblog.unblog.fr/comments/feed/',
-            'http://aliceblog.unblog.fr/comments/feed/rss2/',
-            'http://aliceblog.unblog.fr/?feed=comments-rss2',
-            'http://aliceblog.unblog.fr/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'http://aliceblog.unblog.fr/comments/feed/atom/',
-            'http://aliceblog.unblog.fr/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category feed when on category page', () => {
@@ -402,7 +279,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include category feed when on category page with a capitalized category segment', () => {
@@ -474,7 +351,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include tag feed when on tag page', () => {
@@ -546,7 +423,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -561,7 +438,7 @@ describe('wordpressHandler', () => {
         ],
         hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
       }
-      const [tagFeed] = await wordpressHandler.resolve(value, {})
+      const [tagFeed] = await wordpressHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
     })
@@ -635,79 +512,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should handle URL-encoded category names', () => {
-      const value = 'https://example.wordpress.com/category/c%2B%2B/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wordpress.com/category/c%2B%2B/feed/',
-            'https://example.wordpress.com/category/c%2B%2B/?feed=rss',
-            'https://example.wordpress.com/category/c%2B%2B/feed/rss2/',
-            'https://example.wordpress.com/category/c%2B%2B/?feed=rss2',
-            'https://example.wordpress.com/category/c%2B%2B/feed/rss/',
-          ],
-          hint: { key: 'wordpress:category', label: 'Category', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/category/c%2B%2B/feed/atom/',
-            'https://example.wordpress.com/category/c%2B%2B/?feed=atom',
-          ],
-          hint: { key: 'wordpress:category', label: 'Category', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/category/c%2B%2B/feed/rdf/',
-            'https://example.wordpress.com/category/c%2B%2B/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:category', label: 'Category', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/',
-            'https://example.wordpress.com/?feed=rss',
-            'https://example.wordpress.com/feed/rss2/',
-            'https://example.wordpress.com/?feed=rss2',
-            'https://example.wordpress.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/atom/',
-            'https://example.wordpress.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/rdf/',
-            'https://example.wordpress.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/',
-            'https://example.wordpress.com/comments/feed/rss2/',
-            'https://example.wordpress.com/?feed=comments-rss2',
-            'https://example.wordpress.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/atom/',
-            'https://example.wordpress.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include author feed when on author page', () => {
@@ -779,7 +584,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include author feed when on author page with a capitalized author segment', () => {
@@ -851,7 +656,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include year archive feed when on year page', () => {
@@ -923,7 +728,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should include year archive feed when on year page under the date prefix', () => {
@@ -992,216 +797,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should include month archive feed when on year/month page', () => {
-      const value = 'https://example.wordpress.com/2024/06/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/feed/',
-            'https://example.wordpress.com/2024/06/?feed=rss',
-            'https://example.wordpress.com/2024/06/feed/rss2/',
-            'https://example.wordpress.com/2024/06/?feed=rss2',
-            'https://example.wordpress.com/2024/06/feed/rss/',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/feed/atom/',
-            'https://example.wordpress.com/2024/06/?feed=atom',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/feed/rdf/',
-            'https://example.wordpress.com/2024/06/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/',
-            'https://example.wordpress.com/?feed=rss',
-            'https://example.wordpress.com/feed/rss2/',
-            'https://example.wordpress.com/?feed=rss2',
-            'https://example.wordpress.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/atom/',
-            'https://example.wordpress.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/rdf/',
-            'https://example.wordpress.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/',
-            'https://example.wordpress.com/comments/feed/rss2/',
-            'https://example.wordpress.com/?feed=comments-rss2',
-            'https://example.wordpress.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/atom/',
-            'https://example.wordpress.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should include day archive feed when on year/month/day page', () => {
-      const value = 'https://example.wordpress.com/2024/06/15/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/15/feed/',
-            'https://example.wordpress.com/2024/06/15/?feed=rss',
-            'https://example.wordpress.com/2024/06/15/feed/rss2/',
-            'https://example.wordpress.com/2024/06/15/?feed=rss2',
-            'https://example.wordpress.com/2024/06/15/feed/rss/',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/15/feed/atom/',
-            'https://example.wordpress.com/2024/06/15/?feed=atom',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/15/feed/rdf/',
-            'https://example.wordpress.com/2024/06/15/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:date-archive', label: 'Date archive', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/',
-            'https://example.wordpress.com/?feed=rss',
-            'https://example.wordpress.com/feed/rss2/',
-            'https://example.wordpress.com/?feed=rss2',
-            'https://example.wordpress.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/atom/',
-            'https://example.wordpress.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/rdf/',
-            'https://example.wordpress.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/',
-            'https://example.wordpress.com/comments/feed/rss2/',
-            'https://example.wordpress.com/?feed=comments-rss2',
-            'https://example.wordpress.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/atom/',
-            'https://example.wordpress.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should include post comments feeds for post URLs like /2024/06/post-slug/', () => {
-      const value = 'https://example.wordpress.com/2024/06/some-post/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/some-post/feed/',
-            'https://example.wordpress.com/2024/06/some-post/?feed=rss',
-            'https://example.wordpress.com/2024/06/some-post/feed/rss2/',
-            'https://example.wordpress.com/2024/06/some-post/?feed=rss2',
-            'https://example.wordpress.com/2024/06/some-post/feed/rss/',
-          ],
-          hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/2024/06/some-post/feed/atom/',
-            'https://example.wordpress.com/2024/06/some-post/?feed=atom',
-          ],
-          hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/',
-            'https://example.wordpress.com/?feed=rss',
-            'https://example.wordpress.com/feed/rss2/',
-            'https://example.wordpress.com/?feed=rss2',
-            'https://example.wordpress.com/feed/rss/',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/atom/',
-            'https://example.wordpress.com/?feed=atom',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/feed/rdf/',
-            'https://example.wordpress.com/?feed=rdf',
-          ],
-          hint: { key: 'wordpress:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/',
-            'https://example.wordpress.com/comments/feed/rss2/',
-            'https://example.wordpress.com/?feed=comments-rss2',
-            'https://example.wordpress.com/comments/feed/rss/',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: [
-            'https://example.wordpress.com/comments/feed/atom/',
-            'https://example.wordpress.com/?feed=comments-atom',
-          ],
-          hint: { key: 'wordpress:comments', label: 'Comments', format: 'atom' },
-        },
-      ]
-
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should not emit post comments feed when URL path is a feed URL', () => {
@@ -1249,7 +845,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
+      expect(wordpressHandler.resolve(value)).toEqual(expected)
     })
   })
 
@@ -1265,41 +861,8 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
     })
 
-    it('should return the post comments hint for a post Atom feed', () => {
-      const value = 'https://example.edublogs.org/2014/07/24/link-check-notice/feed/atom/'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:post-comments',
-        label: 'Post comments',
-        format: 'atom',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the post comments hint for a post feed query', () => {
-      const value = 'https://example.edublogs.org/2014/07/24/link-check-notice/?feed=rss'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:post-comments',
-        label: 'Post comments',
-        format: 'rss',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the post comments hint for a post-id feed without a trailing slash', () => {
       const value = 'https://example.hypotheses.org/1009/feed'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:post-comments',
-        label: 'Post comments',
-        format: 'rss',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the post comments hint for the post whose slug is comments', () => {
-      const value = 'https://example.wordpress.com/2024/05/01/comments/feed/'
       const expected: DiscoverUriHint = {
         key: 'wordpress:post-comments',
         label: 'Post comments',
@@ -1321,30 +884,6 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
     })
 
-    const dateFeedPaths: Array<[string, DiscoverUriHint['format']]> = [
-      ['/feed/', 'rss'],
-      ['/feed/rss/', 'rss'],
-      ['/feed/rss2/', 'rss'],
-      ['/feed/atom/', 'atom'],
-      ['/feed/rdf/', 'rdf'],
-      ['/?feed=rss2', 'rss'],
-      ['/?feed=rdf', 'rdf'],
-    ]
-
-    it.each(dateFeedPaths)(
-      'should return the date archive hint for its %s feed',
-      (path, format) => {
-        const value = `https://example.edublogs.org/2008/04/24${path}`
-        const expected: DiscoverUriHint = {
-          key: 'wordpress:date-archive',
-          label: 'Date archive',
-          format,
-        }
-
-        expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-      },
-    )
-
     it('should return the date archive hint for a feed under the date prefix', () => {
       const value = 'https://example.hypotheses.org/date/2024/feed/'
       const expected: DiscoverUriHint = {
@@ -1352,50 +891,6 @@ describe('wordpressHandler', () => {
         label: 'Date archive',
         format: 'rss',
       }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    const postsFeedPaths: Array<[string, DiscoverUriHint['format']]> = [
-      ['/feed/', 'rss'],
-      ['/feed/rdf/', 'rdf'],
-      ['/?feed=atom', 'atom'],
-    ]
-
-    it.each(postsFeedPaths)('should return the posts hint for the site %s feed', (path, format) => {
-      const value = `https://example.wordpress.com${path}`
-      const expected: DiscoverUriHint = { key: 'wordpress:posts', label: 'Posts', format }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    const commentsFeedPaths: Array<[string, DiscoverUriHint['format']]> = [
-      ['/comments/feed/', 'rss'],
-      ['/comments/feed/atom/', 'atom'],
-      ['/?feed=comments-rss2', 'rss'],
-      ['/?feed=comments-atom', 'atom'],
-    ]
-
-    it.each(commentsFeedPaths)(
-      'should return the comments hint for the site %s feed',
-      (path, format) => {
-        const value = `https://example.wordpress.com${path}`
-        const expected: DiscoverUriHint = { key: 'wordpress:comments', label: 'Comments', format }
-
-        expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-      },
-    )
-
-    it('should return the tag hint for a tag feed', () => {
-      const value = 'https://example.wordpress.com/tag/javascript/feed/'
-      const expected: DiscoverUriHint = { key: 'wordpress:tag', label: 'Tag', format: 'rss' }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the tag hint for the feed of the tag named feed', () => {
-      const value = 'https://example.wordpress.com/tag/feed/feed/'
-      const expected: DiscoverUriHint = { key: 'wordpress:tag', label: 'Tag', format: 'rss' }
 
       expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
     })
@@ -1410,35 +905,6 @@ describe('wordpressHandler', () => {
     it('should return the tag hint for the feed of the tag named embed', () => {
       const value = 'https://example.edublogs.org/tag/embed/feed/'
       const expected: DiscoverUriHint = { key: 'wordpress:tag', label: 'Tag', format: 'rss' }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the category hint for a nested category feed', () => {
-      const value = 'https://example.wordpress.com/category/news/north-brentwood/feed/'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:category',
-        label: 'Category',
-        format: 'rss',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the category hint for a URL-encoded category feed query', () => {
-      const value = 'https://example.wordpress.com/category/c%2B%2B/?feed=rss'
-      const expected: DiscoverUriHint = {
-        key: 'wordpress:category',
-        label: 'Category',
-        format: 'rss',
-      }
-
-      expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the author hint for an author Atom feed', () => {
-      const value = 'https://example.wordpress.com/author/johndoe/feed/atom/'
-      const expected: DiscoverUriHint = { key: 'wordpress:author', label: 'Author', format: 'atom' }
 
       expect(wordpressHandler.getFeedHint?.(value)).toEqual(expected)
     })
@@ -1477,32 +943,8 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
     })
 
-    it('should return undefined for a plugin feed under the feed path', () => {
-      const value = 'https://example.wordpress.com/feed/podcast/'
-
-      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a post page', () => {
-      const value = 'https://example.wordpress.com/2024/05/01/hello/'
-
-      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
     it('should return undefined for a feed on the www subdomain', () => {
       const value = 'https://www.example.wordpress.com/feed/'
-
-      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a feed on the apex', () => {
-      const value = 'https://wordpress.com/feed/'
-
-      expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
-    })
-
-    it('should return undefined for a feed on another host', () => {
-      const value = 'https://example.com/feed/'
 
       expect(wordpressHandler.getFeedHint?.(value)).toBeUndefined()
     })

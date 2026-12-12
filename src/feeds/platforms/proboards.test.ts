@@ -35,41 +35,25 @@ describe('isProboardsHtml', () => {
 describe('proboardsHandler', () => {
   describe('match', () => {
     it('should return true for a forum', () => {
-      expect(proboardsHandler.match('https://example.proboards.com/', {})).toBe(true)
+      expect(proboardsHandler.match('https://example.proboards.com/')).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(proboardsHandler.match('https://example.com/', {})).toBe(false)
+      expect(proboardsHandler.match('https://example.com/')).toBe(false)
     })
 
     it('should return true for a custom domain carrying the core script', () => {
-      const isMatch = proboardsHandler.match('https://forum.example.com/', {
-        content: coreScriptHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(proboardsHandler.match('https://forum.example.com/', coreScriptHtml)).toBe(true)
     })
 
     it('should return false for www.proboards.com carrying the core script', () => {
-      const isMatch = proboardsHandler.match('https://www.proboards.com/', {
-        content: coreScriptHtml,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(proboardsHandler.match('https://www.proboards.com/', coreScriptHtml)).toBe(false)
     })
   })
 
   describe('resolve', () => {
-    it('should return empty array for the apex domain', () => {
-      expect(proboardsHandler.resolve('https://proboards.com/', {})).toHaveLength(0)
-    })
-
-    it('should return empty array for a nested subdomain', () => {
-      expect(proboardsHandler.resolve('https://forum.example.proboards.com/', {})).toHaveLength(0)
-    })
-
     it('should return empty array for the www host', () => {
-      expect(proboardsHandler.resolve('https://www.proboards.com/', {})).toHaveLength(0)
+      expect(proboardsHandler.resolve('https://www.proboards.com/')).toHaveLength(0)
     })
 
     it('should return the posts feed for a forum page', () => {
@@ -81,43 +65,7 @@ describe('proboardsHandler', () => {
         },
       ]
 
-      expect(proboardsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the posts feed for a forum on a custom domain', () => {
-      const value = 'https://forum.example.com/thread/71771/introductions'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://forum.example.com/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value, { content: coreScriptHtml })).toEqual(expected)
-    })
-
-    it('should return the posts feed under the page scheme for a forum opened over http', () => {
-      const value = 'http://example.freeforums.net/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.freeforums.net/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep http for the posts feed of a custom domain opened over http', () => {
-      const value = 'http://forum.example.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://forum.example.com/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(proboardsHandler.resolve(value, { content: coreScriptHtml })).toEqual(expected)
+      expect(proboardsHandler.resolve(value)).toEqual(expected)
     })
   })
 

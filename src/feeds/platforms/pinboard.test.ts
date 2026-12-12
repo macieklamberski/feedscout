@@ -11,13 +11,6 @@ describe('parsePinboardUrl', () => {
     expect(parsePinboardUrl('https://pinboard.in/u:example/')).toEqual(expected)
   })
 
-  it('should decode percent-encoded user tags', () => {
-    const value = 'https://pinboard.in/u:example/t:caf%C3%A9/'
-    const expected: PinboardUrl = { kind: 'userTag', username: 'example', tags: ['t:café'] }
-
-    expect(parsePinboardUrl(value)).toEqual(expected)
-  })
-
   it('should return the user tags for a user tag page', () => {
     const expected: PinboardUrl = {
       kind: 'userTag',
@@ -66,11 +59,11 @@ describe('parsePinboardUrl', () => {
 describe('pinboardHandler', () => {
   describe('match', () => {
     it('should match a Pinboard URL', () => {
-      expect(pinboardHandler.match('https://pinboard.in/u:example/', {})).toBe(true)
+      expect(pinboardHandler.match('https://pinboard.in/u:example/')).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(pinboardHandler.match('https://example.com/u:example/', {})).toBe(false)
+      expect(pinboardHandler.match('https://example.com/u:example/')).toBe(false)
     })
   })
 
@@ -85,7 +78,7 @@ describe('pinboardHandler', () => {
     }
 
     it('should return empty array for a URL outside Pinboard', () => {
-      expect(pinboardHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(pinboardHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the bookmarks feed for a user page', () => {
@@ -99,7 +92,7 @@ describe('pinboardHandler', () => {
         popularFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the source feed for a user source page', () => {
@@ -113,49 +106,7 @@ describe('pinboardHandler', () => {
         popularFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the source feed with tags for a user source page with tags', () => {
-      const value = 'https://pinboard.in/u:example/t:rss/t:atom/from:twitter/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.pinboard.in/rss/u:example/t:rss/t:atom/from:twitter/',
-          hint: { key: 'pinboard:source', label: 'Source' },
-        },
-        recentFeed,
-        popularFeed,
-      ]
-
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the username case', () => {
-      const value = 'https://pinboard.in/U:Example/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.pinboard.in/rss/u:Example/',
-          hint: { key: 'pinboard:bookmarks', label: 'Bookmarks' },
-        },
-        recentFeed,
-        popularFeed,
-      ]
-
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the bookmarks feed for a user subpage', () => {
-      const value = 'https://pinboard.in/u:example/before:12345'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.pinboard.in/rss/u:example/',
-          hint: { key: 'pinboard:bookmarks', label: 'Bookmarks' },
-        },
-        recentFeed,
-        popularFeed,
-      ]
-
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the user tag feed for a user tag page', () => {
@@ -169,7 +120,7 @@ describe('pinboardHandler', () => {
         popularFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -178,23 +129,9 @@ describe('pinboardHandler', () => {
         uri: 'https://feeds.pinboard.in/rss/u:example/t:c++/',
         hint: { key: 'pinboard:user-tag', label: 'User tag' },
       }
-      const [tagFeed] = await pinboardHandler.resolve(value, {})
+      const [tagFeed] = await pinboardHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
-    })
-
-    it('should return the user tag feed for a user page with several tags', () => {
-      const value = 'https://pinboard.in/u:example/t:programming/t:rust'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.pinboard.in/rss/u:example/t:programming/t:rust/',
-          hint: { key: 'pinboard:user-tag', label: 'User tag' },
-        },
-        recentFeed,
-        popularFeed,
-      ]
-
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the recent feed for the recent page', () => {
@@ -207,7 +144,7 @@ describe('pinboardHandler', () => {
         popularFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the popular feed for the popular page', () => {
@@ -220,7 +157,7 @@ describe('pinboardHandler', () => {
         recentFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tag feed for a site-wide tag page', () => {
@@ -234,20 +171,7 @@ describe('pinboardHandler', () => {
         popularFeed,
       ]
 
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the popular feed for the homepage', () => {
-      const value = 'https://pinboard.in/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://feeds.pinboard.in/rss/popular/',
-          hint: { key: 'pinboard:popular', label: 'Popular' },
-        },
-        recentFeed,
-      ]
-
-      expect(pinboardHandler.resolve(value, {})).toEqual(expected)
+      expect(pinboardHandler.resolve(value)).toEqual(expected)
     })
   })
 

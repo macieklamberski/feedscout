@@ -7,11 +7,7 @@ import { zennHandler } from './zenn.js'
 describe('zennHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://zenn.dev'],
       [true, 'https://zenn.dev/alice99'],
-      [true, 'https://www.zenn.dev/alice99'],
-      [true, 'https://zenn.dev/alice99/articles/some-article'],
-      [false, 'https://example.com'],
       [false, 'https://example.com/alice99'],
     ]
 

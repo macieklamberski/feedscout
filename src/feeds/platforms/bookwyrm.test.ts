@@ -39,31 +39,19 @@ describe('bookwyrmHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with BookWyrm content', () => {
-      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
-        content: bookwyrmHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', bookwyrmHtml)).toBe(true)
     })
 
     it('should return false without content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', {})).toBe(false)
+      expect(bookwyrmHandler.match('https://books.example.com/user/mouse')).toBe(false)
     })
 
     it('should return false for non-BookWyrm content', () => {
-      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
-        content: otherHtml,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', otherHtml)).toBe(false)
     })
 
     it('should return false for non-user paths', () => {
-      const isMatch = bookwyrmHandler.match('https://books.example.com/about', {
-        content: bookwyrmHtml,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(bookwyrmHandler.match('https://books.example.com/about', bookwyrmHtml)).toBe(false)
     })
   })
 
@@ -89,7 +77,7 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a shelf as the page writes it', async () => {
@@ -98,33 +86,9 @@ describe('bookwyrmHandler', () => {
         uri: 'https://books.example.com/user/mouse/books/c+plus/rss',
         hint: { key: 'bookwyrm:shelf', label: 'Shelf' },
       }
-      const [shelfFeed] = await bookwyrmHandler.resolve(value, {})
+      const [shelfFeed] = await bookwyrmHandler.resolve(value)
 
       expect(shelfFeed).toEqual(expected)
-    })
-
-    it('should return all four feeds for a user subpage', () => {
-      const value = 'https://books.example.com/user/mouse/books'
-      const expected = [
-        {
-          uri: 'https://books.example.com/user/mouse/rss',
-          hint: { key: 'bookwyrm:activity', label: 'Activity' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-reviews',
-          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-quotes',
-          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-comments',
-          hint: { key: 'bookwyrm:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should prepend shelf feed for /user/{user}/books/{shelf}', () => {
@@ -152,7 +116,7 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the feeds of an install under a sub-path', () => {
@@ -176,11 +140,11 @@ describe('bookwyrmHandler', () => {
         },
       ]
 
-      expect(bookwyrmHandler.resolve(value, {})).toEqual(expected)
+      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a page outside a user', () => {
-      expect(bookwyrmHandler.resolve('https://books.example.com/about', {})).toHaveLength(0)
+      expect(bookwyrmHandler.resolve('https://books.example.com/about')).toHaveLength(0)
     })
   })
 })

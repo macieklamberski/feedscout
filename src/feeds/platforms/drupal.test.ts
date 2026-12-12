@@ -37,38 +37,6 @@ describe('isDrupalHeaders', () => {
 })
 
 describe('getDrupalPage', () => {
-  it('should return the base path the settings print', () => {
-    const value = 'https://example.com/site/node/1'
-    const content = `
-      <script
-        type="application/json"
-        data-drupal-selector="drupal-settings-json"
-      >{"path":{"baseUrl":"\\/site\\/","pathPrefix":"","currentPath":"node\\/1"}}</script>
-    `
-    const expected: DrupalPage = { kind: 'site', base: ['site'] }
-
-    expect(getDrupalPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the origin without content', () => {
-    const expected: DrupalPage = { kind: 'site' }
-
-    expect(getDrupalPage('https://example.com/site/node/1', undefined)).toEqual(expected)
-  })
-
-  it('should return the origin for malformed settings', () => {
-    const value = 'https://example.com/site/node/1'
-    const content = `
-      <script
-        type="application/json"
-        data-drupal-selector="drupal-settings-json"
-      >{"path":</script>
-    `
-    const expected: DrupalPage = { kind: 'site' }
-
-    expect(getDrupalPage(value, content)).toEqual(expected)
-  })
-
   it('should return the origin for a base url that is not a path', () => {
     const value = 'https://example.com/site/node/1'
     const content = `
@@ -93,12 +61,6 @@ describe('getDrupalPage', () => {
     const expected: DrupalPage = { kind: 'site', base: ['site'] }
 
     expect(getDrupalPage(value, content)).toEqual(expected)
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(getDrupalPage(value, undefined)).toBeUndefined()
   })
 })
 

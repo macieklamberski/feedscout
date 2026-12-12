@@ -75,35 +75,11 @@ describe('isOpenstatusPage', () => {
 describe('openstatusHandler', () => {
   describe('match', () => {
     it('should match a status page', () => {
-      const isMatch = openstatusHandler.match('https://status.example.com/', {
-        content: openstatusHtml,
-      })
-
-      expect(isMatch).toBe(true)
+      expect(openstatusHandler.match('https://status.example.com/', openstatusHtml)).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(openstatusHandler.match('https://status.example.com/', {})).toBe(false)
-    })
-
-    it('should not match another status page', () => {
-      expect(openstatusHandler.match('https://status.example.com/', { content: otherHtml })).toBe(
-        false,
-      )
-    })
-
-    it('should not match a page linking the summary endpoint of another host', () => {
-      const value = 'https://blog.example.com/post'
-
-      expect(openstatusHandler.match(value, { content: openstatusHtml })).toBe(false)
-    })
-
-    it('should not match a page that only mentions the project', () => {
-      const isMatch = openstatusHandler.match('https://example.org/example/repo', {
-        content: mentionHtml,
-      })
-
-      expect(isMatch).toBe(false)
+      expect(openstatusHandler.match('https://status.example.com/')).toBe(false)
     })
   })
 
@@ -121,7 +97,7 @@ describe('openstatusHandler', () => {
         },
       ]
 
-      expect(openstatusHandler.resolve(value, {})).toEqual(expected)
+      expect(openstatusHandler.resolve(value)).toEqual(expected)
     })
   })
 

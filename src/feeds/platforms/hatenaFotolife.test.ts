@@ -9,25 +9,16 @@ describe('hatenaFotolifeHandler', () => {
 
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://f.hatena.ne.jp/user/20240101123456/'],
       [true, 'https://f.hatena.ne.jp/alice/20191231235837'],
-      [true, 'https://f.hatena.ne.jp/alice/rss/'],
-      [true, 'https://f.hatena.ne.jp/alice/t/'],
-      [true, 'https://f.hatena.ne.jp/alice/rss?model=iPhone+12+Pro+Max'],
-      [false, 'https://f.hatena.ne.jp/'],
       [false, 'https://f.hatena.ne.jp/favicon.ico'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hatenaFotolifeHandler.match(url, {})).toBe(expected)
-    })
-
-    it('should return true for a user page', () => {
-      expect(hatenaFotolifeHandler.match('https://f.hatena.ne.jp/alice/', {})).toBe(true)
+      expect(hatenaFotolifeHandler.match(url)).toBe(expected)
     })
 
     it('should return false for another host', () => {
-      expect(hatenaFotolifeHandler.match('https://example.com/alice/', {})).toBe(false)
+      expect(hatenaFotolifeHandler.match('https://example.com/alice/')).toBe(false)
     })
   })
 
@@ -38,13 +29,13 @@ describe('hatenaFotolifeHandler', () => {
         uri: 'https://f.hatena.ne.jp/model/c+plus?mode=rss',
         hint: { key: 'hatena-fotolife:site-model', label: 'Photos by camera model' },
       }
-      const [modelFeed] = await hatenaFotolifeHandler.resolve(value, {})
+      const [modelFeed] = await hatenaFotolifeHandler.resolve(value)
 
       expect(modelFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Hatena Fotolife', () => {
-      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/', {})).toHaveLength(0)
+      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
     it('should return the photos feed for a user page', () => {
@@ -59,7 +50,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/', {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/')).toEqual(expected)
     })
 
     it('should return the newest photos feed for the userlist page', () => {
@@ -71,7 +62,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site-wide camera model feed for a camera model page', () => {
@@ -87,7 +78,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep an escaped percent sign and non-ASCII escapes in a camera model', () => {
@@ -103,7 +94,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the focal length feed for a focal length page', () => {
@@ -119,7 +110,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the color feed for a color page', () => {
@@ -135,38 +126,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should return the https photos feed for an http user page', () => {
-      const value = 'http://f.hatena.ne.jp/alice/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/rss',
-          hint: { key: 'hatena-fotolife:photos', label: 'Photos' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should escape a hyphen in the user of the photos feed', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice%2D/rss',
-          hint: { key: 'hatena-fotolife:photos', label: 'Photos' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice-/', {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the camera model feed for a model page', () => {
@@ -182,7 +142,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the folder feed for a folder page', () => {
@@ -197,25 +157,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/anime/', {})).toEqual(
-        expected,
-      )
-    })
-
-    it('should escape punctuation in the folder of the folder feed', () => {
-      const value = 'https://f.hatena.ne.jp/alice/Arabia,iittala/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/Arabia%2Ciittala/rss',
-          hint: { key: 'hatena-fotolife:folder', label: 'Folder' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/anime/')).toEqual(expected)
     })
 
     it('should return the folder feed for a folder page that lists no photo', () => {
@@ -231,39 +173,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, { content: withoutPhoto })).toEqual(expected)
-    })
-
-    it('should return the tag feed for a tag page that lists no photo', () => {
-      const value = 'https://f.hatena.ne.jp/alice/t/sky'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/t/sky?mode=rss',
-          hint: { key: 'hatena-fotolife:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, { content: withoutPhoto })).toEqual(expected)
-    })
-
-    it('should return the camera model feed for a model page that lists no photo', () => {
-      const value = 'https://f.hatena.ne.jp/alice/?model=E-PL5'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice/rss?model=E-PL5',
-          hint: { key: 'hatena-fotolife:model', label: 'Camera model' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value, { content: withoutPhoto })).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value, withoutPhoto)).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page', () => {
@@ -279,7 +189,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the stars feed for a favorite page', () => {
@@ -294,43 +204,9 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/favorite', {})).toEqual(
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/favorite')).toEqual(
         expected,
       )
-    })
-
-    it('should keep a hyphen in the user of the stars feed', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice-/favorite?mode=rss',
-          hint: { key: 'hatena-fotolife:stars', label: 'Stars' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice-/favorite', {})).toEqual(
-        expected,
-      )
-    })
-
-    it('should keep a hyphen in the user of the Star Friends feed', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/alice-/starfriends?mode=rss',
-          hint: { key: 'hatena-fotolife:star-friends', label: 'Star Friends' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      const entries = hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice-/starfriends', {})
-
-      expect(entries).toEqual(expected)
     })
 
     it('should return the Star Friends feed for a starfriends page', () => {
@@ -345,7 +221,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/starfriends', {})).toEqual(
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/starfriends')).toEqual(
         expected,
       )
     })

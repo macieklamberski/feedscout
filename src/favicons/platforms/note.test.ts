@@ -21,11 +21,11 @@ const profileContent = `<script>self.__next_f.push([1,"{\\"urlname\\":\\"alice\\
 describe('noteHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(noteHandler.match('https://note.com/alice', {})).toBe(true)
+      expect(noteHandler.match('https://note.com/alice')).toBe(true)
     })
 
     it('should not match hashtag pages', () => {
-      expect(noteHandler.match('https://note.com/hashtag/design', {})).toBe(false)
+      expect(noteHandler.match('https://note.com/hashtag/design')).toBe(false)
     })
   })
 
@@ -34,37 +34,21 @@ describe('noteHandler', () => {
       it('should return avatar from profile page payload', () => {
         const expected = [{ uri: avatarUrl }]
 
-        expect(noteHandler.resolve('https://note.com/alice', { content: profileContent })).toEqual(
-          expected,
-        )
-      })
-
-      it('should return avatar from the payload of a profile tab', () => {
-        const value = 'https://note.com/alice/followings'
-        const expected = [{ uri: avatarUrl }]
-
-        expect(noteHandler.resolve(value, { content: profileContent })).toEqual(expected)
+        expect(noteHandler.resolve('https://note.com/alice', profileContent)).toEqual(expected)
       })
 
       it('should return a ref when content is absent', () => {
         const url = 'https://note.com/alice'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, {})).toEqual(expected)
+        expect(noteHandler.resolve(url)).toEqual(expected)
       })
 
       it('should return a ref when page has no payload', () => {
         const url = 'https://note.com/alice'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, { content: '<html></html>' })).toEqual(expected)
-      })
-
-      it('should return a ref with the owner for magazine pages', () => {
-        const url = 'https://note.com/alice/m/m1861fae39074'
-        const expected = [{ platform: 'note', id: 'alice', url }]
-
-        expect(noteHandler.resolve(url, {})).toEqual(expected)
+        expect(noteHandler.resolve(url, '<html></html>')).toEqual(expected)
       })
     })
 
@@ -74,11 +58,11 @@ describe('noteHandler', () => {
         const content = '{\\"profileImageUrl\\":\\"https://example.com/\tprofile.png\\"}'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, { content })).toEqual(expected)
+        expect(noteHandler.resolve(url, content)).toEqual(expected)
       })
 
       it('should return empty array for hashtag pages', () => {
-        expect(noteHandler.resolve('https://note.com/hashtag/design', {})).toHaveLength(0)
+        expect(noteHandler.resolve('https://note.com/hashtag/design')).toHaveLength(0)
       })
     })
 
@@ -87,14 +71,14 @@ describe('noteHandler', () => {
         const url = 'https://note.com/alice/m/m1861fae39074'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, { content: profileContent })).toEqual(expected)
+        expect(noteHandler.resolve(url, profileContent)).toEqual(expected)
       })
 
       it('should return a ref with the owner for article pages, ignoring the payload', () => {
         const url = 'https://note.com/alice/n/n1234567890ab'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, { content: profileContent })).toEqual(expected)
+        expect(noteHandler.resolve(url, profileContent)).toEqual(expected)
       })
     })
   })

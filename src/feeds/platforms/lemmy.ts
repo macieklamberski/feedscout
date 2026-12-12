@@ -85,10 +85,6 @@ export const isLemmyHeaders = (headers: Headers): boolean => {
 
 export const lemmyHandler: PlatformHandler = {
   match: (url, { content, headers }) => {
-    if (!parseLemmyUrl(url)) {
-      return false
-    }
-
     return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
   },
 

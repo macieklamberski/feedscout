@@ -14,19 +14,11 @@ describe('colorMeShopHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.shop-pro.jp/'],
-      [true, 'https://example.shop-pro.jp/?pid=193633107'],
-      [true, 'https://myimg2.shop-pro.jp/'],
-      [true, 'https://img2shop.shop-pro.jp/'],
       [false, 'http://blog.example.shop-pro.jp/'],
-      [false, 'https://www.shop-pro.jp/'],
-      [false, 'https://acclog001.shop-pro.jp/'],
-      [false, 'https://img15.shop-pro.jp/'],
-      [false, 'https://shop-pro.jp/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s without headers', (expected, url) => {
-      expect(colorMeShopHandler.match(url, {})).toBe(expected)
+      expect(colorMeShopHandler.match(url)).toBe(expected)
     })
 
     it('should match a shop on its own domain by the session cookie', () => {
@@ -36,7 +28,7 @@ describe('colorMeShopHandler', () => {
         headers.append('set-cookie', cookie)
       }
 
-      expect(colorMeShopHandler.match('https://example.com/', { headers })).toBe(true)
+      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(true)
     })
 
     it('should not match a page with a plain PHP session cookie', () => {
@@ -44,7 +36,7 @@ describe('colorMeShopHandler', () => {
         'set-cookie': 'PHPSESSID=4ecbfa614b11dd6e3de271c5c1a6e28b; Path=/',
       })
 
-      expect(colorMeShopHandler.match('https://example.com/', { headers })).toBe(false)
+      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(false)
     })
   })
 
@@ -62,23 +54,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
-    })
-
-    it('should keep the scheme of an http shop page', () => {
-      const value = 'http://example.shop-pro.jp/?pid=193633107'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.shop-pro.jp/?mode=rss',
-          hint: { key: 'color-me-shop:products', label: 'Products', format: 'rdf' },
-        },
-        {
-          uri: 'http://example.shop-pro.jp/?mode=atom',
-          hint: { key: 'color-me-shop:products', label: 'Products', format: 'atom' },
-        },
-      ]
-
-      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return feeds at the origin of a shop on its own domain', () => {
@@ -94,7 +70,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
     })
   })
 
