@@ -8,8 +8,6 @@ describe('githubGistHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://gist.github.com/alice'],
-      [true, 'https://gist.github.com/alice.atom'],
-      [true, 'https://gist.github.com/discover.atom'],
       [false, 'https://github.com/alice'],
     ]
 

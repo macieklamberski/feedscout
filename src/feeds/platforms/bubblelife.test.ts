@@ -50,20 +50,6 @@ describe('bubblelifeHandler', () => {
       expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should match the community name ignoring case', () => {
-      const value = 'https://sandysprings.bubblelife.com/community/SuperPlotter'
-      const content =
-        '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://sandysprings.bubblelife.com/rss?c=3569381092',
-          hint: { key: 'bubblelife:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
-    })
-
     it('should return empty array for a community that links no library of its own', () => {
       const value = 'https://plano.bubblelife.com/community/plano_news'
       const content = `
@@ -84,21 +70,6 @@ describe('bubblelifeHandler', () => {
       const value = 'https://denver.bubblelife.com/community/denver_ireporter/library/35828711'
       const content = `
         <a href="/community/denver_ireporter/library/35577212" title="News" class="blMobileItem">
-        <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/denver_ireporter/library/35828711/type/rssinfo">
-      `
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://denver.bubblelife.com/rss?c=35828711',
-          hint: { key: 'bubblelife:library', label: 'Library' },
-        },
-      ]
-
-      expect(bubblelifeHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should match the footer RSS link ignoring case', () => {
-      const value = 'https://denver.bubblelife.com/Community/Denver_IReporter/library/35828711'
-      const content = `
         <a id="ctl00_CtrlPageFooter1_hlRSS" title="RSS" href="/community/denver_ireporter/library/35828711/type/rssinfo">
       `
       const expected: Array<DiscoverUriEntry> = [

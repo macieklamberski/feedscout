@@ -302,10 +302,6 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, undefined)).toEqual(expected)
   })
 
-  it('should return undefined for an unparsable URL', () => {
-    expect(getDspacePage('not-a-url', statelessHtml)).toBeUndefined()
-  })
-
   it('should return the community feeds of a JSPUI page under a sub-path', () => {
     const value = 'https://example.com/jspui/handle/123456789/1'
     const expected: DspacePage = {

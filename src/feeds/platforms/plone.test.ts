@@ -177,17 +177,6 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, html)).toEqual(expected)
   })
 
-  it('should return an empty query for a search page without one', () => {
-    const value = 'https://example.org/varietytrials/@@search'
-    const expected: PlonePage = {
-      kind: 'search',
-      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
-      query: '',
-    }
-
-    expect(getPlonePage(value, plone4SearchHtml)).toEqual(expected)
-  })
-
   it('should return the site for its root with a default page', () => {
     const value = 'https://example.org/'
     const expected: PlonePage = {

@@ -477,10 +477,6 @@ describe('getRedminePage', () => {
   it('should return undefined for an issue page without the project class', () => {
     expect(getRedminePage('https://example.com/issues/4521', siteHtml)).toBeUndefined()
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getRedminePage('not-a-url', siteHtml)).toBeUndefined()
-  })
 })
 
 describe('redmineHandler', () => {

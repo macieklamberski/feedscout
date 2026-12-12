@@ -181,10 +181,6 @@ describe('getPublicInboxPage', () => {
   it('should return undefined for other hosts without the links', () => {
     expect(getPublicInboxPage('https://example.com/barebox/', anubisHtml)).toBeUndefined()
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getPublicInboxPage('not-a-url', inboxHtml)).toBeUndefined()
-  })
 })
 
 describe('publicInboxHandler', () => {

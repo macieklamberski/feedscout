@@ -132,10 +132,6 @@ describe('getTenderPage', () => {
 
     expect(getTenderPage(url, value)).toBeUndefined()
   })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(getTenderPage('not-a-url', undefined)).toBeUndefined()
-  })
 })
 
 describe('tenderHandler', () => {

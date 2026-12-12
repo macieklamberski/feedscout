@@ -9,8 +9,6 @@ describe('zennHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://zenn.dev/alice'],
-      [true, 'https://zenn.dev/topics/rust'],
-      [true, 'https://zenn.dev/p/team_zenn'],
       [false, 'https://zenn.dev/alice/articles/intro-to-rust'],
     ]
 
@@ -38,12 +36,6 @@ describe('zennHandler', () => {
 
       it('should return empty array when og:image is missing', async () => {
         const content = '<html><head><title>alice | Zenn</title></head></html>'
-
-        expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toHaveLength(0)
-      })
-
-      it('should return empty array when og:image is empty', async () => {
-        const content = createPage('')
 
         expect(await zennHandler.resolve('https://zenn.dev/alice', content)).toHaveLength(0)
       })

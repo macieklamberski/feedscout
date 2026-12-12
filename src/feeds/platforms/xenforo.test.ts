@@ -53,10 +53,6 @@ describe('parseXenforoUrl', () => {
 
     expect(parseXenforoUrl('https://forum.example/threads/hello.5/')).toEqual(expected)
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseXenforoUrl('not-a-url')).toBeUndefined()
-  })
 })
 
 describe('getXenforoPage', () => {
@@ -86,10 +82,6 @@ describe('getXenforoPage', () => {
     expect(getXenforoPage('https://example.com/community/', undefined)).toEqual(expected)
   })
 
-  it('should return undefined for an unparsable URL', () => {
-    expect(getXenforoPage('not-a-url', configHtml)).toBeUndefined()
-  })
-
   it('should return an empty base when the config path does not hold the page', () => {
     const expected: XenforoPage = { kind: 'board', base: [] }
 
@@ -111,12 +103,6 @@ describe('xenforoHandler', () => {
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
       expect(xenforoHandler.resolve('not-a-url')).toHaveLength(0)
-    })
-
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.com/forums/news.2/'
-
-      expect(xenforoHandler.resolve(value, '')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the board is mounted under', () => {

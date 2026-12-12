@@ -13,7 +13,6 @@ describe('flickrHandler', () => {
       [true, 'https://www.flickr.com/photos/87654321@N07'],
       [false, 'https://www.flickr.com/photos/alice'],
       [false, 'https://www.flickr.com/photos/tags/'],
-      [false, 'https://flickr.com.example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

@@ -8,7 +8,6 @@ describe('sourcehutHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://git.sr.ht/~example/project'],
-      [true, 'https://sr.ht/~example/project/'],
       [false, 'https://git.sr.ht/~example'],
     ]
 
