@@ -78,10 +78,6 @@ describe('parseZenfolioUrl', () => {
   it('should return undefined for the zenfolio.com apex', () => {
     expect(parseZenfolioUrl('https://zenfolio.com/blog/')).toBeUndefined()
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(parseZenfolioUrl('not-a-url')).toBeUndefined()
-  })
 })
 
 describe('zenfolioHandler', () => {

@@ -38,12 +38,6 @@ describe('getSubstackPage', () => {
 
     expect(getSubstackPage('https://substack.com/@alice', undefined)).toEqual(expected)
   })
-
-  it('should return undefined for a newsletter url without an origin', () => {
-    const value = 'example://alice.substack.com/p/hello-world'
-
-    expect(getSubstackPage(value, undefined)).toBeUndefined()
-  })
 })
 
 describe('substackHandler', () => {

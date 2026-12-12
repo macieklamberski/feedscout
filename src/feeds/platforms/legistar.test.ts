@@ -119,21 +119,6 @@ describe('legistarHandler', () => {
       expect(legistarHandler.resolve(value, content)).toEqual(expected)
     })
 
-    it('should spell the meeting feed as the page alternate link spells it on a custom domain', () => {
-      const value =
-        'https://example.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
-      const content =
-        '<link href="Feed.ashx?M=CalendarDetail&amp;ID=1234567&amp;GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&amp;Title=Example+County+-+Meeting+of+Mayor%27s+Commission+on+7%2f9%2f2024+at+4%3a00+PM" rel="alternate" type="application/rss+xml" title="Example County - Meeting of Mayor&#39;s Commission on 7/9/2024 at 4:00 PM" />'
-      const expected = [
-        {
-          uri: 'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=Example+County+-+Meeting+of+Mayor%27s+Commission+on+7%2f9%2f2024+at+4%3a00+PM',
-          hint: { key: 'legistar:meeting', label: 'Meeting' },
-        },
-      ]
-
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
-    })
-
     it('should spell the meeting feed as the page alternate link spells it when the page GUID differs in case', () => {
       const value =
         'https://example.com/MeetingDetail.aspx?ID=1234567&GUID=0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'

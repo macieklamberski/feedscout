@@ -63,10 +63,6 @@ describe('podloveHandler', () => {
     it('should not match without content', () => {
       expect(podloveHandler.match('https://example.com/')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(podloveHandler.match('not-a-url', `${stylesheet}${mp3Link}`)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

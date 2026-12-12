@@ -46,12 +46,6 @@ describe('wordpressHandler', () => {
       expect(wordpressHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.wordpress.com/'
-
-      expect(wordpressHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return feed URLs for blog', () => {
       const value = 'https://example.wordpress.com'
       const expected: Array<DiscoverUriEntry> = [

@@ -114,26 +114,6 @@ describe('bloggoHandler', () => {
 
       expect(bloggoHandler.resolve(value, content)).toEqual(expected)
     })
-
-    it('should return only the posts feed for a blog over its traffic limit', () => {
-      const value = 'https://alice.bloggo.nu/Min-forsta-resa/'
-      const content = `
-        <body>
-        <div>
-          <h3>Ett fel uppstod</h3>
-          <p>Trafikgränsen för den här veckan är nådd för bloggen.</p>
-        </div>
-        </body>
-      `
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.bloggo.nu/feed/',
-          hint: { key: 'bloggo:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

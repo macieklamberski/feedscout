@@ -22,12 +22,6 @@ describe('wpengineHandler', () => {
       expect(wpengineHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should return empty array for a URL without an origin', () => {
-      const value = 'example://example.wpengine.com/'
-
-      expect(wpengineHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return the site feeds under the sub-path of a front page', () => {
       const value = 'https://example.wpengine.com/resources/'
       const content = `

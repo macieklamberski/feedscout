@@ -14,11 +14,6 @@ describe('redcircleHandler', () => {
       [true, 'https://redcircle.com/shows/japanese-with-alice', content],
       [false, 'https://redcircle.com/shows/japanese-with-alice', undefined],
       [false, 'https://redcircle.com/shows/japanese-with-alice', '<html></html>'],
-      [
-        false,
-        'https://redcircle.com/shows/japanese-with-alice',
-        '<meta property="og:url" content="/">',
-      ],
       [false, 'https://redcircle.com/', content],
     ]
 

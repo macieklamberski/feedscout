@@ -44,7 +44,7 @@ const getBasePath = (content: string | undefined): string | undefined => {
   return basePath
 }
 
-export const getDrupalPage = (url: string, content: string | undefined): DrupalPage | undefined => {
+export const getDrupalPage = (url: string, content: string | undefined): DrupalPage => {
   const page = drupal.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
 
   if (page) {
@@ -52,10 +52,6 @@ export const getDrupalPage = (url: string, content: string | undefined): DrupalP
   }
 
   // A base path that does not hold the page, such as a full url, leaves the feed on the origin.
-  if (!drupal.pages.readUrl(url, { isAnyHost: true })) {
-    return
-  }
-
   return { kind: 'site' }
 }
 
@@ -73,7 +69,7 @@ export const drupalHandler: PlatformHandler = {
     const page = getDrupalPage(url, content)
     const pageFeeds = feeds.forSite(url)
 
-    if (!page || !pageFeeds) {
+    if (!pageFeeds) {
       return []
     }
 

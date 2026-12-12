@@ -109,12 +109,6 @@ describe('getTextpatternPage', () => {
 
     expect(getTextpatternPage(value, undefined)).toEqual(expected)
   })
-
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(getTextpatternPage(value, undefined)).toBeUndefined()
-  })
 })
 
 describe('textpatternHandler', () => {

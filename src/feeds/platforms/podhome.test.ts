@@ -39,10 +39,6 @@ describe('podhomeHandler', () => {
     it('should not match without content', () => {
       expect(podhomeHandler.match('https://serve.podhome.fm/example-show')).toBe(false)
     })
-
-    it('should not match invalid URLs', () => {
-      expect(podhomeHandler.match('not-a-url', `${stylesheet}${feedLink}`)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

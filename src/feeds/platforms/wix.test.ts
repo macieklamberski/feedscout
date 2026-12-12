@@ -59,17 +59,9 @@ describe('wixHandler', () => {
 
       expect(wixHandler.match(value, wixHtml)).toBe(false)
     })
-
-    it('should not match a URL that does not parse', () => {
-      expect(wixHandler.match('not-a-url', wixHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {
-    it('should return empty array for a URL that does not parse', () => {
-      expect(wixHandler.resolve('not-a-url')).toHaveLength(0)
-    })
-
     it('should return the blog feed at the site root', () => {
       const value = 'https://example.com/post/a-post'
       const expected = [

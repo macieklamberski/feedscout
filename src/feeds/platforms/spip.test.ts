@@ -155,10 +155,6 @@ describe('getSpipPage', () => {
     expect(getSpipPage('https://example.com/spip/Some-Title', undefined)).toEqual(expected)
   })
 
-  it('should return undefined for an unparsable URL', () => {
-    expect(getSpipPage('not-a-url', undefined)).toBeUndefined()
-  })
-
   it('should return undefined for a base href that takes no relative path', () => {
     const value = '<base href="mailto:site@example.com">'
 

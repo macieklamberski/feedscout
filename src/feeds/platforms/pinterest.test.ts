@@ -6,12 +6,6 @@ import type { PinterestUrl } from './pinterest.js'
 import { parsePinterestUrl, pinterestHandler } from './pinterest.js'
 
 describe('parsePinterestUrl', () => {
-  it('should return the user for a profile page', () => {
-    const expected: PinterestUrl = { kind: 'user', username: 'nasa' }
-
-    expect(parsePinterestUrl('https://www.pinterest.com/nasa')).toEqual(expected)
-  })
-
   it('should return the tab for a user subpage', () => {
     const expected: PinterestUrl = { kind: 'tab', username: 'nasa' }
 

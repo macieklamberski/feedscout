@@ -50,10 +50,6 @@ const getBase = (url: string, content: string | undefined): Array<string> => {
 }
 
 export const getTenderPage = (url: string, content: string | undefined): TenderPage | undefined => {
-  if (!parseUrl(url)) {
-    return
-  }
-
   // Asked for anything but `text/html`, a missing page answers a bare line of text without the
   // settings script, and a discussion page answers its own Atom feed.
   if (content && (!isTenderHtml(content) || errorPageRegex.test(content))) {

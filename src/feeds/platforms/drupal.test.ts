@@ -62,12 +62,6 @@ describe('getDrupalPage', () => {
 
     expect(getDrupalPage(value, content)).toEqual(expected)
   })
-
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(getDrupalPage(value, undefined)).toBeUndefined()
-  })
 })
 
 describe('drupalHandler', () => {

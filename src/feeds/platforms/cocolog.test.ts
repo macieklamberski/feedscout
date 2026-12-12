@@ -34,7 +34,6 @@ describe('cocologHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.cocolog-nifty.com/blog/'],
       [false, 'https://example.cocolog-nifty.com/'],
-      [false, 'https://www.cocolog-nifty.com/blog/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

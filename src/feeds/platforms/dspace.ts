@@ -186,10 +186,6 @@ const getRestSite = (content: string | undefined): PlatformSite | undefined => {
 }
 
 export const getDspacePage = (url: string, content: string | undefined): DspacePage | undefined => {
-  if (!parseUrl(url)) {
-    return
-  }
-
   const legacyLinks = content && !isDspaceHtml(content) ? getLegacyLinks(url, content) : []
 
   if (content && legacyLinks.length > 0) {
