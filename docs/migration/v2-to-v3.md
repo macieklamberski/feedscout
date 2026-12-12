@@ -22,8 +22,7 @@ npm install feedscout@latest
 Use this checklist to ensure a complete migration:
 
 - Upgrade to Node.js 22 or later
-- Change custom platform handlers to read `content`, `headers`, `fetchFn` and `resolveUrlFn` from the context object
-- Pass `{}` as the second argument when calling a handler's `match` or `resolve` directly
+- Change custom platform handlers that read `content`, `headers`, `fetchFn` or `resolveUrlFn` to destructure them from the context object with a `= {}` default
 - Remove `guessExclusionRegex` from custom platform handlers
 - Rename `DiscoverFetchFn`, `DiscoverFetchFnOptions` and `DiscoverFetchFnResponse` to `FetchFn`, `FetchFnOptions` and `FetchFnResponse`
 - Pass `repairUrlFn: (url) => url` if your custom `resolveUrlFn` repairs URLs on its own
@@ -35,7 +34,7 @@ Use this checklist to ensure a complete migration:
 
 The `match` and `resolve` methods of `PlatformHandler` take the page URL and one context object, in place of positional arguments. `PlatformMatchContext` holds `content`, `headers` and `resolveUrlFn`. `PlatformResolveContext` adds `fetchFn`. Both types are exported from `feedscout/platform`.
 
-A handler that reads only the URL keeps working. A handler that reads `content`, `headers`, `fetchFn` or `resolveUrlFn` has to read them from the context. The context is required, so code that calls a handler directly passes `{}` when it has no page.
+A handler that reads only the URL keeps working. A handler that reads `content`, `headers`, `fetchFn` or `resolveUrlFn` has to destructure them from the context with a default, `(url, { content, headers } = {}) =>`, since the context is optional. Code that calls a handler directly with no page keeps working unchanged, and passes the fields it has as an object when it has a page.
 
 #### Before (2.x)
 ```typescript
@@ -61,7 +60,7 @@ import type { PlatformHandler } from 'feedscout/platform'
 
 const contentHandler: PlatformHandler = {
   match: (url) => new URL(url).hostname === 'example.com',
-  resolve: (url, { content, resolveUrlFn }) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     if (!content) {
       return []
     }
@@ -70,13 +69,13 @@ const contentHandler: PlatformHandler = {
   },
 }
 
-contentHandler.resolve('https://example.com/user', {})
+contentHandler.resolve('https://example.com/user')
 ```
 
 #### Migration Steps
-1. Replace the positional `content`, `headers`, `fetchFn` and `resolveUrlFn` parameters of `match` and `resolve` with fields of the second argument
-2. Pass `{}`, or an object with the fields you have, when calling `match` or `resolve` directly
-3. Treat every context field as optional, since the Platform method first calls `match` with an empty context
+1. Replace the positional `content`, `headers`, `fetchFn` and `resolveUrlFn` parameters of `match` and `resolve` with fields of the second argument, destructured with a `= {}` default
+2. Pass an object with the fields you have when calling `match` or `resolve` directly with a page, and nothing when you have no page
+3. Treat every context field as optional, since the Platform method first calls `match` with the URL alone
 
 ### `guessExclusionRegex` Removed
 
