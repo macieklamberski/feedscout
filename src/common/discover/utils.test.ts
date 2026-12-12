@@ -1591,13 +1591,13 @@ describe('composeResolveUrlFn', () => {
     expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
   })
 
-  it('should pass the URL as written to a custom resolveUrlFn with no repairUrlFn', () => {
+  it('should repair with the default repairUrlFn before a custom resolveUrlFn', () => {
     const customResolveUrlFn = composeResolveUrlFn({
       resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
     })
     const value = '/feed?format=rss&amp;lang=en'
     const baseUrl = 'https://example.com'
-    const expected = 'https://example.com/feed?format=rss&amp;lang=en'
+    const expected = 'https://example.com/feed?format=rss&lang=en'
 
     expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
   })
