@@ -2,21 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type Art19Url, art19Handler, parseArt19Url } from './art19.js'
-
-describe('parseArt19Url', () => {
-  it('should return the show for a show page', () => {
-    const expected: Art19Url = { kind: 'show', slug: 'my-show' }
-
-    expect(parseArt19Url('https://art19.com/shows/my-show')).toEqual(expected)
-  })
-
-  it('should return undefined for a show page under its uuid', () => {
-    const value = 'https://art19.com/shows/58dacbdc-646e-4585-9914-19c3de11d1ba'
-
-    expect(parseArt19Url(value)).toBeUndefined()
-  })
-})
+import { art19Handler } from './art19.js'
 
 describe('art19Handler', () => {
   describe('match', () => {

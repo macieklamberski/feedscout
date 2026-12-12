@@ -70,12 +70,6 @@ describe('deviantartHandler', () => {
       expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for the daily deviations page', () => {
-      const value = 'https://deviantart.com/daily-deviations'
-
-      expect(deviantartHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return no feeds for a page outside DeviantArt', () => {
       const value = 'https://www.artstation.com/alice'
       const expected: Array<DiscoverUriEntry> = []

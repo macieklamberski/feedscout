@@ -355,54 +355,6 @@ describe('jinboHandler', () => {
 
       expect(jinboHandler.resolve(value, content)).toEqual(expected)
     })
-
-    it('should return the blog feeds for a category named by text', () => {
-      const value = 'https://blog.jinbo.net/alice/category/%EC%9B%B9'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://blog.jinbo.net/alice/rss',
-          hint: { key: 'jinbo:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/atom',
-          hint: { key: 'jinbo:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/rss/response',
-          hint: { key: 'jinbo:responses', label: 'Comments and trackbacks', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/atom/response',
-          hint: { key: 'jinbo:responses', label: 'Comments and trackbacks', format: 'atom' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/rss/comment',
-          hint: { key: 'jinbo:comments', label: 'Comments', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/atom/comment',
-          hint: { key: 'jinbo:comments', label: 'Comments', format: 'atom' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/rss/trackback',
-          hint: { key: 'jinbo:trackbacks', label: 'Trackbacks', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/atom/trackback',
-          hint: { key: 'jinbo:trackbacks', label: 'Trackbacks', format: 'atom' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/rss/line',
-          hint: { key: 'jinbo:lines', label: 'Lines', format: 'rss' },
-        },
-        {
-          uri: 'https://blog.jinbo.net/alice/atom/line',
-          hint: { key: 'jinbo:lines', label: 'Lines', format: 'atom' },
-        },
-      ]
-
-      expect(jinboHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

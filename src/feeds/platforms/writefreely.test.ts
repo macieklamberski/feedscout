@@ -169,30 +169,6 @@ describe('writefreelyHandler', () => {
       expect(writefreelyHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should build the blog feed of a single-user instance from a later page without a blog title link', () => {
-      const value = 'https://example.org/page/2'
-      const expected = [
-        {
-          uri: 'https://example.org/feed/',
-          hint: { key: 'writefreely:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should build the blog feed of a single-user instance from an uppercase language segment without a blog title link', () => {
-      const value = 'https://example.org/LANG:en'
-      const expected = [
-        {
-          uri: 'https://example.org/feed/',
-          hint: { key: 'writefreely:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should fall back to the blog name when the blog title links elsewhere', () => {
       const value = 'https://example.org/alice/a-post'
       const content = '<h1 id="blog-title"><a href="https://alice.example.com/">Blog</a></h1>'

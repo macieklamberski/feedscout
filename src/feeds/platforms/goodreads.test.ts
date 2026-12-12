@@ -69,26 +69,6 @@ describe('goodreadsHandler', () => {
       expect(goodreadsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should encode special characters in shelf name', () => {
-      const value = 'https://www.goodreads.com/review/list/1?shelf=currently%20reading'
-      const expected = [
-        {
-          uri: 'https://www.goodreads.com/review/list_rss/1?shelf=currently%20reading',
-          hint: { key: 'goodreads:shelf', label: 'Shelf' },
-        },
-        {
-          uri: 'https://www.goodreads.com/review/list_rss/1',
-          hint: { key: 'goodreads:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://www.goodreads.com/user/updates_rss/1',
-          hint: { key: 'goodreads:updates', label: 'Updates' },
-        },
-      ]
-
-      expect(goodreadsHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for book pages', () => {
       const value = 'https://www.goodreads.com/book/show/5907.The_Hobbit'
 

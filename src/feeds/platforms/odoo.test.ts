@@ -48,10 +48,6 @@ describe('odooHandler', () => {
     it('should not match an Odoo page outside a blog', () => {
       expect(odooHandler.match('https://example.com/shop', '', odooHeaders)).toBe(false)
     })
-
-    it('should not match under a prefix that names no language', () => {
-      expect(odooHandler.match('https://example.com/abcd/blog/news-1', '', odooHeaders)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

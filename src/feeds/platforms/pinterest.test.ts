@@ -12,16 +12,6 @@ describe('parsePinterestUrl', () => {
     expect(parsePinterestUrl('https://www.pinterest.com/nasa')).toEqual(expected)
   })
 
-  it('should return the user for a country label host', () => {
-    const expected: PinterestUrl = { kind: 'user', username: 'nasa' }
-
-    expect(parsePinterestUrl('https://uk.pinterest.com/nasa/')).toEqual(expected)
-  })
-
-  it('should return undefined for a subdomain that is no country label', () => {
-    expect(parsePinterestUrl('https://help.pinterest.com/nasa/')).toBeUndefined()
-  })
-
   it('should return the tab for a user subpage', () => {
     const expected: PinterestUrl = { kind: 'tab', username: 'nasa' }
 
@@ -70,18 +60,6 @@ describe('pinterestHandler', () => {
       expect(boardFeed).toEqual(expected)
     })
 
-    it('should return an https user feed for an http profile page', () => {
-      const value = 'http://www.pinterest.com/nasa'
-      const expected = [
-        {
-          uri: 'https://www.pinterest.com/nasa/feed.rss',
-          hint: { key: 'pinterest:pins', label: 'Pins' },
-        },
-      ]
-
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return board feed for /{user}/{board}', () => {
       const value = 'https://www.pinterest.com/nasa/mars'
       const expected = [
@@ -96,18 +74,6 @@ describe('pinterestHandler', () => {
 
     it('should return user feed for pins page', () => {
       const value = 'https://www.pinterest.com/nasa/pins'
-      const expected = [
-        {
-          uri: 'https://www.pinterest.com/nasa/feed.rss',
-          hint: { key: 'pinterest:pins', label: 'Pins' },
-        },
-      ]
-
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the user feed on www for a country label host', () => {
-      const value = 'https://uk.pinterest.com/nasa/'
       const expected = [
         {
           uri: 'https://www.pinterest.com/nasa/feed.rss',

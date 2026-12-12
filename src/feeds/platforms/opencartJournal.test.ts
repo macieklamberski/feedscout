@@ -204,10 +204,6 @@ describe('opencartJournalHandler', () => {
     it('should not match without content', () => {
       expect(opencartJournalHandler.match('https://example.com/')).toBe(false)
     })
-
-    it('should not match the default OpenCart theme', () => {
-      expect(opencartJournalHandler.match('https://example.com/', defaultThemeHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

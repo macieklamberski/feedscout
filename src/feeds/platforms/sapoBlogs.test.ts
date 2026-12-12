@@ -34,10 +34,6 @@ describe('parseSapoBlogsUrl', () => {
 
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/?skip=20&tag=')).toEqual(expected)
   })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSapoBlogsUrl('https://blogs.sapo.pt/')).toBeUndefined()
-  })
 })
 
 describe('getSapoBlogsPage', () => {

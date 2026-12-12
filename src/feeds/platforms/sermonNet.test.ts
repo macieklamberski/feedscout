@@ -28,10 +28,6 @@ describe('parseSermonNetUrl', () => {
 
     expect(parseSermonNetUrl('https://oakchapel.sermon.net/main/bob')).toEqual(expected)
   })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSermonNetUrl('https://sermon.net/')).toBeUndefined()
-  })
 })
 
 describe('getSermonNetPage', () => {

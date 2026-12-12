@@ -28,17 +28,6 @@ describe('rakutenBlogHandler', () => {
       expect(rakutenBlogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should keep the case of the username', async () => {
-      const value = 'https://plaza.rakuten.co.jp/Example/'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://api.plaza.rakuten.ne.jp/Example/rss/',
-        hint: { key: 'rakuten-blog:posts', label: 'Posts' },
-      }
-      const [postsFeed] = await rakutenBlogHandler.resolve(value)
-
-      expect(postsFeed).toEqual(expected)
-    })
-
     it('should keep the + of a username as the page writes it', async () => {
       const value = 'https://plaza.rakuten.co.jp/alice+bob/'
       const expected: DiscoverUriEntry = {

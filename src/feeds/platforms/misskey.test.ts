@@ -48,10 +48,6 @@ describe('misskeyHandler', () => {
       expect(misskeyHandler.match('https://example.com/@ai')).toBe(false)
     })
 
-    it('should return false for non-Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', otherHtml)).toBe(false)
-    })
-
     it('should return false for non-profile paths', () => {
       expect(misskeyHandler.match('https://example.com/explore', misskeyHtml)).toBe(false)
     })

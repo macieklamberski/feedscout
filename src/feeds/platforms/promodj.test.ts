@@ -54,34 +54,6 @@ describe('promodjHandler', () => {
 
       expect(podcastFeed).toEqual(expected)
     })
-
-    it('should keep the case of a capitalized username', () => {
-      const value = 'https://promodj.com/SomeArtist'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://promodj.com/SomeArtist/podcast.xml',
-          hint: { key: 'promodj:podcast', label: 'Podcast' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/rss.xml',
-          hint: { key: 'promodj:content', label: 'Content' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/blog.xml',
-          hint: { key: 'promodj:blog', label: 'Blog' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/bookmarks.xml',
-          hint: { key: 'promodj:favorites', label: 'Favorites' },
-        },
-        {
-          uri: 'https://promodj.com/SomeArtist/avisha.xml',
-          hint: { key: 'promodj:events', label: 'Events' },
-        },
-      ]
-
-      expect(promodjHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

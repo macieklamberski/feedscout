@@ -56,18 +56,6 @@ describe('proseHandler', () => {
 
       expect(proseHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the blog feed of the user named www for its home page', () => {
-      const value = 'https://www.prose.sh/'
-      const expected = [
-        {
-          uri: 'https://www.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

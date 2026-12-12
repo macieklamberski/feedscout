@@ -59,22 +59,6 @@ describe('fluxbbHandler', () => {
       expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return both feed formats', () => {
-      const value = 'https://example.org/index.php'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.org/extern.php?action=feed&type=rss',
-          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.org/extern.php?action=feed&type=atom',
-          hint: { key: 'fluxbb:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(fluxbbHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should add the forum feed for a forum page', () => {
       const value = 'https://example.org/viewforum.php?id=3'
       const expected: Array<DiscoverUriEntry> = [

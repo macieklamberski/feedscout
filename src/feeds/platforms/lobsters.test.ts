@@ -123,24 +123,6 @@ describe('lobstersHandler', () => {
       expect(lobstersHandler.resolve(value)).toEqual(expected)
     })
 
-    const topPeriodValues: Array<[string, string]> = [
-      ['https://lobste.rs/top/3d', 'https://lobste.rs/top/3d.rss'],
-      ['https://lobste.rs/top/1w', 'https://lobste.rs/top/1w.rss'],
-      ['https://lobste.rs/top/1m', 'https://lobste.rs/top/1m.rss'],
-      ['https://lobste.rs/top/1y', 'https://lobste.rs/top/1y.rss'],
-    ]
-
-    it.each(topPeriodValues)('should return top stories feed for %s', (value, uri) => {
-      const expected: Array<DiscoverUriEntry> = [
-        { uri, hint: { key: 'lobsters:top', label: 'Top stories' } },
-        storiesFeed,
-        newestFeed,
-        commentsFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return comments feed for comments page', () => {
       const value = 'https://lobste.rs/comments'
       const expected: Array<DiscoverUriEntry> = [

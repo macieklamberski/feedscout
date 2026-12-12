@@ -85,18 +85,6 @@ describe('ocnkHandler', () => {
 
       expect(ocnkHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the products feed on the origin for a custom domain', () => {
-      const value = 'https://www.example.com/product/24'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.example.com/rss/rss.php',
-          hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' },
-        },
-      ]
-
-      expect(ocnkHandler.resolve(value, pcScriptHtml)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

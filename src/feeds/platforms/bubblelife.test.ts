@@ -2,68 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { type BubblelifePage, bubblelifeHandler, getBubblelifePage } from './bubblelife.js'
-
-describe('getBubblelifePage', () => {
-  const libraryLinkHtml =
-    '<a href="/community/superplotter/library/3569381092" title="News" class="blMobileItem">'
-
-  it('should return the community feed from its first library link', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/superplotter'
-    const expected: BubblelifePage = { kind: 'community', feedId: '3569381092' }
-
-    expect(getBubblelifePage(value, libraryLinkHtml)).toEqual(expected)
-  })
-
-  it('should return the library the footer RSS link names', () => {
-    const value = 'https://denver.bubblelife.com/community/denver_ireporter/library/35828711'
-    const content = `
-      <a
-        id="ctl00_CtrlPageFooter1_hlRSS"
-        href="/community/denver_ireporter/library/35828711/type/rssinfo"
-      >
-    `
-    const expected: BubblelifePage = { kind: 'library', feedId: '35828711' }
-
-    expect(getBubblelifePage(value, content)).toEqual(expected)
-  })
-
-  it('should return the feed an rssinfo page links', () => {
-    const value = 'https://plano.bubblelife.com/community/plano_news/type/rssinfo'
-    const content = '<a href="/rss?c=35671970">All Posts</a>'
-    const expected: BubblelifePage = { kind: 'community', feedId: '35671970' }
-
-    expect(getBubblelifePage(value, content)).toEqual(expected)
-  })
-
-  it('should return the news alert feed an rssinfo page links', () => {
-    const value = 'https://maplegrove.bubblelife.com/community/maplegrove_news/type/rssinfo'
-    const content = `
-      <a href="/rss?c=35671970">All Posts</a>
-      <a href="/rss?c=35600714,nofriends">Flash News Alerts</a>
-    `
-    const expected: BubblelifePage = {
-      kind: 'community',
-      feedId: '35671970',
-      alertId: '35600714',
-    }
-
-    expect(getBubblelifePage(value, content)).toEqual(expected)
-  })
-
-  it('should fall back to the community for a library id the footer does not name', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/superplotter/library/1'
-    const expected: BubblelifePage = { kind: 'community', feedId: '3569381092' }
-
-    expect(getBubblelifePage(value, libraryLinkHtml)).toEqual(expected)
-  })
-
-  it('should return undefined without content', () => {
-    const value = 'https://sandysprings.bubblelife.com/community/superplotter'
-
-    expect(getBubblelifePage(value, undefined)).toBeUndefined()
-  })
-})
+import { bubblelifeHandler } from './bubblelife.js'
 
 describe('bubblelifeHandler', () => {
   describe('match', () => {

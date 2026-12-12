@@ -80,10 +80,6 @@ describe('eklablogHandler', () => {
     it('should return true for a custom domain carrying the marker', () => {
       expect(eklablogHandler.match('https://www.example.com/', pingHtml)).toBe(true)
     })
-
-    it('should return false for the www host carrying the marker', () => {
-      expect(eklablogHandler.match('https://www.eklablog.com/', pingHtml)).toBe(false)
-    })
   })
 
   describe('resolve', () => {

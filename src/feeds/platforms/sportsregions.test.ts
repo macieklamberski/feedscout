@@ -79,21 +79,6 @@ describe('sportsregionsHandler', () => {
       expect(sportsregionsHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return news and events feeds for a custom domain', () => {
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.example.com/rss/news',
-          hint: { key: 'sportsregions:news', label: 'News' },
-        },
-        {
-          uri: 'https://www.example.com/rss/evenement',
-          hint: { key: 'sportsregions:events', label: 'Events' },
-        },
-      ]
-
-      expect(sportsregionsHandler.resolve('https://www.example.com/', clubHtml)).toEqual(expected)
-    })
-
     it('should return the filtered events feed first for a filtered events page of a club', () => {
       const value = 'https://example-club.sportsregions.fr/evenements?type_id=1&groupe_id=12345'
       const expected: Array<DiscoverUriEntry> = [

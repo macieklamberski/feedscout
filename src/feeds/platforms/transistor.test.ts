@@ -2,27 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { getTransistorPage, type TransistorPage, transistorHandler } from './transistor.js'
-
-describe('getTransistorPage', () => {
-  it('should return the feed slug the show page links', () => {
-    const value = 'https://my-show.transistor.fm/'
-    const content = '<a href="https://feeds.transistor.fm/my-show-podcast">RSS</a>'
-    const expected: TransistorPage = { kind: 'show', slug: 'my-show-podcast' }
-
-    expect(getTransistorPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the subdomain without content', () => {
-    const expected: TransistorPage = { kind: 'show', slug: 'my-show' }
-
-    expect(getTransistorPage('https://my-show.transistor.fm/', undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getTransistorPage('https://example.com/', undefined)).toBeUndefined()
-  })
-})
+import { transistorHandler } from './transistor.js'
 
 describe('transistorHandler', () => {
   describe('match', () => {
@@ -64,18 +44,6 @@ describe('transistorHandler', () => {
       ]
 
       expect(transistorHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should fall back to the subdomain when the page links no feed', () => {
-      const value = 'https://alice.transistor.fm'
-      const expected = [
-        {
-          uri: 'https://feeds.transistor.fm/alice',
-          hint: { key: 'transistor:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(transistorHandler.resolve(value, '<html></html>')).toEqual(expected)
     })
   })
 

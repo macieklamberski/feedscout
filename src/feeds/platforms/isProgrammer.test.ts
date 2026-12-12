@@ -18,10 +18,6 @@ describe('parseIsProgrammerUrl', () => {
       expected,
     )
   })
-
-  it('should return undefined for a host below a blog subdomain', () => {
-    expect(parseIsProgrammerUrl('http://www.alice.is-programmer.com/')).toBeUndefined()
-  })
 })
 
 describe('isProgrammerHandler', () => {

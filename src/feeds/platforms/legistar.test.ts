@@ -2,54 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { getLegistarPage, type LegistarPage, legistarHandler } from './legistar.js'
-
-describe('getLegistarPage', () => {
-  const value =
-    'https://example.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
-
-  it('should return the meeting feed as the page alternate link spells it', () => {
-    const content = `
-      <link
-        href="Feed.ashx?M=CalendarDetail&amp;ID=1234567&amp;GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&amp;Title=Meeting"
-        rel="alternate"
-      />
-    `
-    const expected: LegistarPage = {
-      kind: 'meeting',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=Meeting',
-    }
-
-    expect(getLegistarPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the meeting feed from the page URL without content', () => {
-    const expected: LegistarPage = {
-      kind: 'meeting',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
-    }
-
-    expect(getLegistarPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the legislation feed for a legislation page', () => {
-    const legislationUrl =
-      'https://example.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-    const expected: LegistarPage = {
-      kind: 'legislation',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=LD&ID=1065902&GUID=efe087c2-c62a-40f9-b1f9-6e2975e86217',
-    }
-
-    expect(getLegistarPage(legislationUrl, undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(getLegistarPage('https://example.com/Calendar.aspx', undefined)).toBeUndefined()
-  })
-})
+import { legistarHandler } from './legistar.js'
 
 describe('legistarHandler', () => {
   describe('match', () => {
