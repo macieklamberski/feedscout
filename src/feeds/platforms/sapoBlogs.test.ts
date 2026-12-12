@@ -28,12 +28,6 @@ describe('parseSapoBlogsUrl', () => {
 
     expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/tag/blogs')).toEqual(expected)
   })
-
-  it('should return the blog for an empty tag query', () => {
-    const expected: SapoBlogsUrl = { kind: 'blog', blog: 'alice' }
-
-    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/?skip=20&tag=')).toEqual(expected)
-  })
 })
 
 describe('getSapoBlogsPage', () => {

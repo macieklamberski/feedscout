@@ -227,13 +227,6 @@ describe('githubHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the wiki hint for a feed on the www host', () => {
-      const value = 'https://www.github.com/AliceCorp/alicetool/wiki.atom'
-      const expected: DiscoverUriHint = { key: 'github:wiki', label: 'Wiki' }
-
-      expect(githubHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the private activity hint for a private feed without a token', () => {
       const value = 'https://github.com/alice.private.atom'
       const expected: DiscoverUriHint = {

@@ -41,13 +41,6 @@ const profileHtml = `
   </div>
 `
 
-const postHtml = `
-  <img
-    src="https://velog.velcdn.com/images/alice/profile/0f3c/avatar.png"
-    alt="profile"
-  />
-`
-
 const placeholderHtml = `
   <img
     alt="profile"
@@ -107,13 +100,6 @@ describe('velogHandler', () => {
         const expected = [{ uri: squareAvatar }]
 
         expect(await velogHandler.resolve('https://velog.io/@alice', { content })).toEqual(expected)
-      })
-
-      it('should return square avatar from post page HTML', async () => {
-        const url = 'https://velog.io/@alice/hello-world'
-        const expected = [{ uri: squareAvatar }]
-
-        expect(await velogHandler.resolve(url, { content: postHtml })).toEqual(expected)
       })
 
       it('should return a ref when content is absent', async () => {

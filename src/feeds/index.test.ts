@@ -18,7 +18,6 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
     body: responses[url] ?? '',
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
@@ -512,7 +511,6 @@ describe('discoverFeeds', () => {
         body: url === 'https://example.com/feed.xml' ? rssContent : '',
         url,
         status: url === 'https://example.com/feed.xml' ? 200 : 404,
-        statusText: url === 'https://example.com/feed.xml' ? 'OK' : 'Not Found',
       })
     }
     const result = await discoverFeeds('https://example.com/', {
@@ -1027,7 +1025,6 @@ describe('discoverFeeds', () => {
         body: url === 'https://example.com/feed.xml' ? rss : '',
         url,
         status: 200,
-        statusText: 'OK',
       })
       const result = await discoverFeeds('https://example.com', {
         methods: ['headers'],

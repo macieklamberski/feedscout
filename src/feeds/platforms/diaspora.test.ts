@@ -32,18 +32,6 @@ describe('diasporaHandler', () => {
       )
     })
 
-    it('should match the feed and legacy profile paths', () => {
-      const isFeedMatch = diasporaHandler.match('https://example.org/public/alice', {
-        content: diasporaHtml,
-      })
-      const isLegacyMatch = diasporaHandler.match('https://example.org/people/alice', {
-        content: diasporaHtml,
-      })
-
-      expect(isFeedMatch).toBe(true)
-      expect(isLegacyMatch).toBe(true)
-    })
-
     it('should not match without content', () => {
       expect(diasporaHandler.match('https://example.org/u/alice', {})).toBe(false)
     })

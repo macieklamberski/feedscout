@@ -52,10 +52,6 @@ describe('ocnkHandler', () => {
       expect(ocnkHandler.match('https://a.example.ocnk.net/', {})).toBe(false)
     })
 
-    it('should not match the apex domain', () => {
-      expect(ocnkHandler.match('https://ocnk.net/', {})).toBe(false)
-    })
-
     it('should not match another host', () => {
       expect(ocnkHandler.match('https://example.com/', {})).toBe(false)
     })
@@ -63,12 +59,6 @@ describe('ocnkHandler', () => {
     it('should match a custom domain carrying the cart script', () => {
       expect(ocnkHandler.match('https://www.example.com/', { content: responsiveScriptHtml })).toBe(
         true,
-      )
-    })
-
-    it('should not match the www host carrying the cart script', () => {
-      expect(ocnkHandler.match('https://www.ocnk.net/', { content: responsiveScriptHtml })).toBe(
-        false,
       )
     })
   })

@@ -56,7 +56,6 @@ describe('discoverFavicons', () => {
       body: '',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com', {
       methods: ['headers'],
@@ -316,7 +315,6 @@ describe('discoverFavicons', () => {
       body: url === 'https://feeds.example.org/example' ? feed : '',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://feeds.example.org/example', {
       methods: ['headers'],
@@ -552,7 +550,6 @@ describe('discoverFavicons', () => {
       body: 'binary',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com/icon.png', { fetchFn: mockFetch })
     const expected = [{ url: 'https://example.com/icon.png', isValid: true }]
@@ -567,7 +564,6 @@ describe('discoverFavicons', () => {
       body: svgContent,
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com/icon.svg', { fetchFn: mockFetch })
     const expected = [{ url: 'https://example.com/icon.svg', isValid: true }]
@@ -788,7 +784,6 @@ describe('discoverFavicons', () => {
         body: url === 'https://example.com/feed.xml' ? rssContent : '',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const result = await discoverFavicons('https://example.com/feed.xml', {
@@ -811,7 +806,6 @@ describe('discoverFavicons', () => {
         body: url === 'https://example.com/favicon.ico' ? pngContent : '',
         url,
         status: url === 'https://example.com/favicon.ico' ? 200 : 404,
-        statusText: url === 'https://example.com/favicon.ico' ? 'OK' : 'Not Found',
       })
     }
     const result = await discoverFavicons('https://example.com/', {

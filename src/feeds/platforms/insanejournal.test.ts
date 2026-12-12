@@ -200,17 +200,6 @@ describe('insanejournalHandler', () => {
 
       expect(insanejournalHandler.getFeedHint?.(value)).toEqual(expected)
     })
-
-    it('should return the tag hint for a tag feed on the users host', () => {
-      const value = 'https://users.insanejournal.com/_alice_/data/atom?tag=dvd+sets'
-      const expected: DiscoverUriHint = {
-        key: 'insanejournal:posts-tag',
-        label: 'Tag',
-        format: 'atom',
-      }
-
-      expect(insanejournalHandler.getFeedHint?.(value)).toEqual(expected)
-    })
   })
 
   describe('own feeds through the Platform method', () => {

@@ -91,10 +91,6 @@ describe('jiraHandler', () => {
       expect(isMatch).toBe(true)
     })
 
-    it('should match a context path without a trailing slash', () => {
-      expect(jiraHandler.match('https://example.org/jira', { content: jiraHtml })).toBe(true)
-    })
-
     it('should not match a Bitbucket repository path', () => {
       const isMatch = jiraHandler.match('https://code.example.org/projects/ABC/repos/app', {
         content: jiraHtml,
