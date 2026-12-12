@@ -30,7 +30,6 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
     body: responses[url] ?? '',
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
@@ -93,7 +92,6 @@ describe('discoverFeeds', () => {
           body: url === 'https://example.com/platform-feed' ? rss : '',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -138,7 +136,6 @@ describe('discoverFeeds', () => {
           body: url === 'https://example.com/guess-feed' ? rss : '',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -186,7 +183,6 @@ describe('discoverFeeds', () => {
           body: url.includes('guess') ? rss : '',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -264,7 +260,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -303,7 +298,6 @@ describe('discoverFeeds', () => {
           body: url === 'https://example.com/feed/' ? rss : '',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -338,7 +332,6 @@ describe('discoverFeeds', () => {
           body: url === 'https://example.com/?feed=rss' ? rss : '',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const value = await discoverFeeds(
@@ -863,7 +856,7 @@ describe('discoverFeeds', () => {
       const page = '<link rel="alternate" type="application/rss+xml" href="/feed">'
       // @ts-expect-error: This is for testing purposes.
       const mockFetch: FetchFn = (url) => {
-        return Promise.resolve({ body: page, url, status: 200, statusText: 'OK' })
+        return Promise.resolve({ body: page, url, status: 200 })
       }
       const throwing = () => {
         return discoverFeeds('https://example.com', {
@@ -889,7 +882,6 @@ describe('discoverFeeds', () => {
             body: '<html></html>',
             url: 'https://example.com/login',
             status: 200,
-            statusText: 'OK',
           })
         }
 
@@ -926,7 +918,6 @@ describe('discoverFeeds', () => {
             body: '<html></html>',
             url: 'https://example.com/login',
             status: 200,
-            statusText: 'OK',
           })
         }
 
@@ -952,7 +943,6 @@ describe('discoverFeeds', () => {
             body: '<html></html>',
             url: 'https://example.com/login',
             status: 200,
-            statusText: 'OK',
           })
         }
 
@@ -1192,7 +1182,6 @@ describe('discoverFeeds', () => {
           body: '',
           url,
           status: 404,
-          statusText: 'Not Found',
         })
       }
 
@@ -1221,7 +1210,7 @@ describe('discoverFeeds', () => {
       const mockFetch: FetchFn = async (url) => {
         await sleep(delays[url] ?? 0)
 
-        return { headers: new Headers(), body: rss, url, status: 200, statusText: 'OK' }
+        return { headers: new Headers(), body: rss, url, status: 200 }
       }
 
       const results = await discoverFeeds(
@@ -1247,7 +1236,6 @@ describe('discoverFeeds', () => {
           body: '',
           url,
           status: 404,
-          statusText: 'Not Found',
         })
       }
       const content = '<html><body><a href="#">RSS</a><a href="#feeds">Feeds</a></body></html>'
@@ -1273,7 +1261,6 @@ describe('discoverFeeds', () => {
           body: '',
           url,
           status: 404,
-          statusText: 'Not Found',
         })
       }
 
@@ -1302,7 +1289,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url,
           status: 200,
-          statusText: 'OK',
         }
       }
 
@@ -1508,7 +1494,6 @@ describe('discoverFeeds', () => {
         body: rss,
         url: 'https://example.com/feed/',
         status: 200,
-        statusText: 'OK',
       })
       const value = await discoverFeeds(
         { url: 'https://example.com', content: '<html></html>' },
@@ -1539,7 +1524,6 @@ describe('discoverFeeds', () => {
         body: rss,
         url: 'https://example.com/feed/',
         status: 200,
-        statusText: 'OK',
       })
 
       await discoverFeeds(
@@ -1568,7 +1552,6 @@ describe('discoverFeeds', () => {
         body: '<html></html>',
         url: 'https://example.com/',
         status: 200,
-        statusText: 'OK',
       })
       const value = await discoverFeeds(
         { url: 'https://example.com', content: '<html></html>' },
@@ -1607,7 +1590,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url: 'https://example.com/feed/',
           status: 200,
-          statusText: 'OK',
         }
       }
       const value = await discoverFeeds(
@@ -1647,7 +1629,6 @@ describe('discoverFeeds', () => {
         body: rss,
         url: url === 'https://example.com/other/' ? url : 'https://example.com/feed/',
         status: 200,
-        statusText: 'OK',
       })
       const value = await discoverFeeds(
         { url: 'https://example.com', content: '<html></html>' },
@@ -1685,7 +1666,6 @@ describe('discoverFeeds', () => {
           body: '<html></html>',
           url: 'https://example.com/feed/',
           status: 200,
-          statusText: 'OK',
         }
       }
       const value = await discoverFeeds(
@@ -1720,7 +1700,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url: 'https://example.com/feed',
           status: 200,
-          statusText: 'OK',
         }
       }
       const value = await discoverFeeds(
@@ -1950,7 +1929,6 @@ describe('discoverFeeds', () => {
           body: '<rss><channel><title>Test</title></channel></rss>',
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       const customExtractor: DiscoverExtractFn<ExtendedFeedResult> = ({
@@ -2171,7 +2149,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url,
           status: 200,
-          statusText: 'OK',
         })
       }
       await discoverFeeds(
@@ -2213,7 +2190,6 @@ describe('discoverFeeds', () => {
           body: rss,
           url,
           status: 404,
-          statusText: 'Not Found',
         })
       }
       const value = await discoverFeeds('https://example.com/feed.xml', {
