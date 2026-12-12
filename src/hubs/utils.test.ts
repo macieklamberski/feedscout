@@ -63,17 +63,14 @@ describe('toHubResults', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should use the base URL as the topic when the self URL resolves to nothing', () => {
+  it('should return no hubs when the self URL resolves to nothing', () => {
     const value = toHubResults(
       ['https://hub.example.com/'],
       '/feed.xml',
       'https://example.com/',
       throwingResolveUrlFn,
     )
-    const expected: Array<HubResult> = [
-      { hub: 'https://hub.example.com/', topic: 'https://example.com/' },
-    ]
 
-    expect(value).toEqual(expected)
+    expect(value).toHaveLength(0)
   })
 })

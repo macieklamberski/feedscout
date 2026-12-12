@@ -3,8 +3,8 @@ import { resolveDiscoveredUri } from '../common/discover/utils.js'
 import type { DiscoverOnErrorFn, DiscoverResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
-// A hub is announced for the document's self URL, or for the document itself when it names none
-// that resolves.
+// A hub is announced for the document's self URL, or for the document itself when it names none.
+// A self URL that resolves to nothing drops the hubs, since their topic is unknown.
 export const toHubResults = (
   hubUris: Array<string>,
   selfUri: string | undefined,
@@ -16,8 +16,11 @@ export const toHubResults = (
     return resolveDiscoveredUri(uri, resolveUrlFn, baseUrl, onError)
   }
 
-  const selfUrl = selfUri ? resolve(selfUri) : undefined
-  const topic = selfUrl ?? baseUrl
+  const topic = selfUri ? resolve(selfUri) : baseUrl
+
+  if (!topic) {
+    return []
+  }
 
   return hubUris
     .map(resolve)
