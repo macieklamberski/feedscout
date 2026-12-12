@@ -60,17 +60,17 @@ describe('getSapoBlogsPage', () => {
 describe('sapoBlogsHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(sapoBlogsHandler.match('https://alice.blogs.sapo.pt/', {})).toBe(true)
+      expect(sapoBlogsHandler.match('https://alice.blogs.sapo.pt/')).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(sapoBlogsHandler.match('https://example.com/', {})).toBe(false)
+      expect(sapoBlogsHandler.match('https://example.com/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SAPO Blogs', () => {
-      expect(sapoBlogsHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(sapoBlogsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds for a blog', () => {
@@ -90,7 +90,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the post comments feed first for a post', () => {
@@ -185,7 +185,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the punctuation of a tag as written', () => {
@@ -209,7 +209,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, {})).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
     })
   })
 

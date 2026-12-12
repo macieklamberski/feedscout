@@ -44,7 +44,7 @@ describe('pmwikiHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(pmwikiHandler.match('https://example.com/Main/HomePage', {})).toBe(false)
+      expect(pmwikiHandler.match('https://example.com/Main/HomePage')).toBe(false)
     })
 
     it('should not match other wiki software', () => {
@@ -68,11 +68,11 @@ describe('pmwikiHandler', () => {
         },
       ]
 
-      expect(pmwikiHandler.resolve(value, {})).toEqual(expected)
+      expect(pmwikiHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(pmwikiHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(pmwikiHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the group and site feeds for a page', () => {
@@ -96,7 +96,7 @@ describe('pmwikiHandler', () => {
         },
       ]
 
-      expect(pmwikiHandler.resolve(value, {})).toEqual(expected)
+      expect(pmwikiHandler.resolve(value)).toEqual(expected)
     })
   })
 })

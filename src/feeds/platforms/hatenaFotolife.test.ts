@@ -14,7 +14,7 @@ describe('hatenaFotolifeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hatenaFotolifeHandler.match(url, {})).toBe(expected)
+      expect(hatenaFotolifeHandler.match(url)).toBe(expected)
     })
   })
 
@@ -25,13 +25,13 @@ describe('hatenaFotolifeHandler', () => {
         uri: 'https://f.hatena.ne.jp/model/c+plus?mode=rss',
         hint: { key: 'hatena-fotolife:site-model', label: 'Photos by camera model' },
       }
-      const [modelFeed] = await hatenaFotolifeHandler.resolve(value, {})
+      const [modelFeed] = await hatenaFotolifeHandler.resolve(value)
 
       expect(modelFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Hatena Fotolife', () => {
-      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/', {})).toHaveLength(0)
+      expect(hatenaFotolifeHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
     it('should return the photos feed for a user page', () => {
@@ -46,7 +46,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/', {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/')).toEqual(expected)
     })
 
     it('should return the newest photos feed for the userlist page', () => {
@@ -58,7 +58,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site-wide camera model feed for a camera model page', () => {
@@ -74,7 +74,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep an escaped percent sign and non-ASCII escapes in a camera model', () => {
@@ -90,7 +90,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the focal length feed for a focal length page', () => {
@@ -106,7 +106,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the color feed for a color page', () => {
@@ -122,7 +122,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the camera model feed for a model page', () => {
@@ -138,7 +138,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the folder feed for a folder page', () => {
@@ -153,9 +153,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/anime/', {})).toEqual(
-        expected,
-      )
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/anime/')).toEqual(expected)
     })
 
     it('should return the folder feed for a folder page that lists no photo', () => {
@@ -187,7 +185,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, {})).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the stars feed for a favorite page', () => {
@@ -202,7 +200,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/favorite', {})).toEqual(
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/favorite')).toEqual(
         expected,
       )
     })
@@ -219,7 +217,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/starfriends', {})).toEqual(
+      expect(hatenaFotolifeHandler.resolve('https://f.hatena.ne.jp/alice/starfriends')).toEqual(
         expected,
       )
     })

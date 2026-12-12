@@ -24,7 +24,7 @@ describe('internetArchiveHandler', () => {
     ]
 
     it.each(searchValues)('should return %s for %s', (expected, url) => {
-      expect(internetArchiveHandler.match(url, {})).toBe(expected)
+      expect(internetArchiveHandler.match(url)).toBe(expected)
     })
 
     it('should not match an item page', () => {
@@ -84,7 +84,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value, {})).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array for an item page', () => {

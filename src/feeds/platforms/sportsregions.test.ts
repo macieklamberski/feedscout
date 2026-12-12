@@ -37,7 +37,7 @@ describe('isSportsregionsHtml', () => {
 describe('sportsregionsHandler', () => {
   describe('match', () => {
     it('should return true for a club subdomain without content', () => {
-      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/', {})).toBe(true)
+      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/')).toBe(true)
     })
 
     it('should return true for a custom domain with the footer link', () => {
@@ -78,7 +78,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the filtered events feed first for a filtered events page of a club', () => {
@@ -98,7 +98,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
     })
   })
 

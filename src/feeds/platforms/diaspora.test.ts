@@ -33,7 +33,7 @@ describe('diasporaHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(diasporaHandler.match('https://example.org/u/alice', {})).toBe(false)
+      expect(diasporaHandler.match('https://example.org/u/alice')).toBe(false)
     })
 
     it('should not match other paths', () => {
@@ -50,7 +50,7 @@ describe('diasporaHandler', () => {
         uri: 'https://example.com/public/c+plus.atom',
         hint: { key: 'diaspora:posts', label: 'Posts' },
       }
-      const [feed] = await diasporaHandler.resolve(value, {})
+      const [feed] = await diasporaHandler.resolve(value)
 
       expect(feed).toEqual(expected)
     })
@@ -64,7 +64,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, {})).toEqual(expected)
+      expect(diasporaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the public feed by username for a people path', () => {
@@ -93,7 +93,7 @@ describe('diasporaHandler', () => {
     })
 
     it('should return an empty array for the pod root', () => {
-      expect(diasporaHandler.resolve('https://example.org/', {})).toHaveLength(0)
+      expect(diasporaHandler.resolve('https://example.org/')).toHaveLength(0)
     })
 
     it('should escape a slash in the username of a people path', () => {

@@ -62,7 +62,7 @@ describe('parseEklablogUrl', () => {
 describe('eklablogHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(eklablogHandler.match('https://alice.eklablog.com/', {})).toBe(true)
+      expect(eklablogHandler.match('https://alice.eklablog.com/')).toBe(true)
     })
 
     it('should return true for a blog on an Eklablog domain off the list carrying the marker', () => {
@@ -84,7 +84,7 @@ describe('eklablogHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(eklablogHandler.resolve('https://www.eklablog.com/', {})).toHaveLength(0)
+      expect(eklablogHandler.resolve('https://www.eklablog.com/')).toHaveLength(0)
     })
 
     it('should return posts and comments feeds for blog', () => {
@@ -100,7 +100,7 @@ describe('eklablogHandler', () => {
         },
       ]
 
-      expect(eklablogHandler.resolve(value, {})).toEqual(expected)
+      expect(eklablogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return posts and comments feeds for custom domain', () => {

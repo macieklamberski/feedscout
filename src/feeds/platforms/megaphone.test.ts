@@ -41,13 +41,13 @@ describe('megaphoneHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(megaphoneHandler.match(url, {})).toBe(expected)
+      expect(megaphoneHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(megaphoneHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(megaphoneHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     const episodeContent =
@@ -62,7 +62,7 @@ describe('megaphoneHandler', () => {
         },
       ]
 
-      expect(megaphoneHandler.resolve(value, {})).toEqual(expected)
+      expect(megaphoneHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return show feed URL from episode player content', () => {

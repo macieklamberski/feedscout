@@ -39,7 +39,7 @@ describe('joomlaHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(joomlaHandler.match('https://example.com/announcements', {})).toBe(false)
+      expect(joomlaHandler.match('https://example.com/announcements')).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -49,7 +49,7 @@ describe('joomlaHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(joomlaHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(joomlaHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the RSS and Atom forms of the view', () => {
@@ -65,7 +65,7 @@ describe('joomlaHandler', () => {
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should drop an existing query string', () => {
@@ -81,7 +81,7 @@ describe('joomlaHandler', () => {
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should percent-encode a non-ASCII routing value as the page URL writes it', () => {
@@ -98,7 +98,7 @@ describe('joomlaHandler', () => {
         },
       ]
 
-      expect(joomlaHandler.resolve(value, {})).toEqual(expected)
+      expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the plus of a page path as the page writes it', async () => {
@@ -107,7 +107,7 @@ describe('joomlaHandler', () => {
         uri: 'https://example.com/c+plus.html?format=feed&type=rss',
         hint: { key: 'joomla:view', label: 'View', format: 'rss' },
       }
-      const [viewFeed] = await joomlaHandler.resolve(value, {})
+      const [viewFeed] = await joomlaHandler.resolve(value)
 
       expect(viewFeed).toEqual(expected)
     })

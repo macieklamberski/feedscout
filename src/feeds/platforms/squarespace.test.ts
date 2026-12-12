@@ -41,13 +41,13 @@ describe('squarespaceHandler', () => {
     })
 
     it('should not match without the header', () => {
-      expect(squarespaceHandler.match('https://example.com/blog', {})).toBe(false)
+      expect(squarespaceHandler.match('https://example.com/blog')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for the root', () => {
-      expect(squarespaceHandler.resolve('https://site.example/', {})).toHaveLength(0)
+      expect(squarespaceHandler.resolve('https://site.example/')).toHaveLength(0)
     })
 
     it('should return the collection feed', () => {
@@ -59,7 +59,7 @@ describe('squarespaceHandler', () => {
         },
       ]
 
-      expect(squarespaceHandler.resolve(value, {})).toEqual(expected)
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a collection as the page writes it', async () => {
@@ -68,7 +68,7 @@ describe('squarespaceHandler', () => {
         uri: 'https://example.com/news+events?format=rss',
         hint: { key: 'squarespace:collection', label: 'Collection', format: 'rss' },
       }
-      const [collectionFeed] = await squarespaceHandler.resolve(value, {})
+      const [collectionFeed] = await squarespaceHandler.resolve(value)
 
       expect(collectionFeed).toEqual(expected)
     })
@@ -85,7 +85,7 @@ describe('squarespaceHandler', () => {
         },
       ]
 
-      expect(squarespaceHandler.resolve(value, {})).toEqual(expected)
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the category and collection feeds for a page filtered by query', () => {
@@ -101,7 +101,7 @@ describe('squarespaceHandler', () => {
         },
       ]
 
-      expect(squarespaceHandler.resolve(value, {})).toEqual(expected)
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tag and collection feeds for a tag path', () => {
@@ -117,7 +117,7 @@ describe('squarespaceHandler', () => {
         },
       ]
 
-      expect(squarespaceHandler.resolve(value, {})).toEqual(expected)
+      expect(squarespaceHandler.resolve(value)).toEqual(expected)
     })
   })
 

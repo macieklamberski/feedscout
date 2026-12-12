@@ -21,11 +21,11 @@ const profileContent = `<script>self.__next_f.push([1,"{\\"urlname\\":\\"alice\\
 describe('noteHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(noteHandler.match('https://note.com/alice', {})).toBe(true)
+      expect(noteHandler.match('https://note.com/alice')).toBe(true)
     })
 
     it('should not match hashtag pages', () => {
-      expect(noteHandler.match('https://note.com/hashtag/design', {})).toBe(false)
+      expect(noteHandler.match('https://note.com/hashtag/design')).toBe(false)
     })
   })
 
@@ -43,7 +43,7 @@ describe('noteHandler', () => {
         const url = 'https://note.com/alice'
         const expected = [{ platform: 'note', id: 'alice', url }]
 
-        expect(noteHandler.resolve(url, {})).toEqual(expected)
+        expect(noteHandler.resolve(url)).toEqual(expected)
       })
 
       it('should return a ref when page has no payload', () => {
@@ -64,7 +64,7 @@ describe('noteHandler', () => {
       })
 
       it('should return empty array for hashtag pages', () => {
-        expect(noteHandler.resolve('https://note.com/hashtag/design', {})).toHaveLength(0)
+        expect(noteHandler.resolve('https://note.com/hashtag/design')).toHaveLength(0)
       })
     })
 

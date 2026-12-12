@@ -46,13 +46,13 @@ describe('nodebbHandler', () => {
     })
 
     it('should not match without the header', () => {
-      expect(nodebbHandler.match('https://example.org/', {})).toBe(false)
+      expect(nodebbHandler.match('https://example.org/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(nodebbHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(nodebbHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the page config names', () => {
@@ -98,7 +98,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feeds', () => {
@@ -111,7 +111,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the category feed on a category page', () => {
@@ -128,7 +128,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the topic feed on a topic page', () => {
@@ -142,7 +142,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
+      expect(nodebbHandler.resolve(value)).toEqual(expected)
     })
   })
 })

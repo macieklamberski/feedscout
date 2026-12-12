@@ -73,7 +73,7 @@ describe('funkwhaleHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(funkwhaleHandler.match('https://example.org/channels/alice', {})).toBe(false)
+      expect(funkwhaleHandler.match('https://example.org/channels/alice')).toBe(false)
     })
   })
 
@@ -84,7 +84,7 @@ describe('funkwhaleHandler', () => {
         uri: 'https://remote.example/api/v1/channels/c+plus/rss',
         hint: { key: 'funkwhale:channel', label: 'Channel' },
       }
-      const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value, {})
+      const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value)
 
       expect(remoteChannelNameFeed).toEqual(expected)
     })
@@ -98,7 +98,7 @@ describe('funkwhaleHandler', () => {
         },
       ]
 
-      expect(funkwhaleHandler.resolve(value, {})).toEqual(expected)
+      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the feed of a remote channel on its own instance', () => {
@@ -110,11 +110,11 @@ describe('funkwhaleHandler', () => {
         },
       ]
 
-      expect(funkwhaleHandler.resolve(value, {})).toEqual(expected)
+      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(funkwhaleHandler.resolve('https://example.org/library', {})).toHaveLength(0)
+      expect(funkwhaleHandler.resolve('https://example.org/library')).toHaveLength(0)
     })
   })
 })

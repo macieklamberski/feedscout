@@ -25,11 +25,11 @@ const ref: DiscoverRef = {
 describe('observableHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(observableHandler.match('https://observablehq.com/@alice', {})).toBe(true)
+      expect(observableHandler.match('https://observablehq.com/@alice')).toBe(true)
     })
 
     it('should not match recent URL', () => {
-      expect(observableHandler.match('https://observablehq.com/recent', {})).toBe(false)
+      expect(observableHandler.match('https://observablehq.com/recent')).toBe(false)
     })
   })
 
@@ -37,13 +37,11 @@ describe('observableHandler', () => {
     it('should return a ref for a profile page', async () => {
       const expected = [ref]
 
-      expect(await observableHandler.resolve('https://observablehq.com/@alice', {})).toEqual(
-        expected,
-      )
+      expect(await observableHandler.resolve('https://observablehq.com/@alice')).toEqual(expected)
     })
 
     it('should return empty array for a non-profile page', async () => {
-      expect(await observableHandler.resolve('https://observablehq.com/recent', {})).toHaveLength(0)
+      expect(await observableHandler.resolve('https://observablehq.com/recent')).toHaveLength(0)
     })
   })
 })

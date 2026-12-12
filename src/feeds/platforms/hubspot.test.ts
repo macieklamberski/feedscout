@@ -106,7 +106,7 @@ describe('hubspotHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(hubspotHandler.match('https://example.com/blog', {})).toBe(false)
+      expect(hubspotHandler.match('https://example.com/blog')).toBe(false)
     })
   })
 
@@ -117,7 +117,7 @@ describe('hubspotHandler', () => {
         uri: 'https://example.com/blog/tag/c+plus/rss.xml',
         hint: { key: 'hubspot:tag', label: 'Tag' },
       }
-      const [tagFeed] = await hubspotHandler.resolve(value, {})
+      const [tagFeed] = await hubspotHandler.resolve(value)
 
       expect(tagFeed).toEqual(expected)
     })
@@ -128,7 +128,7 @@ describe('hubspotHandler', () => {
         { uri: 'https://example.com/blog/rss.xml', hint: { key: 'hubspot:blog', label: 'Blog' } },
       ]
 
-      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
+      expect(hubspotHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the author and blog feeds for an author page', () => {
@@ -144,7 +144,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
+      expect(hubspotHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tag and blog feeds for a tag page', () => {
@@ -160,7 +160,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
+      expect(hubspotHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the tag and blog feeds for a topic page', () => {
@@ -176,11 +176,11 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
+      expect(hubspotHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array for the host root', () => {
-      expect(hubspotHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(hubspotHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should build the feeds from the blog root the feed link names', () => {

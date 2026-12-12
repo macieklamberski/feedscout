@@ -6,7 +6,7 @@ describe('giteaHandler', () => {
     it('should resolve user avatar from user URL', () => {
       const expected = [{ uri: 'https://codeberg.org/user/avatar/forgejo/512' }]
 
-      expect(giteaHandler.resolve('https://codeberg.org/forgejo', {})).toEqual(expected)
+      expect(giteaHandler.resolve('https://codeberg.org/forgejo')).toEqual(expected)
     })
 
     it('should resolve the owner avatar under the install sub-path', () => {

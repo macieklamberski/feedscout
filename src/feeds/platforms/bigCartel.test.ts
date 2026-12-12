@@ -70,11 +70,11 @@ describe('isBigCartelHeaders', () => {
 describe('bigCartelHandler', () => {
   describe('match', () => {
     it('should match a store subdomain without content', () => {
-      expect(bigCartelHandler.match('https://alice.bigcartel.com/', {})).toBe(true)
+      expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
     })
 
     it('should not match the platform apex without content', () => {
-      expect(bigCartelHandler.match('https://bigcartel.com/', {})).toBe(false)
+      expect(bigCartelHandler.match('https://bigcartel.com/')).toBe(false)
     })
 
     it('should match a store on its own domain by the theme stylesheet', () => {
@@ -114,7 +114,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
+      expect(bigCartelHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the products feed for a store on its own domain', () => {
@@ -126,7 +126,7 @@ describe('bigCartelHandler', () => {
         },
       ]
 
-      expect(bigCartelHandler.resolve(value, {})).toEqual(expected)
+      expect(bigCartelHandler.resolve(value)).toEqual(expected)
     })
   })
 

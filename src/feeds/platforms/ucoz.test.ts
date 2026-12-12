@@ -52,7 +52,7 @@ describe('ucozHandler', () => {
     ]
 
     it.each(hostCases)('should return %s for %s', (expected, url) => {
-      expect(ucozHandler.match(url, {})).toBe(expected)
+      expect(ucozHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a custom domain with the uCoz cookie', () => {
@@ -76,7 +76,7 @@ describe('ucozHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(ucozHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(ucozHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the news feed for the home page', () => {
@@ -88,7 +88,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value, {})).toEqual(expected)
+      expect(ucozHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the module feed for a module page', () => {
@@ -104,7 +104,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value, {})).toEqual(expected)
+      expect(ucozHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the forum feed for the forum index', () => {
@@ -120,7 +120,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value, {})).toEqual(expected)
+      expect(ucozHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the section and forum feeds for a topic page', () => {
@@ -140,7 +140,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value, {})).toEqual(expected)
+      expect(ucozHandler.resolve(value)).toEqual(expected)
     })
   })
 

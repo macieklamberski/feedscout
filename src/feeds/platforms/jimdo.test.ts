@@ -28,7 +28,7 @@ describe('jimdoHandler', () => {
     })
 
     it('should not match without headers', () => {
-      expect(jimdoHandler.match('https://www.quon-for.com/', {})).toBe(false)
+      expect(jimdoHandler.match('https://www.quon-for.com/')).toBe(false)
     })
   })
 
@@ -42,7 +42,7 @@ describe('jimdoHandler', () => {
         },
       ]
 
-      expect(jimdoHandler.resolve(value, {})).toEqual(expected)
+      expect(jimdoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a tag listing', () => {
@@ -58,7 +58,7 @@ describe('jimdoHandler', () => {
         },
       ]
 
-      expect(jimdoHandler.resolve(value, {})).toEqual(expected)
+      expect(jimdoHandler.resolve(value)).toEqual(expected)
     })
   })
 

@@ -15,11 +15,11 @@ const profileContent = `
 describe('flickrHandler', () => {
   describe('match', () => {
     it('should match a photostream page', () => {
-      expect(flickrHandler.match('https://www.flickr.com/photos/alice', {})).toBe(true)
+      expect(flickrHandler.match('https://www.flickr.com/photos/alice')).toBe(true)
     })
 
     it('should not match tag pages', () => {
-      expect(flickrHandler.match('https://www.flickr.com/photos/tags/sunset', {})).toBe(false)
+      expect(flickrHandler.match('https://www.flickr.com/photos/tags/sunset')).toBe(false)
     })
   })
 
@@ -83,7 +83,7 @@ describe('flickrHandler', () => {
     })
 
     it('should return empty array without content', () => {
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', {})).toHaveLength(0)
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice')).toHaveLength(0)
     })
   })
 })

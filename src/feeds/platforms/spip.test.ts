@@ -189,7 +189,7 @@ describe('spipHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(spipHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(spipHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the comment and site feeds for an article', () => {
@@ -205,7 +205,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, {})).toEqual(expected)
+      expect(spipHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the section and site feeds for a section', () => {
@@ -221,7 +221,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, {})).toEqual(expected)
+      expect(spipHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the keyword and site feeds for a keyword', () => {
@@ -237,7 +237,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, {})).toEqual(expected)
+      expect(spipHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the author and site feeds for an author', () => {
@@ -253,7 +253,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, {})).toEqual(expected)
+      expect(spipHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feed for the home page', () => {
@@ -265,7 +265,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, {})).toEqual(expected)
+      expect(spipHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feed at a base href on another origin', () => {

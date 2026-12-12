@@ -83,7 +83,7 @@ describe('estrankyHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(estrankyHandler.match(url, {})).toBe(expected)
+      expect(estrankyHandler.match(url)).toBe(expected)
     })
 
     it('should return true for a custom domain loading the Estranky assets', () => {
@@ -125,7 +125,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, {})).toEqual(expected)
+      expect(estrankyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the scheme and host of an http www site page', () => {
@@ -153,7 +153,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, {})).toEqual(expected)
+      expect(estrankyHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the site feeds on a custom domain', () => {
@@ -324,7 +324,7 @@ describe('estrankyHandler', () => {
     it('should return an empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(estrankyHandler.resolve(value, {})).toHaveLength(0)
+      expect(estrankyHandler.resolve(value)).toHaveLength(0)
     })
   })
 

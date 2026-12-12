@@ -13,7 +13,7 @@ describe('zennHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(zennHandler.match(url, {})).toBe(expected)
+      expect(zennHandler.match(url)).toBe(expected)
     })
   })
 
@@ -48,7 +48,7 @@ describe('zennHandler', () => {
       })
 
       it('should return empty array when neither content nor fetchFn is provided', async () => {
-        expect(await zennHandler.resolve('https://zenn.dev/alice', {})).toHaveLength(0)
+        expect(await zennHandler.resolve('https://zenn.dev/alice')).toHaveLength(0)
       })
     })
   })

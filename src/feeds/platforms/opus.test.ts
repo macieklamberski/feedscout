@@ -223,7 +223,7 @@ describe('opusHandler', () => {
     it('should not match without content', () => {
       const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
 
-      expect(opusHandler.match(value, {})).toBe(false)
+      expect(opusHandler.match(value)).toBe(false)
     })
   })
 

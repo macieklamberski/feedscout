@@ -51,7 +51,7 @@ describe('wikidotHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(wikidotHandler.match('https://example.wikidot.com/page', {})).toBe(false)
+      expect(wikidotHandler.match('https://example.wikidot.com/page')).toBe(false)
     })
 
     it('should not match other wiki software', () => {
@@ -77,7 +77,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
     })
     it('should return the thread feed before the site feeds for a thread page', () => {
       const value = 'https://alice.wikidot.com/forum/t-12345/a-title'
@@ -100,7 +100,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the category feeds before the site feeds for a forum category page', () => {
@@ -128,7 +128,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
+      expect(wikidotHandler.resolve(value)).toEqual(expected)
     })
   })
 

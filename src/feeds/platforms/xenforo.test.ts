@@ -100,13 +100,13 @@ describe('xenforoHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(xenforoHandler.match('https://example.com/f/general.17/', {})).toBe(false)
+      expect(xenforoHandler.match('https://example.com/f/general.17/')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(xenforoHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(xenforoHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the board is mounted under', () => {
@@ -122,7 +122,7 @@ describe('xenforoHandler', () => {
         },
       ]
 
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
+      expect(xenforoHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a forum path as the page writes it', async () => {
@@ -131,7 +131,7 @@ describe('xenforoHandler', () => {
         uri: 'https://forum.example/forums/c+plus.2/index.rss',
         hint: { key: 'xenforo:forum', label: 'Forum' },
       }
-      const [forumFeed] = await xenforoHandler.resolve(value, {})
+      const [forumFeed] = await xenforoHandler.resolve(value)
 
       expect(forumFeed).toEqual(expected)
     })
@@ -146,7 +146,7 @@ describe('xenforoHandler', () => {
         { uri: 'https://example.com/f/-/index.rss', hint: { key: 'xenforo:site', label: 'Site' } },
       ]
 
-      expect(xenforoHandler.resolve(value, {})).toEqual(expected)
+      expect(xenforoHandler.resolve(value)).toEqual(expected)
     })
 
     const subPathHtml = `${xenforoHtml}<script>XF.config = { url: { basePath: '/community/' } }</script>`

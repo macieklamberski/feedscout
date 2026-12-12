@@ -25,17 +25,17 @@ describe('parsePlurkUrl', () => {
 describe('plurkHandler', () => {
   describe('match', () => {
     it('should match a plurk.com URL', () => {
-      expect(plurkHandler.match('https://www.plurk.com/alice', {})).toBe(true)
+      expect(plurkHandler.match('https://www.plurk.com/alice')).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(plurkHandler.match('https://example.com/alice', {})).toBe(false)
+      expect(plurkHandler.match('https://example.com/alice')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Plurk', () => {
-      expect(plurkHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(plurkHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the user feed for a user page', () => {
@@ -47,7 +47,7 @@ describe('plurkHandler', () => {
         },
       ]
 
-      expect(plurkHandler.resolve(value, {})).toEqual(expected)
+      expect(plurkHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -56,7 +56,7 @@ describe('plurkHandler', () => {
         uri: 'https://www.plurk.com/c+plus.xml',
         hint: { key: 'plurk:plurks', label: 'Plurks' },
       }
-      const [plurksFeed] = await plurkHandler.resolve(value, {})
+      const [plurksFeed] = await plurkHandler.resolve(value)
 
       expect(plurksFeed).toEqual(expected)
     })
@@ -70,7 +70,7 @@ describe('plurkHandler', () => {
         },
       ]
 
-      expect(plurkHandler.resolve(value, {})).toEqual(expected)
+      expect(plurkHandler.resolve(value)).toEqual(expected)
     })
   })
 

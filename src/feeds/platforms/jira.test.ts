@@ -62,17 +62,14 @@ describe('isJiraHtml', () => {
 describe('jiraHandler', () => {
   describe('match', () => {
     it('should match a Cloud site without content', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1', {})).toBe(true)
-      const isMatch = jiraHandler.match(
-        'https://example.atlassian.net/jira/software/projects/ABC',
-        {},
-      )
+      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1')).toBe(true)
+      const isMatch = jiraHandler.match('https://example.atlassian.net/jira/software/projects/ABC')
 
       expect(isMatch).toBe(true)
     })
 
     it('should not match Confluence on a Cloud site', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS', {})).toBe(false)
+      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS')).toBe(false)
     })
 
     it('should match a Data Center issue path with content', () => {
@@ -100,7 +97,7 @@ describe('jiraHandler', () => {
     })
 
     it('should not match a Data Center path without content', () => {
-      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1', {})).toBe(false)
+      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1')).toBe(false)
     })
   })
 
@@ -155,7 +152,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, {})).toEqual(expected)
+      expect(jiraHandler.resolve(value)).toEqual(expected)
     })
 
     it('should prefix the context path', () => {
@@ -187,11 +184,11 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, {})).toEqual(expected)
+      expect(jiraHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return an empty array for a Confluence path', () => {
-      const entries = jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS', {})
+      const entries = jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')
 
       expect(entries).toHaveLength(0)
     })

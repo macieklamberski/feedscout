@@ -179,7 +179,7 @@ describe('omekaHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(omekaHandler.match('https://example.com/', {})).toBe(false)
+      expect(omekaHandler.match('https://example.com/')).toBe(false)
     })
 
     it('should not match a page outside the root the asset names', () => {

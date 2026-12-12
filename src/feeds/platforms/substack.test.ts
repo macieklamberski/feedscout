@@ -48,7 +48,7 @@ describe('substackHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(substackHandler.match(url, {})).toBe(expected)
+      expect(substackHandler.match(url)).toBe(expected)
     })
   })
 
@@ -62,7 +62,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
+      expect(substackHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the section feed for a section page', () => {
@@ -120,7 +120,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, {})).toEqual(expected)
+      expect(substackHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the custom domain feed a profile page names', () => {
@@ -181,7 +181,7 @@ describe('substackHandler', () => {
     })
 
     it('should return empty array for an apex URL without a profile path', () => {
-      expect(substackHandler.resolve('https://substack.com/home', {})).toHaveLength(0)
+      expect(substackHandler.resolve('https://substack.com/home')).toHaveLength(0)
     })
 
     it('should return the podcast feed of a publication with a podcast', () => {

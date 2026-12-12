@@ -155,7 +155,7 @@ describe('pukiwikiHandler', () => {
     })
 
     it('should not match without content or headers', () => {
-      expect(pukiwikiHandler.match('https://example.com/', {})).toBe(false)
+      expect(pukiwikiHandler.match('https://example.com/')).toBe(false)
     })
 
     it('should not match other wiki software', () => {
@@ -178,7 +178,7 @@ describe('pukiwikiHandler', () => {
         },
       ]
 
-      expect(pukiwikiHandler.resolve(value, {})).toEqual(expected)
+      expect(pukiwikiHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the recent changes feed on the directory of a wiki', () => {
@@ -190,13 +190,13 @@ describe('pukiwikiHandler', () => {
         },
       ]
 
-      expect(pukiwikiHandler.resolve(value, {})).toEqual(expected)
+      expect(pukiwikiHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {
       const value = 'http://['
 
-      expect(pukiwikiHandler.resolve(value, {})).toHaveLength(0)
+      expect(pukiwikiHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

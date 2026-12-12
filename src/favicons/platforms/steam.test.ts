@@ -30,11 +30,11 @@ const appPageHtml = `
 describe('steamHandler', () => {
   describe('match', () => {
     it('should return true for a store app page', () => {
-      expect(steamHandler.match('https://store.steampowered.com/app/620/Portal_2/', {})).toBe(true)
+      expect(steamHandler.match('https://store.steampowered.com/app/620/Portal_2/')).toBe(true)
     })
 
     it('should return false for the store homepage', () => {
-      expect(steamHandler.match('https://store.steampowered.com/', {})).toBe(false)
+      expect(steamHandler.match('https://store.steampowered.com/')).toBe(false)
     })
   })
 
@@ -113,7 +113,7 @@ describe('steamHandler', () => {
     })
 
     it('should return empty array for a URL the parser rejects', () => {
-      expect(steamHandler.resolve('https://store.steampowered.com/', {})).toHaveLength(0)
+      expect(steamHandler.resolve('https://store.steampowered.com/')).toHaveLength(0)
     })
   })
 })

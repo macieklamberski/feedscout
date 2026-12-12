@@ -83,7 +83,7 @@ describe('openstatusHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(openstatusHandler.match('https://status.example.com/', {})).toBe(false)
+      expect(openstatusHandler.match('https://status.example.com/')).toBe(false)
     })
   })
 
@@ -101,7 +101,7 @@ describe('openstatusHandler', () => {
         },
       ]
 
-      expect(openstatusHandler.resolve(value, {})).toEqual(expected)
+      expect(openstatusHandler.resolve(value)).toEqual(expected)
     })
   })
 

@@ -46,13 +46,13 @@ describe('discuzHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(discuzHandler.match('https://example.com/forum-22-1.html', {})).toBe(false)
+      expect(discuzHandler.match('https://example.com/forum-22-1.html')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(discuzHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(discuzHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the board and site feeds for a board path', () => {
@@ -68,7 +68,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
+      expect(discuzHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the forum.php feeds from a Discuz! X install directory', () => {
@@ -140,7 +140,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, {})).toEqual(expected)
+      expect(discuzHandler.resolve(value)).toEqual(expected)
     })
   })
 })

@@ -12,13 +12,13 @@ describe('overblogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(overblogHandler.match(url, {})).toBe(expected)
+      expect(overblogHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Overblog', () => {
-      expect(overblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(overblogHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {
@@ -30,7 +30,7 @@ describe('overblogHandler', () => {
         },
       ]
 
-      expect(overblogHandler.resolve(value, {})).toEqual(expected)
+      expect(overblogHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the http scheme of the blog', () => {
@@ -42,7 +42,7 @@ describe('overblogHandler', () => {
         },
       ]
 
-      expect(overblogHandler.resolve(value, {})).toEqual(expected)
+      expect(overblogHandler.resolve(value)).toEqual(expected)
     })
   })
 

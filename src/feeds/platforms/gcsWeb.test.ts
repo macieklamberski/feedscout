@@ -59,11 +59,11 @@ describe('isGcsWebPage', () => {
 describe('gcsWebHandler', () => {
   describe('match', () => {
     it('should not match the platform apex', () => {
-      expect(gcsWebHandler.match('https://gcs-web.com/', {})).toBe(false)
+      expect(gcsWebHandler.match('https://gcs-web.com/')).toBe(false)
     })
 
     it('should match a company subdomain without content', () => {
-      expect(gcsWebHandler.match('https://example.gcs-web.com/', {})).toBe(true)
+      expect(gcsWebHandler.match('https://example.gcs-web.com/')).toBe(true)
     })
 
     it('should match a site on a company domain by the files path', () => {
@@ -109,7 +109,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
+      expect(gcsWebHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the three feeds from the origin of a company domain', () => {
@@ -129,7 +129,7 @@ describe('gcsWebHandler', () => {
         },
       ]
 
-      expect(gcsWebHandler.resolve(value, {})).toEqual(expected)
+      expect(gcsWebHandler.resolve(value)).toEqual(expected)
     })
   })
 

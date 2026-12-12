@@ -54,13 +54,13 @@ describe('applePodcastsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(applePodcastsHandler.match(url, {})).toBe(expected)
+      expect(applePodcastsHandler.match(url)).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(applePodcastsHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(applePodcastsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the feed URL the page carries', () => {

@@ -163,11 +163,11 @@ describe('getTischtennislivePage', () => {
 describe('tischtennisliveHandler', () => {
   describe('match', () => {
     it('should return true for an association', () => {
-      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/', {})).toBe(true)
+      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/')).toBe(true)
     })
 
     it('should return false for the www product page', () => {
-      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/', {})).toBe(false)
+      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/')).toBe(false)
     })
   })
 

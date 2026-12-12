@@ -102,7 +102,7 @@ describe('netcrewHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(netcrewHandler.match('https://example.com/', {})).toBe(false)
+      expect(netcrewHandler.match('https://example.com/')).toBe(false)
     })
   })
 
@@ -115,11 +115,11 @@ describe('netcrewHandler', () => {
         },
       ]
 
-      expect(netcrewHandler.resolve('https://example.com/', {})).toEqual(expected)
+      expect(netcrewHandler.resolve('https://example.com/')).toEqual(expected)
     })
 
     it('should return empty array for a section page', () => {
-      expect(netcrewHandler.resolve('https://example.com/soshiki/12/', {})).toHaveLength(0)
+      expect(netcrewHandler.resolve('https://example.com/soshiki/12/')).toHaveLength(0)
     })
   })
 })

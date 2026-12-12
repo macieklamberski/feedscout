@@ -79,7 +79,7 @@ describe('instatusHandler', () => {
     it('should match a status page on an Instatus host without content', () => {
       const value = 'https://alice.instatus.com/'
 
-      expect(instatusHandler.match(value, {})).toBe(true)
+      expect(instatusHandler.match(value)).toBe(true)
     })
 
     it('should not match the Instatus site', () => {
@@ -91,7 +91,7 @@ describe('instatusHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(instatusHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(instatusHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the incident history feeds', () => {
@@ -107,7 +107,7 @@ describe('instatusHandler', () => {
         },
       ]
 
-      expect(instatusHandler.resolve(value, {})).toEqual(expected)
+      expect(instatusHandler.resolve(value)).toEqual(expected)
     })
   })
 

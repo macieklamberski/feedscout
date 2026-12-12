@@ -41,13 +41,13 @@ describe('podhomeHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', {})).toBe(false)
+      expect(podhomeHandler.match('https://serve.podhome.fm/example-show')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page without content', () => {
-      expect(podhomeHandler.resolve('https://serve.podhome.fm/show', {})).toHaveLength(0)
+      expect(podhomeHandler.resolve('https://serve.podhome.fm/show')).toHaveLength(0)
     })
 
     it('should return the show feed the page links', () => {

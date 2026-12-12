@@ -34,7 +34,7 @@ describe('fluxbbHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(fluxbbHandler.match('https://example.org/', {})).toBe(false)
+      expect(fluxbbHandler.match('https://example.org/')).toBe(false)
     })
   })
 
@@ -56,7 +56,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the forum feed for a forum page', () => {
@@ -76,7 +76,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should add the topic feed for a topic page', () => {
@@ -96,7 +96,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
 
     it('should build the feeds from a board under a sub-path', () => {
@@ -112,7 +112,7 @@ describe('fluxbbHandler', () => {
         },
       ]
 
-      expect(fluxbbHandler.resolve(value, {})).toEqual(expected)
+      expect(fluxbbHandler.resolve(value)).toEqual(expected)
     })
   })
 })

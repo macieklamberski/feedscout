@@ -33,7 +33,7 @@ describe('redcircleHandler', () => {
     it('should return show feed from uuid in URL', () => {
       const value = `https://redcircle.com/shows/${showUuid}`
 
-      expect(redcircleHandler.resolve(value, {})).toEqual(expected)
+      expect(redcircleHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return show feed from og:url on slug episode page', () => {
@@ -46,7 +46,7 @@ describe('redcircleHandler', () => {
     it('should return empty array for slug page without content', () => {
       const value = 'https://redcircle.com/shows/japanese-with-alice'
 
-      expect(redcircleHandler.resolve(value, {})).toHaveLength(0)
+      expect(redcircleHandler.resolve(value)).toHaveLength(0)
     })
   })
 

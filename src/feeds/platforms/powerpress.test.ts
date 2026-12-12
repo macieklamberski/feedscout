@@ -72,7 +72,7 @@ describe('powerpressHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(powerpressHandler.match('https://example.com/', {})).toBe(false)
+      expect(powerpressHandler.match('https://example.com/')).toBe(false)
     })
   })
 
@@ -86,7 +86,7 @@ describe('powerpressHandler', () => {
         },
       ]
 
-      expect(powerpressHandler.resolve(value, {})).toEqual(expected)
+      expect(powerpressHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the podcast feed of a site under a sub-path', () => {

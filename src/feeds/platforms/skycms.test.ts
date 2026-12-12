@@ -172,7 +172,7 @@ describe('skycmsHandler', () => {
 
   describe('resolve', () => {
     it('should return empty array for the home page', () => {
-      expect(skycmsHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(skycmsHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
     it('should return the page feed', () => {
@@ -184,7 +184,7 @@ describe('skycmsHandler', () => {
         },
       ]
 
-      expect(skycmsHandler.resolve(value, {})).toEqual(expected)
+      expect(skycmsHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a slug as the page writes it', async () => {
@@ -193,7 +193,7 @@ describe('skycmsHandler', () => {
         uri: 'https://example.com/rss/2503/miasto+gmina.html',
         hint: { key: 'skycms:page', label: 'Page', format: 'rss' },
       }
-      const [pageFeed] = await skycmsHandler.resolve(value, {})
+      const [pageFeed] = await skycmsHandler.resolve(value)
 
       expect(pageFeed).toEqual(expected)
     })

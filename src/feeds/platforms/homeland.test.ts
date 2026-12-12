@@ -34,13 +34,13 @@ describe('homelandHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(homelandHandler.match('https://example.org/topics', {})).toBe(false)
+      expect(homelandHandler.match('https://example.org/topics')).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(homelandHandler.resolve('not-a-url', {})).toHaveLength(0)
+      expect(homelandHandler.resolve('not-a-url')).toHaveLength(0)
     })
 
     it('should return the node and topics feeds for a node page', () => {
@@ -56,7 +56,7 @@ describe('homelandHandler', () => {
         },
       ]
 
-      expect(homelandHandler.resolve(value, {})).toEqual(expected)
+      expect(homelandHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return only the topics feed elsewhere', () => {
@@ -68,7 +68,7 @@ describe('homelandHandler', () => {
         },
       ]
 
-      expect(homelandHandler.resolve(value, {})).toEqual(expected)
+      expect(homelandHandler.resolve(value)).toEqual(expected)
     })
   })
 })

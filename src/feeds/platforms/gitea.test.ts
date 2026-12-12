@@ -143,7 +143,7 @@ describe('giteaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(giteaHandler.match(url, {})).toBe(expected)
+      expect(giteaHandler.match(url)).toBe(expected)
     })
 
     it('should match a self-hosted instance by the session cookie', () => {
@@ -158,7 +158,7 @@ describe('giteaHandler', () => {
       const headers = new Headers({ 'set-cookie': 'session=abc123; Path=/' })
 
       expect(giteaHandler.match(value, { content: '', headers })).toBe(false)
-      expect(giteaHandler.match(value, {})).toBe(false)
+      expect(giteaHandler.match(value)).toBe(false)
     })
 
     it('should match a renamed session cookie', () => {
@@ -217,7 +217,7 @@ describe('giteaHandler', () => {
         uri: 'https://codeberg.org/alice/repo/atom/branch/main/c+plus.md',
         hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
       }
-      const [filePathFeed] = await giteaHandler.resolve(value, {})
+      const [filePathFeed] = await giteaHandler.resolve(value)
 
       expect(filePathFeed).toEqual(expected)
     })
@@ -235,7 +235,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value, {})).toEqual(expected)
+      expect(giteaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return releases, tags, and activity feeds for repo page', () => {
@@ -267,7 +267,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value, {})).toEqual(expected)
+      expect(giteaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the branch commits feed first for a branch page', () => {
@@ -307,7 +307,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value, {})).toEqual(expected)
+      expect(giteaHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the file history feed first for a file page', () => {
@@ -347,7 +347,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value, {})).toEqual(expected)
+      expect(giteaHandler.resolve(value)).toEqual(expected)
     })
   })
 

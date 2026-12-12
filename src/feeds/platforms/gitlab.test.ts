@@ -106,7 +106,7 @@ describe('parseGitlabUrl', () => {
 describe('gitlabHandler', () => {
   describe('match', () => {
     it('should match a gitlab.com URL without content', () => {
-      expect(gitlabHandler.match('https://gitlab.com/gitlab-org', {})).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
     })
 
     it('should not match a guide page on a site named after GitLab', () => {
@@ -156,7 +156,7 @@ describe('gitlabHandler', () => {
     })
 
     it('should not match self-hosted without content or headers', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/repo', {})).toBe(false)
+      expect(gitlabHandler.match('https://gitlab.example.com/user/repo')).toBe(false)
     })
   })
 
@@ -167,7 +167,7 @@ describe('gitlabHandler', () => {
         uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
         hint: { key: 'gitlab:releases', label: 'Releases' },
       }
-      const [projectFeed] = await gitlabHandler.resolve(value, {})
+      const [projectFeed] = await gitlabHandler.resolve(value)
 
       expect(projectFeed).toEqual(expected)
     })
@@ -181,7 +181,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return releases, tags, issues, merge requests, and activity feeds for repo page', () => {
@@ -209,7 +209,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return branch commits feed for /-/commits/{branch}', () => {
@@ -241,7 +241,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep self-hosted origin in resolved feeds', () => {
@@ -253,14 +253,14 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return no feeds for the site root', () => {
       const value = 'https://gitlab.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
     })
   })
 

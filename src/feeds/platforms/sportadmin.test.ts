@@ -117,14 +117,13 @@ describe('sportadminHandler', () => {
     it('should return true for a club page', () => {
       const isMatch = sportadminHandler.match(
         'https://exampleclub.web.sportadmin.se/start/?ID=2000',
-        {},
       )
 
       expect(isMatch).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(sportadminHandler.match('https://example.com/start/?ID=2000', {})).toBe(false)
+      expect(sportadminHandler.match('https://example.com/start/?ID=2000')).toBe(false)
     })
   })
 

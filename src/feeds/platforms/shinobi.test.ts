@@ -39,7 +39,7 @@ describe('shinobiHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(shinobiHandler.match(url, {})).toBe(expected)
+      expect(shinobiHandler.match(url)).toBe(expected)
     })
 
     it('should return false for a blog on a Ninja Blog domain off the list without the marker', () => {
@@ -59,7 +59,7 @@ describe('shinobiHandler', () => {
     it('should return empty array for the blog portal', () => {
       const value = 'https://blog.shinobi.jp/'
 
-      expect(shinobiHandler.resolve(value, {})).toHaveLength(0)
+      expect(shinobiHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return RSS, Atom and RSS 1.0 feeds for blog', () => {
@@ -79,7 +79,7 @@ describe('shinobiHandler', () => {
         },
       ]
 
-      expect(shinobiHandler.resolve(value, {})).toEqual(expected)
+      expect(shinobiHandler.resolve(value)).toEqual(expected)
     })
   })
 

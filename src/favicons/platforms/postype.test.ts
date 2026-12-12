@@ -38,11 +38,11 @@ const createRef = (url: string): DiscoverRef => {
 describe('postypeHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      expect(postypeHandler.match('https://www.postype.com/@example', {})).toBe(true)
+      expect(postypeHandler.match('https://www.postype.com/@example')).toBe(true)
     })
 
     it('should not match a page outside a channel', () => {
-      expect(postypeHandler.match('https://www.postype.com/explore', {})).toBe(false)
+      expect(postypeHandler.match('https://www.postype.com/explore')).toBe(false)
     })
   })
 
@@ -59,7 +59,7 @@ describe('postypeHandler', () => {
         const value = 'https://www.postype.com/@example'
         const expected = [createRef(value)]
 
-        expect(postypeHandler.resolve(value, {})).toEqual(expected)
+        expect(postypeHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a ref to the channel for a post page', () => {

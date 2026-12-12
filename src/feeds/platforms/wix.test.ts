@@ -47,7 +47,7 @@ describe('wixHandler', () => {
     })
 
     it('should not match without content', () => {
-      expect(wixHandler.match('https://example.com/', {})).toBe(false)
+      expect(wixHandler.match('https://example.com/')).toBe(false)
     })
 
     it('should not match another platform', () => {
@@ -68,13 +68,13 @@ describe('wixHandler', () => {
         { uri: 'https://example.com/blog-feed.xml', hint: { key: 'wix:blog', label: 'Blog' } },
       ]
 
-      expect(wixHandler.resolve(value, {})).toEqual(expected)
+      expect(wixHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for the root of a wixsite.com host', () => {
       const value = 'https://alice.wixsite.com/'
 
-      expect(wixHandler.resolve(value, {})).toHaveLength(0)
+      expect(wixHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the blog feed under the site path of a free site', () => {
@@ -86,7 +86,7 @@ describe('wixHandler', () => {
         },
       ]
 
-      expect(wixHandler.resolve(value, {})).toEqual(expected)
+      expect(wixHandler.resolve(value)).toEqual(expected)
     })
 
     it('should keep the + of a free site path as the page writes it', async () => {
@@ -95,7 +95,7 @@ describe('wixHandler', () => {
         uri: 'https://account.wixsite.com/c+plus/blog-feed.xml',
         hint: { key: 'wix:blog', label: 'Blog' },
       }
-      const [blogFeed] = await wixHandler.resolve(value, {})
+      const [blogFeed] = await wixHandler.resolve(value)
 
       expect(blogFeed).toEqual(expected)
     })

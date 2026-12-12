@@ -10,7 +10,7 @@ describe('legistarHandler', () => {
       const value =
         'https://nashville.legistar.com/LegislationDetail.aspx?ID=6706761&GUID=053E478F-E646-4638-A793-24217381CB5E'
 
-      expect(legistarHandler.match(value, {})).toBe(true)
+      expect(legistarHandler.match(value)).toBe(true)
     })
 
     it('should match a detail page on a custom domain by the load balancer cookie', () => {
@@ -65,7 +65,7 @@ describe('legistarHandler', () => {
     const unmatchedValues = ['https://madison.legistar.com/Calendar.aspx']
 
     it.each(unmatchedValues)('should not match %s', (value) => {
-      expect(legistarHandler.match(value, {})).toBe(false)
+      expect(legistarHandler.match(value)).toBe(false)
     })
 
     it('should not match another page on a custom domain', () => {
@@ -93,7 +93,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, {})).toEqual(expected)
+      expect(legistarHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the meeting feed', () => {
@@ -106,7 +106,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, {})).toEqual(expected)
+      expect(legistarHandler.resolve(value)).toEqual(expected)
     })
 
     it('should spell the meeting feed as the page alternate link spells it', () => {
@@ -229,7 +229,7 @@ describe('legistarHandler', () => {
     })
 
     it('should return empty array for another page', () => {
-      expect(legistarHandler.resolve('https://example.com/', {})).toHaveLength(0)
+      expect(legistarHandler.resolve('https://example.com/')).toHaveLength(0)
     })
   })
 

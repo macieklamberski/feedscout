@@ -23,11 +23,11 @@ describe('parseIsProgrammerUrl', () => {
 describe('isProgrammerHandler', () => {
   describe('match', () => {
     it('should return true for a blog page', () => {
-      expect(isProgrammerHandler.match('http://alice.is-programmer.com/', {})).toBe(true)
+      expect(isProgrammerHandler.match('http://alice.is-programmer.com/')).toBe(true)
     })
 
     it('should return false for the www host', () => {
-      expect(isProgrammerHandler.match('http://www.is-programmer.com/', {})).toBe(false)
+      expect(isProgrammerHandler.match('http://www.is-programmer.com/')).toBe(false)
     })
 
     it('should return true for a blog page with its own favicon', () => {
@@ -47,7 +47,7 @@ describe('isProgrammerHandler', () => {
 
   describe('resolve', () => {
     it('should return an empty array for a URL outside is-Programmer', () => {
-      expect(isProgrammerHandler.resolve('http://example.com/', {})).toHaveLength(0)
+      expect(isProgrammerHandler.resolve('http://example.com/')).toHaveLength(0)
     })
 
     it('should return the blog feeds for a blog page', () => {
@@ -71,7 +71,7 @@ describe('isProgrammerHandler', () => {
         },
       ]
 
-      expect(isProgrammerHandler.resolve(value, {})).toEqual(expected)
+      expect(isProgrammerHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the post comments feed and the blog feeds for a post page', () => {
@@ -99,7 +99,7 @@ describe('isProgrammerHandler', () => {
         },
       ]
 
-      expect(isProgrammerHandler.resolve(value, {})).toEqual(expected)
+      expect(isProgrammerHandler.resolve(value)).toEqual(expected)
     })
   })
 
