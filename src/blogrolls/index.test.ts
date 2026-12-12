@@ -11,7 +11,6 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
     body: responses[url] ?? '',
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
@@ -406,7 +405,6 @@ describe('discoverBlogrolls', () => {
       body: 'Not Found',
       url,
       status: 404,
-      statusText: 'Not Found',
     })
     const value = await discoverBlogrolls(
       { url: 'https://example.com' },
@@ -461,7 +459,6 @@ describe('discoverBlogrolls', () => {
         body: url === 'https://example.com/blogroll.opml' ? opml : '',
         url,
         status: url === 'https://example.com/blogroll.opml' ? 200 : 404,
-        statusText: url === 'https://example.com/blogroll.opml' ? 'OK' : 'Not Found',
       })
     }
     const value = await discoverBlogrolls('https://example.com/', {
