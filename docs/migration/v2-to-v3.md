@@ -6,6 +6,9 @@ title: Migrate from 2.x to 3.x
 
 This guide covers all breaking changes when upgrading from Feedscout 2.x to 3.x. Each breaking change is detailed with specific upgrade steps and examples.
 
+> [!IMPORTANT]
+> Version 3.x requires Node.js 22 or later.
+
 ## Installation
 
 Update your package to the latest 3.x version:
@@ -18,6 +21,7 @@ npm install feedscout@latest
 
 Use this checklist to ensure a complete migration:
 
+- Upgrade to Node.js 22 or later
 - Change custom platform handlers to read `content`, `headers`, `fetchFn` and `resolveUrlFn` from the context object
 - Pass `{}` as the second argument when calling a handler's `match` or `resolve` directly
 - Remove `guessExclusionRegex` from custom platform handlers
@@ -176,7 +180,7 @@ A discovered URL is dropped when `resolveUrlFn` returns `undefined` for it. In 2
 
 A `resolveUrlFn` or `repairUrlFn` that throws counts as one that returned its input unchanged. The error is still reported to `onError`, and the URL is kept only when it is already an absolute `http` or `https` URL. A relative link whose resolver throws is dropped.
 
-When the self link of a hub document resolves to nothing, `discoverHubs` uses the input URL as the topic, the same as when the document has no self link.
+When the `rel="self"` link of a hub document resolves to nothing, `discoverHubs` returns no hubs for that document, since their topic is unknown.
 
 #### Before (2.x)
 ```typescript
