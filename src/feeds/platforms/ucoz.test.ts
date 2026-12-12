@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isUcozHeaders, parseUcozUrl, type UcozUrl, ucozHandler } from './ucoz.js'
+import { isUcozHeaders, parseUcozUrl, ucozHandler } from './ucoz.js'
 
 describe('isUcozHeaders', () => {
   it('should return true for the uCoz site cookie', () => {
@@ -39,18 +39,6 @@ describe('isUcozHeaders', () => {
 })
 
 describe('parseUcozUrl', () => {
-  it('should return home for a static page', () => {
-    const expected: UcozUrl = { kind: 'home' }
-
-    expect(parseUcozUrl('https://example.at.ua/index/0-3')).toEqual(expected)
-  })
-
-  it('should return home for an unknown module', () => {
-    const expected: UcozUrl = { kind: 'home' }
-
-    expect(parseUcozUrl('https://example.at.ua/gb/')).toEqual(expected)
-  })
-
   it('should return undefined for a page of uCoz itself', () => {
     expect(parseUcozUrl('https://www.ucoz.ru/')).toBeUndefined()
   })

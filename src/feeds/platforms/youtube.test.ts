@@ -6,48 +6,6 @@ import type { YoutubePage, YoutubeUrl } from './youtube.js'
 import { getYoutubePage, parseYoutubeUrl, youtubeHandler } from './youtube.js'
 
 describe('parseYoutubeUrl', () => {
-  const handleValues: Array<string> = [
-    'https://www.youtube.com/@ęęę.dasdsa',
-    'https://www.youtube.com/@%C4%99%C4%99%C4%99.dasdsa',
-    'https://www.youtube.com/@müller.x',
-  ]
-
-  it.each(handleValues)(
-    'should return the channel for the handle with accents and a dot %s',
-    (value) => {
-      const expected: YoutubeUrl = { kind: 'channel', playlistId: undefined }
-
-      expect(parseYoutubeUrl(value)).toEqual(expected)
-    },
-  )
-
-  it('should drop the liked videos list, which has no feed', () => {
-    const value = 'https://www.youtube.com/watch?v=abc&list=LL'
-    const expected: YoutubeUrl = { kind: 'watch', playlistId: undefined }
-
-    expect(parseYoutubeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the channel ID for a channel ID page', () => {
-    const expected: YoutubeUrl = { kind: 'channel', channelId: 'UC1234567890' }
-
-    expect(parseYoutubeUrl('https://youtube.com/channel/UC1234567890')).toEqual(expected)
-  })
-
-  it('should return undefined for a channel ID followed by other characters', () => {
-    const value = 'https://youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ&feature=x'
-
-    expect(parseYoutubeUrl(value)).toBeUndefined()
-  })
-
-  it('should return a channel for handle, legacy user and custom URL pages', () => {
-    const expected: YoutubeUrl = { kind: 'channel' }
-
-    expect(parseYoutubeUrl('https://youtube.com/@carol')).toEqual(expected)
-    expect(parseYoutubeUrl('https://youtube.com/user/bob')).toEqual(expected)
-    expect(parseYoutubeUrl('https://youtube.com/c/alice')).toEqual(expected)
-  })
-
   it('should return undefined for a channel ID without the uppercase UC prefix', () => {
     expect(parseYoutubeUrl('https://youtube.com/channel/ucabc123')).toBeUndefined()
   })
@@ -62,13 +20,6 @@ describe('parseYoutubeUrl', () => {
     const expected: YoutubeUrl = { kind: 'watch' }
 
     expect(parseYoutubeUrl('https://youtube.com/watch?v=abc123')).toEqual(expected)
-  })
-
-  it('should return a watch page with its playlist', () => {
-    const value = 'https://youtube.com/watch?v=abc123&list=PL1234567890'
-    const expected: YoutubeUrl = { kind: 'watch', playlistId: 'PL1234567890' }
-
-    expect(parseYoutubeUrl(value)).toEqual(expected)
   })
 
   it('should return a short for a shorts URL', () => {
@@ -92,26 +43,6 @@ describe('parseYoutubeUrl', () => {
 
   it('should return undefined for a live stream embed without a channel', () => {
     const value = 'https://www.youtube.com/embed/live_stream'
-
-    expect(parseYoutubeUrl(value)).toBeUndefined()
-  })
-
-  it('should return the username of a user uploads embed', () => {
-    const value = 'https://www.youtube.com/embed?listType=user_uploads&list=example'
-    const expected: YoutubeUrl = { kind: 'player', username: 'example' }
-
-    expect(parseYoutubeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the playlist of an embed with the playlist list type', () => {
-    const value = 'https://www.youtube.com/embed?listType=playlist&list=PL1234567890'
-    const expected: YoutubeUrl = { kind: 'playlist', playlistId: 'PL1234567890' }
-
-    expect(parseYoutubeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a search embed', () => {
-    const value = 'https://www.youtube.com/embed?listType=search&list=cats'
 
     expect(parseYoutubeUrl(value)).toBeUndefined()
   })

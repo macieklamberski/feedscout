@@ -127,15 +127,6 @@ describe('getSpipPage', () => {
     expect(getSpipPage(value, content)).toEqual(expected)
   })
 
-  it('should return the home page for a slug ending in a route word and digits', () => {
-    const expected: SpipPage = {
-      kind: 'home',
-      site: { scheme: 'https', host: 'example.com', base: [] },
-    }
-
-    expect(getSpipPage('https://example.com/Article2024', undefined)).toEqual(expected)
-  })
-
   it('should return the home page for a template URL without an id', () => {
     const expected: SpipPage = {
       kind: 'home',

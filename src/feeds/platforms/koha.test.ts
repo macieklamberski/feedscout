@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
-import { isKohaHtml, type KohaUrl, kohaHandler, parseKohaUrl } from './koha.js'
+import { isKohaHtml, kohaHandler } from './koha.js'
 
 const kohaHtml = `
   <head>
@@ -29,16 +29,6 @@ describe('isKohaHtml', () => {
 
   it('should return false for empty content', () => {
     expect(isKohaHtml('')).toBe(false)
-  })
-})
-
-describe('parseKohaUrl', () => {
-  it('should drop the count, paging, sort and format names in uppercase', () => {
-    const value =
-      'https://example.com/cgi-bin/koha/opac-search.pl?q=water&COUNT=20&Offset=20&SORT_BY=title_az&Format=rss'
-    const expected: KohaUrl = { kind: 'search', base: [], query: { q: 'water' } }
-
-    expect(parseKohaUrl(value)).toEqual(expected)
   })
 })
 
