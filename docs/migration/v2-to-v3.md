@@ -178,7 +178,9 @@ const feeds = await discoverFeeds('https://example.com', {
 
 A discovered URL is dropped when `resolveUrlFn` returns `undefined` for it. In 2.x, Feedscout kept such a URL as discovered, often as a relative link that could not be fetched. This applies to every discovery function, `discoverHubs` included.
 
-A `resolveUrlFn` or `repairUrlFn` that throws counts as one that returned its input unchanged. The error is still reported to `onError`, and the URL is kept only when it is already an absolute `http` or `https` URL. A relative link whose resolver throws is dropped.
+A `resolveUrlFn` or `repairUrlFn` that throws counts as one that returned its input unchanged. The error is reported to `onError`, and the URL is kept only when it is already an absolute `http` or `https` URL. A relative link whose resolver throws is dropped.
+
+The same holds for the links a platform handler reads from the page. In 2.x a hook that threw on such a link dropped it, with no report to `onError`.
 
 When the `rel="self"` link of a hub document resolves to nothing, `discoverHubs` returns no hubs for that document, since their topic is unknown.
 
