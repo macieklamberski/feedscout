@@ -98,7 +98,7 @@ const hubs = await discoverHubs(url, {
 type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase.
+Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. A function that throws counts as one that returned its input: the error is reported to `onError`, and the repaired URL goes on to the check below, so a malformed `href` on a page does not stop discovery. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 
