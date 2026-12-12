@@ -3927,8 +3927,6 @@ type PlatformHandler = {
 
 `resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
-`guessExclusionRegex` is a deprecated field, kept so a handler that sets it still type-checks. It is ignored: the Guess method drops a guessed URL through `getFeedHint`, so declare the handler's feeds as in [Declaring Feeds](#declaring-feeds).
-
 ### Declaring Feeds
 
 A handler declares its feeds in two places. `resolve` returns one [`DiscoverUriEntry`](/reference/types#discoverurientry) for each feed of the page, and `getFeedHint` reads a feed URL back to its hint.
