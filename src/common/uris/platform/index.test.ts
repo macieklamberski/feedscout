@@ -487,7 +487,6 @@ describe('discoverUrisFromPlatform', () => {
         body: '',
         headers: new Headers(),
         status: 200,
-        statusText: 'OK',
       })
     }
     const options = {

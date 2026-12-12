@@ -298,7 +298,6 @@ describe('discoverUris', () => {
         body: '',
         headers: new Headers(),
         status: 200,
-        statusText: 'OK',
       })
     }
 

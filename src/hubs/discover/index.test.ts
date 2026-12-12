@@ -13,7 +13,6 @@ const createMockFetch = (body: string, headers: Record<string, string> = {}): Fe
     body,
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
