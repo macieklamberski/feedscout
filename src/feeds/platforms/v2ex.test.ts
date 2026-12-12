@@ -42,7 +42,7 @@ describe('v2exHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(v2exHandler.match(url)).toBe(expected)
+      expect(v2exHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -53,7 +53,7 @@ describe('v2exHandler', () => {
     }
 
     it('should return empty array for a URL outside V2EX', () => {
-      expect(v2exHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(v2exHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return index feed for root page', () => {
@@ -65,7 +65,7 @@ describe('v2exHandler', () => {
         },
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return node feed for node page', () => {
@@ -78,7 +78,7 @@ describe('v2exHandler', () => {
         indexFeed,
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a node as the page writes it', async () => {
@@ -87,7 +87,7 @@ describe('v2exHandler', () => {
         uri: 'https://www.v2ex.com/feed/c+plus.xml',
         hint: { key: 'v2ex:node', label: 'Node' },
       }
-      const [nodeFeed] = await v2exHandler.resolve(value)
+      const [nodeFeed] = await v2exHandler.resolve(value, {})
 
       expect(nodeFeed).toEqual(expected)
     })
@@ -102,7 +102,7 @@ describe('v2exHandler', () => {
         indexFeed,
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tab feed for tab page', () => {
@@ -115,7 +115,7 @@ describe('v2exHandler', () => {
         { uri: 'https://www.v2ex.com/index.xml', hint: { key: 'v2ex:index', label: 'Index' } },
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should escape a slash in the tab', () => {
@@ -131,7 +131,7 @@ describe('v2exHandler', () => {
         },
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should escape a backslash in the tab', () => {
@@ -147,7 +147,7 @@ describe('v2exHandler', () => {
         },
       ]
 
-      expect(v2exHandler.resolve(value)).toEqual(expected)
+      expect(v2exHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

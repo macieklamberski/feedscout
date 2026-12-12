@@ -37,21 +37,23 @@ describe('isSportsregionsHtml', () => {
 describe('sportsregionsHandler', () => {
   describe('match', () => {
     it('should return true for a club subdomain without content', () => {
-      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/')).toBe(true)
+      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/', {})).toBe(true)
     })
 
     it('should return true for a custom domain with the footer link', () => {
-      expect(sportsregionsHandler.match('https://example.com/', clubHtml)).toBe(true)
+      expect(sportsregionsHandler.match('https://example.com/', { content: clubHtml })).toBe(true)
     })
 
     it('should return false for the www host with the footer link', () => {
       const value = 'https://www.sportsregions.fr/'
 
-      expect(sportsregionsHandler.match(value, clubHtml)).toBe(false)
+      expect(sportsregionsHandler.match(value, { content: clubHtml })).toBe(false)
     })
 
     it('should return false for a custom domain without the footer link', () => {
-      expect(sportsregionsHandler.match('https://example.com/', '<p>Club</p>')).toBe(false)
+      expect(sportsregionsHandler.match('https://example.com/', { content: '<p>Club</p>' })).toBe(
+        false,
+      )
     })
   })
 
@@ -60,7 +62,7 @@ describe('sportsregionsHandler', () => {
       const value = 'not-a-url'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(sportsregionsHandler.resolve(value, clubHtml)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, { content: clubHtml })).toEqual(expected)
     })
 
     it('should return news and events feeds for a club subdomain', () => {
@@ -76,7 +78,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the filtered events feed first for a filtered events page of a club', () => {
@@ -96,7 +98,7 @@ describe('sportsregionsHandler', () => {
         },
       ]
 
-      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+      expect(sportsregionsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

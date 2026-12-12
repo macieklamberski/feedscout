@@ -42,18 +42,20 @@ const expectedIcon = [
 describe('pinterestHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(pinterestHandler.match('https://www.pinterest.com/alice')).toBe(true)
+      expect(pinterestHandler.match('https://www.pinterest.com/alice', {})).toBe(true)
     })
 
     it('should not match pin.it short links', () => {
-      expect(pinterestHandler.match('https://pin.it/abc123')).toBe(false)
+      expect(pinterestHandler.match('https://pin.it/abc123', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should return the avatar from the profile page content', () => {
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', profileHtml)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: profileHtml,
+        })
 
         expect(result).toEqual(expectedIcon)
       })
@@ -63,7 +65,7 @@ describe('pinterestHandler', () => {
           'id="__PWS_INITIAL_PROPS__"',
           "id='__PWS_INITIAL_PROPS__'",
         )
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', content)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', { content })
 
         expect(result).toEqual(expectedIcon)
       })
@@ -72,21 +74,21 @@ describe('pinterestHandler', () => {
         const url = 'https://www.pinterest.com/alice/_saved/'
         const expected = [{ platform: 'pinterest', id: 'alice', url }]
 
-        expect(pinterestHandler.resolve(url, savedHtml)).toEqual(expected)
+        expect(pinterestHandler.resolve(url, { content: savedHtml })).toEqual(expected)
       })
 
       it('should return a ref for board pages', () => {
         const url = 'https://www.pinterest.com/alice/recipes/'
         const expected = [{ platform: 'pinterest', id: 'alice', url }]
 
-        expect(pinterestHandler.resolve(url, profileHtml)).toEqual(expected)
+        expect(pinterestHandler.resolve(url, { content: profileHtml })).toEqual(expected)
       })
 
       it('should return a ref for profile pages when content is missing', () => {
         const url = 'https://www.pinterest.com/alice/'
         const expected = [{ platform: 'pinterest', id: 'alice', url }]
 
-        expect(pinterestHandler.resolve(url)).toEqual(expected)
+        expect(pinterestHandler.resolve(url, {})).toEqual(expected)
       })
     })
 
@@ -98,33 +100,43 @@ describe('pinterestHandler', () => {
             image_xlarge_url: 'https://s.pinimg.com/images/user/default_280.png',
           },
         })
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: html,
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when image_xlarge_url is missing', () => {
         const html = createPageHtml({ '1': { username: 'alice' } })
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: html,
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page lists another user', () => {
-        const result = pinterestHandler.resolve('https://www.pinterest.com/bob/', profileHtml)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/bob/', {
+          content: profileHtml,
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the initial props are not valid JSON', () => {
         const html = '<script id="__PWS_INITIAL_PROPS__" type="application/json">{not-json</script>'
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', html)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: html,
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page has no initial props', () => {
-        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', '<html></html>')
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: '<html></html>',
+        })
 
         expect(result).toHaveLength(0)
       })
@@ -132,7 +144,9 @@ describe('pinterestHandler', () => {
 
     describe('edge cases', () => {
       it('should match the username case-insensitively', () => {
-        const result = pinterestHandler.resolve('https://www.pinterest.com/Alice/', profileHtml)
+        const result = pinterestHandler.resolve('https://www.pinterest.com/Alice/', {
+          content: profileHtml,
+        })
 
         expect(result).toEqual(expectedIcon)
       })

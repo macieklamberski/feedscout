@@ -56,18 +56,18 @@ describe('isHubspotHtml', () => {
 describe('hubspotHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(hubspotHandler.match('https://example.com/blog', blogHtml)).toBe(true)
+      expect(hubspotHandler.match('https://example.com/blog', { content: blogHtml })).toBe(true)
     })
 
     it('should not match the host root', () => {
-      expect(hubspotHandler.match('https://example.com/', hubspotHtml)).toBe(false)
+      expect(hubspotHandler.match('https://example.com/', { content: hubspotHtml })).toBe(false)
     })
 
     it('should match a blog page by the hub id header', () => {
       const value = 'https://example.com/blog/some-post'
       const headers = new Headers({ 'x-hs-hub-id': '65360' })
 
-      expect(hubspotHandler.match(value, blogFeedLink, headers)).toBe(true)
+      expect(hubspotHandler.match(value, { content: blogFeedLink, headers })).toBe(true)
     })
 
     it('should not match a site page the worker marks as not a blog', () => {
@@ -77,7 +77,7 @@ describe('hubspotHandler', () => {
         'x-hs-cfworker-meta': '{"contentType":"SITE_PAGE"}',
       })
 
-      expect(hubspotHandler.match(value, hubspotHtml, headers)).toBe(false)
+      expect(hubspotHandler.match(value, { content: hubspotHtml, headers })).toBe(false)
     })
 
     it('should match a blog listing the worker marks as a blog', () => {
@@ -87,28 +87,32 @@ describe('hubspotHandler', () => {
         'x-hs-cfworker-meta': '{"contentType":"BLOG"}',
       })
 
-      expect(hubspotHandler.match(value, hubspotHtml, headers)).toBe(true)
+      expect(hubspotHandler.match(value, { content: hubspotHtml, headers })).toBe(true)
     })
 
     it('should match a blog at the host root by its feed link', () => {
       const content = `${hubspotHtml}<link rel="alternate" href="https://example.com/rss.xml">`
 
-      expect(hubspotHandler.match('https://example.com/', content)).toBe(true)
+      expect(hubspotHandler.match('https://example.com/', { content })).toBe(true)
     })
 
     it('should match a blog page whose worker header is not valid JSON', () => {
       const value = 'https://example.com/blog/some-post'
       const headers = new Headers({ 'x-hs-cfworker-meta': '{"contentType":' })
 
-      expect(hubspotHandler.match(value, blogHtml, headers)).toBe(true)
+      expect(hubspotHandler.match(value, { content: blogHtml, headers })).toBe(true)
     })
 
     it('should not match a site page that links no blog feed', () => {
-      expect(hubspotHandler.match('https://www.example.com/pricing', hubspotHtml)).toBe(false)
+      const isMatch = hubspotHandler.match('https://www.example.com/pricing', {
+        content: hubspotHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(hubspotHandler.match('https://example.com/blog')).toBe(false)
+      expect(hubspotHandler.match('https://example.com/blog', {})).toBe(false)
     })
   })
 
@@ -119,7 +123,7 @@ describe('hubspotHandler', () => {
         uri: 'https://example.com/blog/tag/c+plus/rss.xml',
         hint: { key: 'hubspot:tag', label: 'Tag' },
       }
-      const [tagFeed] = await hubspotHandler.resolve(value)
+      const [tagFeed] = await hubspotHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -130,7 +134,7 @@ describe('hubspotHandler', () => {
         { uri: 'https://example.com/blog/rss.xml', hint: { key: 'hubspot:blog', label: 'Blog' } },
       ]
 
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should use the first path segment of a post page', () => {
@@ -142,7 +146,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the author and blog feeds for an author page', () => {
@@ -158,7 +162,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag and blog feeds for a tag page', () => {
@@ -174,7 +178,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag and blog feeds for a topic page', () => {
@@ -190,11 +194,11 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the host root', () => {
-      expect(hubspotHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hubspotHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should build the feeds from the blog root the feed link names', () => {
@@ -211,7 +215,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value, content)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the feed of a blog at the host root for one of its posts', () => {
@@ -224,7 +228,7 @@ describe('hubspotHandler', () => {
         },
       ]
 
-      expect(hubspotHandler.resolve(value, content)).toEqual(expected)
+      expect(hubspotHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

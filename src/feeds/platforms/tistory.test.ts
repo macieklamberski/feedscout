@@ -12,13 +12,13 @@ describe('tistoryHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(tistoryHandler.match(url)).toBe(expected)
+      expect(tistoryHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Tistory', () => {
-      expect(tistoryHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(tistoryHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -30,7 +30,7 @@ describe('tistoryHandler', () => {
         },
       ]
 
-      expect(tistoryHandler.resolve(value)).toEqual(expected)
+      expect(tistoryHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

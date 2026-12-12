@@ -7,11 +7,11 @@ import { noteHandler } from './note.js'
 describe('noteHandler', () => {
   describe('match', () => {
     it('should match a note.com URL', () => {
-      expect(noteHandler.match('https://note.com')).toBe(true)
+      expect(noteHandler.match('https://note.com', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(noteHandler.match('https://example.com')).toBe(false)
+      expect(noteHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -29,7 +29,7 @@ describe('noteHandler', () => {
         },
       ]
 
-      expect(noteHandler.resolve(value)).toEqual(expected)
+      expect(noteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the author blog feed for a note', () => {
@@ -45,7 +45,7 @@ describe('noteHandler', () => {
         },
       ]
 
-      expect(noteHandler.resolve(value)).toEqual(expected)
+      expect(noteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for hashtag page', () => {
@@ -61,7 +61,7 @@ describe('noteHandler', () => {
         },
       ]
 
-      expect(noteHandler.resolve(value)).toEqual(expected)
+      expect(noteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a hashtag as the page writes it', async () => {
@@ -70,7 +70,7 @@ describe('noteHandler', () => {
         uri: 'https://note.com/hashtag/c+plus/rss',
         hint: { key: 'note:hashtag', label: 'Hashtag' },
       }
-      const [hashtagFeed] = await noteHandler.resolve(value)
+      const [hashtagFeed] = await noteHandler.resolve(value, {})
 
       expect(hashtagFeed).toEqual(expected)
     })
@@ -88,7 +88,7 @@ describe('noteHandler', () => {
         },
       ]
 
-      expect(noteHandler.resolve(value)).toEqual(expected)
+      expect(noteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return featured feed for root path', () => {
@@ -100,7 +100,7 @@ describe('noteHandler', () => {
         },
       ]
 
-      expect(noteHandler.resolve(value)).toEqual(expected)
+      expect(noteHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

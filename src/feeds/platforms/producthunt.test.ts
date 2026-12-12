@@ -39,13 +39,13 @@ describe('producthuntHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(producthuntHandler.match(url)).toBe(expected)
+      expect(producthuntHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Product Hunt', () => {
-      expect(producthuntHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(producthuntHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     const expected = [
@@ -56,7 +56,7 @@ describe('producthuntHandler', () => {
     ]
 
     it('should return the products feed for the homepage', () => {
-      expect(producthuntHandler.resolve('https://www.producthunt.com/')).toEqual(expected)
+      expect(producthuntHandler.resolve('https://www.producthunt.com/', {})).toEqual(expected)
     })
 
     it('should return the category and products feeds for a topic page', () => {
@@ -72,7 +72,7 @@ describe('producthuntHandler', () => {
         },
       ]
 
-      expect(producthuntHandler.resolve(value)).toEqual(expected)
+      expect(producthuntHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

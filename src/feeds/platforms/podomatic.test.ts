@@ -19,11 +19,11 @@ describe('parsePodomaticUrl', () => {
 describe('podomaticHandler', () => {
   describe('match', () => {
     it('should match a show subdomain', () => {
-      expect(podomaticHandler.match('https://example-show.podomatic.com/')).toBe(true)
+      expect(podomaticHandler.match('https://example-show.podomatic.com/', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(podomaticHandler.match('https://example.com/podcasts/example-show')).toBe(false)
+      expect(podomaticHandler.match('https://example.com/podcasts/example-show', {})).toBe(false)
     })
   })
 
@@ -37,11 +37,11 @@ describe('podomaticHandler', () => {
         },
       ]
 
-      expect(podomaticHandler.resolve(value)).toEqual(expected)
+      expect(podomaticHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for the directory index', () => {
-      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts')).toHaveLength(0)
+      expect(podomaticHandler.resolve('https://www.podomatic.com/podcasts', {})).toHaveLength(0)
     })
   })
 

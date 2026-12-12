@@ -7,17 +7,19 @@ import { travellerspointHandler } from './travellerspoint.js'
 describe('travellerspointHandler', () => {
   describe('match', () => {
     it('should match a blog subdomain', () => {
-      expect(travellerspointHandler.match('https://alicetravels.travellerspoint.com/')).toBe(true)
+      expect(travellerspointHandler.match('https://alicetravels.travellerspoint.com/', {})).toBe(
+        true,
+      )
     })
 
     it('should not match the site host', () => {
-      expect(travellerspointHandler.match('https://www.travellerspoint.com/')).toBe(false)
+      expect(travellerspointHandler.match('https://www.travellerspoint.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Travellerspoint', () => {
-      expect(travellerspointHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(travellerspointHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the Atom feed for a blog', () => {
@@ -29,7 +31,7 @@ describe('travellerspointHandler', () => {
         },
       ]
 
-      expect(travellerspointHandler.resolve(value)).toEqual(expected)
+      expect(travellerspointHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

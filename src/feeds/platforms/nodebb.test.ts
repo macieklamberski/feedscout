@@ -37,17 +37,22 @@ describe('getNodebbBase', () => {
 describe('nodebbHandler', () => {
   describe('match', () => {
     it('should match a NodeBB page', () => {
-      expect(nodebbHandler.match('https://example.org/', '', nodebbHeaders)).toBe(true)
+      const isMatch = nodebbHandler.match('https://example.org/', {
+        content: '',
+        headers: nodebbHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(nodebbHandler.match('https://example.org/')).toBe(false)
+      expect(nodebbHandler.match('https://example.org/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(nodebbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(nodebbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the feeds under the sub-path the page config names', () => {
@@ -69,7 +74,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, content)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the topic, category and site feeds for a topic under a category', () => {
@@ -93,7 +98,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site feeds', () => {
@@ -106,7 +111,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the category feed on a category page', () => {
@@ -123,7 +128,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the topic feed on a topic page', () => {
@@ -137,7 +142,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

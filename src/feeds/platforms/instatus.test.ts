@@ -53,17 +53,25 @@ describe('isInstatusHeaders', () => {
 describe('instatusHandler', () => {
   describe('match', () => {
     it('should match a status page by its content', () => {
-      expect(instatusHandler.match('https://status.example.com/', instatusHtml)).toBe(true)
+      expect(instatusHandler.match('https://status.example.com/', { content: instatusHtml })).toBe(
+        true,
+      )
     })
 
     it('should match a status page by its headers', () => {
-      const value = instatusHandler.match('https://status.example.com/', '', instatusHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        content: '',
+        headers: instatusHeaders,
+      })
 
       expect(value).toBe(true)
     })
 
     it('should not match another status page', () => {
-      const value = instatusHandler.match('https://status.example.com/', otherHtml, otherHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        content: otherHtml,
+        headers: otherHeaders,
+      })
 
       expect(value).toBe(false)
     })
@@ -71,19 +79,19 @@ describe('instatusHandler', () => {
     it('should match a status page on an Instatus host without content', () => {
       const value = 'https://alice.instatus.com/'
 
-      expect(instatusHandler.match(value)).toBe(true)
+      expect(instatusHandler.match(value, {})).toBe(true)
     })
 
     it('should not match the Instatus site', () => {
       const value = 'https://instatus.com/'
 
-      expect(instatusHandler.match(value, instatusHtml)).toBe(false)
+      expect(instatusHandler.match(value, { content: instatusHtml })).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(instatusHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(instatusHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the incident history feeds', () => {
@@ -99,7 +107,7 @@ describe('instatusHandler', () => {
         },
       ]
 
-      expect(instatusHandler.resolve(value)).toEqual(expected)
+      expect(instatusHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

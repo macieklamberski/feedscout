@@ -12,7 +12,7 @@ describe('hatenablogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hatenablogHandler.match(url)).toBe(expected)
+      expect(hatenablogHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -23,13 +23,13 @@ describe('hatenablogHandler', () => {
         uri: 'https://example.hatenablog.com/rss/category/c+plus',
         hint: { key: 'hatenablog:category', label: 'Category', format: 'rss' },
       }
-      const [categoryFeed] = await hatenablogHandler.resolve(value)
+      const [categoryFeed] = await hatenablogHandler.resolve(value, {})
 
       expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Hatena Blog', () => {
-      expect(hatenablogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hatenablogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS and Atom feed URLs for blog', () => {
@@ -45,7 +45,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feeds and main feeds for category page', () => {
@@ -69,7 +69,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return author feeds and main feeds for author page', () => {
@@ -93,7 +93,7 @@ describe('hatenablogHandler', () => {
         },
       ]
 
-      expect(hatenablogHandler.resolve(value)).toEqual(expected)
+      expect(hatenablogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

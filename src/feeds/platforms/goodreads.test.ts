@@ -12,7 +12,7 @@ describe('goodreadsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(goodreadsHandler.match(url)).toBe(expected)
+      expect(goodreadsHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -30,7 +30,7 @@ describe('goodreadsHandler', () => {
         },
       ]
 
-      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+      expect(goodreadsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return reviews and updates feeds for review list page', () => {
@@ -46,7 +46,7 @@ describe('goodreadsHandler', () => {
         },
       ]
 
-      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+      expect(goodreadsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include shelf feed when shelf query param is set', () => {
@@ -66,13 +66,13 @@ describe('goodreadsHandler', () => {
         },
       ]
 
-      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+      expect(goodreadsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for book pages', () => {
       const value = 'https://www.goodreads.com/book/show/5907.The_Hobbit'
 
-      expect(goodreadsHandler.resolve(value)).toHaveLength(0)
+      expect(goodreadsHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

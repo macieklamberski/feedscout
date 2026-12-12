@@ -62,29 +62,29 @@ describe('parseEklablogUrl', () => {
 describe('eklablogHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(eklablogHandler.match('https://alice.eklablog.com/')).toBe(true)
+      expect(eklablogHandler.match('https://alice.eklablog.com/', {})).toBe(true)
     })
 
     it('should return true for a blog on an Eklablog domain off the list carrying the marker', () => {
       const value = 'https://alice.kazeo.com/'
 
-      expect(eklablogHandler.match(value, pingHtml)).toBe(true)
+      expect(eklablogHandler.match(value, { content: pingHtml })).toBe(true)
     })
 
     it('should return false for a blog on an Eklablog domain off the list without the marker', () => {
       const value = 'https://alice.kazeo.com/'
 
-      expect(eklablogHandler.match(value, '<html></html>')).toBe(false)
+      expect(eklablogHandler.match(value, { content: '<html></html>' })).toBe(false)
     })
 
     it('should return true for a custom domain carrying the marker', () => {
-      expect(eklablogHandler.match('https://www.example.com/', pingHtml)).toBe(true)
+      expect(eklablogHandler.match('https://www.example.com/', { content: pingHtml })).toBe(true)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(eklablogHandler.resolve('https://www.eklablog.com/')).toHaveLength(0)
+      expect(eklablogHandler.resolve('https://www.eklablog.com/', {})).toHaveLength(0)
     })
 
     it('should return posts and comments feeds for blog', () => {
@@ -100,7 +100,7 @@ describe('eklablogHandler', () => {
         },
       ]
 
-      expect(eklablogHandler.resolve(value)).toEqual(expected)
+      expect(eklablogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return posts and comments feeds for custom domain', () => {
@@ -116,7 +116,7 @@ describe('eklablogHandler', () => {
         },
       ]
 
-      expect(eklablogHandler.resolve(value, pingHtml)).toEqual(expected)
+      expect(eklablogHandler.resolve(value, { content: pingHtml })).toEqual(expected)
     })
 
     it('should return posts and comments feeds for a blog on an Eklablog domain off the list', () => {
@@ -132,7 +132,7 @@ describe('eklablogHandler', () => {
         },
       ]
 
-      expect(eklablogHandler.resolve(value, pingHtml)).toEqual(expected)
+      expect(eklablogHandler.resolve(value, { content: pingHtml })).toEqual(expected)
     })
   })
 

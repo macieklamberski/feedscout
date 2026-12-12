@@ -83,21 +83,34 @@ describe('parseZenfolioUrl', () => {
 describe('zenfolioHandler', () => {
   describe('match', () => {
     it('should match a zenfolio.com subdomain without content', () => {
-      expect(zenfolioHandler.match('https://bobphotography.zenfolio.com/')).toBe(true)
+      expect(zenfolioHandler.match('https://bobphotography.zenfolio.com/', {})).toBe(true)
     })
 
     it('should match a custom domain by its stylesheet', () => {
-      expect(zenfolioHandler.match('https://www.alicephoto.example/', zenfolioHtml)).toBe(true)
+      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
+        content: zenfolioHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a custom domain by its visitor cookie', () => {
       const value = 'https://www.alicephoto.example/'
 
-      expect(zenfolioHandler.match(value, '<html></html>', zenfolioHeaders)).toBe(true)
+      const isMatch = zenfolioHandler.match(value, {
+        content: '<html></html>',
+        headers: zenfolioHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a custom domain without a marker', () => {
-      expect(zenfolioHandler.match('https://www.alicephoto.example/', '<html></html>')).toBe(false)
+      const isMatch = zenfolioHandler.match('https://www.alicephoto.example/', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -131,11 +144,11 @@ describe('zenfolioHandler', () => {
         },
       ]
 
-      expect(zenfolioHandler.resolve(value)).toEqual(expected)
+      expect(zenfolioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(zenfolioHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(zenfolioHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
   })
 

@@ -84,13 +84,13 @@ describe('sermonNetHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(sermonNetHandler.match(url)).toBe(expected)
+      expect(sermonNetHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sermon.net', () => {
-      expect(sermonNetHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(sermonNetHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the feeds of every channel and series the page lists', () => {
@@ -135,7 +135,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the feeds of the channel a channel page names', () => {
@@ -163,13 +163,13 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, graceHillHtml)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content: graceHillHtml })).toEqual(expected)
     })
 
     it('should return every listed channel when a channel page names an unlisted one', () => {
       const value = 'https://gracehillchurch.sermon.net/main/shared'
 
-      expect(sermonNetHandler.resolve(value, graceHillHtml)).toHaveLength(9)
+      expect(sermonNetHandler.resolve(value, { content: graceHillHtml })).toHaveLength(9)
     })
 
     it('should return the church feed for a page that lists no channel', () => {
@@ -182,7 +182,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should escape a slash in a channel the page lists', () => {
@@ -212,7 +212,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the feeds of the channel the URL names without content', () => {
@@ -240,7 +240,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a channel as the page writes it', async () => {
@@ -249,7 +249,7 @@ describe('sermonNetHandler', () => {
         uri: 'https://example.sermon.net/rss/youth+family/audio',
         hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
       }
-      const [channelFeed] = await sermonNetHandler.resolve(value)
+      const [channelFeed] = await sermonNetHandler.resolve(value, {})
 
       expect(channelFeed).toEqual(expected)
     })

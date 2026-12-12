@@ -24,31 +24,35 @@ describe('isDiscuzHtml', () => {
 describe('discuzHandler', () => {
   describe('match', () => {
     it('should match a Discuz page', () => {
-      expect(discuzHandler.match('https://example.com/forum-22-1.html', discuzHtml)).toBe(true)
+      const isMatch = discuzHandler.match('https://example.com/forum-22-1.html', {
+        content: discuzHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match an install without the generator by the salt key cookie', () => {
       const value = 'https://example.com/forum-22-1.html'
       const headers = new Headers({ 'set-cookie': 'K1VB_e732_saltkey=abc; path=/; HttpOnly' })
 
-      expect(discuzHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(discuzHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match a cookie that only contains the salt key suffix', () => {
       const value = 'https://example.com/forum-22-1.html'
       const headers = new Headers({ 'set-cookie': 'session=a_saltkey; path=/' })
 
-      expect(discuzHandler.match(value, '<html></html>', headers)).toBe(false)
+      expect(discuzHandler.match(value, { content: '<html></html>', headers })).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(discuzHandler.match('https://example.com/forum-22-1.html')).toBe(false)
+      expect(discuzHandler.match('https://example.com/forum-22-1.html', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(discuzHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(discuzHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the board and site feeds for a board path', () => {
@@ -64,7 +68,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value)).toEqual(expected)
+      expect(discuzHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forum.php feeds from a Discuz! X install directory', () => {
@@ -80,7 +84,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, discuzHtml)).toEqual(expected)
+      expect(discuzHandler.resolve(value, { content: discuzHtml })).toEqual(expected)
     })
 
     it('should return the rss.php site feed from a Discuz! 7 archiver page', () => {
@@ -92,7 +96,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, discuz7ArchiverHtml)).toEqual(expected)
+      expect(discuzHandler.resolve(value, { content: discuz7ArchiverHtml })).toEqual(expected)
     })
 
     it('should return the rss.php feeds for a Discuz! 7 board page', () => {
@@ -108,7 +112,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, discuz7Html)).toEqual(expected)
+      expect(discuzHandler.resolve(value, { content: discuz7Html })).toEqual(expected)
     })
 
     it('should return the rss.php feeds for a Discuz! 5 board page', () => {
@@ -124,7 +128,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value, discuz5Html)).toEqual(expected)
+      expect(discuzHandler.resolve(value, { content: discuz5Html })).toEqual(expected)
     })
 
     it('should return only the site feed without a board id', () => {
@@ -136,7 +140,7 @@ describe('discuzHandler', () => {
         },
       ]
 
-      expect(discuzHandler.resolve(value)).toEqual(expected)
+      expect(discuzHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

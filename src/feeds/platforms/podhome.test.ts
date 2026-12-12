@@ -19,31 +19,35 @@ describe('podhomeHandler', () => {
     it('should match a show page on serve.podhome.fm', () => {
       const value = `${stylesheet}${feedLink}`
 
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', value)).toBe(true)
+      const isMatch = podhomeHandler.match('https://serve.podhome.fm/example-show', {
+        content: value,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a show page on a custom domain', () => {
       const value = `${stylesheet}${feedLink}`
 
-      expect(podhomeHandler.match('https://www.example.com/', value)).toBe(true)
+      expect(podhomeHandler.match('https://www.example.com/', { content: value })).toBe(true)
     })
 
     it('should not match a feed link without the show site assets', () => {
-      expect(podhomeHandler.match('https://www.example.com/', feedLink)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: feedLink })).toBe(false)
     })
 
     it('should not match the show site assets without a feed link', () => {
-      expect(podhomeHandler.match('https://www.example.com/', stylesheet)).toBe(false)
+      expect(podhomeHandler.match('https://www.example.com/', { content: stylesheet })).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(podhomeHandler.match('https://serve.podhome.fm/example-show')).toBe(false)
+      expect(podhomeHandler.match('https://serve.podhome.fm/example-show', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page without content', () => {
-      expect(podhomeHandler.resolve('https://serve.podhome.fm/show')).toHaveLength(0)
+      expect(podhomeHandler.resolve('https://serve.podhome.fm/show', {})).toHaveLength(0)
     })
 
     it('should return the show feed the page links', () => {
@@ -56,7 +60,7 @@ describe('podhomeHandler', () => {
         },
       ]
 
-      expect(podhomeHandler.resolve(url, value)).toEqual(expected)
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
     })
   })
 

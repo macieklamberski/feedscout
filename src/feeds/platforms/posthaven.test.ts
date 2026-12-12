@@ -12,13 +12,13 @@ describe('posthavenHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(posthavenHandler.match(url)).toBe(expected)
+      expect(posthavenHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Posthaven', () => {
-      expect(posthavenHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(posthavenHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return posts feed for blog', () => {
@@ -30,7 +30,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -39,7 +39,7 @@ describe('posthavenHandler', () => {
         uri: 'https://alice.posthaven.com/tag/c+plus.atom',
         hint: { key: 'posthaven:tag', label: 'Tag' },
       }
-      const [tagFeed] = await posthavenHandler.resolve(value)
+      const [tagFeed] = await posthavenHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -57,7 +57,7 @@ describe('posthavenHandler', () => {
         },
       ]
 
-      expect(posthavenHandler.resolve(value)).toEqual(expected)
+      expect(posthavenHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

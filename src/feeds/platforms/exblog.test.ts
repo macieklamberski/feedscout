@@ -7,11 +7,11 @@ import { exblogHandler } from './exblog.js'
 describe('exblogHandler', () => {
   describe('match', () => {
     it('should match Exblog URLs', () => {
-      expect(exblogHandler.match('https://example.exblog.jp')).toBe(true)
+      expect(exblogHandler.match('https://example.exblog.jp', {})).toBe(true)
     })
 
     it('should not match the portal', () => {
-      expect(exblogHandler.match('https://www.exblog.jp/')).toBe(false)
+      expect(exblogHandler.match('https://www.exblog.jp/', {})).toBe(false)
     })
   })
 
@@ -29,7 +29,7 @@ describe('exblogHandler', () => {
         },
       ]
 
-      expect(exblogHandler.resolve(value)).toEqual(expected)
+      expect(exblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feeds for category page', () => {
@@ -53,11 +53,11 @@ describe('exblogHandler', () => {
         },
       ]
 
-      expect(exblogHandler.resolve(value)).toEqual(expected)
+      expect(exblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the portal', () => {
-      expect(exblogHandler.resolve('https://www.exblog.jp/')).toHaveLength(0)
+      expect(exblogHandler.resolve('https://www.exblog.jp/', {})).toHaveLength(0)
     })
   })
 

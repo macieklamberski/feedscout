@@ -32,11 +32,11 @@ describe('parseNebulaUrl', () => {
 describe('nebulaHandler', () => {
   describe('match', () => {
     it('should match a nebula.tv URL', () => {
-      expect(nebulaHandler.match('https://nebula.tv')).toBe(true)
+      expect(nebulaHandler.match('https://nebula.tv', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(nebulaHandler.match('https://example.com')).toBe(false)
+      expect(nebulaHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -54,7 +54,7 @@ describe('nebulaHandler', () => {
         },
       ]
 
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
+      expect(nebulaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a channel slug as the page writes it', async () => {
@@ -63,7 +63,7 @@ describe('nebulaHandler', () => {
         uri: 'https://rss.nebula.app/video/channels/alice+bob.rss',
         hint: { key: 'nebula:videos', label: 'Videos' },
       }
-      const [videosFeed] = await nebulaHandler.resolve(value)
+      const [videosFeed] = await nebulaHandler.resolve(value, {})
 
       expect(videosFeed).toEqual(expected)
     })
@@ -89,7 +89,7 @@ describe('nebulaHandler', () => {
         },
       ]
 
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
+      expect(nebulaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feeds when category query is set', () => {
@@ -121,7 +121,7 @@ describe('nebulaHandler', () => {
         },
       ]
 
-      expect(nebulaHandler.resolve(value)).toEqual(expected)
+      expect(nebulaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

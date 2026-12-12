@@ -12,7 +12,7 @@ describe('habrHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(habrHandler.match(url)).toBe(expected)
+      expect(habrHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -23,7 +23,7 @@ describe('habrHandler', () => {
         uri: 'https://habr.com/rss/hubs/c+plus/articles/',
         hint: { key: 'habr:hub', label: 'Hub' },
       }
-      const [hubFeed] = await habrHandler.resolve(value)
+      const [hubFeed] = await habrHandler.resolve(value, {})
 
       expect(hubFeed).toEqual(expected)
     })
@@ -49,7 +49,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the user feed for a user page', () => {
@@ -69,7 +69,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the company feed for a company page', () => {
@@ -89,7 +89,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comments feed for an article page', () => {
@@ -109,7 +109,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comments and company feeds for a company article page', () => {
@@ -133,7 +133,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the flow feed for a flow page', () => {
@@ -153,7 +153,7 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should fall back to the default language', () => {
@@ -169,11 +169,11 @@ describe('habrHandler', () => {
         },
       ]
 
-      expect(habrHandler.resolve(value)).toEqual(expected)
+      expect(habrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for another host', () => {
-      expect(habrHandler.resolve('https://example.com/ru/users/alice/')).toHaveLength(0)
+      expect(habrHandler.resolve('https://example.com/ru/users/alice/', {})).toHaveLength(0)
     })
   })
 

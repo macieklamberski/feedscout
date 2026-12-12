@@ -147,11 +147,11 @@ describe('parseRedditUrl', () => {
 describe('redditHandler', () => {
   describe('match', () => {
     it('should match a Reddit URL', () => {
-      expect(redditHandler.match('https://reddit.com/r/programming')).toBe(true)
+      expect(redditHandler.match('https://reddit.com/r/programming', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(redditHandler.match('https://example.com/r/test')).toBe(false)
+      expect(redditHandler.match('https://example.com/r/test', {})).toBe(false)
     })
   })
 
@@ -169,7 +169,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     const sortedValues: Array<[string, Array<DiscoverUriEntry>]> = [
@@ -191,7 +191,7 @@ describe('redditHandler', () => {
     it.each(sortedValues)(
       'should return sorted RSS feed URL and all-comments feed for %s',
       (url, expected) => {
-        expect(redditHandler.resolve(url)).toEqual(expected)
+        expect(redditHandler.resolve(url, {})).toEqual(expected)
       },
     )
 
@@ -227,7 +227,7 @@ describe('redditHandler', () => {
     it.each(timeframeValues)(
       'should forward ?t=timeframe on time-filtered sort for %s',
       (url, expected) => {
-        expect(redditHandler.resolve(url)).toEqual(expected)
+        expect(redditHandler.resolve(url, {})).toEqual(expected)
       },
     )
 
@@ -237,7 +237,7 @@ describe('redditHandler', () => {
         uri: 'https://www.reddit.com/r/programming+javascript/.rss',
         hint: { key: 'reddit:subreddit', label: 'Subreddit' },
       }
-      const [subredditFeed] = await redditHandler.resolve(value)
+      const [subredditFeed] = await redditHandler.resolve(value, {})
 
       expect(subredditFeed).toEqual(expected)
     })
@@ -251,7 +251,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase sitewide sort feed with timeframe for /Top?t=week', () => {
@@ -263,7 +263,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should spell a ?t= value in another case as Reddit does', () => {
@@ -275,7 +275,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sitewide search feed for /search?q=', () => {
@@ -287,7 +287,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return sitewide search feed for /search?q= with a capitalized search segment', () => {
@@ -299,7 +299,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should fall through to base subreddit feed for /r/{sub}/search without q', () => {
@@ -315,7 +315,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return restricted search feed for /r/{sub}/search?q=', () => {
@@ -327,7 +327,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return wiki feed for /r/{sub}/wiki', () => {
@@ -339,7 +339,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return subreddit-list feed for /subreddits', () => {
@@ -351,7 +351,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return lowercase subreddit-list feed for /Subreddits/New', () => {
@@ -363,7 +363,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for post comments', () => {
@@ -375,7 +375,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for domain tracking', () => {
@@ -387,7 +387,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for user profile', () => {
@@ -399,7 +399,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return submitted and profile feeds for /user/{user}/submitted', () => {
@@ -415,7 +415,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user-comments and profile feeds for /user/{user}/comments', () => {
@@ -431,7 +431,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the post comments feed for a profile post', () => {
@@ -443,7 +443,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for multireddit', () => {
@@ -455,13 +455,13 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for invalid paths', () => {
       const value = 'https://reddit.com/about'
 
-      expect(redditHandler.resolve(value)).toHaveLength(0)
+      expect(redditHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return RSS feed URL for homepage', () => {
@@ -473,7 +473,7 @@ describe('redditHandler', () => {
         },
       ]
 
-      expect(redditHandler.resolve(value)).toEqual(expected)
+      expect(redditHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

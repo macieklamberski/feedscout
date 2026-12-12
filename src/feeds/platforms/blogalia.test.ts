@@ -12,13 +12,13 @@ describe('blogaliaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(blogaliaHandler.match(url)).toBe(expected)
+      expect(blogaliaHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Blogalia', () => {
-      expect(blogaliaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(blogaliaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RDF and RSS feeds for a blog', () => {
@@ -34,7 +34,7 @@ describe('blogaliaHandler', () => {
         },
       ]
 
-      expect(blogaliaHandler.resolve(value)).toEqual(expected)
+      expect(blogaliaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

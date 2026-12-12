@@ -12,13 +12,13 @@ describe('pagecordHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(pagecordHandler.match(url)).toBe(expected)
+      expect(pagecordHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Pagecord', () => {
-      expect(pagecordHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(pagecordHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -30,7 +30,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a page filtered by tag', () => {
@@ -46,7 +46,7 @@ describe('pagecordHandler', () => {
         },
       ]
 
-      expect(pagecordHandler.resolve(value)).toEqual(expected)
+      expect(pagecordHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

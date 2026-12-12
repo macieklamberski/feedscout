@@ -12,17 +12,17 @@ describe('weeblyHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(weeblyHandler.match(url)).toBe(expected)
+      expect(weeblyHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Weebly', () => {
-      expect(weeblyHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(weeblyHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return empty array for a url that does not parse', () => {
-      expect(weeblyHandler.resolve('not a url')).toHaveLength(0)
+      expect(weeblyHandler.resolve('not a url', {})).toHaveLength(0)
     })
 
     it('should return default feed for blog root', () => {
@@ -34,7 +34,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed of every page the root links beside the default feed', () => {
@@ -63,7 +63,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to another host on the root', () => {
@@ -76,7 +76,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fold a capitalised blog link onto the default feed', () => {
@@ -89,7 +89,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to a file on the root', () => {
@@ -102,7 +102,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to a nested path on the root', () => {
@@ -115,7 +115,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the custom slug feed for named blog page', () => {
@@ -127,7 +127,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return default feed once for blog page', () => {
@@ -139,7 +139,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

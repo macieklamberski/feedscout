@@ -12,13 +12,13 @@ describe('audioboomHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(audioboomHandler.match(url)).toBe(expected)
+      expect(audioboomHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(audioboomHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(audioboomHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the playlist feed for a playlist page', () => {
@@ -30,7 +30,7 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return podcast feed for channel', () => {
@@ -42,7 +42,7 @@ describe('audioboomHandler', () => {
         },
       ]
 
-      expect(audioboomHandler.resolve(value)).toEqual(expected)
+      expect(audioboomHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

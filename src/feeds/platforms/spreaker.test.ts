@@ -12,13 +12,13 @@ describe('spreakerHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(spreakerHandler.match(url)).toBe(expected)
+      expect(spreakerHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Spreaker', () => {
-      expect(spreakerHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(spreakerHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -30,7 +30,7 @@ describe('spreakerHandler', () => {
         },
       ]
 
-      expect(spreakerHandler.resolve(value)).toEqual(expected)
+      expect(spreakerHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -14,41 +14,41 @@ const content = `
 describe('gancioHandler', () => {
   describe('match', () => {
     it('should match a page carrying the custom_css stylesheet', () => {
-      expect(gancioHandler.match('https://example.org/', content)).toBe(true)
+      expect(gancioHandler.match('https://example.org/', { content })).toBe(true)
     })
 
     it('should not match the stylesheet without the events script', () => {
       const value = '<link rel="stylesheet" href="/custom_css">'
 
-      expect(gancioHandler.match('https://example.org/', value)).toBe(false)
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(false)
     })
 
     it('should not match a page without the stylesheet', () => {
       const value = '<link rel="stylesheet" href="/_nuxt/css/238c047.css">'
 
-      expect(gancioHandler.match('https://example.org/', value)).toBe(false)
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(false)
     })
 
     it('should not match a custom_css link that is not a stylesheet', () => {
       const value = '<link rel="preload" href="/custom_css">'
 
-      expect(gancioHandler.match('https://example.org/', value)).toBe(false)
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(false)
     })
 
     it('should not match a stylesheet whose root does not hold the page', () => {
       const value = `<link rel="stylesheet" href="/assets/custom_css">${eventsScript}`
 
-      expect(gancioHandler.match('https://example.org/', value)).toBe(false)
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(false)
     })
 
     it('should not match a stylesheet on another host', () => {
       const value = `<link rel="stylesheet" href="https://example.com/custom_css">${eventsScript}`
 
-      expect(gancioHandler.match('https://example.org/', value)).toBe(false)
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(gancioHandler.match('https://example.org/')).toBe(false)
+      expect(gancioHandler.match('https://example.org/', {})).toBe(false)
     })
   })
 
@@ -59,7 +59,7 @@ describe('gancioHandler', () => {
         uri: 'https://example.org/feed/rss/tag/c+plus',
         hint: { key: 'gancio:tag', label: 'Tag' },
       }
-      const [tagFeed] = await gancioHandler.resolve(value, content)
+      const [tagFeed] = await gancioHandler.resolve(value, { content })
 
       expect(tagFeed).toEqual(expected)
     })
@@ -72,7 +72,7 @@ describe('gancioHandler', () => {
         },
       ]
 
-      expect(gancioHandler.resolve('https://example.org/', content)).toEqual(expected)
+      expect(gancioHandler.resolve('https://example.org/', { content })).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page', () => {
@@ -84,7 +84,7 @@ describe('gancioHandler', () => {
         },
       ]
 
-      expect(gancioHandler.resolve(value, content)).toEqual(expected)
+      expect(gancioHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the place feed by id for a place page', () => {
@@ -96,7 +96,7 @@ describe('gancioHandler', () => {
         },
       ]
 
-      expect(gancioHandler.resolve(value, content)).toEqual(expected)
+      expect(gancioHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the collection feed for a collection page', () => {
@@ -108,7 +108,7 @@ describe('gancioHandler', () => {
         },
       ]
 
-      expect(gancioHandler.resolve(value, content)).toEqual(expected)
+      expect(gancioHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should build the feeds from the install root the stylesheet names', () => {
@@ -121,11 +121,11 @@ describe('gancioHandler', () => {
         },
       ]
 
-      expect(gancioHandler.resolve(value, subPathContent)).toEqual(expected)
+      expect(gancioHandler.resolve(value, { content: subPathContent })).toEqual(expected)
     })
 
     it('should return nothing without the stylesheet', () => {
-      expect(gancioHandler.resolve('https://example.org/', '')).toHaveLength(0)
+      expect(gancioHandler.resolve('https://example.org/', { content: '' })).toHaveLength(0)
     })
   })
 })

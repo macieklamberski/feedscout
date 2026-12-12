@@ -12,7 +12,7 @@ describe('sourceforgeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(sourceforgeHandler.match(url)).toBe(expected)
+      expect(sourceforgeHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -113,7 +113,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a project as the page writes it', async () => {
@@ -122,7 +122,7 @@ describe('sourceforgeHandler', () => {
         uri: 'https://sourceforge.net/p/c+plus/activity/feed',
         hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'rss' },
       }
-      const [activityFeed] = await sourceforgeHandler.resolve(value)
+      const [activityFeed] = await sourceforgeHandler.resolve(value, {})
 
       expect(activityFeed).toEqual(expected)
     })
@@ -184,7 +184,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the folder feed for a files subfolder page', () => {
@@ -197,7 +197,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forum feeds for a discussion forum page', () => {
@@ -214,7 +214,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tool and page feeds for a wiki page', () => {
@@ -239,7 +239,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tool feeds for a code tree page', () => {
@@ -256,7 +256,7 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the page feeds without a tool feed for a ticket page', () => {
@@ -273,19 +273,19 @@ describe('sourceforgeHandler', () => {
         },
       ]
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the project feeds alone for a tool with rows of its own', () => {
       const value = 'https://sourceforge.net/p/example/news/'
 
-      expect(sourceforgeHandler.resolve(value)).toEqual(exampleFeeds)
+      expect(sourceforgeHandler.resolve(value, {})).toEqual(exampleFeeds)
     })
 
     it('should return empty array for root page', () => {
       const value = 'https://sourceforge.net'
 
-      expect(sourceforgeHandler.resolve(value)).toHaveLength(0)
+      expect(sourceforgeHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -7,11 +7,11 @@ import { smeBlogHandler } from './smeBlog.js'
 describe('smeBlogHandler', () => {
   describe('match', () => {
     it('should return true for a profile', () => {
-      expect(smeBlogHandler.match('https://blog.sme.sk/alice')).toBe(true)
+      expect(smeBlogHandler.match('https://blog.sme.sk/alice', {})).toBe(true)
     })
 
     it('should return false for the newspaper host', () => {
-      expect(smeBlogHandler.match('https://www.sme.sk/')).toBe(false)
+      expect(smeBlogHandler.match('https://www.sme.sk/', {})).toBe(false)
     })
   })
 
@@ -22,7 +22,7 @@ describe('smeBlogHandler', () => {
     }
 
     it('should return empty array for a URL outside SME Blog', () => {
-      expect(smeBlogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(smeBlogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog', () => {
@@ -34,7 +34,7 @@ describe('smeBlogHandler', () => {
         siteFeed,
       ]
 
-      expect(smeBlogHandler.resolve('https://blog.sme.sk/alice')).toEqual(expected)
+      expect(smeBlogHandler.resolve('https://blog.sme.sk/alice', {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -43,7 +43,7 @@ describe('smeBlogHandler', () => {
         uri: 'https://blog.sme.sk/alice+bob/rss',
         hint: { key: 'sme-blog:posts', label: 'Posts' },
       }
-      const [postsFeed] = await smeBlogHandler.resolve(value)
+      const [postsFeed] = await smeBlogHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -56,7 +56,7 @@ describe('smeBlogHandler', () => {
         },
       ]
 
-      expect(smeBlogHandler.resolve('https://blog.sme.sk/')).toEqual(expected)
+      expect(smeBlogHandler.resolve('https://blog.sme.sk/', {})).toEqual(expected)
     })
   })
 

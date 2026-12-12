@@ -21,11 +21,11 @@ describe('parseMediumUrl', () => {
 describe('mediumHandler', () => {
   describe('match', () => {
     it('should match a medium.com URL', () => {
-      expect(mediumHandler.match('https://medium.com/@bob')).toBe(true)
+      expect(mediumHandler.match('https://medium.com/@bob', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(mediumHandler.match('https://example.com/@bob')).toBe(false)
+      expect(mediumHandler.match('https://example.com/@bob', {})).toBe(false)
     })
   })
 
@@ -36,7 +36,7 @@ describe('mediumHandler', () => {
         { uri: 'https://medium.com/@bob/feed', hint: { key: 'medium:posts', label: 'Posts' } },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -45,7 +45,7 @@ describe('mediumHandler', () => {
         uri: 'https://medium.com/@bob+smith/feed',
         hint: { key: 'medium:posts', label: 'Posts' },
       }
-      const [postsFeed] = await mediumHandler.resolve(value)
+      const [postsFeed] = await mediumHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -59,7 +59,7 @@ describe('mediumHandler', () => {
         },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for subdomain publication', () => {
@@ -71,7 +71,7 @@ describe('mediumHandler', () => {
         },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for tag page', () => {
@@ -83,7 +83,7 @@ describe('mediumHandler', () => {
         },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for publication tagged page', () => {
@@ -95,7 +95,7 @@ describe('mediumHandler', () => {
         },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for subdomain tagged page', () => {
@@ -107,13 +107,13 @@ describe('mediumHandler', () => {
         },
       ]
 
-      expect(mediumHandler.resolve(value)).toEqual(expected)
+      expect(mediumHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://medium.com/'
 
-      expect(mediumHandler.resolve(value)).toHaveLength(0)
+      expect(mediumHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -38,11 +38,15 @@ describe('noticeableHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(noticeableHandler.match(url)).toBe(expected)
+      expect(noticeableHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a custom domain with the Noticeable template', () => {
-      expect(noticeableHandler.match('https://changelog.example.com/', noticeableHtml)).toBe(true)
+      const isMatch = noticeableHandler.match('https://changelog.example.com/', {
+        content: noticeableHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
   })
 
@@ -76,7 +80,7 @@ describe('noticeableHandler', () => {
         },
       ]
 
-      expect(noticeableHandler.resolve(value)).toEqual(expected)
+      expect(noticeableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a label as the page writes it', async () => {
@@ -85,7 +89,7 @@ describe('noticeableHandler', () => {
         uri: 'https://example.noticeable.news/c+plus.rss',
         hint: { key: 'noticeable:label', label: 'Label', format: 'rss' },
       }
-      const [labelFeed] = await noticeableHandler.resolve(value)
+      const [labelFeed] = await noticeableHandler.resolve(value, {})
 
       expect(labelFeed).toEqual(expected)
     })
@@ -107,11 +111,11 @@ describe('noticeableHandler', () => {
         },
       ]
 
-      expect(noticeableHandler.resolve(value)).toEqual(expected)
+      expect(noticeableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for an invalid URL', () => {
-      expect(noticeableHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(noticeableHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
   })
 

@@ -41,22 +41,24 @@ describe('isGravHtml', () => {
 describe('gravHandler', () => {
   describe('match', () => {
     it('should match a Grav page', () => {
-      expect(gravHandler.match('https://example.com/blog', gravHtml)).toBe(true)
+      expect(gravHandler.match('https://example.com/blog', { content: gravHtml })).toBe(true)
     })
 
     it('should not match a page running Gravity Forms', () => {
-      expect(gravHandler.match('https://example.com/blog', gravityFormsHtml)).toBe(false)
+      expect(gravHandler.match('https://example.com/blog', { content: gravityFormsHtml })).toBe(
+        false,
+      )
     })
 
     it('should match a site without the generator by its session cookie', () => {
       const value = 'https://example.com/blog'
       const headers = new Headers({ 'set-cookie': 'grav-site-9a6a5fc=abc; path=/' })
 
-      expect(gravHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(gravHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(gravHandler.match('https://example.com/blog')).toBe(false)
+      expect(gravHandler.match('https://example.com/blog', {})).toBe(false)
     })
   })
 
@@ -67,13 +69,13 @@ describe('gravHandler', () => {
         uri: 'https://example.com/blog/c+plus.rss',
         hint: { key: 'grav:page', label: 'Page', format: 'rss' },
       }
-      const [pagePathFeed] = await gravHandler.resolve(value)
+      const [pagePathFeed] = await gravHandler.resolve(value, {})
 
       expect(pagePathFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(gravHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(gravHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the page feeds', () => {
@@ -89,7 +91,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the host of the site root', () => {
@@ -105,7 +107,7 @@ describe('gravHandler', () => {
         },
       ]
 
-      expect(gravHandler.resolve(value)).toEqual(expected)
+      expect(gravHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

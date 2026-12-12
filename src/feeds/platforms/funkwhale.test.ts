@@ -57,15 +57,23 @@ describe('isFunkwhaleHtml', () => {
 describe('funkwhaleHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      expect(funkwhaleHandler.match('https://example.org/channels/alice', funkwhaleHtml)).toBe(true)
+      const isMatch = funkwhaleHandler.match('https://example.org/channels/alice', {
+        content: funkwhaleHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a page outside a channel', () => {
-      expect(funkwhaleHandler.match('https://example.org/library', funkwhaleHtml)).toBe(false)
+      const isMatch = funkwhaleHandler.match('https://example.org/library', {
+        content: funkwhaleHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(funkwhaleHandler.match('https://example.org/channels/alice')).toBe(false)
+      expect(funkwhaleHandler.match('https://example.org/channels/alice', {})).toBe(false)
     })
   })
 
@@ -76,7 +84,7 @@ describe('funkwhaleHandler', () => {
         uri: 'https://remote.example/api/v1/channels/c+plus/rss',
         hint: { key: 'funkwhale:channel', label: 'Channel' },
       }
-      const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value)
+      const [remoteChannelNameFeed] = await funkwhaleHandler.resolve(value, {})
 
       expect(remoteChannelNameFeed).toEqual(expected)
     })
@@ -90,7 +98,7 @@ describe('funkwhaleHandler', () => {
         },
       ]
 
-      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
+      expect(funkwhaleHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed of a remote channel on its own instance', () => {
@@ -102,11 +110,11 @@ describe('funkwhaleHandler', () => {
         },
       ]
 
-      expect(funkwhaleHandler.resolve(value)).toEqual(expected)
+      expect(funkwhaleHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array outside a channel', () => {
-      expect(funkwhaleHandler.resolve('https://example.org/library')).toHaveLength(0)
+      expect(funkwhaleHandler.resolve('https://example.org/library', {})).toHaveLength(0)
     })
   })
 })

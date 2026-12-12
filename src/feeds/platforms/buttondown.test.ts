@@ -12,13 +12,13 @@ describe('buttondownHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(buttondownHandler.match(url)).toBe(expected)
+      expect(buttondownHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(buttondownHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(buttondownHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for newsletter', () => {
@@ -30,7 +30,7 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', () => {
@@ -42,7 +42,7 @@ describe('buttondownHandler', () => {
         },
       ]
 
-      expect(buttondownHandler.resolve(value)).toEqual(expected)
+      expect(buttondownHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

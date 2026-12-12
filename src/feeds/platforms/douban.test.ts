@@ -12,7 +12,7 @@ describe('doubanHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(doubanHandler.match(url)).toBe(expected)
+      expect(doubanHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -23,7 +23,7 @@ describe('doubanHandler', () => {
         uri: 'https://www.douban.com/feed/people/c+plus/interests',
         hint: { key: 'douban:interests', label: 'Interests' },
       }
-      const [feed] = await doubanHandler.resolve(value)
+      const [feed] = await doubanHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
@@ -56,7 +56,7 @@ describe('doubanHandler', () => {
     ]
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(doubanHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(doubanHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return interests, reviews, and notes feeds for user page', () => {
@@ -77,7 +77,7 @@ describe('doubanHandler', () => {
         ...reviewFeeds,
       ]
 
-      expect(doubanHandler.resolve(value)).toEqual(expected)
+      expect(doubanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return subject reviews feed for subject page', () => {
@@ -90,7 +90,7 @@ describe('doubanHandler', () => {
         ...reviewFeeds,
       ]
 
-      expect(doubanHandler.resolve(value)).toEqual(expected)
+      expect(doubanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category review feeds for root page', () => {
@@ -122,7 +122,7 @@ describe('doubanHandler', () => {
         },
       ]
 
-      expect(doubanHandler.resolve(value)).toEqual(expected)
+      expect(doubanHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

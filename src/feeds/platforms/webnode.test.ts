@@ -44,14 +44,16 @@ describe('isWebnodeHtml', () => {
 describe('webnodeHandler', () => {
   describe('match', () => {
     it('should match a classic Webnode page', () => {
-      expect(webnodeHandler.match('https://prisovice.knihovna.cz/', classicHtml)).toBe(true)
+      expect(webnodeHandler.match('https://prisovice.knihovna.cz/', { content: classicHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a Webnode 2 page', () => {
       const value = 'https://carol.webnode.page/'
       const headers = new Headers({ server: 'webnode' })
 
-      expect(webnodeHandler.match(value, webnode2Html, headers)).toBe(false)
+      expect(webnodeHandler.match(value, { content: webnode2Html, headers })).toBe(false)
     })
   })
 
@@ -69,7 +71,7 @@ describe('webnodeHandler', () => {
         },
       ]
 
-      expect(webnodeHandler.resolve(value)).toEqual(expected)
+      expect(webnodeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a section as the page writes it', async () => {
@@ -78,7 +80,7 @@ describe('webnodeHandler', () => {
         uri: 'https://bob.webnode.page/rss/c+plus.xml',
         hint: { key: 'webnode:section', label: 'Section articles' },
       }
-      const [sectionFeed] = await webnodeHandler.resolve(value)
+      const [sectionFeed] = await webnodeHandler.resolve(value, {})
 
       expect(sectionFeed).toEqual(expected)
     })
@@ -92,7 +94,7 @@ describe('webnodeHandler', () => {
         },
       ]
 
-      expect(webnodeHandler.resolve(value)).toEqual(expected)
+      expect(webnodeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

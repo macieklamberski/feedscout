@@ -19,13 +19,13 @@ describe('dasaugeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(dasaugeHandler.match(url)).toBe(expected)
+      expect(dasaugeHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside dasauge', () => {
-      expect(dasaugeHandler.resolve('https://example.com/-alice/')).toHaveLength(0)
+      expect(dasaugeHandler.resolve('https://example.com/-alice/', {})).toHaveLength(0)
     })
 
     it('should return the site-wide feeds on the page host', () => {
@@ -35,7 +35,7 @@ describe('dasaugeHandler', () => {
         { uri: 'https://dasauge.at/workspaces/feed', hint: workspacesHint },
       ]
 
-      expect(dasaugeHandler.resolve(value)).toEqual(expected)
+      expect(dasaugeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

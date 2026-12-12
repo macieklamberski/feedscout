@@ -7,11 +7,11 @@ import { observableHandler } from './observable.js'
 describe('observableHandler', () => {
   describe('match', () => {
     it('should match an observablehq.com URL', () => {
-      expect(observableHandler.match('https://observablehq.com/@alice')).toBe(true)
+      expect(observableHandler.match('https://observablehq.com/@alice', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(observableHandler.match('https://example.com')).toBe(false)
+      expect(observableHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -33,7 +33,7 @@ describe('observableHandler', () => {
         },
       ]
 
-      expect(observableHandler.resolve(value)).toEqual(expected)
+      expect(observableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for collection', () => {
@@ -53,7 +53,7 @@ describe('observableHandler', () => {
         },
       ]
 
-      expect(observableHandler.resolve(value)).toEqual(expected)
+      expect(observableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a collection as the page writes it', async () => {
@@ -62,7 +62,7 @@ describe('observableHandler', () => {
         uri: 'https://api.observablehq.com/collection/@observablehq/c+plus.rss',
         hint: { key: 'observable:collection', label: 'Collection' },
       }
-      const [collectionFeed] = await observableHandler.resolve(value)
+      const [collectionFeed] = await observableHandler.resolve(value, {})
 
       expect(collectionFeed).toEqual(expected)
     })
@@ -80,7 +80,7 @@ describe('observableHandler', () => {
         },
       ]
 
-      expect(observableHandler.resolve(value)).toEqual(expected)
+      expect(observableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return trending feed for /public', () => {
@@ -96,13 +96,13 @@ describe('observableHandler', () => {
         },
       ]
 
-      expect(observableHandler.resolve(value)).toEqual(expected)
+      expect(observableHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for root path', () => {
       const value = 'https://observablehq.com/'
 
-      expect(observableHandler.resolve(value)).toHaveLength(0)
+      expect(observableHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

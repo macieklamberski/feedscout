@@ -12,13 +12,13 @@ describe('vimeoHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(vimeoHandler.match(url)).toBe(expected)
+      expect(vimeoHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Vimeo', () => {
-      expect(vimeoHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(vimeoHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return videos feed for user page', () => {
@@ -30,7 +30,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
+      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return likes and videos feeds for likes page', () => {
@@ -46,7 +46,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
+      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return channel feed for channel page', () => {
@@ -58,7 +58,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
+      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a channel as the page writes it', async () => {
@@ -67,7 +67,7 @@ describe('vimeoHandler', () => {
         uri: 'https://vimeo.com/channels/c+plus/videos/rss',
         hint: { key: 'vimeo:channel', label: 'Channel' },
       }
-      const [channelFeed] = await vimeoHandler.resolve(value)
+      const [channelFeed] = await vimeoHandler.resolve(value, {})
 
       expect(channelFeed).toEqual(expected)
     })
@@ -81,7 +81,7 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
+      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return album feed for /album/{id}', () => {
@@ -93,13 +93,13 @@ describe('vimeoHandler', () => {
         },
       ]
 
-      expect(vimeoHandler.resolve(value)).toEqual(expected)
+      expect(vimeoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for non-numeric album id', () => {
       const value = 'https://vimeo.com/album/not-a-number'
 
-      expect(vimeoHandler.resolve(value)).toHaveLength(0)
+      expect(vimeoHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

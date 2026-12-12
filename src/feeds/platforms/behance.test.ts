@@ -7,11 +7,11 @@ import { behanceHandler } from './behance.js'
 describe('behanceHandler', () => {
   describe('match', () => {
     it('should match a Behance profile URL', () => {
-      expect(behanceHandler.match('https://www.behance.net/johndoe')).toBe(true)
+      expect(behanceHandler.match('https://www.behance.net/johndoe', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(behanceHandler.match('https://example.com/behance')).toBe(false)
+      expect(behanceHandler.match('https://example.com/behance', {})).toBe(false)
     })
   })
 
@@ -29,7 +29,7 @@ describe('behanceHandler', () => {
         },
       ]
 
-      expect(behanceHandler.resolve(value)).toEqual(expected)
+      expect(behanceHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return featured projects feed for homepage', () => {
@@ -41,7 +41,7 @@ describe('behanceHandler', () => {
         },
       ]
 
-      expect(behanceHandler.resolve(value)).toEqual(expected)
+      expect(behanceHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

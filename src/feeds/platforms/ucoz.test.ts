@@ -52,31 +52,31 @@ describe('ucozHandler', () => {
     ]
 
     it.each(hostCases)('should return %s for %s', (expected, url) => {
-      expect(ucozHandler.match(url)).toBe(expected)
+      expect(ucozHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for a custom domain with the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': '8exampleuCoz=; path=/' })
 
-      expect(ucozHandler.match('https://www.example.com/', '', headers)).toBe(true)
+      expect(ucozHandler.match('https://www.example.com/', { content: '', headers })).toBe(true)
     })
 
     it('should return true for a site on a free domain with the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': '7exampleuCoz=; path=/' })
 
-      expect(ucozHandler.match('https://example.at.ua/', '', headers)).toBe(true)
+      expect(ucozHandler.match('https://example.at.ua/', { content: '', headers })).toBe(true)
     })
 
     it('should return false for a custom domain without the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': 'PHPSESSID=e08iumaf4ajv1q455kmrv78hb1' })
 
-      expect(ucozHandler.match('https://example.org/', '', headers)).toBe(false)
+      expect(ucozHandler.match('https://example.org/', { content: '', headers })).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(ucozHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(ucozHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the news feed for the home page', () => {
@@ -88,7 +88,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value)).toEqual(expected)
+      expect(ucozHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the module feed for a module page', () => {
@@ -104,7 +104,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value)).toEqual(expected)
+      expect(ucozHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forum feed for the forum index', () => {
@@ -120,7 +120,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value)).toEqual(expected)
+      expect(ucozHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the section and forum feeds for a topic page', () => {
@@ -140,7 +140,7 @@ describe('ucozHandler', () => {
         },
       ]
 
-      expect(ucozHandler.resolve(value)).toEqual(expected)
+      expect(ucozHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

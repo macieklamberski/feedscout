@@ -58,21 +58,20 @@ const largeUploadedAvatar =
 describe('letterboxdHandler', () => {
   describe('match', () => {
     it('should match member profile URLs', () => {
-      expect(letterboxdHandler.match('https://letterboxd.com/alice/')).toBe(true)
+      expect(letterboxdHandler.match('https://letterboxd.com/alice/', {})).toBe(true)
     })
 
     it('should not match the journal', () => {
-      expect(letterboxdHandler.match('https://letterboxd.com/journal/')).toBe(false)
+      expect(letterboxdHandler.match('https://letterboxd.com/journal/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     describe('member subpage', () => {
       it('should return the large avatar from the page HTML', () => {
-        const result = letterboxdHandler.resolve(
-          'https://letterboxd.com/alice/films/',
-          uploadedAvatarHtml,
-        )
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', {
+          content: uploadedAvatarHtml,
+        })
         const expected = [{ uri: largeUploadedAvatar }]
 
         expect(result).toEqual(expected)
@@ -82,7 +81,7 @@ describe('letterboxdHandler', () => {
     describe('avatar link with the size class first', () => {
       it('should return the large avatar', () => {
         const content = uploadedAvatarHtml.replace('class="avatar -a24"', 'class="-a24 avatar"')
-        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', content)
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', { content })
         const expected = [{ uri: largeUploadedAvatar }]
 
         expect(result).toEqual(expected)
@@ -95,7 +94,7 @@ describe('letterboxdHandler', () => {
           'class="avatar -a24" href="/alice/"',
           'class="avatar -a24" href="/alice"',
         )
-        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', content)
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', { content })
         const expected = [{ uri: largeUploadedAvatar }]
 
         expect(result).toEqual(expected)
@@ -108,7 +107,7 @@ describe('letterboxdHandler', () => {
           'class="avatar -a24" href="/alice/"',
           'class="avatar -a24" href="/Alice/"',
         )
-        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', content)
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', { content })
         const expected = [{ uri: largeUploadedAvatar }]
 
         expect(result).toEqual(expected)
@@ -123,16 +122,15 @@ describe('letterboxdHandler', () => {
           'class="avatar -a24" href="/axb/"',
         )
 
-        expect(letterboxdHandler.resolve(url, content)).toHaveLength(0)
+        expect(letterboxdHandler.resolve(url, { content })).toHaveLength(0)
       })
     })
 
     describe('list page', () => {
       it('should return the large avatar from the person summary', () => {
-        const result = letterboxdHandler.resolve(
-          'https://letterboxd.com/alice/list/favorites/',
-          listAvatarHtml,
-        )
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/list/favorites/', {
+          content: listAvatarHtml,
+        })
         const expected = [{ uri: largeUploadedAvatar }]
 
         expect(result).toEqual(expected)
@@ -141,10 +139,9 @@ describe('letterboxdHandler', () => {
 
     describe('gravatar avatar', () => {
       it('should return the large Gravatar that answers 404 when missing', () => {
-        const result = letterboxdHandler.resolve(
-          'https://letterboxd.com/alice/films/',
-          gravatarAvatarHtml,
-        )
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', {
+          content: gravatarAvatarHtml,
+        })
         const expected = [
           {
             uri: 'https://secure.gravatar.com/avatar/b7b59a60d69cdb2ff36f363fb953cdbc?size=500&default=404&rating=PG',
@@ -157,10 +154,9 @@ describe('letterboxdHandler', () => {
 
     describe('placeholder avatar', () => {
       it('should return empty array', () => {
-        const result = letterboxdHandler.resolve(
-          'https://letterboxd.com/alice/films/',
-          placeholderAvatarHtml,
-        )
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', {
+          content: placeholderAvatarHtml,
+        })
 
         expect(result).toHaveLength(0)
       })
@@ -175,18 +171,19 @@ describe('letterboxdHandler', () => {
         `
         const expected = [{ uri: 'https://cdn.example.com/alice.jpg' }]
 
-        expect(letterboxdHandler.resolve('https://letterboxd.com/alice/films/', value)).toEqual(
-          expected,
-        )
+        const entries = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
     })
 
     describe('profile root challenge page', () => {
       it('should return a ref for the member', () => {
-        const result = letterboxdHandler.resolve(
-          'https://letterboxd.com/alice/',
-          '<html><title>Just a moment...</title></html>',
-        )
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/', {
+          content: '<html><title>Just a moment...</title></html>',
+        })
 
         expect(result).toEqual([aliceRef])
       })
@@ -197,7 +194,9 @@ describe('letterboxdHandler', () => {
         const url = 'https://letterboxd.com/alice/films/diary/'
         const expected = [{ platform: 'letterboxd', id: 'alice', url }]
 
-        expect(letterboxdHandler.resolve(url, '<html><body></body></html>')).toEqual(expected)
+        expect(letterboxdHandler.resolve(url, { content: '<html><body></body></html>' })).toEqual(
+          expected,
+        )
       })
     })
 
@@ -206,12 +205,12 @@ describe('letterboxdHandler', () => {
         const url = 'https://letterboxd.com/alice/list/favorites/'
         const expected = [{ platform: 'letterboxd', id: 'alice', url }]
 
-        expect(letterboxdHandler.resolve(url, otherMemberAvatarHtml)).toEqual(expected)
+        expect(letterboxdHandler.resolve(url, { content: otherMemberAvatarHtml })).toEqual(expected)
       })
     })
 
     it('should return a ref when content is absent', () => {
-      expect(letterboxdHandler.resolve('https://letterboxd.com/alice/')).toEqual([aliceRef])
+      expect(letterboxdHandler.resolve('https://letterboxd.com/alice/', {})).toEqual([aliceRef])
     })
   })
 })

@@ -143,68 +143,70 @@ describe('giteaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(giteaHandler.match(url)).toBe(expected)
+      expect(giteaHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a self-hosted instance by the session cookie', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'i_like_gitea=abc123; Path=/; HttpOnly' })
 
-      expect(giteaHandler.match(value, '', headers)).toBe(true)
+      expect(giteaHandler.match(value, { content: '', headers })).toBe(true)
     })
 
     it('should not match a self-hosted instance without the cookie', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'session=abc123; Path=/' })
 
-      expect(giteaHandler.match(value, '', headers)).toBe(false)
-      expect(giteaHandler.match(value)).toBe(false)
+      expect(giteaHandler.match(value, { content: '', headers })).toBe(false)
+      expect(giteaHandler.match(value, {})).toBe(false)
     })
 
     it('should match a renamed session cookie', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'example-gitea=abc123; Path=/' })
 
-      expect(giteaHandler.match(value, '', headers)).toBe(true)
+      expect(giteaHandler.match(value, { content: '', headers })).toBe(true)
     })
 
     it('should not match a cookie whose name only starts with the marker', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'gitea_theme=dark; Path=/' })
 
-      expect(giteaHandler.match(value, '', headers)).toBe(false)
+      expect(giteaHandler.match(value, { content: '', headers })).toBe(false)
     })
 
     it('should not match the root of an install under a sub-path', () => {
       const value = 'https://example.org/gitea/'
       const headers = new Headers({ 'set-cookie': 'i_like_gitea=abc123; Path=/gitea' })
 
-      expect(giteaHandler.match(value, giteaSubPathHtml, headers)).toBe(false)
+      expect(giteaHandler.match(value, { content: giteaSubPathHtml, headers })).toBe(false)
     })
 
     it('should not match the marker inside a cookie value', () => {
       const value = 'https://git.example.org/owner/project'
       const headers = new Headers({ 'set-cookie': 'session=i_like_gitea=abc123; Path=/' })
 
-      expect(giteaHandler.match(value, '', headers)).toBe(false)
+      expect(giteaHandler.match(value, { content: '', headers })).toBe(false)
     })
 
     it('should match a self-hosted Forgejo page by the window config', () => {
       const value = 'https://example.org/owner'
 
-      expect(giteaHandler.match(value, forgejoHtml, new Headers())).toBe(true)
+      expect(giteaHandler.match(value, { content: forgejoHtml, headers: new Headers() })).toBe(true)
     })
 
     it('should match a self-hosted Gitea page by the JSON window config', () => {
       const value = 'https://example.org/owner/project'
 
-      expect(giteaHandler.match(value, giteaHtml, new Headers())).toBe(true)
+      expect(giteaHandler.match(value, { content: giteaHtml, headers: new Headers() })).toBe(true)
     })
 
     it('should not match another app whose config names appSubUrl', () => {
       const value = 'https://example.org/d/000000012/home'
 
-      expect(giteaHandler.match(value, grafanaHtml, new Headers())).toBe(false)
+      expect(giteaHandler.match(value, { content: grafanaHtml, headers: new Headers() })).toBe(
+        false,
+      )
     })
   })
 
@@ -215,7 +217,7 @@ describe('giteaHandler', () => {
         uri: 'https://codeberg.org/alice/repo/atom/branch/main/c+plus.md',
         hint: { key: 'gitea:file-history', label: 'File history', format: 'atom' },
       }
-      const [filePathFeed] = await giteaHandler.resolve(value)
+      const [filePathFeed] = await giteaHandler.resolve(value, {})
 
       expect(filePathFeed).toEqual(expected)
     })
@@ -233,7 +235,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value)).toEqual(expected)
+      expect(giteaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return releases, tags, and activity feeds for repo page', () => {
@@ -265,7 +267,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value)).toEqual(expected)
+      expect(giteaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the branch commits feed first for a branch page', () => {
@@ -305,7 +307,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value)).toEqual(expected)
+      expect(giteaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the file history feed first for a file page', () => {
@@ -345,7 +347,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value)).toEqual(expected)
+      expect(giteaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 
@@ -379,7 +381,7 @@ describe('giteaHandler', () => {
         },
       ]
 
-      expect(giteaHandler.resolve(value, giteaSubPathHtml)).toEqual(expected)
+      expect(giteaHandler.resolve(value, { content: giteaSubPathHtml })).toEqual(expected)
     })
   })
 

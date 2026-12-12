@@ -33,17 +33,17 @@ describe('parseFc2Url', () => {
 describe('fc2Handler', () => {
   describe('match', () => {
     it('should match the canonical blog host', () => {
-      expect(fc2Handler.match('https://example.blog.fc2.com/')).toBe(true)
+      expect(fc2Handler.match('https://example.blog.fc2.com/', {})).toBe(true)
     })
 
     it('should not match other FC2 services', () => {
-      expect(fc2Handler.match('https://example.web.fc2.com/')).toBe(false)
+      expect(fc2Handler.match('https://example.web.fc2.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(fc2Handler.resolve('https://example.com/')).toHaveLength(0)
+      expect(fc2Handler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed on the host in hand', () => {
@@ -60,7 +60,7 @@ describe('fc2Handler', () => {
         },
       ]
 
-      expect(fc2Handler.resolve(value)).toEqual(expected)
+      expect(fc2Handler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed for a category page', () => {
@@ -81,7 +81,7 @@ describe('fc2Handler', () => {
         },
       ]
 
-      expect(fc2Handler.resolve(value)).toEqual(expected)
+      expect(fc2Handler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page', () => {
@@ -102,7 +102,7 @@ describe('fc2Handler', () => {
         },
       ]
 
-      expect(fc2Handler.resolve(value)).toEqual(expected)
+      expect(fc2Handler.resolve(value, {})).toEqual(expected)
     })
   })
 

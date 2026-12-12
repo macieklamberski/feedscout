@@ -12,7 +12,7 @@ describe('letterboxdHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(letterboxdHandler.match(url)).toBe(expected)
+      expect(letterboxdHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -30,7 +30,7 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -39,7 +39,7 @@ describe('letterboxdHandler', () => {
         uri: 'https://letterboxd.com/c+plus/rss/',
         hint: { key: 'letterboxd:diary', label: 'Diary' },
       }
-      const [diaryFeed] = await letterboxdHandler.resolve(value)
+      const [diaryFeed] = await letterboxdHandler.resolve(value, {})
 
       expect(diaryFeed).toEqual(expected)
     })
@@ -53,14 +53,14 @@ describe('letterboxdHandler', () => {
         },
       ]
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the homepage', () => {
       const value = 'https://letterboxd.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+      expect(letterboxdHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

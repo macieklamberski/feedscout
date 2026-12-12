@@ -45,21 +45,25 @@ describe('pleromaHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', pleromaHtml)).toBe(true)
+      expect(pleromaHandler.match('https://example.com/users/lain', { content: pleromaHtml })).toBe(
+        true,
+      )
     })
 
     it('should return false without content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain')).toBe(false)
+      expect(pleromaHandler.match('https://example.com/users/lain', {})).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(pleromaHandler.match('https://example.com/users/lain', otherHtml)).toBe(false)
+      expect(pleromaHandler.match('https://example.com/users/lain', { content: otherHtml })).toBe(
+        false,
+      )
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(pleromaHandler.resolve('https://pleroma.example/main/all')).toHaveLength(0)
+      expect(pleromaHandler.resolve('https://pleroma.example/main/all', {})).toHaveLength(0)
     })
 
     it('should return atom feed for profile', () => {
@@ -75,7 +79,7 @@ describe('pleromaHandler', () => {
         },
       ]
 
-      expect(pleromaHandler.resolve(value)).toEqual(expected)
+      expect(pleromaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

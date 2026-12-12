@@ -39,19 +39,23 @@ describe('isWikidotHtml', () => {
 describe('wikidotHandler', () => {
   describe('match', () => {
     it('should match a Wikidot page on a wikidot.com host', () => {
-      expect(wikidotHandler.match('https://example.wikidot.com/page', wikidotHtml)).toBe(true)
+      const isMatch = wikidotHandler.match('https://example.wikidot.com/page', {
+        content: wikidotHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Wikidot page on a custom domain', () => {
-      expect(wikidotHandler.match('https://example.com/page', wikidotHtml)).toBe(true)
+      expect(wikidotHandler.match('https://example.com/page', { content: wikidotHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(wikidotHandler.match('https://example.wikidot.com/page')).toBe(false)
+      expect(wikidotHandler.match('https://example.wikidot.com/page', {})).toBe(false)
     })
 
     it('should not match other wiki software', () => {
-      expect(wikidotHandler.match('https://example.com/page', otherHtml)).toBe(false)
+      expect(wikidotHandler.match('https://example.com/page', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -73,7 +77,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
+      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
     })
     it('should return the thread feed before the site feeds for a thread page', () => {
       const value = 'https://alice.wikidot.com/forum/t-12345/a-title'
@@ -96,7 +100,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
+      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feeds before the site feeds for a forum category page', () => {
@@ -124,7 +128,7 @@ describe('wikidotHandler', () => {
         },
       ]
 
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
+      expect(wikidotHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -7,11 +7,11 @@ import { cppblogHandler } from './cppblog.js'
 describe('cppblogHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(cppblogHandler.match('http://www.cppblog.com/alice/')).toBe(true)
+      expect(cppblogHandler.match('http://www.cppblog.com/alice/', {})).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(cppblogHandler.match('http://www.cppblog.com/')).toBe(false)
+      expect(cppblogHandler.match('http://www.cppblog.com/', {})).toBe(false)
     })
   })
 
@@ -22,13 +22,13 @@ describe('cppblogHandler', () => {
         uri: 'http://www.cppblog.com/c+plus/rss.aspx',
         hint: { key: 'cppblog:posts', label: 'Posts' },
       }
-      const [feed] = await cppblogHandler.resolve(value)
+      const [feed] = await cppblogHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(cppblogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(cppblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts and comments feeds for a blog', () => {
@@ -44,7 +44,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should spell the user as the page links its feed', () => {
@@ -66,7 +66,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should follow the feed link when the URL is an alias of another blog', () => {
@@ -84,7 +84,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category page', () => {
@@ -104,7 +104,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the favorites feed first for a favorite page', () => {
@@ -124,7 +124,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

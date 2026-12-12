@@ -40,25 +40,35 @@ describe('friendicaHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin', friendicaHtml)).toBe(true)
+      const isMatch = friendicaHandler.match('https://example.com/profile/admin', {
+        content: friendicaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return true for profile URL with Friendica headers', () => {
       const value = 'https://example.com/profile/admin'
 
-      expect(friendicaHandler.match(value, '', friendicaHeaders)).toBe(true)
+      expect(friendicaHandler.match(value, { content: '', headers: friendicaHeaders })).toBe(true)
     })
 
     it('should return false without content or headers', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin')).toBe(false)
+      expect(friendicaHandler.match('https://example.com/profile/admin', {})).toBe(false)
     })
 
     it('should return false for non-Friendica content', () => {
-      expect(friendicaHandler.match('https://example.com/profile/admin', otherHtml)).toBe(false)
+      const isMatch = friendicaHandler.match('https://example.com/profile/admin', {
+        content: otherHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false for non-profile paths', () => {
-      expect(friendicaHandler.match('https://example.com/about', friendicaHtml)).toBe(false)
+      expect(friendicaHandler.match('https://example.com/about', { content: friendicaHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -69,7 +79,7 @@ describe('friendicaHandler', () => {
         uri: 'https://example.com/feed/c+plus',
         hint: { key: 'friendica:posts', label: 'Posts' },
       }
-      const [usernameFeed] = await friendicaHandler.resolve(value)
+      const [usernameFeed] = await friendicaHandler.resolve(value, {})
 
       expect(usernameFeed).toEqual(expected)
     })
@@ -95,11 +105,11 @@ describe('friendicaHandler', () => {
         },
       ]
 
-      expect(friendicaHandler.resolve(value)).toEqual(expected)
+      expect(friendicaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(friendicaHandler.resolve('https://example.com/about')).toHaveLength(0)
+      expect(friendicaHandler.resolve('https://example.com/about', {})).toHaveLength(0)
     })
   })
 })

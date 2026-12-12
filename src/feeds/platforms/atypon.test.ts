@@ -12,13 +12,13 @@ describe('atyponHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(atyponHandler.match(url)).toBe(expected)
+      expect(atyponHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(atyponHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(atyponHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return journal feed for journal page', () => {
@@ -34,7 +34,7 @@ describe('atyponHandler', () => {
         },
       ]
 
-      expect(atyponHandler.resolve(value)).toEqual(expected)
+      expect(atyponHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return journal and most cited feeds for Wiley journal page', () => {
@@ -54,7 +54,7 @@ describe('atyponHandler', () => {
         },
       ]
 
-      expect(atyponHandler.resolve(value)).toEqual(expected)
+      expect(atyponHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

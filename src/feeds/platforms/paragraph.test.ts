@@ -12,7 +12,7 @@ describe('paragraphHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(paragraphHandler.match(url)).toBe(expected)
+      expect(paragraphHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -26,7 +26,7 @@ describe('paragraphHandler', () => {
         },
       ]
 
-      expect(paragraphHandler.resolve(value)).toEqual(expected)
+      expect(paragraphHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -35,7 +35,7 @@ describe('paragraphHandler', () => {
         uri: 'https://paragraph.com/@c+plus/rss.xml',
         hint: { key: 'paragraph:blog', label: 'Blog' },
       }
-      const [blogFeed] = await paragraphHandler.resolve(value)
+      const [blogFeed] = await paragraphHandler.resolve(value, {})
 
       expect(blogFeed).toEqual(expected)
     })
@@ -43,7 +43,7 @@ describe('paragraphHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://paragraph.com/'
 
-      expect(paragraphHandler.resolve(value)).toHaveLength(0)
+      expect(paragraphHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -13,13 +13,13 @@ describe('wpengineHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(wpengineHandler.match(url)).toBe(expected)
+      expect(wpengineHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside WP Engine', () => {
-      expect(wpengineHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(wpengineHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the site feeds under the sub-path of a front page', () => {
@@ -71,7 +71,7 @@ describe('wpengineHandler', () => {
         },
       ]
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(expected)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(expected)
     })
 
     const subPathPostFeeds: Array<DiscoverUriEntry> = [
@@ -134,14 +134,14 @@ describe('wpengineHandler', () => {
         </html>
       `
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(subPathPostFeeds)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(subPathPostFeeds)
     })
 
     it('should read the sub-path as a post on a front page whose theme ships no body class', () => {
       const value = 'https://example.wpengine.com/resources/'
       const content = '<html><body></body></html>'
 
-      expect(wpengineHandler.resolve(value, content)).toEqual(subPathPostFeeds)
+      expect(wpengineHandler.resolve(value, { content })).toEqual(subPathPostFeeds)
     })
 
     it('should return feed URLs for blog', () => {
@@ -189,7 +189,7 @@ describe('wpengineHandler', () => {
         },
       ]
 
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
+      expect(wpengineHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category feed when on category page', () => {
@@ -261,7 +261,7 @@ describe('wpengineHandler', () => {
         },
       ]
 
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
+      expect(wpengineHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include post comments feeds for post URLs', () => {
@@ -323,7 +323,7 @@ describe('wpengineHandler', () => {
         },
       ]
 
-      expect(wpengineHandler.resolve(value)).toEqual(expected)
+      expect(wpengineHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

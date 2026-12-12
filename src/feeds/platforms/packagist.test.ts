@@ -7,17 +7,17 @@ import { packagistHandler } from './packagist.js'
 describe('packagistHandler', () => {
   describe('match', () => {
     it('should match a package page', () => {
-      expect(packagistHandler.match('https://packagist.org/packages/acme/logger')).toBe(true)
+      expect(packagistHandler.match('https://packagist.org/packages/acme/logger', {})).toBe(true)
     })
 
     it('should not match the JSON API', () => {
-      expect(packagistHandler.match('https://packagist.org/packages/list.json')).toBe(false)
+      expect(packagistHandler.match('https://packagist.org/packages/list.json', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Packagist', () => {
-      expect(packagistHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(packagistHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the releases and site-wide feeds for a package page', () => {
@@ -49,7 +49,7 @@ describe('packagistHandler', () => {
         },
       ]
 
-      expect(packagistHandler.resolve(value)).toEqual(expected)
+      expect(packagistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a package name as the page writes it', async () => {
@@ -58,7 +58,7 @@ describe('packagistHandler', () => {
         uri: 'https://packagist.org/feeds/package.acme/c+plus.rss',
         hint: { key: 'packagist:releases', label: 'Releases', format: 'rss' },
       }
-      const [releasesFeed] = await packagistHandler.resolve(value)
+      const [releasesFeed] = await packagistHandler.resolve(value, {})
 
       expect(releasesFeed).toEqual(expected)
     })
@@ -92,7 +92,7 @@ describe('packagistHandler', () => {
         },
       ]
 
-      expect(packagistHandler.resolve(value)).toEqual(expected)
+      expect(packagistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the extension and site-wide feeds for the extensions page', () => {
@@ -140,7 +140,7 @@ describe('packagistHandler', () => {
         },
       ]
 
-      expect(packagistHandler.resolve(value)).toEqual(expected)
+      expect(packagistHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site-wide feeds for the home page', () => {
@@ -164,7 +164,7 @@ describe('packagistHandler', () => {
         },
       ]
 
-      expect(packagistHandler.resolve(value)).toEqual(expected)
+      expect(packagistHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

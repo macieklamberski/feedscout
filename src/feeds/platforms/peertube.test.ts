@@ -17,11 +17,16 @@ describe('isPeertubeHeaders', () => {
 describe('peertubeHandler', () => {
   describe('match', () => {
     it('should match a PeerTube page', () => {
-      expect(peertubeHandler.match('https://example.org/c/channel', '', peertubeHeaders)).toBe(true)
+      const isMatch = peertubeHandler.match('https://example.org/c/channel', {
+        content: '',
+        headers: peertubeHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(peertubeHandler.match('https://example.org/c/channel')).toBe(false)
+      expect(peertubeHandler.match('https://example.org/c/channel', {})).toBe(false)
     })
   })
 
@@ -39,11 +44,11 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(peertubeHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(peertubeHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the channel and instance feeds', () => {
@@ -59,7 +64,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the podcast feed the channel page links', () => {
@@ -86,7 +91,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a podcast feed linked on another host', () => {
@@ -109,7 +114,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a podcast feed the channel page names only in an anchor', () => {
@@ -126,7 +131,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value, content)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the account feed on an account page', () => {
@@ -142,7 +147,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return only the instance feed elsewhere', () => {
@@ -154,7 +159,7 @@ describe('peertubeHandler', () => {
         },
       ]
 
-      expect(peertubeHandler.resolve(value)).toEqual(expected)
+      expect(peertubeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

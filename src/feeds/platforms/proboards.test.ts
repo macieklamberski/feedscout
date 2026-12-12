@@ -35,25 +35,33 @@ describe('isProboardsHtml', () => {
 describe('proboardsHandler', () => {
   describe('match', () => {
     it('should return true for a forum', () => {
-      expect(proboardsHandler.match('https://example.proboards.com/')).toBe(true)
+      expect(proboardsHandler.match('https://example.proboards.com/', {})).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(proboardsHandler.match('https://example.com/')).toBe(false)
+      expect(proboardsHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should return true for a custom domain carrying the core script', () => {
-      expect(proboardsHandler.match('https://forum.example.com/', coreScriptHtml)).toBe(true)
+      const isMatch = proboardsHandler.match('https://forum.example.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for www.proboards.com carrying the core script', () => {
-      expect(proboardsHandler.match('https://www.proboards.com/', coreScriptHtml)).toBe(false)
+      const isMatch = proboardsHandler.match('https://www.proboards.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for the www host', () => {
-      expect(proboardsHandler.resolve('https://www.proboards.com/')).toHaveLength(0)
+      expect(proboardsHandler.resolve('https://www.proboards.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a forum page', () => {
@@ -65,7 +73,7 @@ describe('proboardsHandler', () => {
         },
       ]
 
-      expect(proboardsHandler.resolve(value)).toEqual(expected)
+      expect(proboardsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -13,13 +13,13 @@ describe('livejournalHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(livejournalHandler.match(url)).toBe(expected)
+      expect(livejournalHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside LiveJournal', () => {
-      expect(livejournalHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(livejournalHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for blog', () => {
@@ -39,7 +39,7 @@ describe('livejournalHandler', () => {
         },
       ]
 
-      expect(livejournalHandler.resolve(value)).toEqual(expected)
+      expect(livejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for /tag/ paths', () => {
@@ -67,7 +67,7 @@ describe('livejournalHandler', () => {
         },
       ]
 
-      expect(livejournalHandler.resolve(value)).toEqual(expected)
+      expect(livejournalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep a percent-encoded tag encoded once', () => {
@@ -95,7 +95,7 @@ describe('livejournalHandler', () => {
         },
       ]
 
-      expect(livejournalHandler.resolve(value)).toEqual(expected)
+      expect(livejournalHandler.resolve(value, {})).toEqual(expected)
     })
   })
 
