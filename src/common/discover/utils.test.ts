@@ -1611,6 +1611,85 @@ describe('composeResolveUrlFn', () => {
 
     expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
   })
+
+  it('should resolve the URL as it arrived when repairUrlFn throws', () => {
+    const customResolveUrlFn = composeResolveUrlFn({
+      repairUrlFn: () => {
+        throw new Error('Repair URL error')
+      },
+    })
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed.xml'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should report a repairUrlFn throw to onError with the URL', () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Repair URL error')
+    const customResolveUrlFn = composeResolveUrlFn({
+      repairUrlFn: () => {
+        throw error
+      },
+      onError: (error, context) => {
+        reported.push([error, context])
+      },
+    })
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'resolveUrlFn', url: '/feed.xml' }],
+    ]
+
+    customResolveUrlFn('/feed.xml', 'https://example.com')
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should keep an absolute repaired URL when resolveUrlFn throws', () => {
+    const customResolveUrlFn = composeResolveUrlFn({
+      repairUrlFn: (url) => url.replace('htp://', 'http://'),
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    })
+    const value = 'htp://example.com/feed.xml'
+    const baseUrl = 'https://example.com'
+    const expected = 'http://example.com/feed.xml'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should drop a relative repaired URL when resolveUrlFn throws', () => {
+    const customResolveUrlFn = composeResolveUrlFn({
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    })
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should report a resolveUrlFn throw to onError with the URL', () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Resolve URL error')
+    const customResolveUrlFn = composeResolveUrlFn({
+      resolveUrlFn: () => {
+        throw error
+      },
+      onError: (error, context) => {
+        reported.push([error, context])
+      },
+    })
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'resolveUrlFn', url: '/feed.xml' }],
+    ]
+
+    customResolveUrlFn('/feed.xml', 'https://example.com')
+
+    expect(reported).toEqual(expected)
+  })
 })
 
 describe('composeLinkResolveUrlFn', () => {
@@ -1620,6 +1699,77 @@ describe('composeLinkResolveUrlFn', () => {
     const baseUrl = 'https://example.com/page'
 
     expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should resolve the link as the page wrote it when repairUrlFn throws', () => {
+    const resolveUrlFn = composeLinkResolveUrlFn({
+      repairUrlFn: () => {
+        throw new Error('Repair URL error')
+      },
+    })
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com/page'
+    const expected = 'https://example.com/feed.xml'
+
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should keep an absolute repaired link when resolveUrlFn throws', () => {
+    const resolveUrlFn = composeLinkResolveUrlFn({
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    })
+    const value = 'https://example.com/feed.xml'
+    const baseUrl = 'https://example.com/page'
+    const expected = 'https://example.com/feed.xml'
+
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should drop a relative repaired link when resolveUrlFn throws', () => {
+    const resolveUrlFn = composeLinkResolveUrlFn({
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    })
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com/page'
+
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should report a resolveUrlFn throw on a link to onError with the link', () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Resolve URL error')
+    const resolveUrlFn = composeLinkResolveUrlFn({
+      resolveUrlFn: () => {
+        throw error
+      },
+      onError: (error, context) => {
+        reported.push([error, context])
+      },
+    })
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'resolveUrlFn', url: '/feed.xml' }],
+    ]
+
+    resolveUrlFn('/feed.xml', 'https://example.com/page')
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should report nothing for a relative link with no base', () => {
+    const reported: Array<unknown> = []
+    const resolveUrlFn = composeLinkResolveUrlFn({
+      onError: (error) => {
+        reported.push(error)
+      },
+    })
+
+    resolveUrlFn('/js/theme.js', undefined)
+
+    expect(reported).toHaveLength(0)
   })
 })
 
