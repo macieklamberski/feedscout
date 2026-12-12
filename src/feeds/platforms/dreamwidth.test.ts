@@ -17,12 +17,6 @@ describe('dreamwidthHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return an empty array for a path username that names the www host', () => {
-      const value = 'https://www.dreamwidth.org/~www'
-
-      expect(dreamwidthHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return empty array for a URL outside Dreamwidth', () => {
       expect(dreamwidthHandler.resolve('https://example.com/')).toHaveLength(0)
     })

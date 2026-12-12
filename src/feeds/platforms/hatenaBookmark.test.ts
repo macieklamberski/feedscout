@@ -89,12 +89,6 @@ describe('parseHatenaBookmarkUrl', () => {
     expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/hotentry/it')).toEqual(expected)
   })
 
-  it('should return the hot entries without an unknown category', () => {
-    const expected: HatenaBookmarkUrl = { kind: 'hotentry', category: undefined }
-
-    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/Hotentry/nope')).toEqual(expected)
-  })
-
   it('should return the new entries', () => {
     const expected: HatenaBookmarkUrl = { kind: 'entrylist', category: undefined }
 

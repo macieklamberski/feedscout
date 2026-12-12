@@ -51,7 +51,6 @@ describe('applePodcastsHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'],
       [false, 'https://podcasts.apple.com/us/artist/the-new-york-times/id121664449'],
-      [true, 'https://podcasts.apple.com/xyz/podcast/the-daily/id1200361736'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

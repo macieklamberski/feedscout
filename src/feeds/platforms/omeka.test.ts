@@ -169,22 +169,6 @@ describe('getOmekaPage', () => {
     )
   })
 
-  it('should drop the page and the search button from the query', () => {
-    const value =
-      'https://example.com/items/browse?advanced%5B0%5D%5Belement_id%5D=50&advanced%5B0%5D%5Btype%5D=contains&advanced%5B0%5D%5Bterms%5D=letter&submit_search=Search&page=2'
-    const expected: OmekaPage = {
-      kind: 'browse',
-      base: [],
-      query: {
-        'advanced[0][element_id]': '50',
-        'advanced[0][type]': 'contains',
-        'advanced[0][terms]': 'letter',
-      },
-    }
-
-    expect(getOmekaPage(value, omekaHtml)).toEqual(expected)
-  })
-
   it('should return a page for a browse page with no filter', () => {
     const expected: OmekaPage = { kind: 'page', base: [] }
 

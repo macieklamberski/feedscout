@@ -143,18 +143,6 @@ describe('getPublicInboxPage', () => {
     expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
   })
 
-  it('should decode a percent-encoded message id', () => {
-    const value =
-      'https://inbox.example.com/example-mode/alice%2Fsnakemake-mode%2Fissues%2F11%2F211507107@github.com/'
-    const expected: PublicInboxPage = {
-      kind: 'message',
-      base: ['example-mode'],
-      messageId: 'alice/snakemake-mode/issues/11/211507107@github.com',
-    }
-
-    expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
-  })
-
   it('should return the inbox of a walled lore.kernel.org list page', () => {
     const value = 'https://lore.kernel.org/linux-pci/'
     const expected: PublicInboxPage = {

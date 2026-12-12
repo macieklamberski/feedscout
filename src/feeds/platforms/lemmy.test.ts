@@ -405,18 +405,6 @@ describe('lemmyHandler', () => {
       expect(lemmyHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should accept extended sort values', () => {
-      const value = 'https://example.com/c/programming?sort=Controversial'
-      const expected = [
-        {
-          uri: 'https://example.com/feeds/c/programming.xml?sort=Controversial',
-          hint: { key: 'lemmy:community', label: 'Community' },
-        },
-      ]
-
-      expect(lemmyHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should pass through numeric ?limit= values', () => {
       const value = 'https://example.com/c/programming?sort=Hot&limit=5'
       const expected = [

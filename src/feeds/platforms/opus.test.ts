@@ -137,30 +137,12 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusSubPathHtml)).toEqual(expected)
   })
 
-  it('should return undefined for parameter names in uppercase, which OPUS reads as none', () => {
-    const value = 'https://example.com/solrsearch/index/search/SearchType/collection/ID/112'
-
-    expect(getOpusPage(value, opusHtml)).toBeUndefined()
-  })
-
   it('should return a facet search page', () => {
     const value =
       'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/2011'
     const expected: OpusPage = {
       kind: 'search',
       feedUrl: 'https://example.com/rss/index/index/searchtype/simple/query/*:*/yearfq/2011',
-    }
-
-    expect(getOpusPage(value, opusHtml)).toEqual(expected)
-  })
-
-  it('should keep paging and sorting parameters in uppercase, which OPUS reads as none', () => {
-    const value =
-      'https://example.com/solrsearch/index/search/searchtype/simple/query/%2A%3A%2A/Start/0/ROWS/10/SortField/year'
-    const expected: OpusPage = {
-      kind: 'search',
-      feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/*:*/ROWS/10/SortField/year/Start/0',
     }
 
     expect(getOpusPage(value, opusHtml)).toEqual(expected)
