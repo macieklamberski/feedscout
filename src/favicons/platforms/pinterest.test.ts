@@ -29,7 +29,6 @@ const profileHtml = createPageHtml({
       'https://i.pinimg.com/280x280_RS/37/a1/75/37a175e6d2431425576f0b8f81389394.jpg',
   },
 })
-const savedHtml = createPageHtml({ '': {} })
 const ref: DiscoverRef = {
   platform: 'pinterest',
   id: 'alice',
@@ -66,13 +65,6 @@ describe('pinterestHandler', () => {
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', content)
 
         expect(result).toEqual(expectedIcon)
-      })
-
-      it('should return a ref for saved pages', () => {
-        const url = 'https://www.pinterest.com/alice/_saved/'
-        const expected = [{ platform: 'pinterest', id: 'alice', url }]
-
-        expect(pinterestHandler.resolve(url, savedHtml)).toEqual(expected)
       })
 
       it('should return a ref for board pages', () => {

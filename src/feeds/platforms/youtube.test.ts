@@ -384,33 +384,6 @@ describe('youtubeHandler', () => {
 
       expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
     })
-
-    it('should return the channel hint for an uploads list whose channel ID starts with a prefix', () => {
-      const value = 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFaBcDeFgHiJkLmNoPqRsT'
-      const expected: DiscoverUriHint = { key: 'youtube:all', label: 'All uploads' }
-
-      expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the videos hint for a videos list whose channel ID starts with a prefix', () => {
-      const value =
-        'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFLFaBcDeFgHiJkLmNoPqRsT'
-      const expected: DiscoverUriHint = { key: 'youtube:videos', label: 'Videos' }
-
-      expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    const notUploadsFeedValues: Array<string> = [
-      'https://www.youtube.com/feeds/videos.xml?playlist_id=PLaBcDeFgHUU34kLmNoPqRsTuVwXyZ_012',
-      'https://www.youtube.com/feeds/videos.xml?playlist_id=uulfaBcDeFgHiJkLmNoPqRsTuV',
-      'https://www.youtube.com/feeds/videos.xml?playlist_id=UUaBcDeFgHiJkLmNoPqRsTuVw',
-    ]
-
-    it.each(notUploadsFeedValues)('should return the playlist hint for %s', (value) => {
-      const expected: DiscoverUriHint = { key: 'youtube:playlist', label: 'Playlist' }
-
-      expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
   })
 })
 

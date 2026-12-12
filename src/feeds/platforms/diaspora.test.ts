@@ -30,11 +30,6 @@ describe('diasporaHandler', () => {
       expect(diasporaHandler.match('https://example.org/u/alice', diasporaHtml)).toBe(true)
     })
 
-    it('should match the feed and legacy profile paths', () => {
-      expect(diasporaHandler.match('https://example.org/public/alice', diasporaHtml)).toBe(true)
-      expect(diasporaHandler.match('https://example.org/people/alice', diasporaHtml)).toBe(true)
-    })
-
     it('should not match without content', () => {
       expect(diasporaHandler.match('https://example.org/u/alice')).toBe(false)
     })

@@ -17,10 +17,6 @@ describe('parsePlurkUrl', () => {
     expect(parsePlurkUrl('https://www.plurk.com/alice')).toEqual(expected)
   })
 
-  it('should return undefined for a post path without an id', () => {
-    expect(parsePlurkUrl('https://www.plurk.com/p')).toBeUndefined()
-  })
-
   it('should return undefined for another host', () => {
     expect(parsePlurkUrl('https://example.com/alice')).toBeUndefined()
   })

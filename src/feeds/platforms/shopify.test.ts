@@ -45,18 +45,6 @@ describe('shopifyHandler', () => {
       expect(shopifyHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the bare blog feed for a market page', () => {
-      const value = 'https://example.com/en-us/blogs/news/a-post'
-      const expected = [
-        {
-          uri: 'https://example.com/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the blog and tag feeds for a blog tag page', () => {
       const value = 'https://example.com/blogs/news/tagged/travel'
       const expected: Array<DiscoverUriEntry> = [

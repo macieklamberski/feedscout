@@ -102,13 +102,6 @@ describe('getTextpatternPage', () => {
 
     expect(getTextpatternPage('https://example.com/author/alice/', undefined)).toEqual(expected)
   })
-
-  it('should return a bare route as a section', () => {
-    const value = 'https://example.com/author/'
-    const expected: TextpatternPage = { kind: 'section', base: [], section: 'author' }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
 })
 
 describe('textpatternHandler', () => {

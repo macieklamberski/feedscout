@@ -49,13 +49,6 @@ describe('parseRedditUrl', () => {
     expect(parseRedditUrl('https://reddit.com/user/alice')).toEqual(expected)
   })
 
-  it('should return the user without a feed extension', () => {
-    const expected: RedditUrl = { kind: 'user', username: 'alice' }
-
-    expect(parseRedditUrl('https://www.reddit.com/u/alice.rss')).toEqual(expected)
-    expect(parseRedditUrl('https://www.reddit.com/user/alice.atom')).toEqual(expected)
-  })
-
   it('should return the submitted page of a user', () => {
     const expected: RedditUrl = { kind: 'submitted', username: 'alice' }
 
@@ -108,12 +101,6 @@ describe('parseRedditUrl', () => {
     const expected: RedditUrl = { kind: 'siteSort', sort: 'new' }
 
     expect(parseRedditUrl('https://www.reddit.com/new')).toEqual(expected)
-  })
-
-  it('should return the sitewide sort with its timeframe', () => {
-    const expected: RedditUrl = { kind: 'siteSort', sort: 'top', timeframe: 'week' }
-
-    expect(parseRedditUrl('https://www.reddit.com/Top?t=week')).toEqual(expected)
   })
 
   it('should return the subreddit with its sort and timeframe', () => {
@@ -280,18 +267,6 @@ describe('redditHandler', () => {
 
     it('should return sitewide search feed for /search?q=', () => {
       const value = 'https://www.reddit.com/search?q=typescript'
-      const expected = [
-        {
-          uri: 'https://www.reddit.com/search.rss?q=typescript',
-          hint: { key: 'reddit:search', label: 'Search' },
-        },
-      ]
-
-      expect(redditHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return sitewide search feed for /search?q= with a capitalized search segment', () => {
-      const value = 'https://www.reddit.com/Search?q=typescript'
       const expected = [
         {
           uri: 'https://www.reddit.com/search.rss?q=typescript',

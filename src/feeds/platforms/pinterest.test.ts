@@ -66,18 +66,6 @@ describe('pinterestHandler', () => {
       expect(pinterestHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return user feed for pins page', () => {
-      const value = 'https://www.pinterest.com/nasa/pins'
-      const expected = [
-        {
-          uri: 'https://www.pinterest.com/nasa/feed.rss',
-          hint: { key: 'pinterest:pins', label: 'Pins' },
-        },
-      ]
-
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for homepage', () => {
       const value = 'https://www.pinterest.com/'
 

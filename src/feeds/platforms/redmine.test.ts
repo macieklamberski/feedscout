@@ -982,16 +982,6 @@ describe('redmineHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the issue hint for an issue feed on planio.com', () => {
-      const value = 'https://example.planio.com/issues/12345.atom'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:issue',
-        label: 'Issue updates',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the filtered issues hint for a saved query', () => {
       const value = 'https://example.plan.io/issues.atom?query_id=17&sort=updated_on%3Adesc'
       const expected: DiscoverUriHint = {

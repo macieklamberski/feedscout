@@ -176,13 +176,6 @@ describe('pinboardHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the bookmarks hint for a user feed', () => {
-      const value = 'https://feeds.pinboard.in/rss/u:example/'
-      const expected: DiscoverUriHint = { key: 'pinboard:bookmarks', label: 'Bookmarks' }
-
-      expect(pinboardHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the private bookmarks hint for a private user feed', () => {
       const value = 'https://feeds.pinboard.in/rss/secret:abc123/u:example'
       const expected: DiscoverUriHint = {

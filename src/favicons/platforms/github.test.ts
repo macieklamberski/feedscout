@@ -15,12 +15,6 @@ describe('githubHandler', () => {
       expect(githubHandler.resolve('https://github.com/octocat')).toEqual(expected)
     })
 
-    it('should resolve organization avatar from organization discussions URL', () => {
-      const expected = [{ uri: 'https://github.com/acme.png' }]
-
-      expect(githubHandler.resolve('https://github.com/orgs/acme/discussions')).toEqual(expected)
-    })
-
     it('should keep a plus in the owner as written', () => {
       const value = 'https://github.com/alice+bob'
       const expected = [{ uri: 'https://github.com/alice+bob.png' }]

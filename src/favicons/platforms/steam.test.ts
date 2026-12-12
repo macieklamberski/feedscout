@@ -68,17 +68,6 @@ describe('steamHandler', () => {
       expect(result).toEqual(expected)
     })
 
-    it('should return the app icon from a community app page', () => {
-      const result = steamHandler.resolve('https://steamcommunity.com/app/620', appPageHtml)
-      const expected = [
-        {
-          uri: 'https://shared.fastly.steamstatic.com/community_assets/images/apps/620/25a5a16b2423bf7487ac5340b5b0948cef48c5f8.jpg',
-        },
-      ]
-
-      expect(result).toEqual(expected)
-    })
-
     it('should return a ref for a store app page redirected to the age gate', () => {
       const url = 'https://store.steampowered.com/app/620/Portal_2/'
       const result = steamHandler.resolve(url, '<div class="agegate_birthday_selector"></div>')

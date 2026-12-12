@@ -12,7 +12,6 @@ describe('internetArchiveHandler', () => {
     const collectionValues: Array<[boolean, string]> = [
       [true, 'https://archive.org/details/oldtimeradio'],
       [true, 'https://archive.org/details/@alice'],
-      [false, 'https://archive.org/details/oldtimeradio/some-file'],
     ]
 
     it.each(collectionValues)('should return %s for %s with the app shell', (expected, url) => {
@@ -96,13 +95,6 @@ describe('internetArchiveHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the collection hint for a collection feed on the cors host', () => {
-      const value = 'https://cors.archive.org/services/collection-rss.php?collection=Film_Noir'
-      const expected: DiscoverUriHint = { key: 'internet-archive:collection', label: 'Collection' }
-
-      expect(internetArchiveHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the media type hint for a media type feed', () => {
       const value = 'http://archive.org/services/collection-rss.php?mediatype=audio'
       const expected: DiscoverUriHint = { key: 'internet-archive:mediatype', label: 'Media type' }

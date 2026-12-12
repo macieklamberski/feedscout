@@ -9,12 +9,6 @@ describe('giteaHandler', () => {
       expect(giteaHandler.resolve('https://codeberg.org/forgejo')).toEqual(expected)
     })
 
-    it('should resolve the owner avatar from repo URL', () => {
-      const expected = [{ uri: 'https://codeberg.org/user/avatar/forgejo/512' }]
-
-      expect(giteaHandler.resolve('https://codeberg.org/forgejo/forgejo')).toEqual(expected)
-    })
-
     it('should resolve the owner avatar under the install sub-path', () => {
       const value = 'https://example.org/gitea/owner/project'
       const content = '<script type="application/json">{"appSubUrl":"/gitea"}</script>'

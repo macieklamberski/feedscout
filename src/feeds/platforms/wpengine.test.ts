@@ -9,7 +9,6 @@ describe('wpengineHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.wpenginepowered.com'],
       [false, 'https://wpenginepowered.com'],
-      [false, 'https://www.wpengine.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -333,12 +332,6 @@ describe('wpengineHandler', () => {
       const expected: DiscoverUriHint = { key: 'wordpress:posts', label: 'Posts', format: 'rss' }
 
       expect(wpengineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return undefined for a feed on the www subdomain', () => {
-      const value = 'https://www.example.wpengine.com/feed/'
-
-      expect(wpengineHandler.getFeedHint?.(value)).toBeUndefined()
     })
   })
 

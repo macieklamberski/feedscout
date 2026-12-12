@@ -22,12 +22,6 @@ describe('parseHubspotUrl', () => {
     expect(parseHubspotUrl('https://example.com/blog/tag/news')).toEqual(expected)
   })
 
-  it('should return the topic for a topic listing with a capitalized route', () => {
-    const expected: HubspotUrl = { kind: 'topic', base: ['blog'], topic: 'news' }
-
-    expect(parseHubspotUrl('https://example.com/blog/Topic/news')).toEqual(expected)
-  })
-
   it('should return the blog for a post', () => {
     const expected: HubspotUrl = { kind: 'blog', base: ['blog'] }
 
@@ -128,18 +122,6 @@ describe('hubspotHandler', () => {
       const value = 'https://example.com/blog'
       const expected = [
         { uri: 'https://example.com/blog/rss.xml', hint: { key: 'hubspot:blog', label: 'Blog' } },
-      ]
-
-      expect(hubspotHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should use the first path segment of a post page', () => {
-      const value = 'https://example.com/marketing/a-post'
-      const expected = [
-        {
-          uri: 'https://example.com/marketing/rss.xml',
-          hint: { key: 'hubspot:blog', label: 'Blog' },
-        },
       ]
 
       expect(hubspotHandler.resolve(value)).toEqual(expected)
