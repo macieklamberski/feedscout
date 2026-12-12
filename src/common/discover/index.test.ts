@@ -1007,7 +1007,7 @@ describe('discoverFeeds', () => {
       expect(contexts).toEqual(expectedContexts)
     })
 
-    it('should use the unresolved URL when resolveUrlFn is async', async () => {
+    it('should drop the URL when resolveUrlFn is async', async () => {
       const html = `
         <link rel="alternate" type="application/rss+xml" href="https://example.com/feed.xml">
       `
@@ -1024,7 +1024,7 @@ describe('discoverFeeds', () => {
         },
       )
 
-      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+      expect(value).toHaveLength(0)
     })
 
     it('should report an extractFn that throws on the input and keep discovering', async () => {

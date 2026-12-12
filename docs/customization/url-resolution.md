@@ -38,7 +38,7 @@ Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a pa
 // Resolved: http://example.com/feed.xml
 ```
 
-An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is kept as discovered and reported to `onError`.
+An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is reported to `onError` and dropped.
 
 ## Custom Repair
 
@@ -98,7 +98,7 @@ const hubs = await discoverHubs(url, {
 type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase.
+Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. A function that throws counts as one that returned its input unchanged: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase.
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 

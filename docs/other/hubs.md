@@ -37,7 +37,7 @@ Each result contains the hub and topic URLs:
 }
 ```
 
-Without a `rel="self"` link, `topic` falls back to the input URL. A hub found by two methods with the same topic is returned once.
+Without a `rel="self"` link, or with one that resolves to nothing, `topic` falls back to the input URL. A hub found by two methods with the same topic is returned once.
 
 ## Discovery Methods
 

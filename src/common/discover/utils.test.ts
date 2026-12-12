@@ -2312,20 +2312,77 @@ describe('normalizeUriEntry', () => {
     expect(result).toBeUndefined()
   })
 
-  it('should keep original string uri when resolveUrlFn returns undefined', () => {
+  it('should return undefined for a relative uri when resolveUrlFn returns undefined', () => {
     const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
     const value = { uri: '/feed.xml' }
-    const expected = { uri: '/feed.xml' }
 
-    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toEqual(expected)
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
   })
 
-  it('should keep original array uris when resolveUrlFn returns undefined', () => {
+  it('should return undefined for an absolute uri when resolveUrlFn returns undefined', () => {
+    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const value = { uri: 'https://example.com/feed.xml' }
+
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for array uris when resolveUrlFn returns undefined', () => {
     const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
     const value = { uri: ['/feed/', '?feed=rss'] }
-    const expected = { uri: ['/feed/', '?feed=rss'] }
 
-    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toEqual(expected)
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a relative uri when resolveUrlFn throws', () => {
+    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+      throw new Error('Resolve URL error')
+    }
+    const value = { uri: '/feed.xml' }
+
+    expect(normalizeUriEntry(value, throwingResolveUrlFn, undefined)).toBeUndefined()
+  })
+
+  it('should keep an absolute uri when resolveUrlFn throws', () => {
+    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+      throw new Error('Resolve URL error')
+    }
+    const value = { uri: 'https://example.com/feed.xml' }
+    const expected = { uri: 'https://example.com/feed.xml' }
+
+    expect(normalizeUriEntry(value, throwingResolveUrlFn, undefined)).toEqual(expected)
+  })
+
+  it('should keep only the absolute alternatives when resolveUrlFn throws', () => {
+    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+      throw new Error('Resolve URL error')
+    }
+    const value = { uri: ['/feed/', 'https://example.com/?feed=rss'] }
+    const expected = { uri: ['https://example.com/?feed=rss'] }
+
+    expect(normalizeUriEntry(value, throwingResolveUrlFn, undefined)).toEqual(expected)
+  })
+
+  it('should report a resolveUrlFn throw to onError with the uri', () => {
+    const contexts: Array<DiscoverErrorContext> = []
+    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+      throw new Error('Resolve URL error')
+    }
+    const value = { uri: '/feed.xml' }
+    const expectedContexts: Array<DiscoverErrorContext> = [
+      { phase: 'resolveUrlFn', url: '/feed.xml' },
+    ]
+
+    normalizeUriEntry(value, throwingResolveUrlFn, undefined, (_error, context) => {
+      contexts.push(context)
+    })
+
+    expect(contexts).toEqual(expectedContexts)
+  })
+
+  it('should return undefined for a relative uri the default cannot resolve with no base', () => {
+    const value = { uri: '/feed.xml' }
+
+    expect(normalizeUriEntry(value, defaultResolveUrlFn, undefined)).toBeUndefined()
   })
 })
 

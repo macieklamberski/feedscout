@@ -8,6 +8,7 @@ import {
   isFunction,
   isHttpUrl,
   isObject,
+  isPresent,
   isString,
   parseUrl,
   resolveFeedScheme,
@@ -153,21 +154,34 @@ export const attempt = <TValue, TFallback>(
 
 const fileExtensionRegex = /\.([^./]+)$/
 
-// A URI that parses with another scheme, such as a `javascript:` or `mailto:` link, cannot be
-// fetched. One that does not parse is kept as discovered, as a resolver that answers nothing
-// leaves it. A file with an ignored extension is skipped, as validating it downloads the whole file.
+// A resolve that throws counts as one that returned its input unchanged, and the throw is reported.
+// The answer is kept only when it is an absolute http(s) URL, so a URI the resolve answers nothing
+// for, a relative one or one with another scheme, such as a `javascript:` link, is dropped.
+export const resolveDiscoveredUri = (
+  uri: string,
+  resolveUrlFn: DiscoverResolveUrlFn,
+  baseUrl: string | undefined,
+  onError?: DiscoverOnErrorFn,
+): string | undefined => {
+  let resolvedUri: string | undefined
+
+  try {
+    resolvedUri = resolveUrlFn(uri, baseUrl)
+  } catch (error) {
+    reportError(onError, error, { phase: 'resolveUrlFn', url: uri })
+    resolvedUri = uri
+  }
+
+  if (!resolvedUri || !isHttpUrl(resolvedUri)) {
+    return
+  }
+
+  return resolvedUri
+}
+
+// A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
-  const url = parseUrl(uri)
-
-  if (!url) {
-    return true
-  }
-
-  if (!isHttpUrl(uri)) {
-    return false
-  }
-
-  const extension = url.pathname.match(fileExtensionRegex)?.[1]
+  const extension = parseUrl(uri)?.pathname.match(fileExtensionRegex)?.[1]
 
   return !isAnyOf(extension, ignoredExtensions)
 }
@@ -182,9 +196,9 @@ export const normalizeUriEntry = (
   const { uri } = entry
 
   if (isString(uri)) {
-    const resolvedUri = attempt(() => resolveUrlFn(uri, baseUrl), uri, 'resolveUrlFn', onError)
+    const resolvedUri = resolveDiscoveredUri(uri, resolveUrlFn, baseUrl, onError)
 
-    if (!isFetchableUri(resolvedUri, ignoredExtensions)) {
+    if (!resolvedUri || !isFetchableUri(resolvedUri, ignoredExtensions)) {
       return
     }
 
@@ -194,9 +208,9 @@ export const normalizeUriEntry = (
     }
   }
 
-  const resolvedUris = uri.map((alternative) => {
-    return attempt(() => resolveUrlFn(alternative, baseUrl), alternative, 'resolveUrlFn', onError)
-  })
+  const resolvedUris = uri
+    .map((alternative) => resolveDiscoveredUri(alternative, resolveUrlFn, baseUrl, onError))
+    .filter(isPresent)
   const fetchableUris = resolvedUris.filter((resolvedUri) => {
     return isFetchableUri(resolvedUri, ignoredExtensions)
   })
