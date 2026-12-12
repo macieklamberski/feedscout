@@ -70,11 +70,11 @@ export const getOpencartJournalPage = (
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getOpencartJournalPage(url, content)
 
     if (!page) {

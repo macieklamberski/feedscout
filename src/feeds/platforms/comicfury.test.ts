@@ -12,7 +12,7 @@ describe('comicfuryHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(comicfuryHandler.match(url)).toBe(expected)
+      expect(comicfuryHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -26,7 +26,7 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the comic feed on thecomicseries.com for a profile', () => {
@@ -38,7 +38,7 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the reader feed for a reader page', () => {
@@ -50,11 +50,11 @@ describe('comicfuryHandler', () => {
         },
       ]
 
-      expect(comicfuryHandler.resolve(value)).toEqual(expected)
+      expect(comicfuryHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for a URL outside ComicFury', () => {
-      expect(comicfuryHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(comicfuryHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

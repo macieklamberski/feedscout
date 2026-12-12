@@ -15,7 +15,7 @@ export const isOdooHeaders = (headers: Headers): boolean => {
 }
 
 export const odooHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isOdooHeaders }, url)) {
       return false
     }

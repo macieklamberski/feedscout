@@ -91,11 +91,11 @@ const createCompanyPage = (src: string): string => {
 describe('habrHandler', () => {
   describe('match', () => {
     it('should match hub pages', () => {
-      expect(habrHandler.match('https://habr.com/ru/hubs/javascript/')).toBe(true)
+      expect(habrHandler.match('https://habr.com/ru/hubs/javascript/', {})).toBe(true)
     })
 
     it('should not match the article list', () => {
-      expect(habrHandler.match('https://habr.com/ru/articles/')).toBe(false)
+      expect(habrHandler.match('https://habr.com/ru/articles/', {})).toBe(false)
     })
   })
 
@@ -103,7 +103,9 @@ describe('habrHandler', () => {
     describe('happy paths', () => {
       it('should return the hub icon from the hub card', async () => {
         const content = createHubPage(hubIcon)
-        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', {
+          content,
+        })
         const expected = [{ uri: hubIcon }]
 
         expect(result).toEqual(expected)
@@ -114,7 +116,9 @@ describe('habrHandler', () => {
           'class="tm-hub-card__avatar"',
           'class="tm-hub-card__avatar tm-hub-card__avatar_small"',
         )
-        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', {
+          content,
+        })
         const expected = [{ uri: hubIcon }]
 
         expect(result).toEqual(expected)
@@ -122,7 +126,7 @@ describe('habrHandler', () => {
 
       it('should return the user avatar from the user card', async () => {
         const content = createUserPage(userAvatar)
-        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', { content })
         const expected = [{ uri: userAvatar }]
 
         expect(result).toEqual(expected)
@@ -131,7 +135,7 @@ describe('habrHandler', () => {
       it('should return the company logo from the company card', async () => {
         const value = 'https://habr.com/ru/companies/example/articles/'
         const content = createCompanyPage(companyLogo)
-        const result = await habrHandler.resolve(value, content)
+        const result = await habrHandler.resolve(value, { content })
         const expected = [{ uri: companyLogo }]
 
         expect(result).toEqual(expected)
@@ -140,7 +144,7 @@ describe('habrHandler', () => {
       it('should return the company logo from the company card on a company article', async () => {
         const value = 'https://habr.com/ru/companies/example/articles/123456/'
         const content = createCompanyPage(companyLogo)
-        const result = await habrHandler.resolve(value, content)
+        const result = await habrHandler.resolve(value, { content })
         const expected = [{ uri: companyLogo }]
 
         expect(result).toEqual(expected)
@@ -149,21 +153,21 @@ describe('habrHandler', () => {
 
     describe('sad paths', () => {
       it('should return empty array when content is missing', async () => {
-        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/')
+        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', {})
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the user has the placeholder avatar', async () => {
         const content = createUserPage(placeholder)
-        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', { content })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array when the page has no card', async () => {
         const content = '<html><head><title>Habr</title></head></html>'
-        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/users/alice/', { content })
 
         expect(result).toHaveLength(0)
       })
@@ -173,14 +177,18 @@ describe('habrHandler', () => {
       it('should not return an author avatar when the hub card has no image', async () => {
         const hubCard = '<div class="tm-hub-card__avatar"><div class="tm-entity-image"></div></div>'
         const content = `${hubCard}${authorCard.trim()}`
-        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', {
+          content,
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should not read the user card on hub pages', async () => {
         const content = createUserPage(userAvatar)
-        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', content)
+        const result = await habrHandler.resolve('https://habr.com/ru/hubs/javascript/', {
+          content,
+        })
 
         expect(result).toHaveLength(0)
       })

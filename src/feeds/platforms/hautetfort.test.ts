@@ -12,7 +12,7 @@ describe('hautetfortHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hautetfortHandler.match(url)).toBe(expected)
+      expect(hautetfortHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -23,13 +23,13 @@ describe('hautetfortHandler', () => {
         uri: 'http://alice.hautetfort.com/c+plus/index.rss',
         hint: { key: 'hautetfort:category', label: 'Category' },
       }
-      const [categoryFeed] = await hautetfortHandler.resolve(value)
+      const [categoryFeed] = await hautetfortHandler.resolve(value, {})
 
       expect(categoryFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside the platform', () => {
-      expect(hautetfortHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hautetfortHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the blog feeds on http for a blog page', () => {
@@ -45,7 +45,7 @@ describe('hautetfortHandler', () => {
         },
       ]
 
-      expect(hautetfortHandler.resolve(value)).toEqual(expected)
+      expect(hautetfortHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category feed and the blog feeds for a category page', () => {
@@ -65,7 +65,7 @@ describe('hautetfortHandler', () => {
         },
       ]
 
-      expect(hautetfortHandler.resolve(value)).toEqual(expected)
+      expect(hautetfortHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

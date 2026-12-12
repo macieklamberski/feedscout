@@ -7,11 +7,13 @@ import { rakutenBlogHandler } from './rakutenBlog.js'
 describe('rakutenBlogHandler', () => {
   describe('match', () => {
     it('should match a blog URL', () => {
-      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/another/')).toBe(true)
+      expect(rakutenBlogHandler.match('https://plaza.rakuten.co.jp/another/', {})).toBe(true)
     })
 
     it('should not match the feed host', () => {
-      expect(rakutenBlogHandler.match('https://api.plaza.rakuten.ne.jp/example/rss/')).toBe(false)
+      expect(rakutenBlogHandler.match('https://api.plaza.rakuten.ne.jp/example/rss/', {})).toBe(
+        false,
+      )
     })
   })
 
@@ -25,7 +27,7 @@ describe('rakutenBlogHandler', () => {
         },
       ]
 
-      expect(rakutenBlogHandler.resolve(value)).toEqual(expected)
+      expect(rakutenBlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -34,13 +36,13 @@ describe('rakutenBlogHandler', () => {
         uri: 'https://api.plaza.rakuten.ne.jp/alice+bob/rss/',
         hint: { key: 'rakuten-blog:posts', label: 'Posts' },
       }
-      const [postsFeed] = await rakutenBlogHandler.resolve(value)
+      const [postsFeed] = await rakutenBlogHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Rakuten Blog', () => {
-      expect(rakutenBlogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(rakutenBlogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

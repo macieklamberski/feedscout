@@ -10,13 +10,13 @@ describe('bingHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bingHandler.match(url)).toBe(expected)
+      expect(bingHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Bing', () => {
-      expect(bingHandler.resolve('https://example.com/search?q=feedscout')).toHaveLength(0)
+      expect(bingHandler.resolve('https://example.com/search?q=feedscout', {})).toHaveLength(0)
     })
 
     it('should return the search feed for a search page', () => {
@@ -28,7 +28,7 @@ describe('bingHandler', () => {
         },
       ]
 
-      expect(bingHandler.resolve(value)).toEqual(expected)
+      expect(bingHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the news search feed for a news search page', () => {
@@ -40,7 +40,7 @@ describe('bingHandler', () => {
         },
       ]
 
-      expect(bingHandler.resolve(value)).toEqual(expected)
+      expect(bingHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

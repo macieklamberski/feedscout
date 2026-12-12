@@ -9,17 +9,17 @@ describe('mailArchiveHandler', () => {
     it('should match a message page', () => {
       const value = 'https://www.mail-archive.com/gnupg-users@gnupg.org/msg43000.html'
 
-      expect(mailArchiveHandler.match(value)).toBe(true)
+      expect(mailArchiveHandler.match(value, {})).toBe(true)
     })
 
     it('should not match a site page', () => {
-      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html')).toBe(false)
+      expect(mailArchiveHandler.match('https://www.mail-archive.com/faq.html', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside The Mail Archive', () => {
-      expect(mailArchiveHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(mailArchiveHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should keep the plus of a list address as the page writes it', async () => {
@@ -28,7 +28,7 @@ describe('mailArchiveHandler', () => {
         uri: 'https://www.mail-archive.com/c+plus@example.com/maillist.xml',
         hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rss' },
       }
-      const [listFeed] = await mailArchiveHandler.resolve(value)
+      const [listFeed] = await mailArchiveHandler.resolve(value, {})
 
       expect(listFeed).toEqual(expected)
     })
@@ -46,7 +46,7 @@ describe('mailArchiveHandler', () => {
         },
       ]
 
-      expect(mailArchiveHandler.resolve(value)).toEqual(expected)
+      expect(mailArchiveHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -32,7 +32,7 @@ describe('togetterHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(togetterHandler.match(url)).toBe(expected)
+      expect(togetterHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -42,7 +42,11 @@ describe('togetterHandler', () => {
         const value = createProfilePage('https://pbs.twimg.com/profile_images/123/abc_normal.jpg')
         const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg' }]
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should return the avatar from a JSON-LD script with another attribute', () => {
@@ -61,7 +65,11 @@ describe('togetterHandler', () => {
         `
         const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.png' }]
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should return the avatar from a single JSON-LD object', () => {
@@ -75,25 +83,37 @@ describe('togetterHandler', () => {
         const value = `<script type="application/ld+json">${jsonLd}</script>`
         const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.png' }]
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array without content', () => {
-        expect(togetterHandler.resolve('https://togetter.com/id/example')).toHaveLength(0)
+        expect(togetterHandler.resolve('https://togetter.com/id/example', {})).toHaveLength(0)
       })
 
       it('should return empty array without JSON-LD', () => {
         const value = '<html><head><title>Example</title></head></html>'
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toHaveLength(0)
       })
 
       it('should return empty array for invalid JSON-LD', () => {
         const value = '<script type="application/ld+json">{not json</script>'
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toHaveLength(0)
       })
 
       it('should return empty array when mainEntity has no image', () => {
@@ -103,7 +123,11 @@ describe('togetterHandler', () => {
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toHaveLength(0)
       })
 
       it('should return empty array when no item is a ProfilePage', () => {
@@ -116,7 +140,11 @@ describe('togetterHandler', () => {
         })
         const value = `<script type="application/ld+json">${jsonLd}</script>`
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toHaveLength(0)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toHaveLength(0)
       })
     })
 
@@ -125,7 +153,11 @@ describe('togetterHandler', () => {
         const value = createProfilePage('https://pbs.twimg.com/profile_images/123/abc.jpg')
         const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc.jpg' }]
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should read the ProfilePage after an invalid JSON-LD block', () => {
@@ -135,7 +167,11 @@ describe('togetterHandler', () => {
         const value = `<script type="application/ld+json">{not json</script>${profilePage}`
         const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg' }]
 
-        expect(togetterHandler.resolve('https://togetter.com/id/example', value)).toEqual(expected)
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
       })
     })
   })

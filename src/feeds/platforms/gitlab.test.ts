@@ -106,47 +106,57 @@ describe('parseGitlabUrl', () => {
 describe('gitlabHandler', () => {
   describe('match', () => {
     it('should match a gitlab.com URL without content', () => {
-      expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.com/gitlab-org', {})).toBe(true)
     })
 
     it('should not match a guide page on a site named after GitLab', () => {
       const value = 'https://gitlabtips.example.org/guides/ci-cache'
       const content = '<meta property="og:site_name" content="GitLab Tips">'
 
-      expect(gitlabHandler.match(value, content)).toBe(false)
+      expect(gitlabHandler.match(value, { content })).toBe(false)
     })
 
     it('should not match a blog post on a GitLab-owned subdomain', () => {
       const value = 'https://about.gitlab.com/blog/2024/05/01/some-post/'
       const content = '<meta property="og:site_name" content="GitLab">'
 
-      expect(gitlabHandler.match(value, content)).toBe(false)
+      expect(gitlabHandler.match(value, { content })).toBe(false)
     })
 
     it('should match self-hosted project path with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/repo', selfHostedHtml)).toBe(true)
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/user/repo', {
+        content: selfHostedHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match self-hosted project path with GitLab header', () => {
       const value = 'https://gitlab.example.com/user/repo'
 
-      expect(gitlabHandler.match(value, '', selfHostedHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { content: '', headers: selfHostedHeaders })).toBe(true)
     })
 
     it('should match self-hosted instance with non-GitLab content but GitLab header', () => {
       const value = 'https://gitlab.example.com/user/repo'
       const content = '<html><head><title>Projects</title></head></html>'
 
-      expect(gitlabHandler.match(value, content, selfHostedHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { content, headers: selfHostedHeaders })).toBe(true)
     })
 
     it('should not match a self-hosted page with only og:site_name GitLab', () => {
-      expect(gitlabHandler.match('https://example.com/group', siteNameHtml)).toBe(false)
-      expect(gitlabHandler.match('https://example.com/group/project', siteNameHtml)).toBe(false)
+      expect(gitlabHandler.match('https://example.com/group', { content: siteNameHtml })).toBe(
+        false,
+      )
+      const isMatch = gitlabHandler.match('https://example.com/group/project', {
+        content: siteNameHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match self-hosted without content or headers', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/repo')).toBe(false)
+      expect(gitlabHandler.match('https://gitlab.example.com/user/repo', {})).toBe(false)
     })
   })
 
@@ -157,7 +167,7 @@ describe('gitlabHandler', () => {
         uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
         hint: { key: 'gitlab:releases', label: 'Releases' },
       }
-      const [projectFeed] = await gitlabHandler.resolve(value)
+      const [projectFeed] = await gitlabHandler.resolve(value, {})
 
       expect(projectFeed).toEqual(expected)
     })
@@ -171,7 +181,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
+      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return releases, tags, issues, merge requests, and activity feeds for repo page', () => {
@@ -199,7 +209,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
+      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return branch commits feed for /-/commits/{branch}', () => {
@@ -231,7 +241,7 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
+      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep self-hosted origin in resolved feeds', () => {
@@ -243,14 +253,14 @@ describe('gitlabHandler', () => {
         },
       ]
 
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
+      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return no feeds for the site root', () => {
       const value = 'https://gitlab.com/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(gitlabHandler.resolve(value)).toEqual(expected)
+      expect(gitlabHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

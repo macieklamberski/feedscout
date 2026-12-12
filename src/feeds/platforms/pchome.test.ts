@@ -7,17 +7,17 @@ import { pchomeHandler } from './pchome.js'
 describe('pchomeHandler', () => {
   describe('match', () => {
     it('should match a paper page', () => {
-      expect(pchomeHandler.match('https://mypaper.pchome.com.tw/alice')).toBe(true)
+      expect(pchomeHandler.match('https://mypaper.pchome.com.tw/alice', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(pchomeHandler.match('https://example.com/alice')).toBe(false)
+      expect(pchomeHandler.match('https://example.com/alice', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside PChome', () => {
-      expect(pchomeHandler.resolve('https://example.com/alice')).toHaveLength(0)
+      expect(pchomeHandler.resolve('https://example.com/alice', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a paper page', () => {
@@ -29,7 +29,7 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve(value)).toEqual(expected)
+      expect(pchomeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the category and posts feeds for a category page', () => {
@@ -45,7 +45,7 @@ describe('pchomeHandler', () => {
         },
       ]
 
-      expect(pchomeHandler.resolve(value)).toEqual(expected)
+      expect(pchomeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -12,7 +12,7 @@ describe('podcloudHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, value) => {
-      expect(podcloudHandler.match(value)).toBe(expected)
+      expect(podcloudHandler.match(value, {})).toBe(expected)
     })
   })
 
@@ -20,7 +20,7 @@ describe('podcloudHandler', () => {
     it('should return empty array for a URL outside the platform', () => {
       const value = 'https://example.com/'
 
-      expect(podcloudHandler.resolve(value)).toHaveLength(0)
+      expect(podcloudHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the show feed for an episode page', () => {
@@ -32,7 +32,7 @@ describe('podcloudHandler', () => {
         },
       ]
 
-      expect(podcloudHandler.resolve(value)).toEqual(expected)
+      expect(podcloudHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

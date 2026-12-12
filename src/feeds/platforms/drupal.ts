@@ -56,7 +56,7 @@ export const getDrupalPage = (url: string, content: string | undefined): DrupalP
 }
 
 export const drupalHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     // GCS-web sites run on Drupal, and the GCS-web handler emits their feeds.
     if (isGcsWebPage(url, content)) {
       return false
@@ -65,7 +65,7 @@ export const drupalHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isDrupalHtml, headers: isDrupalHeaders }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getDrupalPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

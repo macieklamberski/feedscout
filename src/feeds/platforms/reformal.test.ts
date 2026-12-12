@@ -7,11 +7,11 @@ import { reformalHandler } from './reformal.js'
 describe('reformalHandler', () => {
   describe('match', () => {
     it('should match a project subdomain', () => {
-      expect(reformalHandler.match('https://example.reformal.ru/')).toBe(true)
+      expect(reformalHandler.match('https://example.reformal.ru/', {})).toBe(true)
     })
 
     it('should not match another informer.com host', () => {
-      expect(reformalHandler.match('https://example.informer.com/')).toBe(false)
+      expect(reformalHandler.match('https://example.informer.com/', {})).toBe(false)
     })
   })
 
@@ -25,11 +25,11 @@ describe('reformalHandler', () => {
         },
       ]
 
-      expect(reformalHandler.resolve(value)).toEqual(expected)
+      expect(reformalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Reformal', () => {
-      expect(reformalHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(reformalHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

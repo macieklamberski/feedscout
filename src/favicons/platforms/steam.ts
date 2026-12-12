@@ -31,7 +31,7 @@ export const steamHandler: PlatformHandler = {
   },
 
   // Age-gated store pages and store app news pages carry no app icon in their markup.
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const appIcon = findAppIcon(content)
 
     if (appIcon) {

@@ -115,13 +115,16 @@ describe('getSportadminPage', () => {
 describe('sportadminHandler', () => {
   describe('match', () => {
     it('should return true for a club page', () => {
-      expect(sportadminHandler.match('https://exampleclub.web.sportadmin.se/start/?ID=2000')).toBe(
-        true,
+      const isMatch = sportadminHandler.match(
+        'https://exampleclub.web.sportadmin.se/start/?ID=2000',
+        {},
       )
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for another host', () => {
-      expect(sportadminHandler.match('https://example.com/start/?ID=2000')).toBe(false)
+      expect(sportadminHandler.match('https://example.com/start/?ID=2000', {})).toBe(false)
     })
   })
 
@@ -139,7 +142,7 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: teamContent })).toEqual(expected)
     })
 
     it('should return the club news feed for the home page', () => {
@@ -151,11 +154,13 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, homeContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: homeContent })).toEqual(expected)
     })
 
     it('should return no feeds for another host', () => {
-      expect(sportadminHandler.resolve('https://example.com/', teamContent)).toHaveLength(0)
+      const entries = sportadminHandler.resolve('https://example.com/', { content: teamContent })
+
+      expect(entries).toHaveLength(0)
     })
   })
 

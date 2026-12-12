@@ -12,7 +12,7 @@ describe('githubHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(githubHandler.match(url)).toBe(expected)
+      expect(githubHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -38,7 +38,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return releases, commits, and tags feeds for repository', () => {
@@ -58,7 +58,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include wiki feed when on wiki page', () => {
@@ -82,7 +82,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include branch-specific commits feed when on branch page', () => {
@@ -106,7 +106,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include discussions feed when on discussions page', () => {
@@ -130,7 +130,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on category page', () => {
@@ -158,7 +158,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the discussions feed for an organization discussions page', () => {
@@ -170,7 +170,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category-scoped discussion feed when on organization category page', () => {
@@ -186,7 +186,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user activity feed for user profile page', () => {
@@ -198,7 +198,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include file-specific commits feed when viewing a file', () => {
@@ -222,7 +222,7 @@ describe('githubHandler', () => {
         },
       ]
 
-      expect(githubHandler.resolve(value)).toEqual(expected)
+      expect(githubHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

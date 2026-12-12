@@ -10,11 +10,11 @@ describe('webtoonsHandler', () => {
     it('should match a series page', () => {
       const value = 'https://www.webtoons.com/en/fantasy/example-series/list?title_no=95'
 
-      expect(webtoonsHandler.match(value)).toBe(true)
+      expect(webtoonsHandler.match(value, {})).toBe(true)
     })
 
     it('should not match the homepage', () => {
-      expect(webtoonsHandler.match('https://www.webtoons.com/en/')).toBe(false)
+      expect(webtoonsHandler.match('https://www.webtoons.com/en/', {})).toBe(false)
     })
   })
 
@@ -28,7 +28,7 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value)).toEqual(expected)
+      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a series name as the page writes it', async () => {
@@ -37,7 +37,7 @@ describe('webtoonsHandler', () => {
         uri: 'https://www.webtoons.com/en/fantasy/c+plus/rss?title_no=95',
         hint: { key: 'webtoons:series', label: 'Series' },
       }
-      const [seriesFeed] = await webtoonsHandler.resolve(value)
+      const [seriesFeed] = await webtoonsHandler.resolve(value, {})
 
       expect(seriesFeed).toEqual(expected)
     })
@@ -51,11 +51,11 @@ describe('webtoonsHandler', () => {
         },
       ]
 
-      expect(webtoonsHandler.resolve(value)).toEqual(expected)
+      expect(webtoonsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return nothing for a URL outside a series', () => {
-      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/')).toHaveLength(0)
+      expect(webtoonsHandler.resolve('https://www.webtoons.com/en/', {})).toHaveLength(0)
     })
   })
 

@@ -33,21 +33,29 @@ const channelAvatars = JSON.stringify({
 describe('peertubeHandler', () => {
   describe('match', () => {
     it('should match channel page with PeerTube header', () => {
-      expect(peertubeHandler.match('https://example.com/c/news', '', peertubeHeaders)).toBe(true)
+      const isMatch = peertubeHandler.match('https://example.com/c/news', {
+        headers: peertubeHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match video page with PeerTube header', () => {
-      expect(peertubeHandler.match('https://example.com/w/abc123', '', peertubeHeaders)).toBe(false)
+      const isMatch = peertubeHandler.match('https://example.com/w/abc123', {
+        headers: peertubeHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match channel page without PeerTube header', () => {
       const headers = new Headers({ 'x-powered-by': 'Express' })
 
-      expect(peertubeHandler.match('https://example.com/c/news', '', headers)).toBe(false)
+      expect(peertubeHandler.match('https://example.com/c/news', { headers })).toBe(false)
     })
 
     it('should not match without headers', () => {
-      expect(peertubeHandler.match('https://example.com/c/news')).toBe(false)
+      expect(peertubeHandler.match('https://example.com/c/news', {})).toBe(false)
     })
   })
 
@@ -62,7 +70,9 @@ describe('peertubeHandler', () => {
         `
         const expected = [{ uri: 'https://example.com/lazy-static/avatars/abc.png' }]
 
-        expect(peertubeHandler.resolve('https://example.com/c/news', value)).toEqual(expected)
+        expect(peertubeHandler.resolve('https://example.com/c/news', { content: value })).toEqual(
+          expected,
+        )
       })
 
       it('should resolve account avatar from og:image', () => {
@@ -74,7 +84,9 @@ describe('peertubeHandler', () => {
         `
         const expected = [{ uri: 'https://example.com/lazy-static/avatars/def.jpg' }]
 
-        expect(peertubeHandler.resolve('https://example.com/a/alice', value)).toEqual(expected)
+        expect(peertubeHandler.resolve('https://example.com/a/alice', { content: value })).toEqual(
+          expected,
+        )
       })
 
       it('should drop the query from an og:image avatar', () => {
@@ -86,27 +98,29 @@ describe('peertubeHandler', () => {
         `
         const expected = [{ uri: 'https://example.com/lazy-static/avatars/abc.png' }]
 
-        expect(peertubeHandler.resolve('https://example.com/c/news', value)).toEqual(expected)
+        expect(peertubeHandler.resolve('https://example.com/c/news', { content: value })).toEqual(
+          expected,
+        )
       })
 
       it('should return a channel ref without content', () => {
         const url = 'https://example.com/c/news'
         const expected = [createRef(url, 'c/news')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return an account ref without content', () => {
         const url = 'https://example.com/a/alice'
         const expected = [createRef(url, 'a/alice')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(url, {})).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for a video page', () => {
-        expect(peertubeHandler.resolve('https://example.com/w/abc123')).toHaveLength(0)
+        expect(peertubeHandler.resolve('https://example.com/w/abc123', {})).toHaveLength(0)
       })
     })
 
@@ -115,7 +129,7 @@ describe('peertubeHandler', () => {
         const url = 'https://example.com/c/news'
         const expected = [createRef(url, 'c/news')]
 
-        expect(peertubeHandler.resolve(url, '<html></html>')).toEqual(expected)
+        expect(peertubeHandler.resolve(url, { content: '<html></html>' })).toEqual(expected)
       })
     })
   })

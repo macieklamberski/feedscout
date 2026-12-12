@@ -26,11 +26,11 @@ const userApiUrl =
 describe('blueskyHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(blueskyHandler.match('https://bsky.app/profile/user.bsky.social')).toBe(true)
+      expect(blueskyHandler.match('https://bsky.app/profile/user.bsky.social', {})).toBe(true)
     })
 
     it('should not match non-profile paths', () => {
-      expect(blueskyHandler.match('https://bsky.app/about')).toBe(false)
+      expect(blueskyHandler.match('https://bsky.app/about', {})).toBe(false)
     })
   })
 
@@ -38,13 +38,13 @@ describe('blueskyHandler', () => {
     it('should return a ref for the profile handle', async () => {
       const expected = [userRef]
 
-      expect(await blueskyHandler.resolve('https://bsky.app/profile/user.bsky.social')).toEqual(
+      expect(await blueskyHandler.resolve('https://bsky.app/profile/user.bsky.social', {})).toEqual(
         expected,
       )
     })
 
     it('should return empty array for a page without a profile', async () => {
-      expect(await blueskyHandler.resolve('https://bsky.app/about')).toHaveLength(0)
+      expect(await blueskyHandler.resolve('https://bsky.app/about', {})).toHaveLength(0)
     })
   })
 })

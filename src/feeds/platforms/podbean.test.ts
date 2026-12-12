@@ -12,7 +12,7 @@ describe('podbeanHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(podbeanHandler.match(url)).toBe(expected)
+      expect(podbeanHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -30,11 +30,11 @@ describe('podbeanHandler', () => {
         },
       ]
 
-      expect(podbeanHandler.resolve(value)).toEqual(expected)
+      expect(podbeanHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the bare host', () => {
-      expect(podbeanHandler.resolve('https://podbean.com/')).toHaveLength(0)
+      expect(podbeanHandler.resolve('https://podbean.com/', {})).toHaveLength(0)
     })
   })
 

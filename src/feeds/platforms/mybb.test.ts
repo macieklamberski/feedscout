@@ -64,48 +64,58 @@ describe('isMybbHtml', () => {
 describe('mybbHandler', () => {
   describe('match', () => {
     it('should match a MyBB page', () => {
-      expect(mybbHandler.match('https://example.com/community/', mybbHtml)).toBe(true)
+      expect(mybbHandler.match('https://example.com/community/', { content: mybbHtml })).toBe(true)
     })
 
     it('should match a MyBB board by its cookies', () => {
       const headers = new Headers({ 'set-cookie': 'mybb[lastvisit]=1790000000; path=/' })
 
-      expect(mybbHandler.match('https://example.com/', '<html></html>', headers)).toBe(true)
+      expect(mybbHandler.match('https://example.com/', { content: '<html></html>', headers })).toBe(
+        true,
+      )
     })
 
     it('should not match another page', () => {
-      expect(mybbHandler.match('https://example.com/', '<html></html>', new Headers())).toBe(false)
+      const isMatch = mybbHandler.match('https://example.com/', {
+        content: '<html></html>',
+        headers: new Headers(),
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(mybbHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(mybbHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should build the board feeds from the root path', () => {
       const value = 'https://example.com/community/index.php'
 
-      expect(mybbHandler.resolve(value, mybbHtml)).toEqual(boardFeeds)
+      expect(mybbHandler.resolve(value, { content: mybbHtml })).toEqual(boardFeeds)
     })
 
     it('should build the board feeds from a root path with a trailing slash', () => {
       const value = 'https://example.com/community/index.php'
       const content = '<script>var rootpath = "https://example.com/community/";</script>'
 
-      expect(mybbHandler.resolve(value, content)).toEqual(boardFeeds)
+      expect(mybbHandler.resolve(value, { content })).toEqual(boardFeeds)
     })
 
     it('should build the board feeds from the page directory without a root path', () => {
       const value = 'https://example.com/community/index.php'
 
-      expect(mybbHandler.resolve(value)).toEqual(boardFeeds)
+      expect(mybbHandler.resolve(value, {})).toEqual(boardFeeds)
     })
 
     it('should add the forum feeds on a forum page', () => {
       const value = 'https://example.com/community/forumdisplay.php?fid=12'
 
-      expect(mybbHandler.resolve(value, mybbHtml)).toEqual([...forumFeeds, ...boardFeeds])
+      expect(mybbHandler.resolve(value, { content: mybbHtml })).toEqual([
+        ...forumFeeds,
+        ...boardFeeds,
+      ])
     })
 
     it('should read the forum from the last breadcrumb forum on a thread page', () => {
@@ -123,7 +133,7 @@ describe('mybbHandler', () => {
         </div>
       `
 
-      expect(mybbHandler.resolve(value, content)).toEqual([...forumFeeds, ...boardFeeds])
+      expect(mybbHandler.resolve(value, { content })).toEqual([...forumFeeds, ...boardFeeds])
     })
 
     it('should read the forum from a search engine friendly breadcrumb', () => {
@@ -135,7 +145,7 @@ describe('mybbHandler', () => {
         </div>
       `
 
-      expect(mybbHandler.resolve(value, content)).toEqual([...forumFeeds, ...boardFeeds])
+      expect(mybbHandler.resolve(value, { content })).toEqual([...forumFeeds, ...boardFeeds])
     })
 
     it('should read the forum from an absolute breadcrumb link', () => {
@@ -147,13 +157,13 @@ describe('mybbHandler', () => {
         </div>
       `
 
-      expect(mybbHandler.resolve(value, content)).toEqual([...forumFeeds, ...boardFeeds])
+      expect(mybbHandler.resolve(value, { content })).toEqual([...forumFeeds, ...boardFeeds])
     })
 
     it('should give the board feeds on a thread page without a breadcrumb', () => {
       const value = 'https://example.com/community/thread-345.html'
 
-      expect(mybbHandler.resolve(value, mybbHtml)).toEqual(boardFeeds)
+      expect(mybbHandler.resolve(value, { content: mybbHtml })).toEqual(boardFeeds)
     })
   })
 })

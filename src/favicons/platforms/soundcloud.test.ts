@@ -18,9 +18,11 @@ describe('soundcloudHandler', () => {
     it('should return avatar from profile page', () => {
       const expected = [{ uri: 'https://i1.sndcdn.com/avatars-000012345678-abcdef-t500x500.jpg' }]
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', profileHtml)).toEqual(
-        expected,
-      )
+      const entries = soundcloudHandler.resolve('https://soundcloud.com/alice', {
+        content: profileHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return avatar when content comes before property', () => {
@@ -32,13 +34,17 @@ describe('soundcloudHandler', () => {
       `
       const expected = [{ uri: 'https://i1.sndcdn.com/avatars-000012345678-abcdef-t500x500.jpg' }]
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toEqual(expected)
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array when og:image is missing', () => {
       const value = '<head><meta property="og:type" content="music.musician"></head>'
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toHaveLength(0)
+      const entries = soundcloudHandler.resolve('https://soundcloud.com/alice', { content: value })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array when og:image is not an avatar', () => {
@@ -49,11 +55,13 @@ describe('soundcloudHandler', () => {
         >
       `
 
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', value)).toHaveLength(0)
+      const entries = soundcloudHandler.resolve('https://soundcloud.com/alice', { content: value })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array when content is missing', () => {
-      expect(soundcloudHandler.resolve('https://soundcloud.com/alice')).toHaveLength(0)
+      expect(soundcloudHandler.resolve('https://soundcloud.com/alice', {})).toHaveLength(0)
     })
   })
 })

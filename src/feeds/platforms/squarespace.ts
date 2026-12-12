@@ -13,7 +13,7 @@ export const isSquarespaceHeaders = (headers: Headers): boolean => {
 }
 
 export const squarespaceHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isSquarespaceHeaders }, url)) {
       return false
     }

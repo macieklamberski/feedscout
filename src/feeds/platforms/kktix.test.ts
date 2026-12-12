@@ -12,13 +12,13 @@ describe('kktixHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(kktixHandler.match(url)).toBe(expected)
+      expect(kktixHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside KKTIX', () => {
-      expect(kktixHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(kktixHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the events feed for an organizer page', () => {
@@ -30,7 +30,7 @@ describe('kktixHandler', () => {
         },
       ]
 
-      expect(kktixHandler.resolve(value)).toEqual(expected)
+      expect(kktixHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

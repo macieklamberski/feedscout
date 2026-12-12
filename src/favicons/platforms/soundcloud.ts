@@ -6,7 +6,7 @@ import { soundcloudHandler as soundcloudFeedHandler } from '../../feeds/platform
 export const soundcloudHandler: PlatformHandler = {
   match: soundcloudFeedHandler.match,
 
-  resolve: (_url, content) => {
+  resolve: (_url, { content }) => {
     const avatarUrl = getMetaContent(content ?? '', 'og:image')
 
     // A track or playlist with its own artwork carries an artwork image instead.

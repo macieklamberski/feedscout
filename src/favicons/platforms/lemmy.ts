@@ -22,11 +22,11 @@ const getProfileId = (url: string): string | undefined => {
 }
 
 export const lemmyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return !!getProfileId(url) && lemmyFeedHandler.match(url, content, headers)
+  match: (url, { content, headers }) => {
+    return !!getProfileId(url) && lemmyFeedHandler.match(url, { content, headers })
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const id = getProfileId(url)
 
     if (!id) {

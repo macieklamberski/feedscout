@@ -9,13 +9,13 @@ describe('royalroadHandler', () => {
     it('should match a fiction page', () => {
       const value = 'https://www.royalroad.com/fiction/21220/mother-of-learning'
 
-      expect(royalroadHandler.match(value)).toBe(true)
+      expect(royalroadHandler.match(value, {})).toBe(true)
     })
 
     it('should not match a fiction list', () => {
       const value = 'https://www.royalroad.com/fictions/latest-updates'
 
-      expect(royalroadHandler.match(value)).toBe(false)
+      expect(royalroadHandler.match(value, {})).toBe(false)
     })
   })
 
@@ -30,11 +30,13 @@ describe('royalroadHandler', () => {
         },
       ]
 
-      expect(royalroadHandler.resolve(value)).toEqual(expected)
+      expect(royalroadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array without a fiction id', () => {
-      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/123456')).toHaveLength(0)
+      expect(royalroadHandler.resolve('https://www.royalroad.com/profile/123456', {})).toHaveLength(
+        0,
+      )
     })
   })
 

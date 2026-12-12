@@ -7,17 +7,17 @@ import { niconicoHandler } from './niconico.js'
 describe('niconicoHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
-      expect(niconicoHandler.match('https://ch.nicovideo.jp/examplechannel')).toBe(true)
+      expect(niconicoHandler.match('https://ch.nicovideo.jp/examplechannel', {})).toBe(true)
     })
 
     it('should not match another nicovideo host', () => {
-      expect(niconicoHandler.match('https://www.nicovideo.jp/user/12345')).toBe(false)
+      expect(niconicoHandler.match('https://www.nicovideo.jp/user/12345', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside niconico', () => {
-      expect(niconicoHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(niconicoHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the video, live and blog feeds for a channel page', () => {
@@ -37,7 +37,7 @@ describe('niconicoHandler', () => {
         },
       ]
 
-      expect(niconicoHandler.resolve(value)).toEqual(expected)
+      expect(niconicoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the live feed first for a live page', () => {
@@ -57,7 +57,7 @@ describe('niconicoHandler', () => {
         },
       ]
 
-      expect(niconicoHandler.resolve(value)).toEqual(expected)
+      expect(niconicoHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog feed first for a blog article page', () => {
@@ -77,7 +77,7 @@ describe('niconicoHandler', () => {
         },
       ]
 
-      expect(niconicoHandler.resolve(value)).toEqual(expected)
+      expect(niconicoHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

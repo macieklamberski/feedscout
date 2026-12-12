@@ -28,7 +28,7 @@ describe('tumblrHandler', () => {
     it('should return an empty array for a path blog that is not one host label', () => {
       const value = 'https://www.tumblr.com/alice@example.org'
 
-      expect(tumblrHandler.resolve(value)).toHaveLength(0)
+      expect(tumblrHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return the posts, theme posts and podcast feeds for blog', () => {
@@ -45,7 +45,7 @@ describe('tumblrHandler', () => {
         },
       ]
 
-      expect(tumblrHandler.resolve(value)).toEqual(expected)
+      expect(tumblrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tagged feed URL for tag page', () => {
@@ -69,7 +69,7 @@ describe('tumblrHandler', () => {
         },
       ]
 
-      expect(tumblrHandler.resolve(value)).toEqual(expected)
+      expect(tumblrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -78,7 +78,7 @@ describe('tumblrHandler', () => {
         uri: 'https://example.tumblr.com/tagged/c+plus/rss',
         hint: { key: 'tumblr:tag', label: 'Tag' },
       }
-      const [tagFeed] = await tumblrHandler.resolve(value)
+      const [tagFeed] = await tumblrHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })

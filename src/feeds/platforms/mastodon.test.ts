@@ -87,19 +87,28 @@ describe('isMastodonHeaders', () => {
 describe('mastodonHandler', () => {
   describe('match', () => {
     it('should match profile path with Mastodon HTML', () => {
-      expect(mastodonHandler.match('https://example.com/@Bob', mastodonHtml)).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@Bob', { content: mastodonHtml })).toBe(
+        true,
+      )
     })
 
     it('should match profile path with Mastodon server header', () => {
-      expect(mastodonHandler.match('https://example.com/@user', '', mastodonHeaders)).toBe(true)
+      const isMatch = mastodonHandler.match('https://example.com/@user', {
+        content: '',
+        headers: mastodonHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content and headers', () => {
-      expect(mastodonHandler.match('https://example.com/@user')).toBe(false)
+      expect(mastodonHandler.match('https://example.com/@user', {})).toBe(false)
     })
 
     it('should not match non-profile and non-tag paths', () => {
-      expect(mastodonHandler.match('https://example.com/about', mastodonHtml)).toBe(false)
+      expect(mastodonHandler.match('https://example.com/about', { content: mastodonHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -113,7 +122,7 @@ describe('mastodonHandler', () => {
         },
       ]
 
-      expect(mastodonHandler.resolve(value)).toEqual(expected)
+      expect(mastodonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed URL for hashtag page', () => {
@@ -125,7 +134,7 @@ describe('mastodonHandler', () => {
         },
       ]
 
-      expect(mastodonHandler.resolve(value)).toEqual(expected)
+      expect(mastodonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tagged and profile feeds for /@user/tagged/{tag}', () => {
@@ -141,7 +150,7 @@ describe('mastodonHandler', () => {
         },
       ]
 
-      expect(mastodonHandler.resolve(value)).toEqual(expected)
+      expect(mastodonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -150,13 +159,13 @@ describe('mastodonHandler', () => {
         uri: 'https://example.com/@Bob/tagged/c+plus.rss',
         hint: { key: 'mastodon:tagged', label: 'Tagged' },
       }
-      const [taggedFeed] = await mastodonHandler.resolve(value)
+      const [taggedFeed] = await mastodonHandler.resolve(value, {})
 
       expect(taggedFeed).toEqual(expected)
     })
 
     it('should return empty array for non-matching paths', () => {
-      expect(mastodonHandler.resolve('https://example.com/about')).toHaveLength(0)
+      expect(mastodonHandler.resolve('https://example.com/about', {})).toHaveLength(0)
     })
 
     it('should return replies and profile feeds for /@user/with_replies', () => {
@@ -172,7 +181,7 @@ describe('mastodonHandler', () => {
         },
       ]
 
-      expect(mastodonHandler.resolve(value)).toEqual(expected)
+      expect(mastodonHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return media and profile feeds for /@user/media', () => {
@@ -188,7 +197,7 @@ describe('mastodonHandler', () => {
         },
       ]
 
-      expect(mastodonHandler.resolve(value)).toEqual(expected)
+      expect(mastodonHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

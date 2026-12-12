@@ -67,25 +67,25 @@ describe('getDrupalPage', () => {
 describe('drupalHandler', () => {
   describe('match', () => {
     it('should match a page with the generator meta tag', () => {
-      expect(drupalHandler.match('https://example.com/node/1', drupalHtml)).toBe(true)
+      expect(drupalHandler.match('https://example.com/node/1', { content: drupalHtml })).toBe(true)
     })
 
     it('should match a page with the generator header', () => {
-      expect(drupalHandler.match('https://example.com/', '', drupalHeaders)).toBe(true)
+      expect(drupalHandler.match('https://example.com/', { headers: drupalHeaders })).toBe(true)
     })
 
     it('should not match without content or headers', () => {
-      expect(drupalHandler.match('https://example.com/')).toBe(false)
+      expect(drupalHandler.match('https://example.com/', {})).toBe(false)
     })
 
     it('should not match another platform', () => {
-      expect(drupalHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(drupalHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
 
     it('should not match a GCS-web page carrying the generator meta tag', () => {
       const value = `${drupalHtml}<link rel="stylesheet" href="/sites/g/files/knoqqb12345/files/css/css_abc.css">`
 
-      expect(drupalHandler.match('https://investors.example.com/', value)).toBe(false)
+      expect(drupalHandler.match('https://investors.example.com/', { content: value })).toBe(false)
     })
   })
 
@@ -96,7 +96,7 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value)).toEqual(expected)
+      expect(drupalHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the site feed from the base path of an install under a sub-path', () => {
@@ -111,7 +111,7 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/site/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value, content)).toEqual(expected)
+      expect(drupalHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the origin for malformed settings', () => {
@@ -126,13 +126,13 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value, content)).toEqual(expected)
+      expect(drupalHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {
       const value = 'not a url'
 
-      expect(drupalHandler.resolve(value)).toHaveLength(0)
+      expect(drupalHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 })

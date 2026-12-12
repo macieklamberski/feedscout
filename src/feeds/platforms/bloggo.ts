@@ -31,7 +31,7 @@ export const bloggoHandler: PlatformHandler = {
     return bloggo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getBloggoPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

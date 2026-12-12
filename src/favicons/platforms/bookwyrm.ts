@@ -25,7 +25,7 @@ const isPlaceholder = (image: string): boolean => {
 export const bookwyrmHandler: PlatformHandler = {
   match: bookwyrmFeedHandler.match,
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = bookwyrm.pages.readUrl(url, { isAnyHost: true })
 
     if (!page) {

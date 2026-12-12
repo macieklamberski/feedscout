@@ -14,7 +14,7 @@ export const isProboardsHtml = (content: string): boolean => {
 }
 
 export const proboardsHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     const page = proboards.pages.readUrl(url)
 
     // A URL off the ProBoards hosts is a custom domain, told by the page.

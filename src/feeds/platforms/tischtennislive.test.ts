@@ -163,11 +163,11 @@ describe('getTischtennislivePage', () => {
 describe('tischtennisliveHandler', () => {
   describe('match', () => {
     it('should return true for an association', () => {
-      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/')).toBe(true)
+      expect(tischtennisliveHandler.match('https://musterkreis.tischtennislive.de/', {})).toBe(true)
     })
 
     it('should return false for the www product page', () => {
-      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/')).toBe(false)
+      expect(tischtennisliveHandler.match('https://www.tischtennislive.de/', {})).toBe(false)
     })
   })
 
@@ -202,7 +202,7 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, groupHtml)).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, { content: groupHtml })).toEqual(expected)
     })
 
     it('should return the league feeds for a league overview', () => {
@@ -234,7 +234,7 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, leagueHtml)).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, { content: leagueHtml })).toEqual(expected)
     })
 
     it('should return the association feeds for the home page', () => {
@@ -258,11 +258,15 @@ describe('tischtennisliveHandler', () => {
         },
       ]
 
-      expect(tischtennisliveHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(tischtennisliveHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should return empty array for a URL outside TischtennisLive', () => {
-      expect(tischtennisliveHandler.resolve('https://example.com/', leagueHtml)).toHaveLength(0)
+      const entries = tischtennisliveHandler.resolve('https://example.com/', {
+        content: leagueHtml,
+      })
+
+      expect(entries).toHaveLength(0)
     })
   })
 

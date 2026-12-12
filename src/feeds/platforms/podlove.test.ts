@@ -47,21 +47,21 @@ describe('podloveHandler', () => {
     it('should match a page of a site running the plugin', () => {
       const value = `${stylesheet}${mp3Link}`
 
-      expect(podloveHandler.match('https://example.com/', value)).toBe(true)
+      expect(podloveHandler.match('https://example.com/', { content: value })).toBe(true)
     })
 
     it('should not match a feed link without the plugin stylesheet', () => {
-      expect(podloveHandler.match('https://example.com/', mp3Link)).toBe(false)
+      expect(podloveHandler.match('https://example.com/', { content: mp3Link })).toBe(false)
     })
 
     it('should not match the plugin stylesheet without a discoverable feed', () => {
       const value = `${stylesheet}${blogLink}`
 
-      expect(podloveHandler.match('https://example.com/', value)).toBe(false)
+      expect(podloveHandler.match('https://example.com/', { content: value })).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(podloveHandler.match('https://example.com/')).toBe(false)
+      expect(podloveHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -87,7 +87,9 @@ describe('podloveHandler', () => {
         },
       ]
 
-      expect(podloveHandler.resolve('https://example.com/an-episode/', value)).toEqual(expected)
+      expect(podloveHandler.resolve('https://example.com/an-episode/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should resolve a relative feed link against the page', () => {
@@ -107,7 +109,7 @@ describe('podloveHandler', () => {
         },
       ]
 
-      expect(podloveHandler.resolve('https://example.com/', value)).toEqual(expected)
+      expect(podloveHandler.resolve('https://example.com/', { content: value })).toEqual(expected)
     })
 
     it('should skip a feed link whose address does not parse', () => {
@@ -121,7 +123,7 @@ describe('podloveHandler', () => {
       `
       const value = `${stylesheet}${brokenLink}`
 
-      expect(podloveHandler.resolve('https://example.com/', value)).toHaveLength(0)
+      expect(podloveHandler.resolve('https://example.com/', { content: value })).toHaveLength(0)
     })
   })
 })

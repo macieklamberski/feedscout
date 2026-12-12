@@ -77,11 +77,11 @@ export const getTextpatternPage = (
 }
 
 export const textpatternHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isTextpatternHtml }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getTextpatternPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

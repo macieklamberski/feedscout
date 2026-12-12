@@ -844,7 +844,7 @@ describe('discoverFeeds', () => {
       let receivedContent: string | undefined
       const handlerThatUsesContent: PlatformHandler = {
         match: () => true,
-        resolve: (_url, content) => {
+        resolve: (_url, { content }) => {
           receivedContent = content
 
           return [{ uri: 'https://example.com/feed.xml' }]
@@ -1053,14 +1053,18 @@ describe('discoverFeeds', () => {
 describe('defaultPlatformOptions', () => {
   it('should contain handler that matches GitHub URLs', () => {
     const value = 'https://github.com/owner/repo'
-    const hasGithubHandler = defaultPlatformOptions.handlers.some((handler) => handler.match(value))
+    const hasGithubHandler = defaultPlatformOptions.handlers.some((handler) =>
+      handler.match(value, {}),
+    )
 
     expect(hasGithubHandler).toBe(true)
   })
 
   it('should contain handler that matches Reddit URLs', () => {
     const value = 'https://reddit.com/r/programming'
-    const hasRedditHandler = defaultPlatformOptions.handlers.some((handler) => handler.match(value))
+    const hasRedditHandler = defaultPlatformOptions.handlers.some((handler) =>
+      handler.match(value, {}),
+    )
 
     expect(hasRedditHandler).toBe(true)
   })
@@ -1068,7 +1072,7 @@ describe('defaultPlatformOptions', () => {
   it('should contain handler that matches YouTube URLs', () => {
     const value = 'https://youtube.com/@channel'
     const hasYoutubeHandler = defaultPlatformOptions.handlers.some((handler) =>
-      handler.match(value),
+      handler.match(value, {}),
     )
 
     expect(hasYoutubeHandler).toBe(true)

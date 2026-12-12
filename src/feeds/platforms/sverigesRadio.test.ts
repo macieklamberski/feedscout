@@ -7,17 +7,17 @@ import { sverigesRadioHandler } from './sverigesRadio.js'
 describe('sverigesRadioHandler', () => {
   describe('match', () => {
     it('should match a Sveriges Radio URL', () => {
-      expect(sverigesRadioHandler.match('https://sverigesradio.se/morgonpodden')).toBe(true)
+      expect(sverigesRadioHandler.match('https://sverigesradio.se/morgonpodden', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(sverigesRadioHandler.match('https://example.com/morgonpodden')).toBe(false)
+      expect(sverigesRadioHandler.match('https://example.com/morgonpodden', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sveriges Radio', () => {
-      expect(sverigesRadioHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(sverigesRadioHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the program feed for a program page', () => {
@@ -29,7 +29,7 @@ describe('sverigesRadioHandler', () => {
         },
       ]
 
-      expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
+      expect(sverigesRadioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the program feed for a legacy page with a program id', () => {
@@ -41,7 +41,7 @@ describe('sverigesRadioHandler', () => {
         },
       ]
 
-      expect(sverigesRadioHandler.resolve(value)).toEqual(expected)
+      expect(sverigesRadioHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

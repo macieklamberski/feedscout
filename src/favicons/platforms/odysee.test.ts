@@ -33,11 +33,11 @@ const ref: DiscoverRef = {
 describe('odyseeHandler', () => {
   describe('match', () => {
     it('should match channel URLs', () => {
-      expect(odyseeHandler.match('https://odysee.com/@alice')).toBe(true)
+      expect(odyseeHandler.match('https://odysee.com/@alice', {})).toBe(true)
     })
 
     it('should not match the home page', () => {
-      expect(odyseeHandler.match('https://odysee.com/')).toBe(false)
+      expect(odyseeHandler.match('https://odysee.com/', {})).toBe(false)
     })
   })
 
@@ -46,18 +46,18 @@ describe('odyseeHandler', () => {
       const url = 'https://odysee.com/@alice'
       const expected = [{ platform: 'odysee', id: 'alice', url }]
 
-      expect(await odyseeHandler.resolve(url)).toEqual(expected)
+      expect(await odyseeHandler.resolve(url, {})).toEqual(expected)
     })
 
     it('should return a ref with the claim id prefix', async () => {
       const url = 'https://odysee.com/@alice:3f'
       const expected = [{ platform: 'odysee', id: 'alice:3f', url }]
 
-      expect(await odyseeHandler.resolve(url)).toEqual(expected)
+      expect(await odyseeHandler.resolve(url, {})).toEqual(expected)
     })
 
     it('should return empty array for the home page', async () => {
-      expect(await odyseeHandler.resolve('https://odysee.com/')).toHaveLength(0)
+      expect(await odyseeHandler.resolve('https://odysee.com/', {})).toHaveLength(0)
     })
   })
 })

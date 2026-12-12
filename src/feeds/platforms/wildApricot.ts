@@ -98,7 +98,7 @@ export const getWildApricotPage = (
 }
 
 export const wildApricotHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isWildApricotHeaders }, url)) {
       return false
     }
@@ -106,7 +106,7 @@ export const wildApricotHandler: PlatformHandler = {
     return getWildApricotPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getWildApricotPage(url, content)
 
     if (!page) {

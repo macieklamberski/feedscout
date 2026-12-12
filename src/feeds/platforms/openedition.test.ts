@@ -7,11 +7,13 @@ import { openeditionHandler } from './openedition.js'
 describe('openeditionHandler', () => {
   describe('match', () => {
     it('should return true for a journal page', () => {
-      expect(openeditionHandler.match('https://journals.openedition.org/example/1234')).toBe(true)
+      expect(openeditionHandler.match('https://journals.openedition.org/example/1234', {})).toBe(
+        true,
+      )
     })
 
     it('should return false for the portal home', () => {
-      expect(openeditionHandler.match('https://journals.openedition.org/')).toBe(false)
+      expect(openeditionHandler.match('https://journals.openedition.org/', {})).toBe(false)
     })
   })
 
@@ -33,7 +35,7 @@ describe('openeditionHandler', () => {
         },
       ]
 
-      expect(openeditionHandler.resolve(value)).toEqual(expected)
+      expect(openeditionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a journal as the page writes it', async () => {
@@ -42,13 +44,13 @@ describe('openeditionHandler', () => {
         uri: 'https://journals.openedition.org/c+plus/backend?format=rssdocuments',
         hint: { key: 'openedition:documents', label: 'Documents' },
       }
-      const [documentsFeed] = await openeditionHandler.resolve(value)
+      const [documentsFeed] = await openeditionHandler.resolve(value, {})
 
       expect(documentsFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside OpenEdition Journals', () => {
-      expect(openeditionHandler.resolve('https://example.com/example/')).toHaveLength(0)
+      expect(openeditionHandler.resolve('https://example.com/example/', {})).toHaveLength(0)
     })
   })
 

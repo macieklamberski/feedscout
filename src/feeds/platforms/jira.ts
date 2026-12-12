@@ -44,7 +44,7 @@ const getJiraPage = (url: string, content: string | undefined): JiraPage | undef
 }
 
 export const jiraHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     const page = jira.pages.readUrl(url, { isAnyHost: true })
 
     if (!page || page.key === 'confluence') {
@@ -62,7 +62,7 @@ export const jiraHandler: PlatformHandler = {
     return jiraPageKeys.includes(page.key)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const jiraPage = getJiraPage(url, content)
     const page = feeds.forSite(url)
 

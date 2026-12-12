@@ -240,7 +240,7 @@ export const getRedminePage = (
 }
 
 export const redmineHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders }, url)) {
       return false
     }
@@ -248,7 +248,7 @@ export const redmineHandler: PlatformHandler = {
     return getRedminePage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getRedminePage(url, content, resolveUrlFn)
 
     if (!page) {

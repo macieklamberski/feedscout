@@ -20,7 +20,7 @@ export const amebloHandler: PlatformHandler = {
     return ameblo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     if (!content) {
       return []
     }

@@ -12,13 +12,13 @@ describe('writeasHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(writeasHandler.match(url)).toBe(expected)
+      expect(writeasHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Write.as', () => {
-      expect(writeasHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(writeasHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -30,7 +30,7 @@ describe('writeasHandler', () => {
         },
       ]
 
-      expect(writeasHandler.resolve(value)).toEqual(expected)
+      expect(writeasHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag and blog feeds for tag page', () => {
@@ -46,7 +46,7 @@ describe('writeasHandler', () => {
         },
       ]
 
-      expect(writeasHandler.resolve(value)).toEqual(expected)
+      expect(writeasHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -55,7 +55,7 @@ describe('writeasHandler', () => {
         uri: 'https://write.as/alice/tag:c+plus/feed/',
         hint: { key: 'writeas:tag', label: 'Tag' },
       }
-      const [tagFeed] = await writeasHandler.resolve(value)
+      const [tagFeed] = await writeasHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })

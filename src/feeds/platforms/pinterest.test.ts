@@ -22,11 +22,11 @@ describe('parsePinterestUrl', () => {
 describe('pinterestHandler', () => {
   describe('match', () => {
     it('should match a Pinterest URL', () => {
-      expect(pinterestHandler.match('https://www.pinterest.com/nasa')).toBe(true)
+      expect(pinterestHandler.match('https://www.pinterest.com/nasa', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(pinterestHandler.match('https://example.com/pinterest')).toBe(false)
+      expect(pinterestHandler.match('https://example.com/pinterest', {})).toBe(false)
     })
   })
 
@@ -40,7 +40,7 @@ describe('pinterestHandler', () => {
         },
       ]
 
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
+      expect(pinterestHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a board as the page writes it', async () => {
@@ -49,7 +49,7 @@ describe('pinterestHandler', () => {
         uri: 'https://www.pinterest.com/nasa/c+plus.rss',
         hint: { key: 'pinterest:board', label: 'Board' },
       }
-      const [boardFeed] = await pinterestHandler.resolve(value)
+      const [boardFeed] = await pinterestHandler.resolve(value, {})
 
       expect(boardFeed).toEqual(expected)
     })
@@ -63,7 +63,7 @@ describe('pinterestHandler', () => {
         },
       ]
 
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
+      expect(pinterestHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return user feed for pins page', () => {
@@ -75,13 +75,13 @@ describe('pinterestHandler', () => {
         },
       ]
 
-      expect(pinterestHandler.resolve(value)).toEqual(expected)
+      expect(pinterestHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for homepage', () => {
       const value = 'https://www.pinterest.com/'
 
-      expect(pinterestHandler.resolve(value)).toHaveLength(0)
+      expect(pinterestHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

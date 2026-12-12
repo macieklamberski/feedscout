@@ -12,13 +12,13 @@ describe('captivateHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(captivateHandler.match(url)).toBe(expected)
+      expect(captivateHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(captivateHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(captivateHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -34,7 +34,7 @@ describe('captivateHandler', () => {
         },
       ]
 
-      expect(captivateHandler.resolve(value)).toEqual(expected)
+      expect(captivateHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -12,13 +12,13 @@ describe('hackernewsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hackernewsHandler.match(url)).toBe(expected)
+      expect(hackernewsHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hacker News', () => {
-      expect(hackernewsHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hackernewsHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return front page feed for root', () => {
@@ -38,7 +38,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return Show HN feed for the show page', () => {
@@ -58,7 +58,7 @@ describe('hackernewsHandler', () => {
         },
       ]
 
-      expect(hackernewsHandler.resolve(value)).toEqual(expected)
+      expect(hackernewsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

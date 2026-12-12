@@ -12,7 +12,7 @@ describe('blogiaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(blogiaHandler.match(url)).toBe(expected)
+      expect(blogiaHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -30,11 +30,11 @@ describe('blogiaHandler', () => {
         },
       ]
 
-      expect(blogiaHandler.resolve(value)).toEqual(expected)
+      expect(blogiaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the www host', () => {
-      expect(blogiaHandler.resolve('https://www.blogia.com/')).toHaveLength(0)
+      expect(blogiaHandler.resolve('https://www.blogia.com/', {})).toHaveLength(0)
     })
   })
 

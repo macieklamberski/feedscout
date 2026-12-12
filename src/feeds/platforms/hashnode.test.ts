@@ -12,13 +12,13 @@ describe('hashnodeHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(hashnodeHandler.match(url)).toBe(expected)
+      expect(hashnodeHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Hashnode', () => {
-      expect(hashnodeHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(hashnodeHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -30,7 +30,7 @@ describe('hashnodeHandler', () => {
         },
       ]
 
-      expect(hashnodeHandler.resolve(value)).toEqual(expected)
+      expect(hashnodeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

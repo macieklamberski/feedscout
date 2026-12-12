@@ -12,7 +12,7 @@ describe('livedoorBlogHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(livedoorBlogHandler.match(url)).toBe(expected)
+      expect(livedoorBlogHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -30,7 +30,7 @@ describe('livedoorBlogHandler', () => {
         },
       ]
 
-      expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
+      expect(livedoorBlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category and posts feeds for category page', () => {
@@ -50,11 +50,11 @@ describe('livedoorBlogHandler', () => {
         },
       ]
 
-      expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
+      expect(livedoorBlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the apex domain', () => {
-      expect(livedoorBlogHandler.resolve('https://blog.jp/')).toHaveLength(0)
+      expect(livedoorBlogHandler.resolve('https://blog.jp/', {})).toHaveLength(0)
     })
   })
 

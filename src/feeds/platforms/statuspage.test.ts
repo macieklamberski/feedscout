@@ -36,17 +36,26 @@ describe('isStatuspageHeaders', () => {
 describe('statuspageHandler', () => {
   describe('match', () => {
     it('should match a status page by its content', () => {
-      expect(statuspageHandler.match('https://status.example.com/', statuspageHtml)).toBe(true)
+      const isMatch = statuspageHandler.match('https://status.example.com/', {
+        content: statuspageHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a status page by its headers', () => {
-      const value = statuspageHandler.match('https://status.example.com/', '', statuspageHeaders)
+      const value = statuspageHandler.match('https://status.example.com/', {
+        headers: statuspageHeaders,
+      })
 
       expect(value).toBe(true)
     })
 
     it('should not match another status page', () => {
-      const value = statuspageHandler.match('https://status.example.com/', otherHtml, otherHeaders)
+      const value = statuspageHandler.match('https://status.example.com/', {
+        content: otherHtml,
+        headers: otherHeaders,
+      })
 
       expect(value).toBe(false)
     })
@@ -66,7 +75,7 @@ describe('statuspageHandler', () => {
         },
       ]
 
-      expect(statuspageHandler.resolve(value)).toEqual(expected)
+      expect(statuspageHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

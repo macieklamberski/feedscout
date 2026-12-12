@@ -40,7 +40,7 @@ export const isOpenstatusPage = (url: string, content: string | undefined): bool
 }
 
 export const openstatusHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content }) => {
     return isOpenstatusPage(url, content)
   },
 

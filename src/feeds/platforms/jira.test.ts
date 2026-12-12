@@ -62,36 +62,49 @@ describe('isJiraHtml', () => {
 describe('jiraHandler', () => {
   describe('match', () => {
     it('should match a Cloud site without content', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1')).toBe(true)
-      expect(jiraHandler.match('https://example.atlassian.net/jira/software/projects/ABC')).toBe(
-        true,
+      expect(jiraHandler.match('https://example.atlassian.net/browse/ABC-1', {})).toBe(true)
+      const isMatch = jiraHandler.match(
+        'https://example.atlassian.net/jira/software/projects/ABC',
+        {},
       )
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match Confluence on a Cloud site', () => {
-      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS')).toBe(false)
+      expect(jiraHandler.match('https://example.atlassian.net/wiki/spaces/DOCS', {})).toBe(false)
     })
 
     it('should match a Data Center issue path with content', () => {
-      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1', jiraHtml)).toBe(true)
+      const isMatch = jiraHandler.match('https://jira.example.org/browse/ABC-1', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Data Center project path with content', () => {
-      expect(jiraHandler.match('https://jira.example.org/projects/ABC', jiraHtml)).toBe(true)
+      const isMatch = jiraHandler.match('https://jira.example.org/projects/ABC', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a context path without a trailing slash', () => {
-      expect(jiraHandler.match('https://example.org/jira', jiraHtml)).toBe(true)
+      expect(jiraHandler.match('https://example.org/jira', { content: jiraHtml })).toBe(true)
     })
 
     it('should not match a Bitbucket repository path', () => {
-      expect(jiraHandler.match('https://code.example.org/projects/ABC/repos/app', jiraHtml)).toBe(
-        false,
-      )
+      const isMatch = jiraHandler.match('https://code.example.org/projects/ABC/repos/app', {
+        content: jiraHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match a Data Center path without content', () => {
-      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1')).toBe(false)
+      expect(jiraHandler.match('https://jira.example.org/browse/ABC-1', {})).toBe(false)
     })
   })
 
@@ -110,7 +123,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, content)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the project and site streams for an issue path', () => {
@@ -130,7 +143,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, jiraHtml)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content: jiraHtml })).toEqual(expected)
     })
 
     it('should read the project key from a project path', () => {
@@ -146,7 +159,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should prefix the context path', () => {
@@ -166,7 +179,7 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value, contextPathHtml)).toEqual(expected)
+      expect(jiraHandler.resolve(value, { content: contextPathHtml })).toEqual(expected)
     })
 
     it('should return only the site stream without a project key', () => {
@@ -178,11 +191,13 @@ describe('jiraHandler', () => {
         },
       ]
 
-      expect(jiraHandler.resolve(value)).toEqual(expected)
+      expect(jiraHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array for a Confluence path', () => {
-      expect(jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS')).toHaveLength(0)
+      const entries = jiraHandler.resolve('https://example.atlassian.net/wiki/spaces/DOCS', {})
+
+      expect(entries).toHaveLength(0)
     })
   })
 

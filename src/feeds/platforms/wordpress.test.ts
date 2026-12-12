@@ -12,7 +12,7 @@ describe('wordpressHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(wordpressHandler.match(url)).toBe(expected)
+      expect(wordpressHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for a blog page', () => {
@@ -21,7 +21,7 @@ describe('wordpressHandler', () => {
         <link rel="alternate" type="application/rss+xml" title="Example &raquo; Comments Feed" href="https://example.home.blog/comments/feed/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(true)
+      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(true)
     })
 
     it('should return false for the Home.blog site an unregistered blog redirects to', () => {
@@ -31,7 +31,7 @@ describe('wordpressHandler', () => {
         <link rel="canonical" href="https://home.blog/" />
       `
 
-      expect(wordpressHandler.match('https://example.home.blog/', value)).toBe(false)
+      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(false)
     })
   })
 
@@ -39,11 +39,11 @@ describe('wordpressHandler', () => {
     it('should return empty array for the platform feed', () => {
       const value = 'https://home.blog/feed/'
 
-      expect(wordpressHandler.resolve(value)).toHaveLength(0)
+      expect(wordpressHandler.resolve(value, {})).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside WordPress.com', () => {
-      expect(wordpressHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(wordpressHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URLs for blog', () => {
@@ -91,7 +91,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs for post page', () => {
@@ -156,7 +156,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should label the comments feed of a slug-only post on a single post page', async () => {
@@ -172,7 +172,7 @@ describe('wordpressHandler', () => {
         ],
         hint: { key: 'wordpress:post-comments', label: 'Post comments', format: 'rss' },
       }
-      const [commentsFeed] = await wordpressHandler.resolve(value, content)
+      const [commentsFeed] = await wordpressHandler.resolve(value, { content })
 
       expect(commentsFeed).toEqual(expected)
     })
@@ -189,7 +189,7 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/topics/tech/feed/rss/',
         ],
       }
-      const [pathFeed] = await wordpressHandler.resolve(value, content)
+      const [pathFeed] = await wordpressHandler.resolve(value, { content })
 
       expect(pathFeed).toEqual(expected)
     })
@@ -205,7 +205,7 @@ describe('wordpressHandler', () => {
           'https://example.wordpress.com/some-post/feed/rss/',
         ],
       }
-      const [pathFeed] = await wordpressHandler.resolve(value)
+      const [pathFeed] = await wordpressHandler.resolve(value, {})
 
       expect(pathFeed).toEqual(expected)
     })
@@ -279,7 +279,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include category feed when on category page with a capitalized category segment', () => {
@@ -351,7 +351,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include tag feed when on tag page', () => {
@@ -423,7 +423,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a tag as the page writes it', async () => {
@@ -438,7 +438,7 @@ describe('wordpressHandler', () => {
         ],
         hint: { key: 'wordpress:tag', label: 'Tag', format: 'rss' },
       }
-      const [tagFeed] = await wordpressHandler.resolve(value)
+      const [tagFeed] = await wordpressHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -512,7 +512,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include author feed when on author page', () => {
@@ -584,7 +584,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include author feed when on author page with a capitalized author segment', () => {
@@ -656,7 +656,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include year archive feed when on year page', () => {
@@ -728,7 +728,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include year archive feed when on year page under the date prefix', () => {
@@ -797,7 +797,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should not emit post comments feed when URL path is a feed URL', () => {
@@ -845,7 +845,7 @@ describe('wordpressHandler', () => {
         },
       ]
 
-      expect(wordpressHandler.resolve(value)).toEqual(expected)
+      expect(wordpressHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

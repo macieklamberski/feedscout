@@ -106,7 +106,7 @@ const getFeedEntries = (
 }
 
 export const typechoHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!hasMarker(content, headers, { html: isTypechoHtml }, url, resolveUrlFn)) {
       return false
     }
@@ -114,7 +114,7 @@ export const typechoHandler: PlatformHandler = {
     return getTypechoPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getTypechoPage(url, content, resolveUrlFn)
     const siteFeeds = feeds.forSite(url)
 

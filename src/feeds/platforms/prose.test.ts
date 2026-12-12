@@ -12,13 +12,13 @@ describe('proseHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(proseHandler.match(url)).toBe(expected)
+      expect(proseHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside prose.sh', () => {
-      expect(proseHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(proseHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for blog', () => {
@@ -30,7 +30,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value)).toEqual(expected)
+      expect(proseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag-filtered feed when tag query is set', () => {
@@ -42,7 +42,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value)).toEqual(expected)
+      expect(proseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return discovery feed for apex prose.sh', () => {
@@ -54,7 +54,7 @@ describe('proseHandler', () => {
         },
       ]
 
-      expect(proseHandler.resolve(value)).toEqual(expected)
+      expect(proseHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

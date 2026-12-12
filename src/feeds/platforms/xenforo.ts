@@ -64,11 +64,11 @@ export const getXenforoPage = (url: string, content: string | undefined): Xenfor
 }
 
 export const xenforoHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isXenforoHtml }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getXenforoPage(url, content)
     const match = xenforo.pages.readUrl(url, { isAnyHost: true })
 

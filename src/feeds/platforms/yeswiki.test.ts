@@ -96,13 +96,13 @@ describe('yeswikiHandler', () => {
     it('should match a page with the session cookie', () => {
       const value = 'https://example.com/?PagePrincipale'
 
-      expect(yeswikiHandler.match(value, pageHtml, rootHeaders)).toBe(true)
+      expect(yeswikiHandler.match(value, { content: pageHtml, headers: rootHeaders })).toBe(true)
     })
 
     it('should not match a page without the session cookie', () => {
       const value = 'https://example.com/?PagePrincipale'
 
-      expect(yeswikiHandler.match(value, pageHtml, otherHeaders)).toBe(false)
+      expect(yeswikiHandler.match(value, { content: pageHtml, headers: otherHeaders })).toBe(false)
     })
   })
 
@@ -120,7 +120,9 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: pageHtml, headers: rootHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should return the form feed of an entry page', () => {
@@ -140,7 +142,9 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, entryHtml, rootHeaders)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: entryHtml, headers: rootHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should return one feed per form of a page listing entries', () => {
@@ -164,7 +168,9 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, entriesHtml, rootHeaders)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: entriesHtml, headers: rootHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should not return a form feed for a form id only the URL names', () => {
@@ -180,7 +186,9 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: pageHtml, headers: rootHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should return the feeds under the install path of a sub-path wiki', () => {
@@ -196,7 +204,9 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, pageHtml, subPathHeaders)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: pageHtml, headers: subPathHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should return the form feed of a static list', () => {
@@ -216,7 +226,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, staticListHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: staticListHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the form feed of a dynamic list', () => {
@@ -236,7 +251,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, dynamicListHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: dynamicListHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the form feeds of a dynamic list of several forms', () => {
@@ -260,7 +280,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, dynamicListArrayHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: dynamicListArrayHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should skip a dynamic list of another wiki', () => {
@@ -276,7 +301,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, externalListHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: externalListHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should ignore a class that only ends with a form id', () => {
@@ -292,7 +322,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, suffixClassHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: suffixClassHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should skip a syndication entry, which names no form', () => {
@@ -308,7 +343,12 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, syndicationHtml, rootHeaders)).toEqual(expected)
+      const entries = yeswikiHandler.resolve(value, {
+        content: syndicationHtml,
+        headers: rootHeaders,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the root feeds when the cookie names no path', () => {
@@ -327,13 +367,15 @@ describe('yeswikiHandler', () => {
         },
       ]
 
-      expect(yeswikiHandler.resolve(value, pageHtml, headers)).toEqual(expected)
+      expect(yeswikiHandler.resolve(value, { content: pageHtml, headers })).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
-      expect(yeswikiHandler.resolve(value, pageHtml, rootHeaders)).toHaveLength(0)
+      const entries = yeswikiHandler.resolve(value, { content: pageHtml, headers: rootHeaders })
+
+      expect(entries).toHaveLength(0)
     })
   })
 })

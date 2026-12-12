@@ -19,7 +19,7 @@ export const flickrHandler: PlatformHandler = {
     return isAnyOf(flickr.pages.readUrl(url)?.key, ownerKeys)
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     // The page owner's 300x300 buddyicon.
     const avatar = findElement(content, isOwnerAvatar)
     const src = avatar?.attribs.style?.match(backgroundImageRegex)?.[1]

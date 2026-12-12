@@ -159,7 +159,7 @@ export const youtubeHandler: PlatformHandler = {
     return parseYoutubeUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getYoutubePage(url, content)
 
     if (!page) {

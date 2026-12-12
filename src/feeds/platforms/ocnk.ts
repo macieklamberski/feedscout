@@ -33,7 +33,7 @@ const isShopPage = (url: string): boolean => {
 }
 
 export const ocnkHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!ocnk.isOwnHost(url)) {
       return hasMarker(content, headers, { html: isOcnkHtml }, url, resolveUrlFn)
     }

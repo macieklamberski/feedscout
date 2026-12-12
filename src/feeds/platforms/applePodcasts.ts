@@ -43,7 +43,7 @@ export const applePodcastsHandler: PlatformHandler = {
     return applePodcasts.pages.readUrl(url)?.key === 'podcast'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getApplePodcastsPage(url, content)
 
     if (!page) {

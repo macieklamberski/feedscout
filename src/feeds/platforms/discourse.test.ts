@@ -52,20 +52,29 @@ describe('discourseHandler', () => {
     it('should return true for any URL with Discourse content', () => {
       const value = 'https://forum.example.com/u/bob'
 
-      expect(discourseHandler.match('https://forum.example.com/', discourseHtml)).toBe(true)
-      expect(discourseHandler.match(value, discourseHtml)).toBe(true)
+      expect(discourseHandler.match('https://forum.example.com/', { content: discourseHtml })).toBe(
+        true,
+      )
+      expect(discourseHandler.match(value, { content: discourseHtml })).toBe(true)
     })
 
     it('should return true for any URL with Discourse headers', () => {
-      expect(discourseHandler.match('https://forum.example.com/', '', discourseHeaders)).toBe(true)
+      const isMatch = discourseHandler.match('https://forum.example.com/', {
+        content: '',
+        headers: discourseHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false without content or headers', () => {
-      expect(discourseHandler.match('https://forum.example.com/')).toBe(false)
+      expect(discourseHandler.match('https://forum.example.com/', {})).toBe(false)
     })
 
     it('should return false for non-Discourse content', () => {
-      expect(discourseHandler.match('https://forum.example.com/', otherHtml)).toBe(false)
+      expect(discourseHandler.match('https://forum.example.com/', { content: otherHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -76,13 +85,13 @@ describe('discourseHandler', () => {
         uri: 'https://example.com/tag/c+plus.rss',
         hint: { key: 'discourse:tag', label: 'Tag' },
       }
-      const [feed] = await discourseHandler.resolve(value)
+      const [feed] = await discourseHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL that does not parse', () => {
-      expect(discourseHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(discourseHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the topic feed under the sub-path the setup meta names', () => {
@@ -103,7 +112,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value, content)).toEqual(expected)
+      expect(discourseHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return user activity feed for /u/{user} path', () => {
@@ -123,7 +132,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page with its id', () => {
@@ -143,7 +152,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return category feed for /c/{slug} path', () => {
@@ -163,7 +172,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return topic feed for /t/{slug}/{id} path', () => {
@@ -183,7 +192,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return latest topics + latest posts feeds for root path', () => {
@@ -199,7 +208,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return top feed for /top path', () => {
@@ -219,7 +228,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     const topPeriodValues: Array<[string, string]> = [
@@ -239,7 +248,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should drop unknown period values silently', () => {
@@ -259,7 +268,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value)).toEqual(expected)
+      expect(discourseHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

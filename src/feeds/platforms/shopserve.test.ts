@@ -29,11 +29,15 @@ describe('isShopserveHtml', () => {
 describe('shopserveHandler', () => {
   describe('match', () => {
     it('should match a shop page', () => {
-      expect(shopserveHandler.match('https://example.com/SHOP/12.html', shopserveHtml)).toBe(true)
+      const isMatch = shopserveHandler.match('https://example.com/SHOP/12.html', {
+        content: shopserveHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(shopserveHandler.match('https://example.com/')).toBe(false)
+      expect(shopserveHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -47,7 +51,7 @@ describe('shopserveHandler', () => {
         },
       ]
 
-      expect(shopserveHandler.resolve(value)).toEqual(expected)
+      expect(shopserveHandler.resolve(value, {})).toEqual(expected)
     })
   })
 })

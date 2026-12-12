@@ -20,17 +20,22 @@ describe('isShopifyHeaders', () => {
 describe('shopifyHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news', '', shopifyHeaders)).toBe(true)
+      const isMatch = shopifyHandler.match('https://example.com/blogs/news', {
+        content: '',
+        headers: shopifyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the header', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news')).toBe(false)
+      expect(shopifyHandler.match('https://example.com/blogs/news', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a blog', () => {
-      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt', {})).toHaveLength(0)
     })
 
     it('should return the blog feed', () => {
@@ -42,7 +47,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the bare blog feed for a market page', () => {
@@ -54,7 +59,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the blog and tag feeds for a blog tag page', () => {
@@ -70,7 +75,7 @@ describe('shopifyHandler', () => {
         },
       ]
 
-      expect(shopifyHandler.resolve(value)).toEqual(expected)
+      expect(shopifyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a combined tag as the page writes it', async () => {
@@ -79,7 +84,7 @@ describe('shopifyHandler', () => {
         uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
         hint: { key: 'shopify:blog-tag', label: 'Tag' },
       }
-      const [, tagFeed] = await shopifyHandler.resolve(value)
+      const [, tagFeed] = await shopifyHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })

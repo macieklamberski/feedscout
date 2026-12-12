@@ -125,23 +125,29 @@ describe('getForumotionPage', () => {
 describe('forumotionHandler', () => {
   describe('match', () => {
     it('should return true for a page with the userdata script', () => {
-      expect(forumotionHandler.match('https://www.leschevelus.com/', userdataScript)).toBe(true)
+      const isMatch = forumotionHandler.match('https://www.leschevelus.com/', {
+        content: userdataScript,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for a page without it', () => {
-      expect(forumotionHandler.match('https://www.example.com/', otherHtml)).toBe(false)
+      expect(forumotionHandler.match('https://www.example.com/', { content: otherHtml })).toBe(
+        false,
+      )
     })
 
     it('should return true for a forum on a Forumotion domain without content', () => {
       const value = 'https://alice.forumotion.com/'
 
-      expect(forumotionHandler.match(value)).toBe(true)
+      expect(forumotionHandler.match(value, {})).toBe(true)
     })
 
     it('should return false for the Forumotion site', () => {
       const value = 'https://www.forumotion.com/'
 
-      expect(forumotionHandler.match(value, userdataScript)).toBe(false)
+      expect(forumotionHandler.match(value, { content: userdataScript })).toBe(false)
     })
   })
 
@@ -167,7 +173,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, forumHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: forumHtml })).toEqual(expected)
     })
 
     it('should return the feeds of the topic forum for a topic page', () => {
@@ -191,7 +197,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, topicHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: topicHtml })).toEqual(expected)
     })
 
     it('should return only the latest topics feeds for a made-up forum', () => {
@@ -207,7 +213,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, missingForumHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: missingForumHtml })).toEqual(expected)
     })
   })
 

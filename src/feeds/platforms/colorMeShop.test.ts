@@ -18,7 +18,7 @@ describe('colorMeShopHandler', () => {
     ]
 
     it.each(values)('should return %s for %s without headers', (expected, url) => {
-      expect(colorMeShopHandler.match(url)).toBe(expected)
+      expect(colorMeShopHandler.match(url, {})).toBe(expected)
     })
 
     it('should match a shop on its own domain by the session cookie', () => {
@@ -28,7 +28,7 @@ describe('colorMeShopHandler', () => {
         headers.append('set-cookie', cookie)
       }
 
-      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(colorMeShopHandler.match('https://example.com/', { content: '', headers })).toBe(true)
     })
 
     it('should not match a page with a plain PHP session cookie', () => {
@@ -36,7 +36,7 @@ describe('colorMeShopHandler', () => {
         'set-cookie': 'PHPSESSID=4ecbfa614b11dd6e3de271c5c1a6e28b; Path=/',
       })
 
-      expect(colorMeShopHandler.match('https://example.com/', '', headers)).toBe(false)
+      expect(colorMeShopHandler.match('https://example.com/', { content: '', headers })).toBe(false)
     })
   })
 
@@ -54,7 +54,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feeds at the origin of a shop on its own domain', () => {
@@ -70,7 +70,7 @@ describe('colorMeShopHandler', () => {
         },
       ]
 
-      expect(colorMeShopHandler.resolve(value)).toEqual(expected)
+      expect(colorMeShopHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

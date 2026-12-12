@@ -44,11 +44,11 @@ export const getPowerpressPage = (url: string, content: string | undefined): Pow
 }
 
 export const powerpressHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isPowerpressHtml }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getPowerpressPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

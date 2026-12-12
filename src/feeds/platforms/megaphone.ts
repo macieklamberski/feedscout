@@ -44,7 +44,7 @@ export const megaphoneHandler: PlatformHandler = {
     return megaphone.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getMegaphonePage(url, content)
 
     if (!page) {

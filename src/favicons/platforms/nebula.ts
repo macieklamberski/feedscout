@@ -65,7 +65,7 @@ export const nebulaHandler: PlatformHandler = {
     return nebula.pages.readUrl(url)?.key === 'channel'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = nebula.pages.readUrl(url)
 
     if (page?.key !== 'channel') {

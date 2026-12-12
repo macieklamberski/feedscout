@@ -23,7 +23,7 @@ export const isWebnodeHtml = (content: string): boolean => {
 }
 
 export const webnodeHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isWebnodeHtml }, url)
   },
 

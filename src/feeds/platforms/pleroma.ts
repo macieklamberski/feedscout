@@ -48,7 +48,7 @@ export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
 }
 
 export const pleromaHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn }) => {
     if (!hasMarker(content, headers, { html: isPleromaHtml }, url, resolveUrlFn)) {
       return false
     }

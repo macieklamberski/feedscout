@@ -12,13 +12,13 @@ describe('weblogLolHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(weblogLolHandler.match(url)).toBe(expected)
+      expect(weblogLolHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside weblog.lol', () => {
-      expect(weblogLolHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(weblogLolHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and JSON feeds for blog', () => {
@@ -38,7 +38,7 @@ describe('weblogLolHandler', () => {
         },
       ]
 
-      expect(weblogLolHandler.resolve(value)).toEqual(expected)
+      expect(weblogLolHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

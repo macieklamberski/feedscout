@@ -12,7 +12,7 @@ describe('firesideHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(firesideHandler.match(url)).toBe(expected)
+      expect(firesideHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -23,13 +23,13 @@ describe('firesideHandler', () => {
         uri: 'https://alice.fireside.fm/tags/c+plus/rss',
         hint: { key: 'fireside:tag', label: 'Tag' },
       }
-      const [feed] = await firesideHandler.resolve(value)
+      const [feed] = await firesideHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Fireside', () => {
-      expect(firesideHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(firesideHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS and JSON feeds for podcast', () => {
@@ -49,7 +49,7 @@ describe('firesideHandler', () => {
         },
       ]
 
-      expect(firesideHandler.resolve(value)).toEqual(expected)
+      expect(firesideHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feed first for a tag page', () => {
@@ -73,7 +73,7 @@ describe('firesideHandler', () => {
         },
       ]
 
-      expect(firesideHandler.resolve(value)).toEqual(expected)
+      expect(firesideHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

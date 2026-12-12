@@ -938,7 +938,7 @@ describe('discoverFavicons', () => {
     const resolvedUrls: Array<string | undefined> = []
     const handler: PlatformHandler = {
       match: () => true,
-      resolve: (url, _content, _headers, _fetchFn, resolveUrlFn) => {
+      resolve: (url, { resolveUrlFn }) => {
         resolvedUrls.push(resolveUrlFn?.('feed://example.com/icon.png', url))
 
         return []

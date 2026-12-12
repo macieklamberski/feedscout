@@ -33,59 +33,67 @@ const aliceRef = createRef('https://gitlab.com/alice', 'alice')
 describe('gitlabHandler', () => {
   describe('match', () => {
     it('should match gitlab.com user URLs without content', () => {
-      expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.com/gitlab-org', {})).toBe(true)
     })
 
     it('should match a self-hosted project page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/project', gitlabHtml)).toBe(true)
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/user/project', {
+        content: gitlabHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a self-hosted project page with GitLab header', () => {
       const value = 'https://gitlab.example.com/user/project'
 
-      expect(gitlabHandler.match(value, '', gitlabHeaders)).toBe(true)
+      expect(gitlabHandler.match(value, { headers: gitlabHeaders })).toBe(true)
     })
 
     it('should match a self-hosted group page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/group', gitlabHtml)).toBe(true)
+      expect(gitlabHandler.match('https://gitlab.example.com/group', { content: gitlabHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a page with only og:site_name GitLab', () => {
       const content = '<meta property="og:site_name" content="GitLab">'
 
-      expect(gitlabHandler.match('https://example.com/group', content)).toBe(false)
+      expect(gitlabHandler.match('https://example.com/group', { content })).toBe(false)
     })
 
     it('should not match a GitLab subdomain carrying the GitLab site name', () => {
-      expect(gitlabHandler.match('https://about.gitlab.com/blog', gitlabHtml)).toBe(false)
+      expect(gitlabHandler.match('https://about.gitlab.com/blog', { content: gitlabHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match self-hosted without content or headers', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/user/project')).toBe(false)
+      expect(gitlabHandler.match('https://gitlab.example.com/user/project', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return a ref for a user page', async () => {
-      expect(await gitlabHandler.resolve('https://gitlab.com/alice')).toEqual([aliceRef])
+      expect(await gitlabHandler.resolve('https://gitlab.com/alice', {})).toEqual([aliceRef])
     })
 
     it('should return a ref for a self-hosted instance', async () => {
       const url = 'https://gitlab.example.com/alice'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'alice')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'alice')])
     })
 
     it('should extract username from repo URL path', async () => {
       const url = 'https://gitlab.com/gitlab-org/gitlab'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'gitlab-org')])
     })
 
     it('should extract group name from groups URL path', async () => {
       const url = 'https://gitlab.com/groups/gitlab-org'
 
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
+      expect(await gitlabHandler.resolve(url, {})).toEqual([createRef(url, 'gitlab-org')])
     })
   })
 })

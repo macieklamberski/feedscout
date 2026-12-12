@@ -133,7 +133,7 @@ const readWordpressPage = (url: string) => {
 }
 
 export const wordpressHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content }) => {
     if (!readWordpressPage(url)) {
       return false
     }
@@ -150,7 +150,7 @@ export const wordpressHandler: PlatformHandler = {
     return platformFeedLink === undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = readWordpressPage(url)
 
     if (!page) {

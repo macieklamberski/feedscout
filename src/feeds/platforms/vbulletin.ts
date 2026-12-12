@@ -141,11 +141,11 @@ const getVbulletinPage = (url: string, content: string | undefined): VbulletinPa
 }
 
 export const vbulletinHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isVbulletinHtml, headers: isVbulletinHeaders }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getVbulletinPage(url, content)
 
     if (!page) {

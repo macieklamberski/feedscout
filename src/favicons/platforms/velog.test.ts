@@ -65,11 +65,11 @@ const otherHostHtml = `
 describe('velogHandler', () => {
   describe('match', () => {
     it('should match profile URLs', () => {
-      expect(velogHandler.match('https://velog.io/@alice')).toBe(true)
+      expect(velogHandler.match('https://velog.io/@alice', {})).toBe(true)
     })
 
     it('should not match the home page', () => {
-      expect(velogHandler.match('https://velog.io/')).toBe(false)
+      expect(velogHandler.match('https://velog.io/', {})).toBe(false)
     })
   })
 
@@ -78,7 +78,11 @@ describe('velogHandler', () => {
       it('should return square avatar from profile page HTML', async () => {
         const expected = [{ uri: squareAvatar }]
 
-        expect(await velogHandler.resolve('https://velog.io/@alice', profileHtml)).toEqual(expected)
+        const entries = await velogHandler.resolve('https://velog.io/@alice', {
+          content: profileHtml,
+        })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should return square avatar from unquoted attributes', async () => {
@@ -90,7 +94,7 @@ describe('velogHandler', () => {
         `
         const expected = [{ uri: squareAvatar }]
 
-        expect(await velogHandler.resolve('https://velog.io/@alice', content)).toEqual(expected)
+        expect(await velogHandler.resolve('https://velog.io/@alice', { content })).toEqual(expected)
       })
 
       it('should return square avatar for an alt in another case', async () => {
@@ -102,34 +106,38 @@ describe('velogHandler', () => {
         `
         const expected = [{ uri: squareAvatar }]
 
-        expect(await velogHandler.resolve('https://velog.io/@alice', content)).toEqual(expected)
+        expect(await velogHandler.resolve('https://velog.io/@alice', { content })).toEqual(expected)
       })
 
       it('should return square avatar from post page HTML', async () => {
         const url = 'https://velog.io/@alice/hello-world'
         const expected = [{ uri: squareAvatar }]
 
-        expect(await velogHandler.resolve(url, postHtml)).toEqual(expected)
+        expect(await velogHandler.resolve(url, { content: postHtml })).toEqual(expected)
       })
 
       it('should return a ref when content is absent', async () => {
         const url = 'https://velog.io/@alice/series'
         const expected = [{ platform: 'velog', id: 'alice', url }]
 
-        expect(await velogHandler.resolve(url)).toEqual(expected)
+        expect(await velogHandler.resolve(url, {})).toEqual(expected)
       })
 
       it('should return a ref when HTML has no profile image', async () => {
         const url = 'https://velog.io/@alice'
         const expected = [{ platform: 'velog', id: 'alice', url }]
 
-        expect(await velogHandler.resolve(url, '<html><body></body></html>')).toEqual(expected)
+        expect(await velogHandler.resolve(url, { content: '<html><body></body></html>' })).toEqual(
+          expected,
+        )
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for the home page', async () => {
-        expect(await velogHandler.resolve('https://velog.io/', profileHtml)).toHaveLength(0)
+        const entries = await velogHandler.resolve('https://velog.io/', { content: profileHtml })
+
+        expect(entries).toHaveLength(0)
       })
     })
 
@@ -138,14 +146,14 @@ describe('velogHandler', () => {
         const url = 'https://velog.io/@alice'
         const expected = [{ platform: 'velog', id: 'alice', url }]
 
-        expect(await velogHandler.resolve(url, placeholderHtml)).toEqual(expected)
+        expect(await velogHandler.resolve(url, { content: placeholderHtml })).toEqual(expected)
       })
 
       it('should keep an image on another host as it is', async () => {
         const url = 'https://velog.io/@alice'
         const expected = [{ uri: 'https://example.com/images/alice/profile/0f3c/avatar.png' }]
 
-        expect(await velogHandler.resolve(url, otherHostHtml)).toEqual(expected)
+        expect(await velogHandler.resolve(url, { content: otherHostHtml })).toEqual(expected)
       })
     })
   })

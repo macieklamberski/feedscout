@@ -12,13 +12,13 @@ describe('artstationHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(artstationHandler.match(url)).toBe(expected)
+      expect(artstationHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(artstationHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(artstationHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for portfolio', () => {
@@ -34,7 +34,7 @@ describe('artstationHandler', () => {
         },
       ]
 
-      expect(artstationHandler.resolve(value)).toEqual(expected)
+      expect(artstationHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -43,7 +43,7 @@ describe('artstationHandler', () => {
         uri: 'https://www.artstation.com/c+plus.rss',
         hint: { key: 'artstation:portfolio', label: 'Portfolio' },
       }
-      const [portfolioFeed] = await artstationHandler.resolve(value)
+      const [portfolioFeed] = await artstationHandler.resolve(value, {})
 
       expect(portfolioFeed).toEqual(expected)
     })
@@ -61,7 +61,7 @@ describe('artstationHandler', () => {
         },
       ]
 
-      expect(artstationHandler.resolve(value)).toEqual(expected)
+      expect(artstationHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

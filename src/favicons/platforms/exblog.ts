@@ -22,7 +22,7 @@ export const exblogHandler: PlatformHandler = {
     return exblog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = exblog.pages.readUrl(url)
 
     if (!page) {

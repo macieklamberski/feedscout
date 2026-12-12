@@ -12,13 +12,13 @@ describe('seesaaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(seesaaHandler.match(url)).toBe(expected)
+      expect(seesaaHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Seesaa', () => {
-      expect(seesaaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(seesaaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS 2.0, RDF and podcast feeds for blog', () => {
@@ -38,7 +38,7 @@ describe('seesaaHandler', () => {
         },
       ]
 
-      expect(seesaaHandler.resolve(value)).toEqual(expected)
+      expect(seesaaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

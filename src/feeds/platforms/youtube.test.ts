@@ -107,11 +107,11 @@ describe('getYoutubePage', () => {
 describe('youtubeHandler', () => {
   describe('match', () => {
     it('should match a YouTube URL', () => {
-      expect(youtubeHandler.match('https://youtube.com/@channel')).toBe(true)
+      expect(youtubeHandler.match('https://youtube.com/@channel', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(youtubeHandler.match('https://example.com/channel')).toBe(false)
+      expect(youtubeHandler.match('https://example.com/channel', {})).toBe(false)
     })
   })
 
@@ -125,11 +125,11 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value)).toEqual(expected)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL outside YouTube', () => {
-      expect(youtubeHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(youtubeHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     const expectedChannelFeeds = [
@@ -181,13 +181,13 @@ describe('youtubeHandler', () => {
     it('should return all feed variants for channel ID', () => {
       const value = 'https://youtube.com/channel/UC1234567890'
 
-      expect(youtubeHandler.resolve(value)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expectedChannelFeeds)
     })
 
     it('should return all feed variants for a live stream embed', () => {
       const value = 'https://www.youtube.com/embed/live_stream?channel=UC1234567890'
 
-      expect(youtubeHandler.resolve(value)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expectedChannelFeeds)
     })
 
     it('should return the legacy user feed for a user uploads embed', () => {
@@ -199,7 +199,7 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value)).toEqual(expected)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for playlist', () => {
@@ -211,7 +211,7 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value)).toEqual(expected)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     const uploadsPlaylistPages: Array<[string, DiscoverUriEntry]> = [
@@ -292,7 +292,7 @@ describe('youtubeHandler', () => {
       (value, entry) => {
         const expected = [entry]
 
-        expect(youtubeHandler.resolve(value)).toEqual(expected)
+        expect(youtubeHandler.resolve(value, {})).toEqual(expected)
       },
     )
 
@@ -305,7 +305,7 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value)).toEqual(expected)
+      expect(youtubeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return only playlist feed for watch page with list param', () => {
@@ -317,21 +317,23 @@ describe('youtubeHandler', () => {
         },
       ]
 
-      expect(youtubeHandler.resolve(value, '{"channelId":"UC1234567890"}')).toEqual(expected)
+      expect(youtubeHandler.resolve(value, { content: '{"channelId":"UC1234567890"}' })).toEqual(
+        expected,
+      )
     })
 
     it('should extract channel ID from @handle page content', () => {
       const value = 'https://youtube.com/@carol'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from externalId in consent page content', () => {
       const value = 'https://youtube.com/@testchannel'
       const content = '{"externalId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should prefer the channel own externalId over a featured channel ID on a channel page', () => {
@@ -341,38 +343,40 @@ describe('youtubeHandler', () => {
         {"externalId":"UC1234567890"}
       `
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from externalChannelId on a video page', () => {
       const value = 'https://youtube.com/watch?v=dQw4w9WgXcQ'
       const content = '{"externalChannelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should return empty array when @handle content has no channel ID', () => {
       const value = 'https://youtube.com/@nonexistent'
 
-      expect(youtubeHandler.resolve(value, '<html>No channel ID here</html>')).toHaveLength(0)
+      const entries = youtubeHandler.resolve(value, { content: '<html>No channel ID here</html>' })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array for video page without content', () => {
-      expect(youtubeHandler.resolve('https://youtube.com/watch?v=abc123')).toHaveLength(0)
+      expect(youtubeHandler.resolve('https://youtube.com/watch?v=abc123', {})).toHaveLength(0)
     })
 
     it('should extract channel ID from video page content', () => {
       const value = 'https://youtube.com/watch?v=abc123'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
 
     it('should extract channel ID from /shorts/{id} URL content', () => {
       const value = 'https://youtube.com/shorts/abc123'
       const content = '{"channelId":"UC1234567890"}'
 
-      expect(youtubeHandler.resolve(value, content)).toEqual(expectedChannelFeeds)
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
     })
   })
 

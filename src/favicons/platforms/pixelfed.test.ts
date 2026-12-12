@@ -35,28 +35,36 @@ const profileHtml = `
 describe('pixelfedHandler', () => {
   describe('match', () => {
     it('should match /{user} with Pixelfed content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice', pixelfedHtml)).toBe(true)
+      expect(pixelfedHandler.match('https://example.com/alice', { content: pixelfedHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match profile path without Pixelfed content', () => {
       const value = '<meta name="generator" content="WordPress 6.0">'
 
-      expect(pixelfedHandler.match('https://example.com/alice', value)).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', { content: value })).toBe(false)
     })
 
     it('should not match without content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice')).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', {})).toBe(false)
     })
 
     it('should not match post paths', () => {
-      expect(pixelfedHandler.match('https://example.com/p/alice/123', pixelfedHtml)).toBe(false)
+      const isMatch = pixelfedHandler.match('https://example.com/p/alice/123', {
+        content: pixelfedHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should resolve avatar from og:image on /{user}', () => {
-        const result = pixelfedHandler.resolve('https://example.com/alice', profileHtml)
+        const result = pixelfedHandler.resolve('https://example.com/alice', {
+          content: profileHtml,
+        })
         const expected = [
           { uri: 'https://example.com/storage/avatars/000/000/000/002/abc_avatar.jpg?v=57' },
         ]
@@ -67,14 +75,16 @@ describe('pixelfedHandler', () => {
 
     describe('sad paths', () => {
       it('should return a ref without content', () => {
-        const result = pixelfedHandler.resolve('https://example.com/alice')
+        const result = pixelfedHandler.resolve('https://example.com/alice', {})
         const expected = [{ platform: 'pixelfed', id: 'alice', url: 'https://example.com/alice' }]
 
         expect(result).toEqual(expected)
       })
 
       it('should return a ref when page has no og:image', () => {
-        const result = pixelfedHandler.resolve('https://example.com/alice', pixelfedHtml)
+        const result = pixelfedHandler.resolve('https://example.com/alice', {
+          content: pixelfedHtml,
+        })
         const expected = [{ platform: 'pixelfed', id: 'alice', url: 'https://example.com/alice' }]
 
         expect(result).toEqual(expected)
@@ -83,7 +93,7 @@ describe('pixelfedHandler', () => {
       it('should return empty array for post paths', () => {
         const value = 'https://example.com/p/alice/123'
 
-        expect(pixelfedHandler.resolve(value, profileHtml)).toHaveLength(0)
+        expect(pixelfedHandler.resolve(value, { content: profileHtml })).toHaveLength(0)
       })
     })
 
@@ -95,7 +105,7 @@ describe('pixelfedHandler', () => {
             content="https://example.com/storage/avatars/default.jpg"
           >
         `
-        const result = pixelfedHandler.resolve('https://example.com/alice', value)
+        const result = pixelfedHandler.resolve('https://example.com/alice', { content: value })
         const expected = [{ platform: 'pixelfed', id: 'alice', url: 'https://example.com/alice' }]
 
         expect(result).toEqual(expected)
@@ -108,7 +118,7 @@ describe('pixelfedHandler', () => {
             content="https://example.com/storage/avatars/default.png?v=0"
           >
         `
-        const result = pixelfedHandler.resolve('https://example.com/alice', value)
+        const result = pixelfedHandler.resolve('https://example.com/alice', { content: value })
         const expected = [{ platform: 'pixelfed', id: 'alice', url: 'https://example.com/alice' }]
 
         expect(result).toEqual(expected)

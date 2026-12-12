@@ -36,15 +36,15 @@ describe('pixelfedHandler', () => {
     ]
 
     it.each(values)('should return %s for %s with Pixelfed content', (expected, url) => {
-      expect(pixelfedHandler.match(url, pixelfedHtml)).toBe(expected)
+      expect(pixelfedHandler.match(url, { content: pixelfedHtml })).toBe(expected)
     })
 
     it('should return false without content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice')).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', {})).toBe(false)
     })
 
     it('should return false for non-Pixelfed content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice', otherHtml)).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -58,7 +58,7 @@ describe('pixelfedHandler', () => {
         },
       ]
 
-      expect(pixelfedHandler.resolve(value)).toEqual(expected)
+      expect(pixelfedHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -67,13 +67,13 @@ describe('pixelfedHandler', () => {
         uri: 'https://example.com/users/c+plus.atom',
         hint: { key: 'pixelfed:posts', label: 'Posts' },
       }
-      const [postsFeed] = await pixelfedHandler.resolve(value)
+      const [postsFeed] = await pixelfedHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array for non-profile paths', () => {
-      expect(pixelfedHandler.resolve('https://example.com/p/12345')).toHaveLength(0)
+      expect(pixelfedHandler.resolve('https://example.com/p/12345', {})).toHaveLength(0)
     })
   })
 })

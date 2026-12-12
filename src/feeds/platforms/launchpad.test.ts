@@ -7,17 +7,17 @@ import { launchpadHandler } from './launchpad.js'
 describe('launchpadHandler', () => {
   describe('match', () => {
     it('should match a project page', () => {
-      expect(launchpadHandler.match('https://launchpad.net/example')).toBe(true)
+      expect(launchpadHandler.match('https://launchpad.net/example', {})).toBe(true)
     })
 
     it('should not match a project on the answers host', () => {
-      expect(launchpadHandler.match('https://answers.launchpad.net/example')).toBe(false)
+      expect(launchpadHandler.match('https://answers.launchpad.net/example', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Launchpad', () => {
-      expect(launchpadHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(launchpadHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the site announcements for the home page', () => {
@@ -32,7 +32,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve('https://launchpad.net/')).toEqual(expected)
+      expect(launchpadHandler.resolve('https://launchpad.net/', {})).toEqual(expected)
     })
 
     it('should return the site latest bugs for the bugs home page', () => {
@@ -47,7 +47,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve('https://bugs.launchpad.net/')).toEqual(expected)
+      expect(launchpadHandler.resolve('https://bugs.launchpad.net/', {})).toEqual(expected)
     })
 
     it('should return every project feed for a project page', () => {
@@ -79,7 +79,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a project as the page writes it', async () => {
@@ -88,7 +88,7 @@ describe('launchpadHandler', () => {
         uri: 'http://feeds.launchpad.net/libstdc++/announcements.atom',
         hint: { key: 'launchpad:project-announcements', label: 'Project announcements' },
       }
-      const [announcementsFeed] = await launchpadHandler.resolve(value)
+      const [announcementsFeed] = await launchpadHandler.resolve(value, {})
 
       expect(announcementsFeed).toEqual(expected)
     })
@@ -110,7 +110,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the code feeds for a project on the code host', () => {
@@ -134,7 +134,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the person feeds for a person page', () => {
@@ -162,7 +162,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the person bugs for a person on the bugs host', () => {
@@ -182,7 +182,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the person code feeds for a person on the code host', () => {
@@ -206,7 +206,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the bug feed for a bug page', () => {
@@ -225,7 +225,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve('https://bugs.launchpad.net/example/+bug/123')).toEqual(
+      expect(launchpadHandler.resolve('https://bugs.launchpad.net/example/+bug/123', {})).toEqual(
         expected,
       )
     })
@@ -247,7 +247,7 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve(value)).toEqual(expected)
+      expect(launchpadHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the branch feed for a Bazaar branch page', () => {
@@ -266,9 +266,12 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve('https://code.launchpad.net/~example/project/trunk')).toEqual(
-        expected,
+      const entries = launchpadHandler.resolve(
+        'https://code.launchpad.net/~example/project/trunk',
+        {},
       )
+
+      expect(entries).toEqual(expected)
     })
   })
 

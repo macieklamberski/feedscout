@@ -7,13 +7,13 @@ import { promodjHandler } from './promodj.js'
 describe('promodjHandler', () => {
   describe('match', () => {
     it('should match a profile page', () => {
-      expect(promodjHandler.match('https://promodj.com/someartist')).toBe(true)
+      expect(promodjHandler.match('https://promodj.com/someartist', {})).toBe(true)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside PromoDJ', () => {
-      expect(promodjHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(promodjHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the profile feeds', () => {
@@ -41,7 +41,7 @@ describe('promodjHandler', () => {
         },
       ]
 
-      expect(promodjHandler.resolve(value)).toEqual(expected)
+      expect(promodjHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -50,7 +50,7 @@ describe('promodjHandler', () => {
         uri: 'https://promodj.com/c+plus/podcast.xml',
         hint: { key: 'promodj:podcast', label: 'Podcast' },
       }
-      const [podcastFeed] = await promodjHandler.resolve(value)
+      const [podcastFeed] = await promodjHandler.resolve(value, {})
 
       expect(podcastFeed).toEqual(expected)
     })

@@ -34,7 +34,7 @@ export const behanceHandler: PlatformHandler = {
     return behance.pages.readUrl(url)?.key === 'profile'
   },
 
-  resolve: (_url, content) => {
+  resolve: (_url, { content }) => {
     if (!content) {
       return []
     }

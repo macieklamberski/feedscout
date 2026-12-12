@@ -12,17 +12,17 @@ const alicePage = createPage(
 describe('amebloHandler', () => {
   describe('match', () => {
     it('should match blog URLs', () => {
-      expect(amebloHandler.match('https://ameblo.jp/alice/')).toBe(true)
+      expect(amebloHandler.match('https://ameblo.jp/alice/', {})).toBe(true)
     })
 
     it('should not match URLs that name no blog', () => {
-      expect(amebloHandler.match('https://ameblo.jp/')).toBe(false)
+      expect(amebloHandler.match('https://ameblo.jp/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return square crop of profile image from blog home page', async () => {
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', alicePage)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: alicePage })
       const expected = [
         {
           uri: 'https://stat.profile.ameba.jp/profile_images/20191219/16/6e/Nh/j/o44805236p_1576738801201_mk6hy.jpg?cpd=200',
@@ -36,13 +36,13 @@ describe('amebloHandler', () => {
       const value = createPage(
         '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"https://stat.profile.ameba.jp/profile_images/common/noimage_default.gif"}}}}}',
       )
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
 
     it('should return empty array when blogger is missing from bloggerMap', async () => {
-      const result = await amebloHandler.resolve('https://ameblo.jp/bob/', alicePage)
+      const result = await amebloHandler.resolve('https://ameblo.jp/bob/', { content: alicePage })
 
       expect(result).toHaveLength(0)
     })
@@ -51,7 +51,7 @@ describe('amebloHandler', () => {
       const value = createPage(
         '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"ameba_id":"alice"}}}}}',
       )
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
@@ -60,7 +60,7 @@ describe('amebloHandler', () => {
       const value = createPage(
         '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":""}}}}}',
       )
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
@@ -69,27 +69,27 @@ describe('amebloHandler', () => {
       const value = createPage(
         '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"profile_images/a.jpg"}}}}}',
       )
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
 
     it('should return empty array when INIT_DATA is invalid JSON', async () => {
       const value = createPage('{"bloggerState":')
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
 
     it('should return empty array when page has no INIT_DATA', async () => {
       const value = '<html><head><title>Alice</title></head></html>'
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', value)
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
 
       expect(result).toHaveLength(0)
     })
 
     it('should return empty array when content is not provided', async () => {
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/')
+      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', {})
 
       expect(result).toHaveLength(0)
     })

@@ -7,11 +7,11 @@ import { canalblogHandler } from './canalblog.js'
 describe('canalblogHandler', () => {
   describe('match', () => {
     it('should match a blog URL', () => {
-      expect(canalblogHandler.match('https://alice.canalblog.com/')).toBe(true)
+      expect(canalblogHandler.match('https://alice.canalblog.com/', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(canalblogHandler.match('https://example.com/')).toBe(false)
+      expect(canalblogHandler.match('https://example.com/', {})).toBe(false)
     })
   })
 
@@ -25,11 +25,11 @@ describe('canalblogHandler', () => {
         },
       ]
 
-      expect(canalblogHandler.resolve(value)).toEqual(expected)
+      expect(canalblogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a URL outside Canalblog', () => {
-      expect(canalblogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(canalblogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
   })
 

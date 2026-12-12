@@ -12,13 +12,13 @@ describe('libsynHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(libsynHandler.match(url)).toBe(expected)
+      expect(libsynHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Libsyn', () => {
-      expect(libsynHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(libsynHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -30,7 +30,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should preserve show ID for feeds.libsyn.com canonical URL', () => {
@@ -42,7 +42,7 @@ describe('libsynHandler', () => {
         },
       ]
 
-      expect(libsynHandler.resolve(value)).toEqual(expected)
+      expect(libsynHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

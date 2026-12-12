@@ -28,7 +28,7 @@ export const castosHandler: PlatformHandler = {
     return castos.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getCastosPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

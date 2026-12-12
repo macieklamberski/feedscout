@@ -41,21 +41,23 @@ describe('misskeyHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', misskeyHtml)).toBe(true)
+      expect(misskeyHandler.match('https://example.com/@ai', { content: misskeyHtml })).toBe(true)
     })
 
     it('should return false without content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai')).toBe(false)
+      expect(misskeyHandler.match('https://example.com/@ai', {})).toBe(false)
     })
 
     it('should return false for non-profile paths', () => {
-      expect(misskeyHandler.match('https://example.com/explore', misskeyHtml)).toBe(false)
+      expect(misskeyHandler.match('https://example.com/explore', { content: misskeyHtml })).toBe(
+        false,
+      )
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page outside a profile', () => {
-      expect(misskeyHandler.resolve('https://misskey.io/explore')).toHaveLength(0)
+      expect(misskeyHandler.resolve('https://misskey.io/explore', {})).toHaveLength(0)
     })
 
     it('should return atom, rss, and json feeds for profile', () => {
@@ -75,7 +77,7 @@ describe('misskeyHandler', () => {
         },
       ]
 
-      expect(misskeyHandler.resolve(value)).toEqual(expected)
+      expect(misskeyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -84,7 +86,7 @@ describe('misskeyHandler', () => {
         uri: 'https://misskey.io/@alice+bob.atom',
         hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
       }
-      const [postsFeed] = await misskeyHandler.resolve(value)
+      const [postsFeed] = await misskeyHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })

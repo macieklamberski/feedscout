@@ -7,17 +7,17 @@ import { sakuraBlogHandler } from './sakuraBlog.js'
 describe('sakuraBlogHandler', () => {
   describe('match', () => {
     it('should return true for a blog subdomain', () => {
-      expect(sakuraBlogHandler.match('http://alice.sblo.jp/')).toBe(true)
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/', {})).toBe(true)
     })
 
     it('should return false for the apex domain', () => {
-      expect(sakuraBlogHandler.match('http://sblo.jp/')).toBe(false)
+      expect(sakuraBlogHandler.match('http://sblo.jp/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Sakura blog', () => {
-      expect(sakuraBlogHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(sakuraBlogHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the classic feeds over http and rss.xml on the page scheme', () => {
@@ -33,7 +33,7 @@ describe('sakuraBlogHandler', () => {
         },
       ]
 
-      expect(sakuraBlogHandler.resolve(value)).toEqual(expected)
+      expect(sakuraBlogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

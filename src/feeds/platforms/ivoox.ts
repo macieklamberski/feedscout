@@ -38,7 +38,7 @@ export const ivooxHandler: PlatformHandler = {
     return ivoox.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getIvooxPage(url, content)
 
     if (!page) {

@@ -20,7 +20,7 @@ const getUsername = (url: string): string | undefined => {
 }
 
 export const mastodonHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!getUsername(url)) {
       return false
     }

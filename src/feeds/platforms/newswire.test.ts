@@ -7,17 +7,17 @@ import { newswireHandler } from './newswire.js'
 describe('newswireHandler', () => {
   describe('match', () => {
     it('should return true for a newsroom', () => {
-      expect(newswireHandler.match('https://acme.newswire.com/')).toBe(true)
+      expect(newswireHandler.match('https://acme.newswire.com/', {})).toBe(true)
     })
 
     it('should return false for a Newswire host that is not a newsroom', () => {
-      expect(newswireHandler.match('https://www.newswire.com/')).toBe(false)
+      expect(newswireHandler.match('https://www.newswire.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Newswire', () => {
-      expect(newswireHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(newswireHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the newsroom feed for a newsroom', () => {
@@ -57,7 +57,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the images feed first for an images page', () => {
@@ -97,7 +97,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the videos feed first for a videos page', () => {
@@ -137,7 +137,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the audio feed first for an audio page', () => {
@@ -177,7 +177,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the events feed first for an events page', () => {
@@ -217,7 +217,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the beat feed first for a beat page', () => {
@@ -261,7 +261,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the press releases feed first for a press releases page', () => {
@@ -301,7 +301,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the news feed first for a news page', () => {
@@ -341,7 +341,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the social wire feed first for a social wire page', () => {
@@ -381,7 +381,7 @@ describe('newswireHandler', () => {
         },
       ]
 
-      expect(newswireHandler.resolve(value)).toEqual(expected)
+      expect(newswireHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -12,13 +12,13 @@ describe('dreamwidthHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(dreamwidthHandler.match(url)).toBe(expected)
+      expect(dreamwidthHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Dreamwidth', () => {
-      expect(dreamwidthHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(dreamwidthHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return RSS, Atom, and userpics feeds for blog', () => {
@@ -38,7 +38,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add tag-filtered feeds for /tag/ paths', () => {
@@ -66,7 +66,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should canonicalise www.dreamwidth.org/users/{user} to subdomain with a hyphen', () => {
@@ -86,7 +86,7 @@ describe('dreamwidthHandler', () => {
         },
       ]
 
-      expect(dreamwidthHandler.resolve(value)).toEqual(expected)
+      expect(dreamwidthHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

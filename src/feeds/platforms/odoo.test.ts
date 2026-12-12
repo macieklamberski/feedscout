@@ -38,21 +38,31 @@ describe('isOdooHeaders', () => {
 describe('odooHandler', () => {
   describe('match', () => {
     it('should match an Odoo blog page', () => {
-      expect(odooHandler.match('https://example.com/blog/news-1', '', odooHeaders)).toBe(true)
+      const isMatch = odooHandler.match('https://example.com/blog/news-1', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(odooHandler.match('https://example.com/blog/news-1')).toBe(false)
+      expect(odooHandler.match('https://example.com/blog/news-1', {})).toBe(false)
     })
 
     it('should not match an Odoo page outside a blog', () => {
-      expect(odooHandler.match('https://example.com/shop', '', odooHeaders)).toBe(false)
+      const isMatch = odooHandler.match('https://example.com/shop', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(odooHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(odooHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the blog feed for a post page', () => {
@@ -64,7 +74,7 @@ describe('odooHandler', () => {
         },
       ]
 
-      expect(odooHandler.resolve(value)).toEqual(expected)
+      expect(odooHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a blog as the page writes it', async () => {
@@ -73,7 +83,7 @@ describe('odooHandler', () => {
         uri: 'https://example.com/blog/c+plus-1/feed',
         hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
       }
-      const [blogFeed] = await odooHandler.resolve(value)
+      const [blogFeed] = await odooHandler.resolve(value, {})
 
       expect(blogFeed).toEqual(expected)
     })

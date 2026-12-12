@@ -37,7 +37,7 @@ export const habrHandler: PlatformHandler = {
     return getCardClass(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const cardClass = getCardClass(url)
 
     if (!cardClass || !content) {

@@ -45,13 +45,13 @@ describe('castosHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(castosHandler.match(url)).toBe(expected)
+      expect(castosHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(castosHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(castosHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL linked from the page', () => {
@@ -65,7 +65,7 @@ describe('castosHandler', () => {
         },
       ]
 
-      expect(castosHandler.resolve(value, content)).toEqual(expected)
+      expect(castosHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return show site feed URL without page content', () => {
@@ -77,7 +77,7 @@ describe('castosHandler', () => {
         },
       ]
 
-      expect(castosHandler.resolve(value)).toEqual(expected)
+      expect(castosHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

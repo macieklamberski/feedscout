@@ -13,7 +13,7 @@ export const isShopifyHeaders = (headers: Headers): boolean => {
 }
 
 export const shopifyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isShopifyHeaders }, url)) {
       return false
     }

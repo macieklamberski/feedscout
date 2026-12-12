@@ -7,17 +7,17 @@ import { twodayHandler } from './twoday.js'
 describe('twodayHandler', () => {
   describe('match', () => {
     it('should return true for a blog', () => {
-      expect(twodayHandler.match('https://alice.twoday.net/')).toBe(true)
+      expect(twodayHandler.match('https://alice.twoday.net/', {})).toBe(true)
     })
 
     it('should return false for the apex domain', () => {
-      expect(twodayHandler.match('https://twoday.net/')).toBe(false)
+      expect(twodayHandler.match('https://twoday.net/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(twodayHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(twodayHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed for a blog page', () => {
@@ -41,7 +41,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the topic feed and the posts feed for a topic page', () => {
@@ -69,7 +69,7 @@ describe('twodayHandler', () => {
         },
       ]
 
-      expect(twodayHandler.resolve(value)).toEqual(expected)
+      expect(twodayHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the %2B and the escapes of a topic as the page writes them', async () => {
@@ -78,7 +78,7 @@ describe('twodayHandler', () => {
         uri: 'https://alice.twoday.net/topics/Wo%2Bder+H%C3%A4se/index.rdf',
         hint: { key: 'twoday:topic', label: 'Topic' },
       }
-      const [topicFeed] = await twodayHandler.resolve(value)
+      const [topicFeed] = await twodayHandler.resolve(value, {})
 
       expect(topicFeed).toEqual(expected)
     })

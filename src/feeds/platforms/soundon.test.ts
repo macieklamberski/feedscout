@@ -12,13 +12,13 @@ describe('soundonHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(soundonHandler.match(url)).toBe(expected)
+      expect(soundonHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside SoundOn', () => {
-      expect(soundonHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(soundonHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast page', () => {
@@ -30,7 +30,7 @@ describe('soundonHandler', () => {
         },
       ]
 
-      expect(soundonHandler.resolve(value)).toEqual(expected)
+      expect(soundonHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

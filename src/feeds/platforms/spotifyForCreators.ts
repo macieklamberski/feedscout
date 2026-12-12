@@ -43,7 +43,7 @@ export const spotifyForCreatorsHandler: PlatformHandler = {
     return spotifyForCreators.pages.readUrl(url)?.key === 'show'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getSpotifyForCreatorsPage(url, content)
 
     if (!page) {

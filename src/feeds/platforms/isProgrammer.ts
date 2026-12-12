@@ -31,7 +31,7 @@ export const parseIsProgrammerUrl = (url: string): IsProgrammerUrl | undefined =
 }
 
 export const isProgrammerHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content }) => {
     if (content && signUpPageRegex.test(content)) {
       return false
     }

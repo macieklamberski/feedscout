@@ -7,11 +7,11 @@ import { amebloHandler } from './ameblo.js'
 describe('amebloHandler', () => {
   describe('match', () => {
     it('should match a blog URL', () => {
-      expect(amebloHandler.match('https://ameblo.jp/shibuya')).toBe(true)
+      expect(amebloHandler.match('https://ameblo.jp/shibuya', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(amebloHandler.match('https://example.com')).toBe(false)
+      expect(amebloHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -33,7 +33,7 @@ describe('amebloHandler', () => {
         },
       ]
 
-      expect(amebloHandler.resolve(value)).toEqual(expected)
+      expect(amebloHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', async () => {
@@ -42,13 +42,13 @@ describe('amebloHandler', () => {
         uri: 'https://rssblog.ameba.jp/c+plus/rss20.xml',
         hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
       }
-      const [postsFeed] = await amebloHandler.resolve(value)
+      const [postsFeed] = await amebloHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
 
     it('should return empty array when the URL names no blog', () => {
-      expect(amebloHandler.resolve('https://ameblo.jp/')).toHaveLength(0)
+      expect(amebloHandler.resolve('https://ameblo.jp/', {})).toHaveLength(0)
     })
   })
 

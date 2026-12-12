@@ -50,13 +50,13 @@ describe('spotifyForCreatorsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(spotifyForCreatorsHandler.match(url)).toBe(expected)
+      expect(spotifyForCreatorsHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Spotify for Creators', () => {
-      expect(spotifyForCreatorsHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(spotifyForCreatorsHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     const value = 'https://creators.spotify.com/pod/profile/example/'
@@ -70,7 +70,7 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return feed from the link with /s/', () => {
@@ -82,17 +82,17 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when page has station id but no feed link', () => {
       const content = '{"stationId":"133d445c","title":"Episode"}'
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toHaveLength(0)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return empty array when no content provided', () => {
-      expect(spotifyForCreatorsHandler.resolve(value)).toHaveLength(0)
+      expect(spotifyForCreatorsHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

@@ -53,7 +53,7 @@ describe('soundcloudHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(soundcloudHandler.match(url)).toBe(expected)
+      expect(soundcloudHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -67,7 +67,7 @@ describe('soundcloudHandler', () => {
         },
       ]
 
-      expect(soundcloudHandler.resolve(value, userIdHtml)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, { content: userIdHtml })).toEqual(expected)
     })
 
     it('should return the playlist feed when the page carries a playlist id', () => {
@@ -79,14 +79,14 @@ describe('soundcloudHandler', () => {
         },
       ]
 
-      expect(soundcloudHandler.resolve(value, playlistIdHtml)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, { content: playlistIdHtml })).toEqual(expected)
     })
 
     it('should return nothing when the page carries no user id', () => {
       const value = 'https://soundcloud.com/alice'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(soundcloudHandler.resolve(value, undefined)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

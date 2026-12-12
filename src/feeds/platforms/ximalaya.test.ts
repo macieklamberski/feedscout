@@ -12,13 +12,13 @@ describe('ximalayaHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(ximalayaHandler.match(url)).toBe(expected)
+      expect(ximalayaHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Ximalaya', () => {
-      expect(ximalayaHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(ximalayaHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return XML feed URL for album page', () => {
@@ -30,7 +30,7 @@ describe('ximalayaHandler', () => {
         },
       ]
 
-      expect(ximalayaHandler.resolve(value)).toEqual(expected)
+      expect(ximalayaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

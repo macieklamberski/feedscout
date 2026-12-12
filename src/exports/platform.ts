@@ -1,5 +1,10 @@
 export { discoverUrisFromPlatform } from '../common/uris/platform/index.js'
-export type { PlatformHandler, PlatformMethodOptions } from '../common/uris/platform/types.js'
+export type {
+  PlatformHandler,
+  PlatformMatchContext,
+  PlatformMethodOptions,
+  PlatformResolveContext,
+} from '../common/uris/platform/types.js'
 export { defaultPlatformOptions } from '../feeds/defaults.js'
 export { acastHandler } from '../feeds/platforms/acast.js'
 export { acomicsHandler } from '../feeds/platforms/acomics.js'

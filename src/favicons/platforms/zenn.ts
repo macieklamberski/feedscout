@@ -12,7 +12,7 @@ export const zennHandler: PlatformHandler = {
     return isAnyOf(zenn.pages.readUrl(url)?.key, handledKeys)
   },
 
-  resolve: (_url, content) => {
+  resolve: (_url, { content }) => {
     if (!content) {
       return []
     }

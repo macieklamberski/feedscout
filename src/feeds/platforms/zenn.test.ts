@@ -12,7 +12,7 @@ describe('zennHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(zennHandler.match(url)).toBe(expected)
+      expect(zennHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -36,7 +36,7 @@ describe('zennHandler', () => {
         trendingFeed,
       ]
 
-      expect(zennHandler.resolve(value)).toEqual(expected)
+      expect(zennHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the user feed URL for an article page', () => {
@@ -53,7 +53,7 @@ describe('zennHandler', () => {
         trendingFeed,
       ]
 
-      expect(zennHandler.resolve(value)).toEqual(expected)
+      expect(zennHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for topic page', () => {
@@ -66,7 +66,7 @@ describe('zennHandler', () => {
         trendingFeed,
       ]
 
-      expect(zennHandler.resolve(value)).toEqual(expected)
+      expect(zennHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a topic as the page writes it', async () => {
@@ -75,7 +75,7 @@ describe('zennHandler', () => {
         uri: 'https://zenn.dev/topics/c+plus/feed',
         hint: { key: 'zenn:topic', label: 'Topic' },
       }
-      const [topicFeed] = await zennHandler.resolve(value)
+      const [topicFeed] = await zennHandler.resolve(value, {})
 
       expect(topicFeed).toEqual(expected)
     })
@@ -90,7 +90,7 @@ describe('zennHandler', () => {
         trendingFeed,
       ]
 
-      expect(zennHandler.resolve(value)).toEqual(expected)
+      expect(zennHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return trending feed for root path', () => {
@@ -102,7 +102,7 @@ describe('zennHandler', () => {
         },
       ]
 
-      expect(zennHandler.resolve(value)).toEqual(expected)
+      expect(zennHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

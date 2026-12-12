@@ -165,25 +165,31 @@ describe('getSpipPage', () => {
 describe('spipHandler', () => {
   describe('match', () => {
     it('should match a SPIP page', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '', spipHeaders)).toBe(
-        true,
-      )
+      const isMatch = spipHandler.match('https://example.com/spip.php?article869', {
+        headers: spipHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '')).toBe(false)
+      expect(spipHandler.match('https://example.com/spip.php?article869', { content: '' })).toBe(
+        false,
+      )
     })
 
     it('should not match other software', () => {
-      expect(spipHandler.match('https://example.com/spip.php?article869', '', otherHeaders)).toBe(
-        false,
-      )
+      const isMatch = spipHandler.match('https://example.com/spip.php?article869', {
+        headers: otherHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(spipHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(spipHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should return the comment and site feeds for an article', () => {
@@ -199,7 +205,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value)).toEqual(expected)
+      expect(spipHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the section and site feeds for a section', () => {
@@ -215,7 +221,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value)).toEqual(expected)
+      expect(spipHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the keyword and site feeds for a keyword', () => {
@@ -231,7 +237,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value)).toEqual(expected)
+      expect(spipHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the author and site feeds for an author', () => {
@@ -247,7 +253,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value)).toEqual(expected)
+      expect(spipHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site feed for the home page', () => {
@@ -259,7 +265,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value)).toEqual(expected)
+      expect(spipHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site feed at a base href on another origin', () => {
@@ -272,7 +278,7 @@ describe('spipHandler', () => {
         },
       ]
 
-      expect(spipHandler.resolve(value, content)).toEqual(expected)
+      expect(spipHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

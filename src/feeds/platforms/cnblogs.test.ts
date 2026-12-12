@@ -7,17 +7,17 @@ import { cnblogsHandler } from './cnblogs.js'
 describe('cnblogsHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(cnblogsHandler.match('https://www.cnblogs.com/example/')).toBe(true)
+      expect(cnblogsHandler.match('https://www.cnblogs.com/example/', {})).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(cnblogsHandler.match('https://www.cnblogs.com/')).toBe(false)
+      expect(cnblogsHandler.match('https://www.cnblogs.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(cnblogsHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(cnblogsHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the posts feed', () => {
@@ -29,7 +29,7 @@ describe('cnblogsHandler', () => {
         },
       ]
 
-      expect(cnblogsHandler.resolve(value)).toEqual(expected)
+      expect(cnblogsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a username as the page writes it', () => {
@@ -41,7 +41,7 @@ describe('cnblogsHandler', () => {
         },
       ]
 
-      expect(cnblogsHandler.resolve(value)).toEqual(expected)
+      expect(cnblogsHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

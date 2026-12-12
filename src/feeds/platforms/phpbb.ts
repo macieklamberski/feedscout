@@ -71,11 +71,11 @@ const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | und
 }
 
 export const phpbbHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders }, url)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getPhpbbPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

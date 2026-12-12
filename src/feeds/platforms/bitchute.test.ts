@@ -7,11 +7,11 @@ import { bitchuteHandler } from './bitchute.js'
 describe('bitchuteHandler', () => {
   describe('match', () => {
     it('should match a channel URL', () => {
-      expect(bitchuteHandler.match('https://www.bitchute.com/channel/example/')).toBe(true)
+      expect(bitchuteHandler.match('https://www.bitchute.com/channel/example/', {})).toBe(true)
     })
 
     it('should not match URLs that name no channel', () => {
-      expect(bitchuteHandler.match('https://www.bitchute.com/video/abc123/')).toBe(false)
+      expect(bitchuteHandler.match('https://www.bitchute.com/video/abc123/', {})).toBe(false)
     })
   })
 
@@ -25,7 +25,7 @@ describe('bitchuteHandler', () => {
         },
       ]
 
-      expect(bitchuteHandler.resolve(value)).toEqual(expected)
+      expect(bitchuteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a channel as the page writes it', () => {
@@ -37,11 +37,11 @@ describe('bitchuteHandler', () => {
         },
       ]
 
-      expect(bitchuteHandler.resolve(value)).toEqual(expected)
+      expect(bitchuteHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return an empty array when the URL names no channel', () => {
-      expect(bitchuteHandler.resolve('https://www.bitchute.com/video/abc123/')).toHaveLength(0)
+      expect(bitchuteHandler.resolve('https://www.bitchute.com/video/abc123/', {})).toHaveLength(0)
     })
   })
 

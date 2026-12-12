@@ -7,11 +7,11 @@ import { omnystudioHandler } from './omnystudio.js'
 describe('omnystudioHandler', () => {
   describe('match', () => {
     it('should match a show page', () => {
-      expect(omnystudioHandler.match('https://omny.fm/shows/example-show')).toBe(true)
+      expect(omnystudioHandler.match('https://omny.fm/shows/example-show', {})).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(omnystudioHandler.match('https://omny.fm/')).toBe(false)
+      expect(omnystudioHandler.match('https://omny.fm/', {})).toBe(false)
     })
   })
 
@@ -25,7 +25,7 @@ describe('omnystudioHandler', () => {
         },
       ]
 
-      expect(omnystudioHandler.resolve(value)).toEqual(expected)
+      expect(omnystudioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the playlist and show feeds for a playlist page', () => {
@@ -41,7 +41,7 @@ describe('omnystudioHandler', () => {
         },
       ]
 
-      expect(omnystudioHandler.resolve(value)).toEqual(expected)
+      expect(omnystudioHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a playlist as the page writes it', async () => {
@@ -50,13 +50,13 @@ describe('omnystudioHandler', () => {
         uri: 'https://omny.fm/shows/example-show/playlists/c+plus.rss',
         hint: { key: 'omnystudio:playlist', label: 'Playlist' },
       }
-      const [playlistFeed] = await omnystudioHandler.resolve(value)
+      const [playlistFeed] = await omnystudioHandler.resolve(value, {})
 
       expect(playlistFeed).toEqual(expected)
     })
 
     it('should return an empty array for the site root', () => {
-      expect(omnystudioHandler.resolve('https://omny.fm/')).toHaveLength(0)
+      expect(omnystudioHandler.resolve('https://omny.fm/', {})).toHaveLength(0)
     })
   })
 

@@ -5,7 +5,7 @@ import { getGiteaPage, giteaHandler as giteaFeedHandler } from '../../feeds/plat
 export const giteaHandler: PlatformHandler = {
   match: giteaFeedHandler.match,
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getGiteaPage(url, content)
     const pageFavicons = giteaFavicons.forSite(url)
 

@@ -45,11 +45,11 @@ const createRef = (url: string): DiscoverRef => {
 describe('exblogHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(exblogHandler.match('https://example.exblog.jp/')).toBe(true)
+      expect(exblogHandler.match('https://example.exblog.jp/', {})).toBe(true)
     })
 
     it('should not match the portal', () => {
-      expect(exblogHandler.match('https://www.exblog.jp/')).toBe(false)
+      expect(exblogHandler.match('https://www.exblog.jp/', {})).toBe(false)
     })
   })
 
@@ -58,14 +58,16 @@ describe('exblogHandler', () => {
       it('should return the logo from the blog page content', () => {
         const expected = [{ uri: logoUrl }]
 
-        expect(exblogHandler.resolve('https://example.exblog.jp/', blogPage)).toEqual(expected)
+        expect(exblogHandler.resolve('https://example.exblog.jp/', { content: blogPage })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref to the blog for a page passed without its content', () => {
         const value = 'https://example.exblog.jp/37927093'
         const expected = [{ platform: 'exblog', id: 'example', url: value }]
 
-        expect(exblogHandler.resolve(value)).toEqual(expected)
+        expect(exblogHandler.resolve(value, {})).toEqual(expected)
       })
     })
 
@@ -73,11 +75,13 @@ describe('exblogHandler', () => {
       it('should return empty array for a blog without a logo', () => {
         const value = 'https://example.exblog.jp/'
 
-        expect(exblogHandler.resolve(value, blogPageWithoutLogo)).toHaveLength(0)
+        expect(exblogHandler.resolve(value, { content: blogPageWithoutLogo })).toHaveLength(0)
       })
 
       it('should return empty array for the portal', () => {
-        expect(exblogHandler.resolve('https://www.exblog.jp/', blogPage)).toHaveLength(0)
+        expect(exblogHandler.resolve('https://www.exblog.jp/', { content: blogPage })).toHaveLength(
+          0,
+        )
       })
     })
   })

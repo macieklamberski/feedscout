@@ -78,7 +78,7 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
 }
 
 export const spipHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { headers: isSpipHeaders }, url)) {
       return false
     }
@@ -86,7 +86,7 @@ export const spipHandler: PlatformHandler = {
     return getSpipPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getSpipPage(url, content)
 
     if (!page) {

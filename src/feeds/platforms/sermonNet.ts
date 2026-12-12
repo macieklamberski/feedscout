@@ -68,7 +68,7 @@ export const sermonNetHandler: PlatformHandler = {
     return parseSermonNetUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getSermonNetPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

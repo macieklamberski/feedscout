@@ -29,7 +29,7 @@ describe('steamHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(steamHandler.match(url)).toBe(expected)
+      expect(steamHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -48,7 +48,7 @@ describe('steamHandler', () => {
         ...storeEntries,
       ]
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return news and community news feeds without the store feeds for a community app page', () => {
@@ -64,7 +64,7 @@ describe('steamHandler', () => {
         },
       ]
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return group RSS feed for community group page', () => {
@@ -76,14 +76,14 @@ describe('steamHandler', () => {
         },
       ]
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return global store feeds for store homepage', () => {
       const value = 'https://store.steampowered.com/'
       const expected = storeEntries
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a group as the page writes it', async () => {
@@ -92,7 +92,7 @@ describe('steamHandler', () => {
         uri: 'https://steamcommunity.com/groups/c+plus/rss',
         hint: { key: 'steam:group', label: 'Group' },
       }
-      const [groupFeed] = await steamHandler.resolve(value)
+      const [groupFeed] = await steamHandler.resolve(value, {})
 
       expect(groupFeed).toEqual(expected)
     })
@@ -104,7 +104,7 @@ describe('steamHandler', () => {
         ...storeEntries,
       ]
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the collection feed for a store news collection page', () => {
@@ -114,11 +114,11 @@ describe('steamHandler', () => {
         ...storeEntries,
       ]
 
-      expect(steamHandler.resolve(value)).toEqual(expected)
+      expect(steamHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for community homepage', () => {
-      expect(steamHandler.resolve('https://steamcommunity.com/')).toHaveLength(0)
+      expect(steamHandler.resolve('https://steamcommunity.com/', {})).toHaveLength(0)
     })
   })
 

@@ -56,11 +56,11 @@ describe('getPrlogPage', () => {
 describe('prlogHandler', () => {
   describe('match', () => {
     it('should match a pressroom page', () => {
-      expect(prlogHandler.match('https://pressroom.prlog.org/Example_Co/')).toBe(true)
+      expect(prlogHandler.match('https://pressroom.prlog.org/Example_Co/', {})).toBe(true)
     })
 
     it('should not match the pressroom directory', () => {
-      expect(prlogHandler.match('https://pressroom.prlog.org/')).toBe(false)
+      expect(prlogHandler.match('https://pressroom.prlog.org/', {})).toBe(false)
     })
   })
 
@@ -74,7 +74,7 @@ describe('prlogHandler', () => {
         },
       ]
 
-      expect(prlogHandler.resolve(value)).toEqual(expected)
+      expect(prlogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a pressroom id as the page writes it', async () => {
@@ -83,13 +83,13 @@ describe('prlogHandler', () => {
         uri: 'https://pressroom.prlog.org/c+plus/latest.xml',
         hint: { key: 'prlog:press-releases', label: 'Press releases' },
       }
-      const [pressReleasesFeed] = await prlogHandler.resolve(value)
+      const [pressReleasesFeed] = await prlogHandler.resolve(value, {})
 
       expect(pressReleasesFeed).toEqual(expected)
     })
 
     it('should return empty array for a URL outside a pressroom', () => {
-      expect(prlogHandler.resolve('https://pressroom.prlog.org/')).toHaveLength(0)
+      expect(prlogHandler.resolve('https://pressroom.prlog.org/', {})).toHaveLength(0)
     })
   })
 

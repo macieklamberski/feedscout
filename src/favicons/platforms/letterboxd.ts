@@ -44,7 +44,7 @@ export const letterboxdHandler: PlatformHandler = {
     return letterboxd.pages.readUrl(url)?.key === 'member'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = letterboxd.pages.readUrl(url)
 
     if (page?.key !== 'member') {

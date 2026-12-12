@@ -16,7 +16,7 @@ describe('flickrHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(flickrHandler.match(url)).toBe(expected)
+      expect(flickrHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -66,7 +66,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return tag feed for a tag page', () => {
@@ -114,7 +114,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return photostream feed for an NSID photostream page', () => {
@@ -162,7 +162,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return favorites feed for an NSID favorites page', () => {
@@ -210,7 +210,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the album feeds for an NSID album page', () => {
@@ -266,7 +266,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the tag feeds for an NSID photostream tag page', () => {
@@ -322,15 +322,15 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for a photostream named by path alias', () => {
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/nasacommons')).toHaveLength(0)
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/nasacommons', {})).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside Flickr', () => {
-      expect(flickrHandler.resolve('https://example.com/photos/12345678@N00')).toHaveLength(0)
+      expect(flickrHandler.resolve('https://example.com/photos/12345678@N00', {})).toHaveLength(0)
     })
 
     it('should return pool, discussion and location feeds for a group page', () => {
@@ -402,7 +402,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the pool and location feeds for a group pool page', () => {
@@ -466,7 +466,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the discussion and site-wide feeds for a group discuss page', () => {
@@ -514,7 +514,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the forum feed for a help forum page', () => {
@@ -554,7 +554,7 @@ describe('flickrHandler', () => {
         },
       ]
 
-      expect(flickrHandler.resolve(value)).toEqual(expected)
+      expect(flickrHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -7,18 +7,18 @@ import { art19Handler } from './art19.js'
 describe('art19Handler', () => {
   describe('match', () => {
     it('should match a show page', () => {
-      expect(art19Handler.match('https://art19.com/shows/example-show')).toBe(true)
-      expect(art19Handler.match('https://www.art19.com/shows/example-show')).toBe(true)
+      expect(art19Handler.match('https://art19.com/shows/example-show', {})).toBe(true)
+      expect(art19Handler.match('https://www.art19.com/shows/example-show', {})).toBe(true)
     })
 
     it('should not match the site root', () => {
-      expect(art19Handler.match('https://art19.com/')).toBe(false)
+      expect(art19Handler.match('https://art19.com/', {})).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(art19Handler.resolve('https://example.com/')).toHaveLength(0)
+      expect(art19Handler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the show feed on the feed host', () => {
@@ -27,7 +27,7 @@ describe('art19Handler', () => {
         { uri: 'https://rss.art19.com/example-show', hint: { key: 'art19:show', label: 'Show' } },
       ]
 
-      expect(art19Handler.resolve(value)).toEqual(expected)
+      expect(art19Handler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a slug as the page writes it', () => {
@@ -36,7 +36,7 @@ describe('art19Handler', () => {
         { uri: 'https://rss.art19.com/c+plus', hint: { key: 'art19:show', label: 'Show' } },
       ]
 
-      expect(art19Handler.resolve(value)).toEqual(expected)
+      expect(art19Handler.resolve(value, {})).toEqual(expected)
     })
   })
 

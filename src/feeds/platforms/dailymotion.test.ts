@@ -7,11 +7,11 @@ import { dailymotionHandler } from './dailymotion.js'
 describe('dailymotionHandler', () => {
   describe('match', () => {
     it('should match Dailymotion URLs', () => {
-      expect(dailymotionHandler.match('https://www.dailymotion.com/bfmtv')).toBe(true)
+      expect(dailymotionHandler.match('https://www.dailymotion.com/bfmtv', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(dailymotionHandler.match('https://example.com/dailymotion')).toBe(false)
+      expect(dailymotionHandler.match('https://example.com/dailymotion', {})).toBe(false)
     })
   })
 
@@ -22,7 +22,7 @@ describe('dailymotionHandler', () => {
         uri: 'https://www.dailymotion.com/rss/search/c+plus',
         hint: { key: 'dailymotion:search', label: 'Search' },
       }
-      const [feed] = await dailymotionHandler.resolve(value)
+      const [feed] = await dailymotionHandler.resolve(value, {})
 
       expect(feed).toEqual(expected)
     })
@@ -40,7 +40,7 @@ describe('dailymotionHandler', () => {
         },
       ]
 
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed for playlist page', () => {
@@ -56,7 +56,7 @@ describe('dailymotionHandler', () => {
         },
       ]
 
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return RSS feed for channel page', () => {
@@ -72,7 +72,7 @@ describe('dailymotionHandler', () => {
         },
       ]
 
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return trending feed for homepage', () => {
@@ -84,7 +84,7 @@ describe('dailymotionHandler', () => {
         },
       ]
 
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return search feed for /search/{query}', () => {
@@ -100,7 +100,7 @@ describe('dailymotionHandler', () => {
         },
       ]
 
-      expect(dailymotionHandler.resolve(value)).toEqual(expected)
+      expect(dailymotionHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

@@ -30,11 +30,11 @@ describe('parseVelogUrl', () => {
 describe('velogHandler', () => {
   describe('match', () => {
     it('should match a velog.io URL', () => {
-      expect(velogHandler.match('https://velog.io')).toBe(true)
+      expect(velogHandler.match('https://velog.io', {})).toBe(true)
     })
 
     it('should not match another host', () => {
-      expect(velogHandler.match('https://example.com')).toBe(false)
+      expect(velogHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -54,7 +54,7 @@ describe('velogHandler', () => {
         trendingFeed,
       ]
 
-      expect(velogHandler.resolve(value)).toEqual(expected)
+      expect(velogHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a username as the page writes it', async () => {
@@ -63,7 +63,7 @@ describe('velogHandler', () => {
         uri: 'https://v2.velog.io/rss/c+plus',
         hint: { key: 'velog:posts', label: 'Posts' },
       }
-      const [postsFeed] = await velogHandler.resolve(value)
+      const [postsFeed] = await velogHandler.resolve(value, {})
 
       expect(postsFeed).toEqual(expected)
     })
@@ -77,7 +77,7 @@ describe('velogHandler', () => {
         },
       ]
 
-      expect(velogHandler.resolve(value)).toEqual(expected)
+      expect(velogHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

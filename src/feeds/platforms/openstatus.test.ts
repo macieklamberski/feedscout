@@ -75,11 +75,15 @@ describe('isOpenstatusPage', () => {
 describe('openstatusHandler', () => {
   describe('match', () => {
     it('should match a status page', () => {
-      expect(openstatusHandler.match('https://status.example.com/', openstatusHtml)).toBe(true)
+      const isMatch = openstatusHandler.match('https://status.example.com/', {
+        content: openstatusHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(openstatusHandler.match('https://status.example.com/')).toBe(false)
+      expect(openstatusHandler.match('https://status.example.com/', {})).toBe(false)
     })
   })
 
@@ -97,7 +101,7 @@ describe('openstatusHandler', () => {
         },
       ]
 
-      expect(openstatusHandler.resolve(value)).toEqual(expected)
+      expect(openstatusHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

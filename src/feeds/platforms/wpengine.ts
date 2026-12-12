@@ -14,7 +14,7 @@ export const wpengineHandler: PlatformHandler = {
     return wpengine.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = wpengine.pages.readUrl(url)
 
     if (!page) {

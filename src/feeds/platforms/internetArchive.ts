@@ -43,11 +43,11 @@ const getInternetArchivePage = (
 }
 
 export const internetArchiveHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content }) => {
     return getInternetArchivePage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getInternetArchivePage(url, content)
 
     if (!page) {

@@ -39,19 +39,21 @@ const sidebarOnlyPage = `
 describe('geoblogHandler', () => {
   describe('match', () => {
     it('should return true for an entry page linking its trip', () => {
-      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy', entryPage)).toBe(
-        true,
-      )
+      const isMatch = geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy', {
+        content: entryPage,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for an entry page without content', () => {
-      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy')).toBe(false)
+      expect(geoblogHandler.match('http://alice.geoblog.pl/wpis/67890/na-plazy', {})).toBe(false)
     })
 
     it('should return false for a trip page on the www host', () => {
       const value = 'http://www.geoblog.pl/podroz/12345/majorka-2024'
 
-      expect(geoblogHandler.match(value, tripPage)).toBe(false)
+      expect(geoblogHandler.match(value, { content: tripPage })).toBe(false)
     })
   })
 
@@ -65,7 +67,7 @@ describe('geoblogHandler', () => {
         },
       ]
 
-      expect(geoblogHandler.resolve(value, tripPage)).toEqual(expected)
+      expect(geoblogHandler.resolve(value, { content: tripPage })).toEqual(expected)
     })
 
     it('should return the trip feed of the breadcrumb trip for an entry page', () => {
@@ -77,17 +79,21 @@ describe('geoblogHandler', () => {
         },
       ]
 
-      expect(geoblogHandler.resolve(value, entryPage)).toEqual(expected)
+      expect(geoblogHandler.resolve(value, { content: entryPage })).toEqual(expected)
     })
 
     it('should return empty array for an entry page linking other trips only', () => {
       const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
 
-      expect(geoblogHandler.resolve(value, sidebarOnlyPage)).toHaveLength(0)
+      expect(geoblogHandler.resolve(value, { content: sidebarOnlyPage })).toHaveLength(0)
     })
 
     it('should return empty array for a page outside Geoblog.pl', () => {
-      expect(geoblogHandler.resolve('https://example.com/podroz/12345/x', tripPage)).toHaveLength(0)
+      const entries = geoblogHandler.resolve('https://example.com/podroz/12345/x', {
+        content: tripPage,
+      })
+
+      expect(entries).toHaveLength(0)
     })
   })
 

@@ -16,7 +16,7 @@ export const youtubeHandler: PlatformHandler = {
     return kind !== undefined && iconKinds.includes(kind)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const kind = parseYoutubeUrl(url)?.kind
 
     if (!content) {

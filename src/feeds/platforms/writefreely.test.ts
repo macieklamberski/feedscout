@@ -43,21 +43,27 @@ describe('isWritefreelyHtml', () => {
 describe('writefreelyHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(writefreelyHandler.match('https://example.org/alice', writefreelyHtml)).toBe(true)
+      const isMatch = writefreelyHandler.match('https://example.org/alice', {
+        content: writefreelyHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match the instance root', () => {
-      expect(writefreelyHandler.match('https://example.org/', writefreelyHtml)).toBe(false)
+      expect(writefreelyHandler.match('https://example.org/', { content: writefreelyHtml })).toBe(
+        false,
+      )
     })
 
     it('should match the root of a single-user instance', () => {
       const content = `${writefreelyHtml}<h1 id="blog-title"><a href="/">Blog</a></h1>`
 
-      expect(writefreelyHandler.match('https://example.org/', content)).toBe(true)
+      expect(writefreelyHandler.match('https://example.org/', { content })).toBe(true)
     })
 
     it('should not match without content', () => {
-      expect(writefreelyHandler.match('https://example.org/alice')).toBe(false)
+      expect(writefreelyHandler.match('https://example.org/alice', {})).toBe(false)
     })
   })
 
@@ -71,7 +77,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should add the tag feed for a tag page', () => {
@@ -91,7 +97,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should build the feeds of a single-user instance from the blog title link', () => {
@@ -104,7 +110,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should build the feeds of a single-user instance from a single-quoted blog title', () => {
@@ -117,7 +123,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should keep the + of a blog and a tag as the page writes them', async () => {
@@ -126,7 +132,7 @@ describe('writefreelyHandler', () => {
         uri: 'https://example.org/c+plus/tag:c+plus/feed/',
         hint: { key: 'writefreely:tag', label: 'Tag' },
       }
-      const [tagFeed] = await writefreelyHandler.resolve(value)
+      const [tagFeed] = await writefreelyHandler.resolve(value, {})
 
       expect(tagFeed).toEqual(expected)
     })
@@ -145,7 +151,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should build the tag feed of a single-user instance without a blog title link', () => {
@@ -161,7 +167,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should fall back to the blog name when the blog title links elsewhere', () => {
@@ -178,7 +184,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the blog name when the blog title links a post', () => {
@@ -195,7 +201,7 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should build the blog feed of a single-user instance from its root', () => {
@@ -208,17 +214,17 @@ describe('writefreelyHandler', () => {
         },
       ]
 
-      expect(writefreelyHandler.resolve(value, content)).toEqual(expected)
+      expect(writefreelyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return an empty array for the root when the blog title links a blog path', () => {
       const content = '<h1 id="blog-title"><a href="/alice/">Blog</a></h1>'
 
-      expect(writefreelyHandler.resolve('https://example.org/', content)).toHaveLength(0)
+      expect(writefreelyHandler.resolve('https://example.org/', { content })).toHaveLength(0)
     })
 
     it('should return an empty array for the instance root', () => {
-      expect(writefreelyHandler.resolve('https://example.org/')).toHaveLength(0)
+      expect(writefreelyHandler.resolve('https://example.org/', {})).toHaveLength(0)
     })
   })
 })

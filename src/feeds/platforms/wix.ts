@@ -32,7 +32,7 @@ const readWixPage = (url: string) => {
 }
 
 export const wixHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
       return false
     }

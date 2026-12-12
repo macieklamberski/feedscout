@@ -40,7 +40,7 @@ export const pinterestHandler: PlatformHandler = {
     return parsePinterestUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const parsed = parsePinterestUrl(url)
 
     if (!parsed) {

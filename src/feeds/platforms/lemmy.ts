@@ -84,11 +84,11 @@ export const isLemmyHeaders = (headers: Headers): boolean => {
 }
 
 export const lemmyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn }) => {
     const page = getLemmyPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

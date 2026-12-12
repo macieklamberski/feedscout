@@ -37,13 +37,13 @@ describe('nethouseHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(nethouseHandler.match(url)).toBe(expected)
+      expect(nethouseHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for a custom domain with the Nethouse generator header', () => {
       const headers = new Headers({ 'x-generator': 'nethouse' })
 
-      expect(nethouseHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(nethouseHandler.match('https://example.com/', { content: '', headers })).toBe(true)
     })
   })
 
@@ -61,7 +61,7 @@ describe('nethouseHandler', () => {
         },
       ]
 
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
+      expect(nethouseHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

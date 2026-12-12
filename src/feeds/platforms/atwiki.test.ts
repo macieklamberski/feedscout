@@ -12,13 +12,13 @@ describe('atwikiHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(atwikiHandler.match(url)).toBe(expected)
+      expect(atwikiHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside the platform', () => {
-      expect(atwikiHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(atwikiHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should keep the plus of a wiki as the page writes it', async () => {
@@ -27,7 +27,7 @@ describe('atwikiHandler', () => {
         uri: 'https://w.atwiki.jp/c+plus/rss10.xml',
         hint: { key: 'atwiki:updated-pages', label: 'Updated pages', format: 'rdf' },
       }
-      const [updatedPagesFeed] = await atwikiHandler.resolve(value)
+      const [updatedPagesFeed] = await atwikiHandler.resolve(value, {})
 
       expect(updatedPagesFeed).toEqual(expected)
     })
@@ -49,7 +49,7 @@ describe('atwikiHandler', () => {
         },
       ]
 
-      expect(atwikiHandler.resolve(value)).toEqual(expected)
+      expect(atwikiHandler.resolve(value, {})).toEqual(expected)
     })
   })
   describe('getFeedHint', () => {

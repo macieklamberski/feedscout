@@ -71,7 +71,7 @@ export const getPublicInboxPage = (url: string, content?: string): PublicInboxPa
 }
 
 export const publicInboxHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!isHostOf(url, hosts) && !hasMarker(content, headers, { html: isPublicInboxHtml }, url)) {
       return false
     }
@@ -79,7 +79,7 @@ export const publicInboxHandler: PlatformHandler = {
     return getPublicInboxPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getPublicInboxPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

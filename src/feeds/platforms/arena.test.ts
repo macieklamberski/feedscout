@@ -7,11 +7,11 @@ import { arenaHandler } from './arena.js'
 describe('arenaHandler', () => {
   describe('match', () => {
     it('should match an Are.na profile URL', () => {
-      expect(arenaHandler.match('https://are.na/bob-jones')).toBe(true)
+      expect(arenaHandler.match('https://are.na/bob-jones', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(arenaHandler.match('https://example.com')).toBe(false)
+      expect(arenaHandler.match('https://example.com', {})).toBe(false)
     })
   })
 
@@ -29,7 +29,7 @@ describe('arenaHandler', () => {
         },
       ]
 
-      expect(arenaHandler.resolve(value)).toEqual(expected)
+      expect(arenaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URL for channel', () => {
@@ -45,7 +45,7 @@ describe('arenaHandler', () => {
         },
       ]
 
-      expect(arenaHandler.resolve(value)).toEqual(expected)
+      expect(arenaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the plus of a channel as the page writes it', async () => {
@@ -54,7 +54,7 @@ describe('arenaHandler', () => {
         uri: 'https://www.are.na/bob-jones/c+plus/feed/rss',
         hint: { key: 'arena:channel', label: 'Channel' },
       }
-      const [channelFeed] = await arenaHandler.resolve(value)
+      const [channelFeed] = await arenaHandler.resolve(value, {})
 
       expect(channelFeed).toEqual(expected)
     })
@@ -68,14 +68,14 @@ describe('arenaHandler', () => {
         },
       ]
 
-      expect(arenaHandler.resolve(value)).toEqual(expected)
+      expect(arenaHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return no feeds for the homepage', () => {
       const value = 'https://www.are.na/'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(arenaHandler.resolve(value)).toEqual(expected)
+      expect(arenaHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

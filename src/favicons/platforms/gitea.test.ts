@@ -6,13 +6,13 @@ describe('giteaHandler', () => {
     it('should resolve user avatar from user URL', () => {
       const expected = [{ uri: 'https://codeberg.org/user/avatar/forgejo/512' }]
 
-      expect(giteaHandler.resolve('https://codeberg.org/forgejo')).toEqual(expected)
+      expect(giteaHandler.resolve('https://codeberg.org/forgejo', {})).toEqual(expected)
     })
 
     it('should resolve the owner avatar from repo URL', () => {
       const expected = [{ uri: 'https://codeberg.org/user/avatar/forgejo/512' }]
 
-      expect(giteaHandler.resolve('https://codeberg.org/forgejo/forgejo')).toEqual(expected)
+      expect(giteaHandler.resolve('https://codeberg.org/forgejo/forgejo', {})).toEqual(expected)
     })
 
     it('should resolve the owner avatar under the install sub-path', () => {
@@ -20,7 +20,7 @@ describe('giteaHandler', () => {
       const content = '<script type="application/json">{"appSubUrl":"/gitea"}</script>'
       const expected = [{ uri: 'https://example.org/gitea/user/avatar/owner/512' }]
 
-      expect(giteaHandler.resolve(value, content)).toEqual(expected)
+      expect(giteaHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

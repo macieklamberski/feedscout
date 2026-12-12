@@ -12,13 +12,13 @@ describe('transistorHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(transistorHandler.match(url)).toBe(expected)
+      expect(transistorHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Transistor', () => {
-      expect(transistorHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(transistorHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return feed URL for podcast', () => {
@@ -30,7 +30,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value)).toEqual(expected)
+      expect(transistorHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the feed slug the show page links when it differs from the subdomain', () => {
@@ -43,7 +43,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value, content)).toEqual(expected)
+      expect(transistorHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

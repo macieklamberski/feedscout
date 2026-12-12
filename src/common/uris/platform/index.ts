@@ -34,7 +34,7 @@ const samePageOptions: NormalizeOptions = {
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   try {
-    return handler.match(url)
+    return handler.match(url, {})
   } catch {}
 
   return false
@@ -130,27 +130,28 @@ export const discoverUrisFromPlatform = async (
 
     for (const handler of pageHandlers) {
       try {
-        if (!handler.match(page.url, page.content, page.headers, resolveUrlFn)) {
+        if (
+          !handler.match(page.url, { content: page.content, headers: page.headers, resolveUrlFn })
+        ) {
           continue
         }
 
         // A handler that takes the fetched URL alone and refuses it with its content has read the
         // page and declined it, the sign-up page of an unregistered blog for example.
-        if (page !== fetchedPage && handler.match(fetchedPageUrl)) {
-          const hasDeclined = !handler.match(fetchedPageUrl, content, headers, resolveUrlFn)
+        if (page !== fetchedPage && handler.match(fetchedPageUrl, {})) {
+          const hasDeclined = !handler.match(fetchedPageUrl, { content, headers, resolveUrlFn })
 
           if (hasDeclined) {
             continue
           }
         }
 
-        const items = await handler.resolve(
-          page.url,
-          page.content,
-          page.headers,
+        const items = await handler.resolve(page.url, {
+          content: page.content,
+          headers: page.headers,
           fetchFn,
           resolveUrlFn,
-        )
+        })
         const resolved = items.filter(isPresent)
 
         // A handler that matched but found nothing leaves the page to the handlers after it.

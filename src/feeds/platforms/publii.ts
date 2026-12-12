@@ -61,7 +61,7 @@ export const getPubliiPage = (url: string, content: string | undefined): PubliiP
 }
 
 export const publiiHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers }) => {
     if (!content || !hasMarker(content, headers, { html: isPubliiHtml }, url)) {
       return false
     }
@@ -69,7 +69,7 @@ export const publiiHandler: PlatformHandler = {
     return getPubliiPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const page = getPubliiPage(url, content)
 
     if (!page) {

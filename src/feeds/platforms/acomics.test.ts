@@ -12,13 +12,13 @@ describe('acomicsHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(acomicsHandler.match(url)).toBe(expected)
+      expect(acomicsHandler.match(url, {})).toBe(expected)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL outside Acomics', () => {
-      expect(acomicsHandler.resolve('https://example.com/')).toHaveLength(0)
+      expect(acomicsHandler.resolve('https://example.com/', {})).toHaveLength(0)
     })
 
     it('should return the issues feed for a comic', () => {
@@ -29,7 +29,7 @@ describe('acomicsHandler', () => {
         },
       ]
 
-      expect(acomicsHandler.resolve('https://www.acomics.ru/~DaveComic/1')).toEqual(expected)
+      expect(acomicsHandler.resolve('https://www.acomics.ru/~DaveComic/1', {})).toEqual(expected)
     })
 
     it('should keep the plus of a comic as the page writes it', () => {
@@ -41,7 +41,7 @@ describe('acomicsHandler', () => {
         },
       ]
 
-      expect(acomicsHandler.resolve(value)).toEqual(expected)
+      expect(acomicsHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the subscriptions feed for a user', () => {
@@ -52,7 +52,7 @@ describe('acomicsHandler', () => {
         },
       ]
 
-      expect(acomicsHandler.resolve('https://acomics.ru/-Alicecomic')).toEqual(expected)
+      expect(acomicsHandler.resolve('https://acomics.ru/-Alicecomic', {})).toEqual(expected)
     })
   })
 

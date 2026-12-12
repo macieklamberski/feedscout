@@ -7,11 +7,11 @@ import { pypiHandler } from './pypi.js'
 describe('pypiHandler', () => {
   describe('match', () => {
     it('should match a project page', () => {
-      expect(pypiHandler.match('https://pypi.org/project/example-package/')).toBe(true)
+      expect(pypiHandler.match('https://pypi.org/project/example-package/', {})).toBe(true)
     })
 
     it('should not match other hosts', () => {
-      expect(pypiHandler.match('https://example.com/project/example-package/')).toBe(false)
+      expect(pypiHandler.match('https://example.com/project/example-package/', {})).toBe(false)
     })
   })
 
@@ -33,7 +33,7 @@ describe('pypiHandler', () => {
         },
       ]
 
-      expect(pypiHandler.resolve(value)).toEqual(expected)
+      expect(pypiHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the site-wide feeds for the home page', () => {
@@ -49,7 +49,7 @@ describe('pypiHandler', () => {
         },
       ]
 
-      expect(pypiHandler.resolve(value)).toEqual(expected)
+      expect(pypiHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

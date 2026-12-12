@@ -12,28 +12,28 @@ describe('blogspotHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(blogspotHandler.match(url)).toBe(expected)
+      expect(blogspotHandler.match(url, {})).toBe(expected)
     })
 
     it('should return true for a custom domain loading the Blogger widgets', () => {
       const value =
         '<script type="text/javascript" src="https://www.blogger.com/static/v1/widgets/851759228-widgets.js"></script>'
 
-      expect(blogspotHandler.match('https://example.com/', value)).toBe(true)
+      expect(blogspotHandler.match('https://example.com/', { content: value })).toBe(true)
     })
 
     it('should return false for a custom domain without the Blogger widgets', () => {
       const value =
         '<script src="https://example.com/static/v1/widgets/851759228-widgets.js"></script>'
 
-      expect(blogspotHandler.match('https://example.com/', value)).toBe(false)
+      expect(blogspotHandler.match('https://example.com/', { content: value })).toBe(false)
     })
 
     it('should return false for a page quoting the Blogger widgets url', () => {
       const value =
         '<pre><code>&lt;script src="https://www.blogger.com/static/v1/widgets/851759228-widgets.js"&gt;</code></pre>'
 
-      expect(blogspotHandler.match('https://github.com/user/repo', value)).toBe(false)
+      expect(blogspotHandler.match('https://github.com/user/repo', { content: value })).toBe(false)
     })
 
     it('should return false for an archived copy of a Blogger page', () => {
@@ -41,13 +41,13 @@ describe('blogspotHandler', () => {
       const value =
         '<script src="https://web.archive.org/web/2023js_/https://www.blogger.com/static/v1/widgets/851759228-widgets.js"></script>'
 
-      expect(blogspotHandler.match(url, value)).toBe(false)
+      expect(blogspotHandler.match(url, { content: value })).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for an unparsable URL', () => {
-      expect(blogspotHandler.resolve('not-a-url')).toHaveLength(0)
+      expect(blogspotHandler.resolve('not-a-url', {})).toHaveLength(0)
     })
 
     it('should keep the plus of a label as the page writes it', async () => {
@@ -56,7 +56,7 @@ describe('blogspotHandler', () => {
         uri: 'https://example.blogspot.com/feeds/posts/default/-/Call+of+Cthulhu',
         hint: { key: 'blogspot:label', label: 'Label', format: 'atom' },
       }
-      const [labelFeed] = await blogspotHandler.resolve(value)
+      const [labelFeed] = await blogspotHandler.resolve(value, {})
 
       expect(labelFeed).toEqual(expected)
     })
@@ -114,7 +114,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs for blog', () => {
@@ -154,7 +154,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return feed URLs for post page without content', () => {
@@ -194,7 +194,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should include per-post comments feeds when postId found in content', () => {
@@ -248,7 +248,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value, content)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should include per-post comments feeds when the link href is single-quoted', () => {
@@ -264,7 +264,7 @@ describe('blogspotHandler', () => {
         hint: { key: 'blogspot:post-comments', label: 'Post comments', format: 'atom' },
       }
 
-      expect(blogspotHandler.resolve(value, content)).toContainEqual(expected)
+      expect(blogspotHandler.resolve(value, { content })).toContainEqual(expected)
     })
 
     it('should not emit per-post feeds for post URL when content has no comments feed link', () => {
@@ -305,7 +305,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value, content)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should include label feeds when on label page', () => {
@@ -361,7 +361,7 @@ describe('blogspotHandler', () => {
         },
       ]
 
-      expect(blogspotHandler.resolve(value)).toEqual(expected)
+      expect(blogspotHandler.resolve(value, {})).toEqual(expected)
     })
   })
 

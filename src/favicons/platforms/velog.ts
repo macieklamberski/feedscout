@@ -35,7 +35,7 @@ export const velogHandler: PlatformHandler = {
     return parseVelogUrl(url)?.kind === 'user'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content }) => {
     const parsed = parseVelogUrl(url)
 
     if (parsed?.kind !== 'user') {

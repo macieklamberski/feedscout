@@ -12,7 +12,7 @@ describe('rssComHandler', () => {
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(rssComHandler.match(url)).toBe(expected)
+      expect(rssComHandler.match(url, {})).toBe(expected)
     })
   })
 
@@ -26,7 +26,7 @@ describe('rssComHandler', () => {
         },
       ]
 
-      expect(rssComHandler.resolve(value)).toEqual(expected)
+      expect(rssComHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should keep the + of a show as the page writes it', async () => {
@@ -35,7 +35,7 @@ describe('rssComHandler', () => {
         uri: 'https://media.rss.com/c+plus/feed.xml',
         hint: { key: 'rss-com:podcast', label: 'Podcast' },
       }
-      const [podcastFeed] = await rssComHandler.resolve(value)
+      const [podcastFeed] = await rssComHandler.resolve(value, {})
 
       expect(podcastFeed).toEqual(expected)
     })
@@ -43,7 +43,7 @@ describe('rssComHandler', () => {
     it('should return empty array for root path', () => {
       const value = 'https://rss.com/'
 
-      expect(rssComHandler.resolve(value)).toHaveLength(0)
+      expect(rssComHandler.resolve(value, {})).toHaveLength(0)
     })
   })
 

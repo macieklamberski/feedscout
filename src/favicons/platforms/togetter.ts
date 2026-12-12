@@ -24,7 +24,7 @@ export const togetterHandler: PlatformHandler = {
     return togetter.pages.readUrl(url)?.key === 'user'
   },
 
-  resolve: (_url, content) => {
+  resolve: (_url, { content }) => {
     if (!content) {
       return []
     }

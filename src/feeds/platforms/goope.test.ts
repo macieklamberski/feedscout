@@ -104,19 +104,19 @@ describe('parseGoopeUrl', () => {
 describe('goopeHandler', () => {
   describe('match', () => {
     it('should match a free site without content', () => {
-      expect(goopeHandler.match('https://r.goope.jp/example')).toBe(true)
+      expect(goopeHandler.match('https://r.goope.jp/example', {})).toBe(true)
     })
 
     it('should match a custom domain with the marker', () => {
-      expect(goopeHandler.match('https://example.com/', qrCodeHtml)).toBe(true)
+      expect(goopeHandler.match('https://example.com/', { content: qrCodeHtml })).toBe(true)
     })
 
     it('should not match a custom domain without the marker', () => {
-      expect(goopeHandler.match('https://example.com/', '<html></html>')).toBe(false)
+      expect(goopeHandler.match('https://example.com/', { content: '<html></html>' })).toBe(false)
     })
 
     it('should not match the apex with the marker', () => {
-      expect(goopeHandler.match('https://goope.jp/', qrCodeHtml)).toBe(false)
+      expect(goopeHandler.match('https://goope.jp/', { content: qrCodeHtml })).toBe(false)
     })
   })
 
@@ -127,7 +127,7 @@ describe('goopeHandler', () => {
         uri: 'https://r.goope.jp/c+plus/feed.rss',
         hint: { key: 'goope:news', label: 'News', format: 'rdf' },
       }
-      const [siteFeed] = await goopeHandler.resolve(value)
+      const [siteFeed] = await goopeHandler.resolve(value, {})
 
       expect(siteFeed).toEqual(expected)
     })
@@ -145,11 +145,11 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return empty array for the root of r.goope.jp', () => {
-      expect(goopeHandler.resolve('https://r.goope.jp/')).toHaveLength(0)
+      expect(goopeHandler.resolve('https://r.goope.jp/', {})).toHaveLength(0)
     })
 
     it('should return the news feed of a free site', () => {
@@ -161,7 +161,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
 
     it('should return the member news and news feeds of a member page', () => {
@@ -177,7 +177,7 @@ describe('goopeHandler', () => {
         },
       ]
 
-      expect(goopeHandler.resolve(value)).toEqual(expected)
+      expect(goopeHandler.resolve(value, {})).toEqual(expected)
     })
   })
 
