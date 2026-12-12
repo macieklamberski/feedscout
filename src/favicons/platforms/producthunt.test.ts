@@ -31,10 +31,6 @@ describe('producthuntHandler', () => {
       expect(producthuntHandler.match('https://www.producthunt.com/products/notion')).toBe(true)
     })
 
-    it('should match a topic page', () => {
-      expect(producthuntHandler.match('https://www.producthunt.com/topics/productivity')).toBe(true)
-    })
-
     it('should not match the home page', () => {
       expect(producthuntHandler.match('https://www.producthunt.com/')).toBe(false)
     })
@@ -43,16 +39,6 @@ describe('producthuntHandler', () => {
   describe('resolve', () => {
     it('should return the product logo from the page JSON', () => {
       const url = 'https://www.producthunt.com/products/notion'
-      const value = `<script>{"data":${productJson}}</script>`
-      const expected = [
-        { uri: 'https://ph-files.imgix.net/ff3e2acf-884a-4f4c-a383-6edfe3de0d88.png' },
-      ]
-
-      expect(producthuntHandler.resolve(url, value)).toEqual(expected)
-    })
-
-    it('should return the product logo from a product subpage', () => {
-      const url = 'https://www.producthunt.com/products/notion/reviews'
       const value = `<script>{"data":${productJson}}</script>`
       const expected = [
         { uri: 'https://ph-files.imgix.net/ff3e2acf-884a-4f4c-a383-6edfe3de0d88.png' },

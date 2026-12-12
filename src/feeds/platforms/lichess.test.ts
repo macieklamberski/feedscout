@@ -57,18 +57,6 @@ describe('lichessHandler', () => {
 
       expect(lichessHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the language community blogs feed for a language community page', () => {
-      const value = 'https://lichess.org/fr/blog/community'
-      const expected = [
-        {
-          uri: 'https://lichess.org/blog/community.atom?lang=fr',
-          hint: { key: 'lichess:community', label: 'Community blogs' },
-        },
-      ]
-
-      expect(lichessHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {

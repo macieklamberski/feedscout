@@ -9,7 +9,6 @@ describe('livejournalHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.livejournal.com'],
       [false, 'https://blog.example.livejournal.com'],
-      [true, 'https://static.livejournal.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {

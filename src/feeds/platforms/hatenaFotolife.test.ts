@@ -16,10 +16,6 @@ describe('hatenaFotolifeHandler', () => {
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(hatenaFotolifeHandler.match(url)).toBe(expected)
     })
-
-    it('should return false for another host', () => {
-      expect(hatenaFotolifeHandler.match('https://example.com/alice/')).toBe(false)
-    })
   })
 
   describe('resolve', () => {

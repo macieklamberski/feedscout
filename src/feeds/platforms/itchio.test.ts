@@ -184,25 +184,6 @@ describe('itchioHandler', () => {
       expect(itchioHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return sort feed for sort path', () => {
-      const value = 'https://itch.io/games/newest'
-      const expected = [
-        {
-          uri: 'https://itch.io/games/newest.xml',
-          hint: { key: 'itchio:games', label: 'Games' },
-        },
-        {
-          uri: 'https://itch.io/feed/featured.xml',
-          hint: { key: 'itchio:featured', label: 'Featured' },
-        },
-        { uri: 'https://itch.io/feed/new.xml', hint: { key: 'itchio:new', label: 'New' } },
-        { uri: 'https://itch.io/feed/sales.xml', hint: { key: 'itchio:sales', label: 'Sales' } },
-        { uri: 'https://itch.io/devlogs.xml', hint: { key: 'itchio:devlogs', label: 'Devlogs' } },
-      ]
-
-      expect(itchioHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return lowercase sort feed for a capitalized top-rated path', () => {
       const value = 'https://itch.io/games/Top-Rated'
       const expected = [

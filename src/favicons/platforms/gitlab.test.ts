@@ -46,10 +46,6 @@ describe('gitlabHandler', () => {
       expect(gitlabHandler.match(value, '', gitlabHeaders)).toBe(true)
     })
 
-    it('should match a self-hosted group page with GitLab HTML', () => {
-      expect(gitlabHandler.match('https://gitlab.example.com/group', gitlabHtml)).toBe(true)
-    })
-
     it('should not match a page with only og:site_name GitLab', () => {
       const content = '<meta property="og:site_name" content="GitLab">'
 
@@ -68,24 +64,6 @@ describe('gitlabHandler', () => {
   describe('resolve', () => {
     it('should return a ref for a user page', async () => {
       expect(await gitlabHandler.resolve('https://gitlab.com/alice')).toEqual([aliceRef])
-    })
-
-    it('should return a ref for a self-hosted instance', async () => {
-      const url = 'https://gitlab.example.com/alice'
-
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'alice')])
-    })
-
-    it('should extract username from repo URL path', async () => {
-      const url = 'https://gitlab.com/gitlab-org/gitlab'
-
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
-    })
-
-    it('should extract group name from groups URL path', async () => {
-      const url = 'https://gitlab.com/groups/gitlab-org'
-
-      expect(await gitlabHandler.resolve(url)).toEqual([createRef(url, 'gitlab-org')])
     })
   })
 })

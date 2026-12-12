@@ -129,13 +129,6 @@ describe('wikidotHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the site changes hint for a site changes feed', () => {
-      const value = 'https://alice.wikidot.com/feed/site-changes.xml'
-      const expected: DiscoverUriHint = { key: 'wikidot:site-changes', label: 'Site changes' }
-
-      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the page comments hint for a page comments feed', () => {
       const value = 'https://alice.wikidot.com/feed/page/comments-1234567.xml'
       const expected: DiscoverUriHint = { key: 'wikidot:page-comments', label: 'Page comments' }

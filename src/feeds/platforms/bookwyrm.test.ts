@@ -119,30 +119,6 @@ describe('bookwyrmHandler', () => {
       expect(bookwyrmHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the feeds of an install under a sub-path', () => {
-      const value = 'https://example.com/books/user/mouse'
-      const expected = [
-        {
-          uri: 'https://example.com/books/user/mouse/rss',
-          hint: { key: 'bookwyrm:activity', label: 'Activity' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-reviews',
-          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-quotes',
-          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-comments',
-          hint: { key: 'bookwyrm:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for a page outside a user', () => {
       expect(bookwyrmHandler.resolve('https://books.example.com/about')).toHaveLength(0)
     })

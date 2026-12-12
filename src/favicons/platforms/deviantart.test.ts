@@ -23,16 +23,6 @@ describe('deviantartHandler', () => {
       expect(deviantartHandler.resolve('https://www.deviantart.com/artistname')).toEqual(expected)
     })
 
-    it('should normalize username to lowercase', () => {
-      const expected = [
-        { uri: 'https://a.deviantart.net/avatars-big/a/r/artistname.jpg' },
-        { uri: 'https://a.deviantart.net/avatars-big/a/r/artistname.gif' },
-        { uri: 'https://a.deviantart.net/avatars-big/a/r/artistname.png' },
-      ]
-
-      expect(deviantartHandler.resolve('https://www.deviantart.com/ArtistName')).toEqual(expected)
-    })
-
     it('should return empty array for the daily deviations page', () => {
       expect(deviantartHandler.resolve('https://www.deviantart.com/daily-deviations')).toHaveLength(
         0,

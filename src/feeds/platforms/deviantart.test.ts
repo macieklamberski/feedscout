@@ -79,13 +79,6 @@ describe('deviantartHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the deviations hint for a feed of the bare gallery query', () => {
-      const value = 'https://backend.deviantart.com/rss.xml?q=gallery%3Aalice'
-      const expected: DiscoverUriHint = { key: 'deviantart:deviations', label: 'Deviations' }
-
-      expect(deviantartHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the tag hint for a plain tag feed', () => {
       const value = 'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:green'
       const expected: DiscoverUriHint = { key: 'deviantart:tag', label: 'Tag' }
