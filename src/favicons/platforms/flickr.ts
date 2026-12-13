@@ -1,4 +1,4 @@
-import { isAnyOf } from 'trousse'
+import { execOn, isAnyOf } from 'trousse'
 import { flickr } from 'urlatlas'
 import { flickr as flickrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -22,7 +22,7 @@ export const flickrHandler: PlatformHandler = {
   resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
     // The page owner's 300x300 buddyicon.
     const avatar = findElement(content, isOwnerAvatar)
-    const src = avatar?.attribs.style?.match(backgroundImageRegex)?.[1]
+    const src = execOn(backgroundImageRegex, avatar?.attribs.style)?.[1]
     const uri = src ? repairAndResolveUrl(src, url, resolveUrlFn) : undefined
 
     if (!uri || flickrFavicons.readUrl(uri)?.key !== 'icon') {

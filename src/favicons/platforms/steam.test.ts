@@ -69,17 +69,17 @@ describe('steamHandler', () => {
     })
 
     it('should return a ref for a store app page redirected to the age gate', () => {
-      const url = 'https://store.steampowered.com/app/620/Portal_2/'
-      const result = steamHandler.resolve(url, '<div class="agegate_birthday_selector"></div>')
-      const expected = [{ platform: 'steam', id: '620', url }]
+      const value = 'https://store.steampowered.com/app/620/Portal_2/'
+      const result = steamHandler.resolve(value, '<div class="agegate_birthday_selector"></div>')
+      const expected = [{ platform: 'steam', id: '620', url: value }]
 
       expect(result).toEqual(expected)
     })
 
     it('should return a ref when the icon has no src', () => {
-      const url = 'https://store.steampowered.com/app/620/Portal_2/'
-      const result = steamHandler.resolve(url, '<div class="apphub_AppIcon"><img src=""></div>')
-      const expected = [{ platform: 'steam', id: '620', url }]
+      const value = 'https://store.steampowered.com/app/620/Portal_2/'
+      const result = steamHandler.resolve(value, '<div class="apphub_AppIcon"><img src=""></div>')
+      const expected = [{ platform: 'steam', id: '620', url: value }]
 
       expect(result).toEqual(expected)
     })

@@ -43,17 +43,17 @@ describe('odyseeHandler', () => {
 
   describe('resolve', () => {
     it('should return a ref for a channel URL', async () => {
-      const url = 'https://odysee.com/@alice'
-      const expected = [{ platform: 'odysee', id: 'alice', url }]
+      const value = 'https://odysee.com/@alice'
+      const expected = [{ platform: 'odysee', id: 'alice', url: value }]
 
-      expect(await odyseeHandler.resolve(url)).toEqual(expected)
+      expect(await odyseeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return a ref with the claim id prefix', async () => {
-      const url = 'https://odysee.com/@alice:3f'
-      const expected = [{ platform: 'odysee', id: 'alice:3f', url }]
+      const value = 'https://odysee.com/@alice:3f'
+      const expected = [{ platform: 'odysee', id: 'alice:3f', url: value }]
 
-      expect(await odyseeHandler.resolve(url)).toEqual(expected)
+      expect(await odyseeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for the home page', async () => {

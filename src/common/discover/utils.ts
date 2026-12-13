@@ -181,7 +181,8 @@ export const resolveDiscoveredUri = (
 
 // A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
-  const extension = parseUrl(uri)?.pathname.match(fileExtensionRegex)?.[1]
+  const pathname = parseUrl(uri)?.pathname ?? ''
+  const extension = fileExtensionRegex.exec(pathname)?.[1]
 
   return !isAnyOf(extension, ignoredExtensions)
 }

@@ -175,9 +175,9 @@ describe('isDspaceHtml', () => {
 
 describe('isLegacyDspaceHtml', () => {
   it('should return true for the JSPUI stylesheet', () => {
-    const url = 'https://example.com/jspui/handle/123456789/2'
+    const value = 'https://example.com/jspui/handle/123456789/2'
 
-    expect(isLegacyDspaceHtml(jspuiItemHtml, url)).toBe(true)
+    expect(isLegacyDspaceHtml(jspuiItemHtml, value)).toBe(true)
   })
 
   it('should return true for the DSpace generator', () => {
