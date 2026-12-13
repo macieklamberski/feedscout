@@ -75,7 +75,8 @@ export default defineConfig({
       {
         text: 'v1.x',
         items: [
-          { text: 'v2.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v3.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v2.x', link: 'https://v2.feedscout.dev', target: '_self' },
           { text: 'v1.x', link: 'https://v1.feedscout.dev', target: '_self' },
         ],
       },
