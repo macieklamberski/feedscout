@@ -219,20 +219,14 @@ describe('discoverHubsFromHeaders', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should keep raw hub and topic when resolveUrlFn returns undefined', () => {
+  it('should drop the hub when resolveUrlFn returns undefined', () => {
     const headers = new Headers({
       link: '</hub>; rel="hub", </feed.xml>; rel="self"',
     })
     const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
     const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveNothingFn)
-    const expected = [
-      {
-        hub: '/hub',
-        topic: '/feed.xml',
-      },
-    ]
 
-    expect(value).toEqual(expected)
+    expect(value).toHaveLength(0)
   })
 
   it('should use first self entry when multiple rel="self" are present', () => {
