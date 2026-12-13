@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseUrl } from 'trousse'
 import { mybb } from 'urlatlas'
 import {
   type PlatformSite,
@@ -60,7 +60,7 @@ const getMybbPage = (url: string, content: string | undefined): MybbPage | undef
     return
   }
 
-  const root = content?.match(rootPathRegex)?.[1]
+  const root = execOn(rootPathRegex, content)?.[1]
   const { scheme, host, base = [] } = page.values
   const site = (root && readPlatformSite(mybb.pages, root)) || { scheme, host, base }
 

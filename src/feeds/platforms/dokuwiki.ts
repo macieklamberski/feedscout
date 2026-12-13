@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { dokuwiki } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -38,7 +39,7 @@ const getInstallUrl = (
     return startUrl
   }
 
-  const cookiePath = headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1]
+  const cookiePath = execOn(sessionCookiePathRegex, headers?.get('set-cookie'))?.[1]
 
   if (!cookiePath) {
     return
@@ -58,7 +59,7 @@ const getDokuwikiPage = (
   return {
     base: dokuwiki.pages.readUrl(installUrl ?? '', { isAnyHost: true })?.values.base,
     // The core template prints the page's namespace as `var NS`, whatever the URL rewriting.
-    namespace: content?.match(namespaceRegex)?.[1],
+    namespace: execOn(namespaceRegex, content)?.[1],
   }
 }
 

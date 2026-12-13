@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -28,7 +28,7 @@ export const getGnuboardPage = (
   url: string,
   content: string | undefined,
 ): GnuboardPage | undefined => {
-  const board = content?.match(boardVariableRegex)?.[1]
+  const board = execOn(boardVariableRegex, content)?.[1]
   const page = gnuboard.pages.readUrl(url, { isAnyHost: true })
 
   if (!page || !board) {

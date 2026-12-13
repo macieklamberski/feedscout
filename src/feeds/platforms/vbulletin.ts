@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -91,7 +91,7 @@ const getVbulletin5Page = (url: string, content: string | undefined): VbulletinP
     return
   }
 
-  const channelId = content?.match(channelIdRegex)?.[1]
+  const channelId = execOn(channelIdRegex, content)?.[1]
 
   // The root channel, id 1, serves the same items as the site feed.
   if (channelId && channelId !== '1') {

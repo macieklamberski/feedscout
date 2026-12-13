@@ -75,10 +75,10 @@ describe('nebulaHandler', () => {
       })
 
       it('should return a ref with the channel slug without page content', () => {
-        const url = 'https://nebula.tv/alicescience'
-        const expected = [{ platform: 'nebula', id: 'alicescience', url }]
+        const value = 'https://nebula.tv/alicescience'
+        const expected = [{ platform: 'nebula', id: 'alicescience', url: value }]
 
-        expect(nebulaHandler.resolve(url)).toEqual(expected)
+        expect(nebulaHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a ref with the channel slug when the page has no query data', () => {

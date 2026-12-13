@@ -167,7 +167,7 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
     return false
   }
 
-  const extension = url.pathname.match(fileExtensionRegex)?.[1]
+  const extension = fileExtensionRegex.exec(url.pathname)?.[1]
 
   return !isAnyOf(extension, ignoredExtensions)
 }

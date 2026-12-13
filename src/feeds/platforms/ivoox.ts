@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { ivoox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -23,7 +24,7 @@ export const getIvooxPage = (url: string, content: string | undefined): IvooxPag
     return { kind: 'podcast', podcastId: page.values.podcastId }
   }
 
-  const seriesUrl = content?.match(partOfSeriesRegex)?.[1]
+  const seriesUrl = execOn(partOfSeriesRegex, content)?.[1]
   const series = ivoox.pages.readUrl(seriesUrl ?? '')
 
   if (series?.key !== 'podcast') {

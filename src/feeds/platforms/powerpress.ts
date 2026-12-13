@@ -1,4 +1,4 @@
-import { getOrigin, getPathSegments } from 'trousse'
+import { execOn, getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -22,7 +22,7 @@ export type PowerpressPage = { kind: 'site'; base: Array<string> }
 // A play-in-new-window link names the site root only on the page's own host, under a root that
 // holds the page.
 const getPinwBase = (url: string, content: string | undefined): Array<string> | undefined => {
-  const playerUrl = content?.match(pinwCallRegex)?.groups?.playerUrl ?? ''
+  const playerUrl = execOn(pinwCallRegex, content)?.groups?.playerUrl ?? ''
   const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
 
   if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(url)) {

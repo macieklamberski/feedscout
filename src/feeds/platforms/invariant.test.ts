@@ -476,10 +476,10 @@ describe('platform handler invariant', () => {
     const violations: Array<string> = []
 
     for (const path of paths) {
-      const url = `https://example.org${path}`
+      const value = `https://example.org${path}`
 
-      if (defaultPlatformOptions.handlers.some((handler) => handler.match(url))) {
-        violations.push(url)
+      if (defaultPlatformOptions.handlers.some((handler) => handler.match(value))) {
+        violations.push(value)
       }
     }
 

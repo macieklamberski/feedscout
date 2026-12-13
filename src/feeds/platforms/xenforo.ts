@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseUrl } from 'trousse'
 import { xenforo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -29,7 +29,7 @@ export const isXenforoHtml = (content: string): boolean => {
 
 // The segments of the path the config prints.
 const getConfigBase = (url: string, content: string | undefined): Array<string> => {
-  const basePath = content?.match(basePathRegex)?.groups?.basePath
+  const basePath = execOn(basePathRegex, content)?.groups?.basePath
 
   const pathname = parseUrl(url)?.pathname
 

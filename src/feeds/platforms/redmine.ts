@@ -1,4 +1,12 @@
-import { encodePathSegment, getPathSegments, isAnyOf, isPresent, isString, parseUrl } from 'trousse'
+import {
+  encodePathSegment,
+  execOn,
+  getPathSegments,
+  isAnyOf,
+  isPresent,
+  isString,
+  parseUrl,
+} from 'trousse'
 import { redmine } from 'urlatlas'
 import type { DiscoverResolveUrlFn, DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -168,7 +176,7 @@ export const getRedminePage = (
 
   // Redmine prints the project identifier as a body class only when the reader may see the
   // project, so a missing or private project leaves it out.
-  const classProject = body?.attribs.class?.match(projectClassRegex)?.[1]
+  const classProject = execOn(projectClassRegex, body?.attribs.class)?.[1]
   // The class is page markup, which can hold a `/`.
   const project = classProject ? encodePathSegment(classProject) : undefined
   const base = getBase(url, content)

@@ -22,7 +22,7 @@ const findLogoUuid = (content: string, slug: string): string | undefined => {
     }
 
     const nameEnd = fields.indexOf('"', slugIndex + slugField.length)
-    const logoUuid = fields.slice(nameEnd + 1).match(logoUuidRegex)?.groups?.logoUuid
+    const logoUuid = logoUuidRegex.exec(fields.slice(nameEnd + 1))?.groups?.logoUuid
 
     if (nameEnd !== -1 && logoUuid) {
       return logoUuid

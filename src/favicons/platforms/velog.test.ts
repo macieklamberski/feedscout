@@ -103,19 +103,18 @@ describe('velogHandler', () => {
       })
 
       it('should return a ref when content is absent', async () => {
-        const url = 'https://velog.io/@alice/series'
-        const expected = [{ platform: 'velog', id: 'alice', url }]
+        const value = 'https://velog.io/@alice/series'
+        const expected = [{ platform: 'velog', id: 'alice', url: value }]
 
-        expect(await velogHandler.resolve(url)).toEqual(expected)
+        expect(await velogHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a ref when HTML has no profile image', async () => {
-        const url = 'https://velog.io/@alice'
-        const expected = [{ platform: 'velog', id: 'alice', url }]
+        const value = 'https://velog.io/@alice'
+        const content = '<html><body></body></html>'
+        const expected = [{ platform: 'velog', id: 'alice', url: value }]
 
-        expect(await velogHandler.resolve(url, { content: '<html><body></body></html>' })).toEqual(
-          expected,
-        )
+        expect(await velogHandler.resolve(value, { content })).toEqual(expected)
       })
     })
 
@@ -129,17 +128,17 @@ describe('velogHandler', () => {
 
     describe('edge cases', () => {
       it('should return a ref instead of the placeholder image', async () => {
-        const url = 'https://velog.io/@alice'
-        const expected = [{ platform: 'velog', id: 'alice', url }]
+        const value = 'https://velog.io/@alice'
+        const expected = [{ platform: 'velog', id: 'alice', url: value }]
 
-        expect(await velogHandler.resolve(url, { content: placeholderHtml })).toEqual(expected)
+        expect(await velogHandler.resolve(value, { content: placeholderHtml })).toEqual(expected)
       })
 
       it('should keep an image on another host as it is', async () => {
-        const url = 'https://velog.io/@alice'
+        const value = 'https://velog.io/@alice'
         const expected = [{ uri: 'https://example.com/images/alice/profile/0f3c/avatar.png' }]
 
-        expect(await velogHandler.resolve(url, { content: otherHostHtml })).toEqual(expected)
+        expect(await velogHandler.resolve(value, { content: otherHostHtml })).toEqual(expected)
       })
     })
   })

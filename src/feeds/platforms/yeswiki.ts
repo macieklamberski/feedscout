@@ -1,4 +1,4 @@
-import { coerceArray, parseJson } from 'trousse'
+import { coerceArray, execOn, parseJson } from 'trousse'
 import { yeswiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -39,7 +39,7 @@ const parseListParams = (value: string | undefined): BazarListParams | undefined
 const readFormIds = (element: Element): Array<string> => {
   if (hasClass(element, 'BAZ_cadre_fiche')) {
     return element.attribs.class.split(whitespaceRegex).flatMap((className) => {
-      return className.match(formClassRegex)?.[1] ?? []
+      return formClassRegex.exec(className)?.[1] ?? []
     })
   }
 
@@ -84,7 +84,7 @@ const getFormIds = (content: string | undefined): Array<string> => {
 // The session cookie is scoped to the install root.
 const getYeswikiPage = (content: string | undefined, headers: Headers | undefined): YeswikiPage => {
   return {
-    installPath: headers?.get('set-cookie')?.match(sessionCookiePathRegex)?.[1] ?? '/',
+    installPath: execOn(sessionCookiePathRegex, headers?.get('set-cookie'))?.[1] ?? '/',
     formIds: getFormIds(content),
   }
 }

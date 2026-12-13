@@ -1,4 +1,4 @@
-import { isHostOf } from 'trousse'
+import { execOn, isHostOf } from 'trousse'
 import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -67,7 +67,7 @@ export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined 
 
 // An install under a sub-path names it in the window config, and the owner is the segment after it.
 export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
-  const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
+  const subPath = execOn(subUrlRegex, content)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
   const page = gitea.pages.readUrl(url, { isAnyHost: true, base: subPath })
 
   if (!page) {

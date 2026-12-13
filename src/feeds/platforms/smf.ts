@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { smf } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -62,7 +63,7 @@ const getSmfPage = (
   content: string | undefined,
   resolveUrlFn?: DiscoverResolveUrlFn,
 ): SmfPage | undefined => {
-  const scriptUrl = content?.match(scriptUrlRegex)?.[1]
+  const scriptUrl = execOn(scriptUrlRegex, content)?.[1]
 
   if (!content || !scriptUrl) {
     return

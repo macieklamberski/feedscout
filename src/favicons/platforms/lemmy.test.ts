@@ -75,26 +75,26 @@ describe('lemmyHandler', () => {
       })
 
       it('should return a community ref without content', () => {
-        const url = 'https://example.com/c/technology'
-        const expected = [createRef(url, 'c/technology')]
+        const value = 'https://example.com/c/technology'
+        const expected = [createRef(value, 'c/technology')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a user ref without content', () => {
-        const url = 'https://example.com/u/alice'
-        const expected = [createRef(url, 'u/alice')]
+        const value = 'https://example.com/u/alice'
+        const expected = [createRef(value, 'u/alice')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(value)).toEqual(expected)
       })
     })
 
     describe('edge cases', () => {
       it('should return a ref when page has no og:image', () => {
-        const url = 'https://example.com/c/technology'
-        const expected = [createRef(url, 'c/technology')]
+        const value = 'https://example.com/c/technology'
+        const expected = [createRef(value, 'c/technology')]
 
-        expect(lemmyHandler.resolve(url, { content: lemmyHtml })).toEqual(expected)
+        expect(lemmyHandler.resolve(value, { content: lemmyHtml })).toEqual(expected)
       })
     })
 

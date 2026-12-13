@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
+import { execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -67,7 +67,7 @@ export const getOpusPage = (
     return
   }
 
-  const assetRoot = content?.match(assetRootRegex)?.[1]
+  const assetRoot = execOn(assetRootRegex, content)?.[1]
   const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {

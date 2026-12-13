@@ -104,17 +104,17 @@ describe('peertubeHandler', () => {
       })
 
       it('should return a channel ref without content', () => {
-        const url = 'https://example.com/c/news'
-        const expected = [createRef(url, 'c/news')]
+        const value = 'https://example.com/c/news'
+        const expected = [createRef(value, 'c/news')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return an account ref without content', () => {
-        const url = 'https://example.com/a/alice'
-        const expected = [createRef(url, 'a/alice')]
+        const value = 'https://example.com/a/alice'
+        const expected = [createRef(value, 'a/alice')]
 
-        expect(peertubeHandler.resolve(url)).toEqual(expected)
+        expect(peertubeHandler.resolve(value)).toEqual(expected)
       })
     })
 
@@ -126,10 +126,10 @@ describe('peertubeHandler', () => {
 
     describe('edge cases', () => {
       it('should return a ref without og:image', () => {
-        const url = 'https://example.com/c/news'
-        const expected = [createRef(url, 'c/news')]
+        const value = 'https://example.com/c/news'
+        const expected = [createRef(value, 'c/news')]
 
-        expect(peertubeHandler.resolve(url, { content: '<html></html>' })).toEqual(expected)
+        expect(peertubeHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
       })
     })
   })
