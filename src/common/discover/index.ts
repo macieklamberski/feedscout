@@ -62,14 +62,24 @@ const runDiscover = async <TValid>(
   } = options
   const fetchFn = withTextBody(options.fetchFn)
 
-  // Results compare by the URL the caller's matchUrlFn gives. A matchUrlFn that throws leaves the
-  // URL as it arrived.
+  // Results compare by the URL the caller's matchUrlFn gives. Each URL is matched once per run, so
+  // a matchUrlFn that throws is reported once per URL and leaves it as it arrived.
+  const matchedUrls = new Map<string, string>()
   const readMatchUrl = (url: string): string => {
     if (!matchUrlFn) {
       return url
     }
 
-    return attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
+    const cached = matchedUrls.get(url)
+
+    if (cached !== undefined) {
+      return cached
+    }
+
+    const matched = attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
+    matchedUrls.set(url, matched)
+
+    return matched
   }
 
   const reportStep = (step: DiscoverStep): void => {
@@ -167,11 +177,16 @@ const runDiscover = async <TValid>(
   }
 
   // Step 2: Build methods config from input and selected methods.
+  // The Platform method and the guess filter match through the same run's cache.
+  const platformDefaults = defaults.platform && {
+    ...defaults.platform,
+    matchUrlFn: readMatchUrl,
+  }
   const methodsConfig = normalizeMethodsConfig(
     sourceInput,
     siteInput,
     methods,
-    defaults,
+    { ...defaults, platform: platformDefaults },
     hasInputFetchFailed,
     requestedUrl,
   )

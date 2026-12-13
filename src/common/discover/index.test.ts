@@ -10,6 +10,7 @@ import type {
   DiscoverResult,
   DiscoverStep,
   FetchFn,
+  MatchUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
@@ -978,6 +979,21 @@ describe('discoverFeeds', () => {
 
       expect(inputUrl).toBe(expected)
     })
+
+    it('should fetch an input URL with no scheme over https by default', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const expected = 'https://example.com/blog'
+
+      await discoverFeeds('example.com/blog', { methods: ['guess'], fetchFn: recordingFetch })
+      const [inputUrl] = fetchedUrls
+
+      expect(inputUrl).toBe(expected)
+    })
   })
 
   describe('onError', () => {
@@ -1024,6 +1040,32 @@ describe('discoverFeeds', () => {
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
       expect(contexts).toEqual(expectedContexts)
+    })
+
+    it('should report a throwing matchUrlFn once per URL', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
+      const throwingMatchUrlFn: MatchUrlFn = () => {
+        throw new Error('Match failed')
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: html },
+        {
+          methods: ['platform', 'html'],
+          fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+          matchUrlFn: throwingMatchUrlFn,
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://example.com' },
+        { phase: 'platformHandler', url: 'https://example.com/feed.xml' },
+      ]
+
+      expect(contexts).toEqual(expected)
     })
 
     it('should drop the URL when resolveUrlFn is async', async () => {

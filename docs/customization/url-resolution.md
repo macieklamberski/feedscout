@@ -104,7 +104,7 @@ A result that is not an absolute `http` or `https` URL counts as no result. A `j
 
 `repairUrlFn` and `resolveUrlFn` also read the links a platform handler takes from the page, the image and API URLs a favicon handler reads, the links under a `<base href>`, the section links the Guess method follows, and the site link of a feed, which becomes its `siteUrl`.
 
-`repairUrlFn` also runs on the URL you pass in, before Feedscout fetches it.
+`repairUrlFn` also runs on the URL you pass in, before Feedscout fetches it. With the default repairs, `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`.
 
 A link can go through `repairUrlFn` more than once: a platform handler repairs a link it reads from the page, and Feedscout repairs the URL the handler returns before it fetches it. Write a `repairUrlFn` that gives the same URL when it runs on its own output.
 
