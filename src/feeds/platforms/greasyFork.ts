@@ -1,5 +1,5 @@
 import { greasyFork } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findDescendant, findElement, hasClass, repairAndResolveUrl } from '../../common/utils.js'
@@ -42,7 +42,7 @@ export const parseGreasyForkUrl = (url: string): GreasyForkUrl | undefined => {
 export const getGreasyForkPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): GreasyForkPage | undefined => {
   const parsed = parseGreasyForkUrl(url)
 

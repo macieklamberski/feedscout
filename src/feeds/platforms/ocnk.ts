@@ -1,5 +1,5 @@
 import { ocnk } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -10,11 +10,7 @@ const feeds = withHintLabels(ocnk.feeds)
 
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
-export const isOcnkHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
-): boolean => {
+export const isOcnkHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
   const script = findElement(content, (element) => {
     const src = repairAndResolveUrl(element.attribs.src ?? '', url, resolveUrlFn) ?? ''
 

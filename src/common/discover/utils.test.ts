@@ -6,9 +6,9 @@ import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
-  DiscoverResolveUrlFn,
   FetchFn,
   FetchFnOptions,
+  ResolveUrlFn,
 } from '../types.js'
 import {
   composeLinkResolveUrlFn,
@@ -1624,7 +1624,7 @@ describe('composeLinkResolveUrlFn', () => {
 })
 
 describe('defaultResolveSiteUrlFn', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
 
@@ -2092,7 +2092,7 @@ describe('attempt', () => {
 })
 
 describe('normalizeUriEntry', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
 
@@ -2313,7 +2313,7 @@ describe('normalizeUriEntry', () => {
   })
 
   it('should keep original string uri when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: '/feed.xml' }
     const expected = { uri: '/feed.xml' }
 
@@ -2321,7 +2321,7 @@ describe('normalizeUriEntry', () => {
   })
 
   it('should keep original array uris when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: ['/feed/', '?feed=rss'] }
     const expected = { uri: ['/feed/', '?feed=rss'] }
 

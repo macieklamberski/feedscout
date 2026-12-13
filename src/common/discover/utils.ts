@@ -22,9 +22,9 @@ import type {
   DiscoverMethodsConfigDefaults,
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
-  DiscoverResolveUrlFn,
   DiscoverUriEntry,
   FetchFn,
+  ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
 
@@ -174,7 +174,7 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
 
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
   onError?: DiscoverOnErrorFn,
   ignoredExtensions: Array<string> = [],

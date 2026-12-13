@@ -41,8 +41,8 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 |----------|------|---------|-------------|
 | `methods` | `DiscoverHubsMethodsConfig` | all | Methods to use |
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
-| `repairUrlFn` | `DiscoverRepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
-| `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution |
+| `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
+| `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution |
 | `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `resolveUrlFn` throws |
 
 #### methods
@@ -140,9 +140,9 @@ See [Customize Data Fetching](/customization/data-fetching) for examples with Ax
 ### With Custom URL Resolution
 
 ```typescript
-import type { DiscoverResolveUrlFn } from 'feedscout'
+import type { ResolveUrlFn } from 'feedscout'
 
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
+const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
   const resolved = new URL(url, baseUrl)
   resolved.protocol = 'https:'
   return resolved.href

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { defaultResolveUrlFn } from '../../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromHtml } from './index.js'
 
 describe('discoverHubsFromHtml', () => {
@@ -112,7 +112,7 @@ describe('discoverHubsFromHtml', () => {
 
   it('should keep raw hub and topic when resolveUrlFn returns undefined', () => {
     const html = '<link rel="hub" href="/hub"><link rel="self" href="/feed.xml">'
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = discoverHubsFromHtml(html, 'https://example.com/', resolveNothingFn)
     const expected = [
       {

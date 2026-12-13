@@ -1,4 +1,4 @@
-import type { MaybePromise } from 'trousse'
+import type { MatchUrlFn, MaybePromise, RepairUrlFn, ResolveUrlFn } from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
@@ -33,22 +33,27 @@ export type LinkSelector = {
   types?: Array<string>
 }
 
-export type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+export type { MatchUrlFn, RepairUrlFn, ResolveUrlFn } from 'trousse'
 
-export type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+/** @deprecated Use `RepairUrlFn`. Removed in 4.0.0. */
+export type DiscoverRepairUrlFn = RepairUrlFn
 
-export type DiscoverMatchUrlFn = (url: string) => string
+/** @deprecated Use `ResolveUrlFn`. Removed in 4.0.0. */
+export type DiscoverResolveUrlFn = ResolveUrlFn
+
+/** @deprecated Use `MatchUrlFn`. Removed in 4.0.0. */
+export type DiscoverMatchUrlFn = MatchUrlFn
 
 export type DiscoverUrlHooks = {
-  repairUrlFn?: DiscoverRepairUrlFn
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 
-export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => DiscoverResolveUrlFn
+export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => ResolveUrlFn
 
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
 ) => string | undefined
 
 export type FetchFnOptions = {
@@ -212,9 +217,9 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
-  repairUrlFn?: DiscoverRepairUrlFn
-  resolveUrlFn?: DiscoverResolveUrlFn
-  matchUrlFn?: DiscoverMatchUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
@@ -231,7 +236,7 @@ export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
   extractFn: DiscoverExtractFn<TValid>
-  resolveUrlFn: DiscoverResolveUrlFn
+  resolveUrlFn: ResolveUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
   acceptHeader: string

@@ -1,6 +1,6 @@
 import { isHostOf } from 'trousse'
 import { purot } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, repairAndResolveUrl } from '../../common/utils.js'
@@ -32,7 +32,7 @@ export const parsePurotUrl = (url: string): PurotUrl | undefined => {
 const readPageLink = (
   href: string | undefined,
   url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const feed = purot.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '')
 
@@ -48,7 +48,7 @@ const readPageLink = (
 export const getPurotPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): PurotPage | undefined => {
   const parsed = parsePurotUrl(url)
 

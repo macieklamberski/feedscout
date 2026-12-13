@@ -1,7 +1,7 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString } from 'trousse'
-import type { DiscoverOnErrorFn, DiscoverResolveUrlFn } from '../../common/types.js'
+import type { DiscoverOnErrorFn, ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
 
@@ -17,7 +17,7 @@ const getLinksWithRel = (
 export const discoverHubsFromFeed = (
   content: string,
   baseUrl: string,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   onError?: DiscoverOnErrorFn,
 ): Array<HubResult> => {
   try {

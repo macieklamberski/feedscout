@@ -3906,14 +3906,14 @@ type PlatformHandler = {
     url: string,
     content?: string,
     headers?: Headers,
-    resolveUrlFn?: DiscoverResolveUrlFn,
+    resolveUrlFn?: ResolveUrlFn,
   ) => boolean
   resolve: (
     url: string,
     content?: string,
     headers?: Headers,
     fetchFn?: FetchFn,
-    resolveUrlFn?: DiscoverResolveUrlFn,
+    resolveUrlFn?: ResolveUrlFn,
   ) => MaybePromise<Array<DiscoverUriEntry | DiscoverRef | undefined>>
   getFeedHint?: (url: string) => DiscoverUriHint | undefined
 }

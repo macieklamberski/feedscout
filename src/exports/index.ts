@@ -29,6 +29,9 @@ export type {
   FetchFn,
   FetchFnOptions,
   FetchFnResponse,
+  MatchUrlFn,
+  RepairUrlFn,
+  ResolveUrlFn,
   UriEntry,
 } from '../common/types.js'
 export { discoverFavicons } from '../favicons/index.js'

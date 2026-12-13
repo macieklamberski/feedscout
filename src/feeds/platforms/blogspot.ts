@@ -1,5 +1,5 @@
 import { blogspot } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -20,7 +20,7 @@ const feeds = withHintLabels(blogspot.feeds)
 export const isBlogspotHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
@@ -38,7 +38,7 @@ export const isBlogspotHtml = (
 const readPostId = (
   href: string | undefined,
   url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const feedUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
   const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
@@ -53,7 +53,7 @@ const readPostId = (
 export const getBlogspotPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): BlogspotPage | undefined => {
   const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 

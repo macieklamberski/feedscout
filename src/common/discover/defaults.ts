@@ -18,11 +18,11 @@ import {
 } from 'trousse'
 import type {
   ComposeResolveUrlFn,
-  DiscoverRepairUrlFn,
   DiscoverResolveSiteUrlFn,
-  DiscoverResolveUrlFn,
   DiscoverUrlHooks,
   FetchFn,
+  RepairUrlFn,
+  ResolveUrlFn,
 } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
 
@@ -63,9 +63,9 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
-export const defaultRepairUrlFn: DiscoverRepairUrlFn = repairUrl
+export const defaultRepairUrlFn: RepairUrlFn = repairUrl
 
-export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
   // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
   // one that does not parse. URL resolves the first, which the guard drops, and throws on the
   // second, so a malformed URL reaches onError.
@@ -73,7 +73,7 @@ export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
   return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
 }
 
-const getRepairUrlFn = (hooks: DiscoverUrlHooks): DiscoverRepairUrlFn => {
+const getRepairUrlFn = (hooks: DiscoverUrlHooks): RepairUrlFn => {
   // TODO: Drop in the next major. A custom resolveUrlFn written for trousse 3 repairs on its own,
   // so the default repair would decode entities twice.
   if (hooks.resolveUrlFn !== undefined && hooks.repairUrlFn === undefined) {

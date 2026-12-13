@@ -1,5 +1,5 @@
 import { edlio } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -15,7 +15,7 @@ export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class';
 export const isEdlioHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
@@ -30,11 +30,7 @@ export const isEdlioHtml = (
   return script !== undefined
 }
 
-const readFeedUrl = (
-  href: string | undefined,
-  url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
-) => {
+const readFeedUrl = (href: string | undefined, url: string, resolveUrlFn?: ResolveUrlFn) => {
   return edlio.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
     isAnyHost: true,
   })
@@ -47,7 +43,7 @@ const readFeedUrl = (
 const getEdlioPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): EdlioPage => {
   const classLink = findElement(content, (element) => {
     return (

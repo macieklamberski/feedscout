@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { defaultResolveUrlFn } from '../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../common/types.js'
+import type { ResolveUrlFn } from '../common/types.js'
 import { toHubResults } from './utils.js'
 
 describe('toHubResults', () => {
@@ -18,7 +18,7 @@ describe('toHubResults', () => {
 
   it('should keep the raw URI and report the error when resolving throws', () => {
     const errors: Array<unknown> = []
-    const resolveUrlFn: DiscoverResolveUrlFn = () => {
+    const resolveUrlFn: ResolveUrlFn = () => {
       throw new Error('Resolve failed')
     }
     const value = toHubResults(

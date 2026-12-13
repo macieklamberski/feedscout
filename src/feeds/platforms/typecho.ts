@@ -1,6 +1,6 @@
 import { getOrigin } from 'trousse'
 import { typecho } from 'urlatlas'
-import type { DiscoverResolveUrlFn, DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint, ResolveUrlFn } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -29,7 +29,7 @@ type TypechoSiteFeeds = NonNullable<ReturnType<typeof feeds.forSite>>
 const getAssetUrl = (
   element: Element,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   return repairAndResolveUrl(element.attribs.href ?? element.attribs.src ?? '', url, resolveUrlFn)
 }
@@ -43,7 +43,7 @@ const isAssetUrl = (assetUrl: string | undefined): boolean => {
 const findAsset = (
   content: string | undefined,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): Element | undefined => {
   return findElement(content, (element) => {
     return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, url, resolveUrlFn))
@@ -53,7 +53,7 @@ const findAsset = (
 export const isTypechoHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   return findAsset(content, url, resolveUrlFn) !== undefined
 }
@@ -61,7 +61,7 @@ export const isTypechoHtml = (
 export const getTypechoPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): TypechoPage | undefined => {
   const asset = findAsset(content, url, resolveUrlFn)
   const assetUrl = asset ? getAssetUrl(asset, url, resolveUrlFn) : undefined

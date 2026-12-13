@@ -1,6 +1,6 @@
 import { isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { omeka } from 'urlatlas'
-import type { DiscoverResolveUrlFn, DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -31,7 +31,7 @@ const feeds = withHintLabels(omeka.feeds)
 const readAsset = (
   element: Element,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): OmekaUrlPage | undefined => {
   const href = element.name === 'script' ? element.attribs.src : element.attribs.href
 
@@ -53,7 +53,7 @@ const readAsset = (
 const findAsset = (
   content: string | undefined,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): OmekaUrlPage | undefined => {
   const element = findElement(content, (element) => {
     return readAsset(element, url, resolveUrlFn) !== undefined
@@ -69,7 +69,7 @@ const findAsset = (
 export const isOmekaHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   return findAsset(content, url, resolveUrlFn) !== undefined
 }
@@ -77,7 +77,7 @@ export const isOmekaHtml = (
 export const getOmekaPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): OmekaPage | undefined => {
   const parsedUrl = parseUrl(url)
   const asset = findAsset(content, url, resolveUrlFn)

@@ -1,6 +1,6 @@
 import { execOn } from 'trousse'
 import { mediawiki } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -20,7 +20,7 @@ const feeds = withHintLabels(mediawiki.feeds)
 const getRsdUrl = (
   content: string | undefined,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
@@ -38,7 +38,7 @@ const getRsdUrl = (
 export const isMediawikiHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   return getRsdUrl(content, url, resolveUrlFn) !== undefined
 }
@@ -64,7 +64,7 @@ const getPageName = (content: string | undefined): string | undefined => {
 const getMediawikiPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): MediawikiPage | undefined => {
   // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
   // path is kept.
