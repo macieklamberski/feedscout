@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -45,13 +46,13 @@ export const isMediawikiHtml = (
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
 // Special (-1) and Media (-2) are virtual namespaces with no revisions, so no history feed.
 const getPageName = (content: string | undefined): string | undefined => {
-  const namespaceNumber = content?.match(namespaceNumberRegex)?.[1]
+  const namespaceNumber = execOn(namespaceNumberRegex, content)?.[1]
 
   if (namespaceNumber && Number(namespaceNumber) < 0) {
     return
   }
 
-  const pageName = content?.match(pageNameRegex)?.[1]
+  const pageName = execOn(pageNameRegex, content)?.[1]
 
   if (!pageName) {
     return

@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -84,7 +84,7 @@ export const getSportadminPage = (
 
   // On the club home page the layout link names the root section, whose feed serves the club
   // news items.
-  if (!sectionId || sectionId === content?.match(nextGameRegex)?.[1]) {
+  if (!sectionId || sectionId === execOn(nextGameRegex, content)?.[1]) {
     return { kind: 'club' }
   }
 

@@ -1,4 +1,4 @@
-import { getPathSegments, parseUrl } from 'trousse'
+import { execOn, getPathSegments, parseUrl } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,9 +20,9 @@ const errorPageRegex = /<!-- This file lives in public\/404\.html -->/
 const feeds = withHintLabels(tender.feeds)
 
 const getSettingsRoot = (content: string | undefined): string | undefined => {
-  const settingsLine = content?.match(settingsLineRegex)?.[0]
+  const settingsLine = execOn(settingsLineRegex, content)?.[0]
 
-  return settingsLine?.match(settingsRootRegex)?.groups?.root
+  return execOn(settingsRootRegex, settingsLine)?.groups?.root
 }
 
 // Every page head prints the `Tender` settings script, custom domains too.

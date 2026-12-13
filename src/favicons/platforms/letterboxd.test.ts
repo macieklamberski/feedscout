@@ -117,13 +117,13 @@ describe('letterboxdHandler', () => {
 
     describe('dotted first segment', () => {
       it('should return nothing for a dotted first segment', () => {
-        const url = 'https://letterboxd.com/a.b/films/'
+        const value = 'https://letterboxd.com/a.b/films/'
         const content = uploadedAvatarHtml.replace(
           'class="avatar -a24" href="/alice/"',
           'class="avatar -a24" href="/axb/"',
         )
 
-        expect(letterboxdHandler.resolve(url, content)).toHaveLength(0)
+        expect(letterboxdHandler.resolve(value, content)).toHaveLength(0)
       })
     })
 
@@ -194,19 +194,19 @@ describe('letterboxdHandler', () => {
 
     describe('member subpage without the avatar', () => {
       it('should return a ref for the member', () => {
-        const url = 'https://letterboxd.com/alice/films/diary/'
-        const expected = [{ platform: 'letterboxd', id: 'alice', url }]
+        const value = 'https://letterboxd.com/alice/films/diary/'
+        const expected = [{ platform: 'letterboxd', id: 'alice', url: value }]
 
-        expect(letterboxdHandler.resolve(url, '<html><body></body></html>')).toEqual(expected)
+        expect(letterboxdHandler.resolve(value, '<html><body></body></html>')).toEqual(expected)
       })
     })
 
     describe('avatar of another member', () => {
       it('should return a ref for the member', () => {
-        const url = 'https://letterboxd.com/alice/list/favorites/'
-        const expected = [{ platform: 'letterboxd', id: 'alice', url }]
+        const value = 'https://letterboxd.com/alice/list/favorites/'
+        const expected = [{ platform: 'letterboxd', id: 'alice', url: value }]
 
-        expect(letterboxdHandler.resolve(url, otherMemberAvatarHtml)).toEqual(expected)
+        expect(letterboxdHandler.resolve(value, otherMemberAvatarHtml)).toEqual(expected)
       })
     })
 

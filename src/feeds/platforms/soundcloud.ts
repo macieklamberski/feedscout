@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { soundcloud } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,13 +26,13 @@ export const getSoundcloudPage = (
     return
   }
 
-  const userId = content?.match(userIdRegex)?.[1]
+  const userId = execOn(userIdRegex, content)?.[1]
 
   if (userId) {
     return { kind: 'user', userId }
   }
 
-  const playlistId = content?.match(playlistIdRegex)?.[1]
+  const playlistId = execOn(playlistIdRegex, content)?.[1]
 
   if (playlistId) {
     return { kind: 'playlist', playlistId }

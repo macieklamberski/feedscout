@@ -1,4 +1,4 @@
-import { getOrigin } from 'trousse'
+import { execOn, getOrigin } from 'trousse'
 import { publii } from 'urlatlas'
 import {
   type PlatformSite,
@@ -29,7 +29,7 @@ export type PubliiPage = { kind: 'site'; site: PlatformSite }
 // A media link names the site root only when the page sits under it. One on another host is a CDN
 // or an image of another site.
 const getMediaSiteUrl = (url: string, content: string | undefined): string | undefined => {
-  const siteUrl = content?.match(mediaUrlRegex)?.groups?.siteUrl
+  const siteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
 
   if (!siteUrl || !isRootOfPage(siteUrl, url)) {
     return

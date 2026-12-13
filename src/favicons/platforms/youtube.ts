@@ -25,7 +25,7 @@ export const youtubeHandler: PlatformHandler = {
 
     // A watch page's og:image is the video thumbnail, not the channel avatar.
     if (kind === 'watch') {
-      const thumbnail = content.match(ownerThumbnailRegex)?.[1]
+      const thumbnail = ownerThumbnailRegex.exec(content)?.[1]
 
       if (!thumbnail) {
         return []
