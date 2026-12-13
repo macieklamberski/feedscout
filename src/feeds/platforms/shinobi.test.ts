@@ -45,13 +45,13 @@ describe('shinobiHandler', () => {
     it('should return false for a blog on a Ninja Blog domain off the list without the marker', () => {
       const value = 'https://example.3rin.net/'
 
-      expect(shinobiHandler.match(value, '<html></html>')).toBe(false)
+      expect(shinobiHandler.match(value, { content: '<html></html>' })).toBe(false)
     })
 
     it('should return false for the blog portal carrying the marker', () => {
       const value = 'https://blog.shinobi.jp/'
 
-      expect(shinobiHandler.match(value, bannerHtml)).toBe(false)
+      expect(shinobiHandler.match(value, { content: bannerHtml })).toBe(false)
     })
   })
 

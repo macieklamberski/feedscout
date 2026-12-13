@@ -36,7 +36,7 @@ describe('pixelfedHandler', () => {
     ]
 
     it.each(values)('should return %s for %s with Pixelfed content', (expected, url) => {
-      expect(pixelfedHandler.match(url, pixelfedHtml)).toBe(expected)
+      expect(pixelfedHandler.match(url, { content: pixelfedHtml })).toBe(expected)
     })
 
     it('should return false without content', () => {
@@ -44,7 +44,7 @@ describe('pixelfedHandler', () => {
     })
 
     it('should return false for non-Pixelfed content', () => {
-      expect(pixelfedHandler.match('https://example.com/alice', otherHtml)).toBe(false)
+      expect(pixelfedHandler.match('https://example.com/alice', { content: otherHtml })).toBe(false)
     })
   })
 

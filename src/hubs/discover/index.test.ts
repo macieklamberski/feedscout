@@ -209,7 +209,7 @@ describe('discoverHubs', () => {
   })
 
   describe('resolveUrlFn option', () => {
-    it('should keep the hub URL as discovered when resolveUrlFn throws', async () => {
+    it('should drop a malformed hub URL when resolveUrlFn throws', async () => {
       const html = '<link rel="hub" href="http://[malformed">'
       const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
@@ -221,14 +221,8 @@ describe('discoverHubs', () => {
           resolveUrlFn: throwingResolveUrlFn,
         },
       )
-      const expected = [
-        {
-          hub: 'http://[malformed',
-          topic: 'https://example.com/',
-        },
-      ]
 
-      expect(value).toEqual(expected)
+      expect(value).toHaveLength(0)
     })
 
     it('should use custom resolveUrlFn for HTML hubs', async () => {

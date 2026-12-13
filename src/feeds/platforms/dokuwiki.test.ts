@@ -26,11 +26,20 @@ describe('dokuwikiHandler', () => {
     it('should match a page carrying the DokuWiki session cookie', () => {
       const value = 'https://example.org/doku.php?id=wiki:syntax'
 
-      expect(dokuwikiHandler.match(value, '<html></html>', dokuwikiHeaders)).toBe(true)
+      const isMatch = dokuwikiHandler.match(value, {
+        content: '<html></html>',
+        headers: dokuwikiHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(dokuwikiHandler.match('https://example.org/wiki:syntax', '<html></html>')).toBe(false)
+      const isMatch = dokuwikiHandler.match('https://example.org/wiki:syntax', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -56,7 +65,9 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site feed for a page in the root namespace', () => {
@@ -72,7 +83,9 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should write the colon of a nested namespace as is', () => {
@@ -83,7 +96,9 @@ describe('dokuwikiHandler', () => {
         hint: { key: 'dokuwiki:namespace', label: 'Namespace' },
       }
 
-      expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toContainEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toContainEqual(
+        expected,
+      )
     })
 
     it('should build the feeds from the install root the start link names', () => {
@@ -107,7 +122,9 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should keep the page origin when the start link is absolute', () => {
@@ -120,7 +137,9 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, content, dokuwikiHeaders)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toEqual(
+        expected,
+      )
     })
 
     it('should build the feeds from the session cookie path without a start link', () => {
@@ -137,7 +156,7 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, '', headers)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { headers })).toEqual(expected)
     })
 
     it('should fall back to the origin root without a start link or a cookie path', () => {
@@ -162,7 +181,7 @@ describe('dokuwikiHandler', () => {
         },
       ]
 
-      expect(dokuwikiHandler.resolve(value, content)).toEqual(expected)
+      expect(dokuwikiHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return an empty array for a url that does not parse', () => {

@@ -38,7 +38,7 @@ Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a pa
 // Resolved: http://example.com/feed.xml
 ```
 
-An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is kept as discovered and reported to `onError`.
+An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is reported to `onError` and dropped.
 
 ## Custom Repair
 
@@ -98,13 +98,13 @@ const hubs = await discoverHubs(url, {
 type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase.
+Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 
 `repairUrlFn` and `resolveUrlFn` also read the links a platform handler takes from the page, and the site link of a feed, which becomes its `siteUrl`.
 
-Until the next major version, passing `resolveUrlFn` without `repairUrlFn` turns the default repairs off, since a resolver written for trousse 3's `resolveUrl` already repairs. Pass `repairUrlFn: repairUrl` from trousse to keep them. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
+The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (url) => url` to turn them off for a resolver that repairs on its own, such as one built on trousse 3's `resolveUrl`, which would otherwise decode entities twice. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
 ## Use Cases
 

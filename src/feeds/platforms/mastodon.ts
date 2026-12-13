@@ -29,7 +29,7 @@ export const isMastodonHeaders = (headers: Headers): boolean => {
 }
 
 export const mastodonHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!mastodon.pages.readUrl(url, { isAnyHost: true })) {
       return false
     }

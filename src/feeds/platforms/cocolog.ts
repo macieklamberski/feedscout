@@ -58,11 +58,11 @@ const getCocologPage = (url: string, content: string | undefined): CocologPage |
 }
 
 export const cocologHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getCocologPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getCocologPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

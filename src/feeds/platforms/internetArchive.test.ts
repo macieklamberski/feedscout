@@ -15,7 +15,7 @@ describe('internetArchiveHandler', () => {
     ]
 
     it.each(collectionValues)('should return %s for %s with the app shell', (expected, url) => {
-      expect(internetArchiveHandler.match(url, shellHtml)).toBe(expected)
+      expect(internetArchiveHandler.match(url, { content: shellHtml })).toBe(expected)
     })
 
     const searchValues: Array<[boolean, string]> = [
@@ -30,7 +30,7 @@ describe('internetArchiveHandler', () => {
     it('should not match an item page', () => {
       const value = 'https://archive.org/details/gd1977-05-08'
 
-      expect(internetArchiveHandler.match(value, itemHtml)).toBe(false)
+      expect(internetArchiveHandler.match(value, { content: itemHtml })).toBe(false)
     })
   })
 
@@ -44,7 +44,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value, shellHtml)).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value, { content: shellHtml })).toEqual(expected)
     })
 
     it('should keep the plus of an account as the page writes it', async () => {
@@ -53,7 +53,7 @@ describe('internetArchiveHandler', () => {
         uri: 'https://archive.org/bookmarks/c+plus?output=rss',
         hint: { key: 'internet-archive:bookmarks', label: 'Bookmarks' },
       }
-      const [bookmarksFeed] = await internetArchiveHandler.resolve(value, shellHtml)
+      const [bookmarksFeed] = await internetArchiveHandler.resolve(value, { content: shellHtml })
 
       expect(bookmarksFeed).toEqual(expected)
     })
@@ -71,7 +71,7 @@ describe('internetArchiveHandler', () => {
         },
       ]
 
-      expect(internetArchiveHandler.resolve(value, shellHtml)).toEqual(expected)
+      expect(internetArchiveHandler.resolve(value, { content: shellHtml })).toEqual(expected)
     })
 
     it('should return the search feed', () => {
@@ -90,7 +90,7 @@ describe('internetArchiveHandler', () => {
     it('should return an empty array for an item page', () => {
       const value = 'https://archive.org/details/gd1977-05-08'
 
-      expect(internetArchiveHandler.resolve(value, itemHtml)).toHaveLength(0)
+      expect(internetArchiveHandler.resolve(value, { content: itemHtml })).toHaveLength(0)
     })
   })
 

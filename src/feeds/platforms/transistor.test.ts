@@ -43,7 +43,7 @@ describe('transistorHandler', () => {
         },
       ]
 
-      expect(transistorHandler.resolve(value, content)).toEqual(expected)
+      expect(transistorHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

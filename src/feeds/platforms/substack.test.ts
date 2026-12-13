@@ -80,7 +80,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read a section page with a long run of section ids in linear time', () => {
@@ -93,7 +93,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      const result = substackHandler.resolve(value, content)
+      const result = substackHandler.resolve(value, { content })
 
       expect(result).toEqual(expected)
     })
@@ -108,7 +108,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return feed URL for profile page', () => {
@@ -134,7 +134,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the publication subdomain feed when the custom domain is not one host', () => {
@@ -148,7 +148,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the publication subdomain feed when it differs from the handle', () => {
@@ -162,7 +162,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read a profile page with a long run of primaryPublication in linear time', () => {
@@ -175,7 +175,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      const result = substackHandler.resolve(value, content)
+      const result = substackHandler.resolve(value, { content })
 
       expect(result).toEqual(expected)
     })
@@ -196,7 +196,7 @@ describe('substackHandler', () => {
         { uri: 'https://api.substack.com/feed/podcast/12345.rss', hint: podcastHint },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the podcast feed and a podcast section feed of a publication with both', () => {
@@ -215,7 +215,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the podcast section feed of each podcast section once', () => {
@@ -237,7 +237,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should leave out the podcast section feed of another publication', () => {
@@ -251,7 +251,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should leave out the podcast feed of a publication that names its own', () => {
@@ -269,7 +269,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read the podcast from the publication record, not from a quoted string', () => {
@@ -285,7 +285,7 @@ describe('substackHandler', () => {
         { uri: 'https://api.substack.com/feed/podcast/12345.rss', hint: podcastHint },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the newsletter feed alone for a publication without a podcast', () => {
@@ -298,7 +298,7 @@ describe('substackHandler', () => {
         },
       ]
 
-      expect(substackHandler.resolve(value, content)).toEqual(expected)
+      expect(substackHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

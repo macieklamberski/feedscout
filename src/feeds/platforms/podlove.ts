@@ -45,11 +45,11 @@ export const getPodlovePage = (
 }
 
 export const podloveHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getPodlovePage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getPodlovePage(url, content)
 
     if (!page) {

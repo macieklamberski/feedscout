@@ -3901,19 +3901,21 @@ You can create handlers for platforms not included by default.
 A `PlatformHandler` has two methods and an optional third:
 
 ```typescript
+type PlatformMatchContext = {
+  content?: string
+  headers?: Headers
+  resolveUrlFn?: ResolveUrlFn
+}
+
+type PlatformResolveContext = PlatformMatchContext & {
+  fetchFn?: FetchFn
+}
+
 type PlatformHandler = {
-  match: (
-    url: string,
-    content?: string,
-    headers?: Headers,
-    resolveUrlFn?: ResolveUrlFn,
-  ) => boolean
+  match: (url: string, context?: PlatformMatchContext) => boolean
   resolve: (
     url: string,
-    content?: string,
-    headers?: Headers,
-    fetchFn?: FetchFn,
-    resolveUrlFn?: ResolveUrlFn,
+    context?: PlatformResolveContext,
   ) => MaybePromise<Array<DiscoverUriEntry | DiscoverRef | undefined>>
   getFeedHint?: (url: string) => DiscoverUriHint | undefined
 }
@@ -3921,13 +3923,13 @@ type PlatformHandler = {
 
 | Member | Description |
 |--------|-------------|
-| `match(url, content?, headers?, resolveUrlFn?)` | Returns `true` if this handler should process the URL |
-| `resolve(url, content?, headers?, fetchFn?, resolveUrlFn?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
+| `match(url, context?)` | Returns `true` if this handler should process the URL |
+| `resolve(url, context?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `getFeedHint(url)` | Returns the [hint](/reference/types#discoverurihint) of the feed the URL is, when it is one of the feeds the handler builds. The Platform method returns such a URL as given with that hint, and the [Guess method](/feeds/guess) drops a guessed one |
 
-`resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
+The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
 
-`guessExclusionRegex` is a deprecated field, kept so a handler that sets it still type-checks. It is ignored: the Guess method drops a guessed URL through `getFeedHint`, so declare the handler's feeds as in [Declaring Feeds](#declaring-feeds).
+`resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
 ### Declaring Feeds
 
@@ -4024,13 +4026,13 @@ const profileHandler: PlatformHandler = {
 
 ### Using Page Content
 
-When feed URLs can only be found in the HTML, use the `content` parameter:
+When feed URLs can only be found in the HTML, read `content` from the context:
 
 ```typescript
 const contentHandler: PlatformHandler = {
   match: (url) => new URL(url).hostname === 'example.com',
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     if (!content) {
       return []
     }

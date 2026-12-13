@@ -23,7 +23,7 @@ export const naverBlogHandler: PlatformHandler = {
     return naverBlog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = naverBlog.pages.readUrl(url)
 
     if (!page) {

@@ -78,11 +78,11 @@ const getEdlioPage = (
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     return hasMarker(content, headers, { html: isEdlioHtml }, url, resolveUrlFn)
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getEdlioPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 

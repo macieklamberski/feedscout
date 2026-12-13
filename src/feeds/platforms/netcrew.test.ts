@@ -92,11 +92,13 @@ describe('isNetcrewHtml', () => {
 describe('netcrewHandler', () => {
   describe('match', () => {
     it('should match a NetCrew CMS home page', () => {
-      expect(netcrewHandler.match('https://example.com/', netcrewHtml)).toBe(true)
+      expect(netcrewHandler.match('https://example.com/', { content: netcrewHtml })).toBe(true)
     })
 
     it('should not match a NetCrew CMS section page', () => {
-      expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
+      expect(netcrewHandler.match('https://example.com/life/1/7/', { content: netcrewHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match without content', () => {

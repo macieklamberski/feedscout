@@ -44,9 +44,11 @@ export type DiscoverResolveUrlFn = ResolveUrlFn
 /** @deprecated Use `MatchUrlFn`. Removed in 4.0.0. */
 export type DiscoverMatchUrlFn = MatchUrlFn
 
+// The url hooks, and the onError a throwing hook is reported to.
 export type DiscoverUrlHooks = {
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
+  onError?: DiscoverOnErrorFn
 }
 
 export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => ResolveUrlFn
@@ -73,15 +75,6 @@ export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
   url: string,
   options?: FetchFnOptions,
 ) => MaybePromise<TResponse>
-
-/** @deprecated Use `FetchFnOptions`. */
-export type DiscoverFetchFnOptions = FetchFnOptions
-
-/** @deprecated Use `FetchFnResponse`. */
-export type DiscoverFetchFnResponse = FetchFnResponse & { statusText?: string }
-
-/** @deprecated Use `FetchFn`. */
-export type DiscoverFetchFn = FetchFn<DiscoverFetchFnResponse>
 
 export type DiscoverProgress<TValid = object> = {
   tested: number

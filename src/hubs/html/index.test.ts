@@ -110,18 +110,12 @@ describe('discoverHubsFromHtml', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should keep raw hub and topic when resolveUrlFn returns undefined', () => {
+  it('should drop the hub when resolveUrlFn returns undefined', () => {
     const html = '<link rel="hub" href="/hub"><link rel="self" href="/feed.xml">'
     const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = discoverHubsFromHtml(html, 'https://example.com/', resolveNothingFn)
-    const expected = [
-      {
-        hub: '/hub',
-        topic: '/feed.xml',
-      },
-    ]
 
-    expect(value).toEqual(expected)
+    expect(value).toHaveLength(0)
   })
 
   it('should use baseUrl as topic when self link has empty href', () => {

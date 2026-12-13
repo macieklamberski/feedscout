@@ -52,12 +52,19 @@ describe('discourseHandler', () => {
     it('should return true for any URL with Discourse content', () => {
       const value = 'https://forum.example.com/u/bob'
 
-      expect(discourseHandler.match('https://forum.example.com/', discourseHtml)).toBe(true)
-      expect(discourseHandler.match(value, discourseHtml)).toBe(true)
+      expect(discourseHandler.match('https://forum.example.com/', { content: discourseHtml })).toBe(
+        true,
+      )
+      expect(discourseHandler.match(value, { content: discourseHtml })).toBe(true)
     })
 
     it('should return true for any URL with Discourse headers', () => {
-      expect(discourseHandler.match('https://forum.example.com/', '', discourseHeaders)).toBe(true)
+      const isMatch = discourseHandler.match('https://forum.example.com/', {
+        content: '',
+        headers: discourseHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false without content or headers', () => {
@@ -65,7 +72,9 @@ describe('discourseHandler', () => {
     })
 
     it('should return false for non-Discourse content', () => {
-      expect(discourseHandler.match('https://forum.example.com/', otherHtml)).toBe(false)
+      expect(discourseHandler.match('https://forum.example.com/', { content: otherHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -103,7 +112,7 @@ describe('discourseHandler', () => {
         },
       ]
 
-      expect(discourseHandler.resolve(value, content)).toEqual(expected)
+      expect(discourseHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return user activity feed for /u/{user} path', () => {

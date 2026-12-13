@@ -325,7 +325,7 @@ describe('discoverHubsFromFeed', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should keep raw hub and topic when resolveUrlFn returns undefined', () => {
+  it('should drop the hub when resolveUrlFn returns undefined', () => {
     const content = `
       <?xml version="1.0" encoding="utf-8"?>
       <feed xmlns="http://www.w3.org/2005/Atom">
@@ -336,14 +336,8 @@ describe('discoverHubsFromFeed', () => {
     `
     const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveNothingFn)
-    const expected = [
-      {
-        hub: '/hub',
-        topic: '/feed.xml',
-      },
-    ]
 
-    expect(value).toEqual(expected)
+    expect(value).toHaveLength(0)
   })
 
   it('should use baseUrl as topic when RSS feed has hub but no self link', () => {

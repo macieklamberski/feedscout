@@ -30,12 +30,14 @@ describe('isSvbtleHtml', () => {
 describe('svbtleHandler', () => {
   describe('match', () => {
     it('should match a blog on its own host', () => {
-      expect(svbtleHandler.match('https://example.com/a-post', svbtleHtml)).toBe(true)
+      expect(svbtleHandler.match('https://example.com/a-post', { content: svbtleHtml })).toBe(true)
     })
 
     it('should not match the platform host', () => {
-      expect(svbtleHandler.match('https://www.svbtle.com/feed', svbtleHtml)).toBe(false)
-      expect(svbtleHandler.match('https://svbtle.com/alice', svbtleHtml)).toBe(false)
+      expect(svbtleHandler.match('https://www.svbtle.com/feed', { content: svbtleHtml })).toBe(
+        false,
+      )
+      expect(svbtleHandler.match('https://svbtle.com/alice', { content: svbtleHtml })).toBe(false)
     })
 
     it('should not match without content', () => {

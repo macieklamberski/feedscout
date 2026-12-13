@@ -18,7 +18,7 @@ const getAvatar = (value: string | undefined): string | undefined => {
 }
 
 export const pixelfedHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
       return false
     }
@@ -26,7 +26,7 @@ export const pixelfedHandler: PlatformHandler = {
     return pixelfed.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const username = pixelfed.pages.readUrl(url, { isAnyHost: true })?.values.username
 
     if (!username) {

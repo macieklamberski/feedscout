@@ -32,11 +32,11 @@ export const getFirstoryPage = (
 }
 
 export const firstoryHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getFirstoryPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getFirstoryPage(url, content)
 
     if (!page) {

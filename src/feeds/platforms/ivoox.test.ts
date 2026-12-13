@@ -48,7 +48,7 @@ describe('ivooxHandler', () => {
         },
       ]
 
-      expect(ivooxHandler.resolve(value, content)).toEqual(expected)
+      expect(ivooxHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for episode page without content', () => {
@@ -61,7 +61,7 @@ describe('ivooxHandler', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
       const content = '"partOfSeries":{'.repeat(25_000)
 
-      const result = ivooxHandler.resolve(value, content)
+      const result = ivooxHandler.resolve(value, { content })
 
       expect(result).toHaveLength(0)
     })

@@ -57,7 +57,9 @@ describe('ocnkHandler', () => {
     })
 
     it('should match a custom domain carrying the cart script', () => {
-      expect(ocnkHandler.match('https://www.example.com/', responsiveScriptHtml)).toBe(true)
+      expect(ocnkHandler.match('https://www.example.com/', { content: responsiveScriptHtml })).toBe(
+        true,
+      )
     })
   })
 

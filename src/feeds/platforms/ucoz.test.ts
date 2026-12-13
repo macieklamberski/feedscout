@@ -58,19 +58,19 @@ describe('ucozHandler', () => {
     it('should return true for a custom domain with the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': '8exampleuCoz=; path=/' })
 
-      expect(ucozHandler.match('https://www.example.com/', '', headers)).toBe(true)
+      expect(ucozHandler.match('https://www.example.com/', { content: '', headers })).toBe(true)
     })
 
     it('should return true for a site on a free domain with the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': '7exampleuCoz=; path=/' })
 
-      expect(ucozHandler.match('https://example.at.ua/', '', headers)).toBe(true)
+      expect(ucozHandler.match('https://example.at.ua/', { content: '', headers })).toBe(true)
     })
 
     it('should return false for a custom domain without the uCoz cookie', () => {
       const headers = new Headers({ 'set-cookie': 'PHPSESSID=e08iumaf4ajv1q455kmrv78hb1' })
 
-      expect(ucozHandler.match('https://example.org/', '', headers)).toBe(false)
+      expect(ucozHandler.match('https://example.org/', { content: '', headers })).toBe(false)
     })
   })
 

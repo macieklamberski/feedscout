@@ -26,21 +26,21 @@ describe('isShaarliHtml', () => {
 describe('shaarliHandler', () => {
   describe('match', () => {
     it('should match a Shaarli page', () => {
-      expect(shaarliHandler.match('https://example.org/', shaarliHtml)).toBe(true)
+      expect(shaarliHandler.match('https://example.org/', { content: shaarliHtml })).toBe(true)
     })
 
     it('should match a themed install by its session cookie', () => {
       const value = 'https://example.org/links/'
       const headers = new Headers({ 'set-cookie': 'shaarli=abc; path=/links/; HttpOnly' })
 
-      expect(shaarliHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(shaarliHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match a cookie whose name only starts with the marker', () => {
       const value = 'https://example.org/links/'
       const headers = new Headers({ 'set-cookie': 'shaarli_staySignedIn=1; path=/' })
 
-      expect(shaarliHandler.match(value, '<html></html>', headers)).toBe(false)
+      expect(shaarliHandler.match(value, { content: '<html></html>', headers })).toBe(false)
     })
 
     it('should not match without content', () => {
@@ -83,7 +83,7 @@ describe('shaarliHandler', () => {
         },
       ]
 
-      expect(shaarliHandler.resolve(value, content)).toEqual(expected)
+      expect(shaarliHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should read the base path when value comes before name', () => {
@@ -100,7 +100,7 @@ describe('shaarliHandler', () => {
         hint: { key: 'shaarli:posts', label: 'Posts', format: 'rss' },
       }
 
-      expect(shaarliHandler.resolve(value, content)).toContainEqual(expected)
+      expect(shaarliHandler.resolve(value, { content })).toContainEqual(expected)
     })
 
     it('should build the feeds from the directory of a legacy install', () => {

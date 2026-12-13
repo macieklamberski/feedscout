@@ -28,7 +28,7 @@ export const isShopserveHtml = (content: string, url?: string): boolean => {
 }
 
 export const shopserveHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     return hasMarker(content, headers, { html: isShopserveHtml }, url)
   },
 

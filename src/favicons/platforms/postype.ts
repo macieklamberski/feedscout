@@ -23,7 +23,7 @@ export const postypeHandler: PlatformHandler = {
     return postype.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = postype.pages.readUrl(url)
 
     if (!page) {

@@ -182,7 +182,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category page', () => {
@@ -239,7 +239,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the tag feed first for a tag page', () => {
@@ -292,7 +292,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should keep the plus of a tag as the page writes it', async () => {
@@ -353,7 +353,7 @@ describe('jinboHandler', () => {
         },
       ]
 
-      expect(jinboHandler.resolve(value, content)).toEqual(expected)
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

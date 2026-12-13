@@ -23,7 +23,7 @@ describe('legistarHandler', () => {
         'BIGipServerinsite.legistar.com_443=908198666.47873.0000; path=/; Httponly; Secure',
       )
 
-      expect(legistarHandler.match(value, '', headers)).toBe(true)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(true)
     })
 
     it('should match a detail page on a custom domain by the share widget', () => {
@@ -32,7 +32,7 @@ describe('legistarHandler', () => {
       const content =
         '<script type="text/javascript" src="https://s7.addthis.com/js/300/addthis_widget.js#username=legistarinsite"></script>'
 
-      expect(legistarHandler.match(value, content)).toBe(true)
+      expect(legistarHandler.match(value, { content })).toBe(true)
     })
 
     it('should not match a detail page on a custom domain with another AddThis account', () => {
@@ -41,7 +41,7 @@ describe('legistarHandler', () => {
       const content =
         '<script type="text/javascript" src="https://s7.addthis.com/js/300/addthis_widget.js#username=ra-4f0c7ab43a6b6e1f"></script>'
 
-      expect(legistarHandler.match(value, content)).toBe(false)
+      expect(legistarHandler.match(value, { content })).toBe(false)
     })
 
     it('should not match a detail page on a custom domain without a marker', () => {
@@ -49,7 +49,7 @@ describe('legistarHandler', () => {
         'https://example.com/MeetingDetail.aspx?ID=1373416&GUID=351F7891-35DC-4AE5-BCED-DA4B7A00E804'
       const headers = new Headers({ 'set-cookie': 'ASP.NET_SessionId=abc; path=/' })
 
-      expect(legistarHandler.match(value, '', headers)).toBe(false)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(false)
     })
 
     it('should not match a detail page on a custom domain with another load balancer cookie', () => {
@@ -59,7 +59,7 @@ describe('legistarHandler', () => {
         'set-cookie': 'BIGipServerlegistar_api_443=908198666.47873.0000; path=/',
       })
 
-      expect(legistarHandler.match(value, '', headers)).toBe(false)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(false)
     })
 
     const unmatchedValues = ['https://madison.legistar.com/Calendar.aspx']
@@ -73,7 +73,12 @@ describe('legistarHandler', () => {
         'set-cookie': 'BIGipServerinsite.legistar.com_443=908198666.47873.0000; path=/',
       })
 
-      expect(legistarHandler.match('https://example.com/Calendar.aspx', '', headers)).toBe(false)
+      const isMatch = legistarHandler.match('https://example.com/Calendar.aspx', {
+        content: '',
+        headers,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -116,7 +121,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the meeting feed as the page alternate link spells it when the page GUID differs in case', () => {
@@ -131,7 +136,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the legislation feed as the page alternate link spells it', () => {
@@ -146,7 +151,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link with another GUID', () => {
@@ -161,7 +166,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link whose GUID extends the page GUID', () => {
@@ -176,7 +181,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link to another meeting', () => {
@@ -191,7 +196,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link to the same meeting on another host', () => {
@@ -206,7 +211,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the meeting feed from the page URL for a page without an alternate link', () => {
@@ -220,7 +225,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for another page', () => {

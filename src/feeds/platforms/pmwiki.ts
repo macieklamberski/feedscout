@@ -14,7 +14,7 @@ export const isPmwikiHtml = (content: string): boolean => {
 }
 
 export const pmwikiHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isPmwikiHtml }, url)) {
       return false
     }

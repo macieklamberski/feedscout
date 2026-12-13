@@ -38,7 +38,12 @@ describe('isOdooHeaders', () => {
 describe('odooHandler', () => {
   describe('match', () => {
     it('should match an Odoo blog page', () => {
-      expect(odooHandler.match('https://example.com/blog/news-1', '', odooHeaders)).toBe(true)
+      const isMatch = odooHandler.match('https://example.com/blog/news-1', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
@@ -46,7 +51,12 @@ describe('odooHandler', () => {
     })
 
     it('should not match an Odoo page outside a blog', () => {
-      expect(odooHandler.match('https://example.com/shop', '', odooHeaders)).toBe(false)
+      const isMatch = odooHandler.match('https://example.com/shop', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

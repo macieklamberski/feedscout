@@ -34,7 +34,9 @@ describe('noteHandler', () => {
       it('should return avatar from profile page payload', () => {
         const expected = [{ uri: avatarUrl }]
 
-        expect(noteHandler.resolve('https://note.com/alice', profileContent)).toEqual(expected)
+        expect(noteHandler.resolve('https://note.com/alice', { content: profileContent })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref when content is absent', () => {
@@ -48,7 +50,7 @@ describe('noteHandler', () => {
         const value = 'https://note.com/alice'
         const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(value, '<html></html>')).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
       })
     })
 
@@ -58,7 +60,7 @@ describe('noteHandler', () => {
         const content = '{\\"profileImageUrl\\":\\"https://example.com/\tprofile.png\\"}'
         const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(value, content)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content })).toEqual(expected)
       })
 
       it('should return empty array for hashtag pages', () => {
@@ -71,14 +73,14 @@ describe('noteHandler', () => {
         const value = 'https://note.com/alice/m/m1861fae39074'
         const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(value, profileContent)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: profileContent })).toEqual(expected)
       })
 
       it('should return a ref with the owner for article pages, ignoring the payload', () => {
         const value = 'https://note.com/alice/n/n1234567890ab'
         const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(value, profileContent)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: profileContent })).toEqual(expected)
       })
     })
   })

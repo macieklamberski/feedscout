@@ -37,7 +37,12 @@ describe('getNodebbBase', () => {
 describe('nodebbHandler', () => {
   describe('match', () => {
     it('should match a NodeBB page', () => {
-      expect(nodebbHandler.match('https://example.org/', '', nodebbHeaders)).toBe(true)
+      const isMatch = nodebbHandler.match('https://example.org/', {
+        content: '',
+        headers: nodebbHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the header', () => {
@@ -69,7 +74,7 @@ describe('nodebbHandler', () => {
         },
       ]
 
-      expect(nodebbHandler.resolve(value, content)).toEqual(expected)
+      expect(nodebbHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the topic, category and site feeds for a topic under a category', () => {
