@@ -26,11 +26,20 @@ describe('chambermasterHandler', () => {
     it('should match a ChamberMaster page', () => {
       const value = 'https://business.example.com/events'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(true)
+      const isMatch = chambermasterHandler.match(value, {
+        content: '',
+        headers: chambermasterHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(chambermasterHandler.match('https://business.example.com/events', '')).toBe(false)
+      const isMatch = chambermasterHandler.match('https://business.example.com/events', {
+        content: '',
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

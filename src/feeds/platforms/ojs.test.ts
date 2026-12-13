@@ -209,27 +209,43 @@ describe('getOjsPage', () => {
 describe('ojsHandler', () => {
   describe('match', () => {
     it('should match a journal page by the generator meta', () => {
-      expect(ojsHandler.match('https://example.com/index.php/journal', journalHtml)).toBe(true)
+      const isMatch = ojsHandler.match('https://example.com/index.php/journal', {
+        content: journalHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a journal page by the session cookie', () => {
       const value = 'https://example.com/article/view/1'
 
-      expect(ojsHandler.match(value, domainJournalHtml, sessionHeaders)).toBe(true)
+      expect(ojsHandler.match(value, { content: domainJournalHtml, headers: sessionHeaders })).toBe(
+        true,
+      )
     })
 
     it('should not match a page without the marker', () => {
-      expect(ojsHandler.match('https://example.com/article/view/1', domainJournalHtml)).toBe(false)
+      const isMatch = ojsHandler.match('https://example.com/article/view/1', {
+        content: domainJournalHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match the site pages of a multi-journal install', () => {
-      expect(ojsHandler.match('https://example.com/index.php/index', siteHtml)).toBe(false)
+      expect(ojsHandler.match('https://example.com/index.php/index', { content: siteHtml })).toBe(
+        false,
+      )
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page with no journal', () => {
-      expect(ojsHandler.resolve('https://example.com/index.php/index', siteHtml)).toHaveLength(0)
+      const entries = ojsHandler.resolve('https://example.com/index.php/index', {
+        content: siteHtml,
+      })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return the article and announcement feeds of the journal', () => {
@@ -261,7 +277,7 @@ describe('ojsHandler', () => {
         },
       ]
 
-      expect(ojsHandler.resolve(value, journalHtml)).toEqual(expected)
+      expect(ojsHandler.resolve(value, { content: journalHtml })).toEqual(expected)
     })
 
     it('should return the journal root feeds of a 3.5 article page under a locale', () => {
@@ -293,7 +309,7 @@ describe('ojsHandler', () => {
         },
       ]
 
-      expect(ojsHandler.resolve(value, localeArticleHtml)).toEqual(expected)
+      expect(ojsHandler.resolve(value, { content: localeArticleHtml })).toEqual(expected)
     })
   })
 })

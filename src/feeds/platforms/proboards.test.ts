@@ -43,11 +43,19 @@ describe('proboardsHandler', () => {
     })
 
     it('should return true for a custom domain carrying the core script', () => {
-      expect(proboardsHandler.match('https://forum.example.com/', coreScriptHtml)).toBe(true)
+      const isMatch = proboardsHandler.match('https://forum.example.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for www.proboards.com carrying the core script', () => {
-      expect(proboardsHandler.match('https://www.proboards.com/', coreScriptHtml)).toBe(false)
+      const isMatch = proboardsHandler.match('https://www.proboards.com/', {
+        content: coreScriptHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 

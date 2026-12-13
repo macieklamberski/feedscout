@@ -27,7 +27,9 @@ describe('isDiasporaHtml', () => {
 describe('diasporaHandler', () => {
   describe('match', () => {
     it('should match a profile path', () => {
-      expect(diasporaHandler.match('https://example.org/u/alice', diasporaHtml)).toBe(true)
+      expect(diasporaHandler.match('https://example.org/u/alice', { content: diasporaHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {
@@ -35,7 +37,9 @@ describe('diasporaHandler', () => {
     })
 
     it('should not match other paths', () => {
-      expect(diasporaHandler.match('https://example.org/stream', diasporaHtml)).toBe(false)
+      expect(diasporaHandler.match('https://example.org/stream', { content: diasporaHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -73,7 +77,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, content)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the guid for a people path without a diaspora ID', () => {
@@ -85,7 +89,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, diasporaHtml)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content: diasporaHtml })).toEqual(expected)
     })
 
     it('should return an empty array for the pod root', () => {
@@ -102,7 +106,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, content)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

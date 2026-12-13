@@ -55,11 +55,11 @@ const getCastopodPage = (
 }
 
 export const castopodHandler: PlatformHandler = {
-  match: (url, content, _headers, resolveUrlFn) => {
+  match: (url, { content, resolveUrlFn } = {}) => {
     return getCastopodPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getCastopodPage(url, content, resolveUrlFn)
 
     if (!page) {

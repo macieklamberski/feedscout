@@ -35,11 +35,11 @@ const getGeoblogPage = (url: string, content: string | undefined): GeoblogPage |
 }
 
 export const geoblogHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getGeoblogPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGeoblogPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

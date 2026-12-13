@@ -33,7 +33,12 @@ import type { FeedResult } from 'feedscout/feeds'
 import type { BlogrollResult } from 'feedscout/blogrolls'
 import type { FaviconResult } from 'feedscout/favicons'
 import type { HubResult, DiscoverHubsOptions } from 'feedscout/hubs'
-import type { PlatformHandler, PlatformMethodOptions } from 'feedscout/platform'
+import type {
+  PlatformHandler,
+  PlatformMatchContext,
+  PlatformMethodOptions,
+  PlatformResolveContext,
+} from 'feedscout/platform'
 ```
 
 Apart from `PlatformMethodOptions`, the [method option types](#method-option-types) and `LinkSelector` are not exported by name. They are listed here to describe the shapes that `methods` accepts.

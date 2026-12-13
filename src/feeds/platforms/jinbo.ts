@@ -33,7 +33,7 @@ export const jinboHandler: PlatformHandler = {
     return jinbo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = jinbo.pages.readUrl(url)
 
     if (!page) {

@@ -59,7 +59,7 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 }
 
 export const gitlabHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!parseGitlabUrl(url)) {
       return false
     }

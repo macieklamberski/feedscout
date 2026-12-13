@@ -27,7 +27,7 @@ export const sourcehutHandler: PlatformHandler = {
     return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['user', 'repo'])
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = sourcehut.pages.readUrl(url)
 
     if (!page || page.key === 'project') {

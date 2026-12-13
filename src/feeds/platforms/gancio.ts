@@ -60,11 +60,11 @@ const getGancioPage = (url: string, content: string | undefined): GancioPage | u
 }
 
 export const gancioHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getGancioPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGancioPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

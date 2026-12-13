@@ -41,7 +41,7 @@ const getDiasporaPage = (url: string, content: string | undefined): DiasporaPage
 }
 
 export const diasporaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isDiasporaHtml }, url)) {
       return false
     }
@@ -49,7 +49,7 @@ export const diasporaHandler: PlatformHandler = {
     return diaspora.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getDiasporaPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

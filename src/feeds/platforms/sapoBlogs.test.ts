@@ -119,7 +119,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, content)).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip the post comments feed when the page does not link it', () => {
@@ -139,7 +139,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, '<html></html>')).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
     })
 
     it('should skip the post comments feed when the page links only a longer id', () => {
@@ -161,7 +161,7 @@ describe('sapoBlogsHandler', () => {
         },
       ]
 
-      expect(sapoBlogsHandler.resolve(value, content)).toEqual(expected)
+      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the tag feed for a tag', () => {

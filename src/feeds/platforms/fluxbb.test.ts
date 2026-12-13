@@ -30,7 +30,7 @@ describe('isFluxbbHtml', () => {
 describe('fluxbbHandler', () => {
   describe('match', () => {
     it('should match a FluxBB board', () => {
-      expect(fluxbbHandler.match('https://example.org/', fluxbbHtml)).toBe(true)
+      expect(fluxbbHandler.match('https://example.org/', { content: fluxbbHtml })).toBe(true)
     })
 
     it('should not match without content', () => {

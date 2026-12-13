@@ -69,7 +69,9 @@ describe('nebulaHandler', () => {
         const value = createPage(channelQueryData)
         const expected = [{ uri: 'https://images.nebula.tv/e816edc6' }]
 
-        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual(expected)
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', { content: value })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref with the channel slug without page content', () => {
@@ -84,7 +86,7 @@ describe('nebulaHandler', () => {
         const value = '<html><head><title>Nebula</title></head></html>'
         const expected = [{ platform: 'nebula', id: 'alicescience', url }]
 
-        expect(nebulaHandler.resolve(url, value)).toEqual(expected)
+        expect(nebulaHandler.resolve(url, { content: value })).toEqual(expected)
       })
     })
 
@@ -92,12 +94,14 @@ describe('nebulaHandler', () => {
       it('should return a ref when the page query data is not valid JSON', () => {
         const value = createPage('{"queries":[}')
 
-        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', { content: value })).toEqual(
+          [ref],
+        )
       })
 
       it('should stay linear on a page that repeats the query data assignment', () => {
         const value = 'window.__QUERY_DATA__={'.repeat(18_000)
-        const result = nebulaHandler.resolve('https://nebula.tv/alicescience', value)
+        const result = nebulaHandler.resolve('https://nebula.tv/alicescience', { content: value })
 
         expect(result).toEqual([ref])
       })
@@ -108,7 +112,9 @@ describe('nebulaHandler', () => {
         })
         const value = createPage(queryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', { content: value })).toEqual(
+          [ref],
+        )
       })
 
       it('should return a ref when the channel has no avatar src', () => {
@@ -122,13 +128,15 @@ describe('nebulaHandler', () => {
         })
         const value = createPage(queryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', value)).toEqual([ref])
+        expect(nebulaHandler.resolve('https://nebula.tv/alicescience', { content: value })).toEqual(
+          [ref],
+        )
       })
 
       it('should return empty array for the home page', () => {
         const value = createPage(channelQueryData)
 
-        expect(nebulaHandler.resolve('https://nebula.tv/', value)).toHaveLength(0)
+        expect(nebulaHandler.resolve('https://nebula.tv/', { content: value })).toHaveLength(0)
       })
     })
   })

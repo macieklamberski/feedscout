@@ -199,52 +199,60 @@ describe('isB2evolutionHeaders', () => {
 describe('b2evolutionHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(b2evolutionHandler.match('https://example.com/', blogHtml)).toBe(true)
+      expect(b2evolutionHandler.match('https://example.com/', { content: blogHtml })).toBe(true)
     })
 
     it('should match a blog page by the session cookie', () => {
       const value = '<link rel="alternate" href="https://example.com/?tempskin=_rss2">'
       const headers = new Headers({ 'set-cookie': 'session_b2evo=1562423095_Jt2km7gz' })
 
-      expect(b2evolutionHandler.match('https://example.com/', value, headers)).toBe(true)
+      expect(b2evolutionHandler.match('https://example.com/', { content: value, headers })).toBe(
+        true,
+      )
     })
 
     it('should not match a page that links no blog feed', () => {
-      expect(b2evolutionHandler.match('https://example.com/', noFeedHtml)).toBe(false)
+      expect(b2evolutionHandler.match('https://example.com/', { content: noFeedHtml })).toBe(false)
     })
 
     it('should not match the 404 page of an unknown blog path', () => {
       const value = 'https://example.com/blogs/index.php/no-such-blog/'
 
-      expect(b2evolutionHandler.match(value, notFoundHtml)).toBe(false)
+      expect(b2evolutionHandler.match(value, { content: notFoundHtml })).toBe(false)
     })
 
     it('should not match the 404 page of an install older than 6.0', () => {
       const value = 'https://example.com/blogues/index.php/no-such-blog/'
 
-      expect(b2evolutionHandler.match(value, legacyNotFoundHtml)).toBe(false)
+      expect(b2evolutionHandler.match(value, { content: legacyNotFoundHtml })).toBe(false)
     })
 
     it('should not match WordPress', () => {
-      expect(b2evolutionHandler.match('https://example.com/', wordpressHtml)).toBe(false)
+      expect(b2evolutionHandler.match('https://example.com/', { content: wordpressHtml })).toBe(
+        false,
+      )
     })
   })
 
   describe('resolve', () => {
     it('should return the posts and comments feeds of a blog', () => {
-      expect(b2evolutionHandler.resolve('https://example.com/', blogHtml)).toEqual(blogFeeds)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: blogHtml })).toEqual(
+        blogFeeds,
+      )
     })
 
     it('should return the feeds of a blog linking its feed in uppercase', () => {
       const content = '<link rel="alternate" href="https://example.com/?TEMPSKIN=_RSS2" />'
 
-      expect(b2evolutionHandler.resolve('https://example.com/', content)).toEqual(blogFeeds)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content })).toEqual(blogFeeds)
     })
 
     it('should return the feeds of a blog linking its feed by a relative URL', () => {
       const value = '<link rel="alternate" href="/?tempskin=_rss2" />'
 
-      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(blogFeeds)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toEqual(
+        blogFeeds,
+      )
     })
 
     it('should return the feeds of a blog named in the query', () => {
@@ -268,11 +276,15 @@ describe('b2evolutionHandler', () => {
         },
       ]
 
-      expect(b2evolutionHandler.resolve(value, subPathHtml)).toEqual(expected)
+      expect(b2evolutionHandler.resolve(value, { content: subPathHtml })).toEqual(expected)
     })
 
     it('should return the blog feeds named by the feed widget without alternate links', () => {
-      expect(b2evolutionHandler.resolve('https://example.com/', feedWidgetHtml)).toEqual(blogFeeds)
+      const entries = b2evolutionHandler.resolve('https://example.com/', {
+        content: feedWidgetHtml,
+      })
+
+      expect(entries).toEqual(blogFeeds)
     })
 
     it('should return the post comments feed the post page links', () => {
@@ -284,14 +296,20 @@ describe('b2evolutionHandler', () => {
         ...blogFeeds,
       ]
 
-      expect(b2evolutionHandler.resolve('https://example.com/a-post', postHtml)).toEqual(expected)
+      const entries = b2evolutionHandler.resolve('https://example.com/a-post', {
+        content: postHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return empty array for a feed link with no query before its skin', () => {
       const value =
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/blogs/index.php&amp;tempskin=_rss2" />'
 
-      expect(b2evolutionHandler.resolve('https://example.com/blogs/', value)).toHaveLength(0)
+      const entries = b2evolutionHandler.resolve('https://example.com/blogs/', { content: value })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should drop a disp parameter in front of the skin from the feeds', () => {
@@ -316,7 +334,9 @@ describe('b2evolutionHandler', () => {
         },
       ]
 
-      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should drop an empty parameter from the feed link query', () => {
@@ -341,7 +361,9 @@ describe('b2evolutionHandler', () => {
         },
       ]
 
-      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should percent-encode a non-ASCII value in the feed link query', () => {
@@ -366,7 +388,9 @@ describe('b2evolutionHandler', () => {
         },
       ]
 
-      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should drop a skin repeated in front of the feed link skin', () => {
@@ -391,17 +415,21 @@ describe('b2evolutionHandler', () => {
         },
       ]
 
-      expect(b2evolutionHandler.resolve('https://example.com/', value)).toEqual(expected)
+      expect(b2evolutionHandler.resolve('https://example.com/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array for the 404 page of an unknown blog path', () => {
       const value = 'https://example.com/blogs/index.php/no-such-blog/'
 
-      expect(b2evolutionHandler.resolve(value, notFoundHtml)).toHaveLength(0)
+      expect(b2evolutionHandler.resolve(value, { content: notFoundHtml })).toHaveLength(0)
     })
 
     it('should return empty array for a page that links no blog feed', () => {
-      expect(b2evolutionHandler.resolve('https://example.com/', noFeedHtml)).toHaveLength(0)
+      const entries = b2evolutionHandler.resolve('https://example.com/', { content: noFeedHtml })
+
+      expect(entries).toHaveLength(0)
     })
   })
 })

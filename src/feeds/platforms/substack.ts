@@ -129,7 +129,7 @@ export const substackHandler: PlatformHandler = {
     return substack.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getSubstackPage(url, content)
 
     if (!page) {

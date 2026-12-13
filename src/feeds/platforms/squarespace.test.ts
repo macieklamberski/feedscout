@@ -26,11 +26,18 @@ describe('squarespaceHandler', () => {
     it('should match a collection path', () => {
       const value = 'https://example.com/blog'
 
-      expect(squarespaceHandler.match(value, '', squarespaceHeaders)).toBe(true)
+      expect(squarespaceHandler.match(value, { content: '', headers: squarespaceHeaders })).toBe(
+        true,
+      )
     })
 
     it('should not match the site root', () => {
-      expect(squarespaceHandler.match('https://example.com/', '', squarespaceHeaders)).toBe(false)
+      const isMatch = squarespaceHandler.match('https://example.com/', {
+        content: '',
+        headers: squarespaceHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match without the header', () => {

@@ -99,7 +99,7 @@ export const getOpusPage = (
 }
 
 export const opusHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (!hasMarker(content, headers, { html: isOpusHtml }, url)) {
       return false
     }
@@ -107,7 +107,7 @@ export const opusHandler: PlatformHandler = {
     return getOpusPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, content, _headers, _fetchFn, resolveUrlFn) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = getOpusPage(url, content, resolveUrlFn)
 
     if (!page) {

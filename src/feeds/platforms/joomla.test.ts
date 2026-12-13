@@ -31,7 +31,11 @@ describe('isJoomlaHtml', () => {
 describe('joomlaHandler', () => {
   describe('match', () => {
     it('should match a Joomla view', () => {
-      expect(joomlaHandler.match('https://example.com/announcements', joomlaHtml)).toBe(true)
+      const isMatch = joomlaHandler.match('https://example.com/announcements', {
+        content: joomlaHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -39,7 +43,7 @@ describe('joomlaHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(joomlaHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(joomlaHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
   })
 

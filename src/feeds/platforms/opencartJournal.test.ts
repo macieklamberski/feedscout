@@ -198,7 +198,9 @@ describe('getOpencartJournalPage', () => {
 describe('opencartJournalHandler', () => {
   describe('match', () => {
     it('should match a Journal store page', () => {
-      expect(opencartJournalHandler.match('https://example.com/', journal3Html)).toBe(true)
+      expect(opencartJournalHandler.match('https://example.com/', { content: journal3Html })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {
@@ -222,9 +224,11 @@ describe('opencartJournalHandler', () => {
         },
       ]
 
-      expect(opencartJournalHandler.resolve('https://example.com/shop/', subPathHtml)).toEqual(
-        expected,
-      )
+      const entries = opencartJournalHandler.resolve('https://example.com/shop/', {
+        content: subPathHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the blog feed of a Journal 2 store', () => {
@@ -235,7 +239,11 @@ describe('opencartJournalHandler', () => {
         },
       ]
 
-      expect(opencartJournalHandler.resolve('https://example.com/', journal2Html)).toEqual(expected)
+      const entries = opencartJournalHandler.resolve('https://example.com/', {
+        content: journal2Html,
+      })
+
+      expect(entries).toEqual(expected)
     })
   })
 })

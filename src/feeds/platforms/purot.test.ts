@@ -186,7 +186,7 @@ describe('purotHandler', () => {
         },
       ]
 
-      expect(purotHandler.resolve(value, pageHtml)).toEqual(expected)
+      expect(purotHandler.resolve(value, { content: pageHtml })).toEqual(expected)
     })
 
     it('should return the wiki feeds for a profile page', () => {
@@ -206,11 +206,11 @@ describe('purotHandler', () => {
         },
       ]
 
-      expect(purotHandler.resolve(value, missingProfileHtml)).toEqual(expected)
+      expect(purotHandler.resolve(value, { content: missingProfileHtml })).toEqual(expected)
     })
 
     it('should return empty array for a URL outside purot.net', () => {
-      expect(purotHandler.resolve('https://example.com/', pageHtml)).toHaveLength(0)
+      expect(purotHandler.resolve('https://example.com/', { content: pageHtml })).toHaveLength(0)
     })
   })
 
