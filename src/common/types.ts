@@ -39,9 +39,11 @@ export type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) =>
 
 export type DiscoverMatchUrlFn = (url: string) => string
 
+// The url hooks, and the onError a throwing hook is reported to.
 export type DiscoverUrlHooks = {
   repairUrlFn?: DiscoverRepairUrlFn
   resolveUrlFn?: DiscoverResolveUrlFn
+  onError?: DiscoverOnErrorFn
 }
 
 export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => DiscoverResolveUrlFn

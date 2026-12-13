@@ -24,7 +24,7 @@ import type {
   DiscoverUrlHooks,
   FetchFn,
 } from '../types.js'
-import { attempt, getFeedSiteUrl, htmlAcceptHeader } from './utils.js'
+import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
 // `pscrb.fm/rss/p/…/episode.mp3`, so a page link or a platform handler can offer a media file.
@@ -91,32 +91,62 @@ const getHttpUrl = (url: string | undefined): string | undefined => {
   return url
 }
 
+type UrlSteps = {
+  repair: (url: string, baseUrl: string | undefined) => string
+  resolve: (url: string, repairedUrl: string, baseUrl: string | undefined) => string | undefined
+}
+
+// A hook that throws counts as one that returned its input: the throw is reported, and the input
+// goes on through the same steps as any other answer. A throwing resolve hands on the repaired
+// URL, which the http(s) guard keeps when it is absolute and drops when it is relative.
+const createUrlSteps = (
+  hooks: DiscoverUrlHooks,
+  fallbackResolveUrlFn: DiscoverResolveUrlFn,
+): UrlSteps => {
+  const repairUrlFn = getRepairUrlFn(hooks)
+  const resolveUrlFn = hooks.resolveUrlFn ?? fallbackResolveUrlFn
+  const { onError } = hooks
+
+  const repair: UrlSteps['repair'] = (url, baseUrl) => {
+    return attempt(() => repairUrlFn(url, baseUrl), url, 'resolveUrlFn', onError)
+  }
+
+  const resolve: UrlSteps['resolve'] = (url, repairedUrl, baseUrl) => {
+    try {
+      return getHttpUrl(resolveUrlFn(repairedUrl, baseUrl))
+    } catch (error) {
+      reportError(onError, error, { phase: 'resolveUrlFn', url })
+
+      return getHttpUrl(repairedUrl)
+    }
+  }
+
+  return { repair, resolve }
+}
+
 // Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
 export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const repairUrlFn = getRepairUrlFn(hooks)
-  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+  const { repair, resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
 
   return (url, baseUrl) => {
-    return getHttpUrl(resolveUrlFn(repairUrlFn(url, baseUrl), baseUrl))
+    return resolve(url, repair(url, baseUrl), baseUrl)
   }
 }
 
 // The same steps for a link a platform handler reads from its page. A link that repairs to blank
-// names no URL, where the default resolve reads it as the page URL, and so does one that throws.
+// names no URL, and so does one the default cannot resolve, such as an asset link read with no
+// base, which is not reported: a malformed link is a site bug.
 export const composeLinkResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const repairUrlFn = getRepairUrlFn(hooks)
-  const resolveUrlFn = hooks.resolveUrlFn ?? defaultResolveUrlFn
+  const { repair, resolve } = createUrlSteps(hooks, resolveUrl)
 
   return (url, baseUrl) => {
-    try {
-      const repairedUrl = repairUrlFn(url, baseUrl)
+    const repairedUrl = repair(url, baseUrl)
 
-      if (!isNonEmptyString(repairedUrl)) {
-        return
-      }
+    if (!isNonEmptyString(repairedUrl)) {
+      return
+    }
 
-      return getHttpUrl(resolveUrlFn(repairedUrl, baseUrl))
-    } catch {}
+    return resolve(url, repairedUrl, baseUrl)
   }
 }
 
