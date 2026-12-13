@@ -6,6 +6,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -17,6 +18,10 @@ const feeds = withHintLabels(ocnk.feeds)
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
 export const isOcnkHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, ocnk.pages, 'asset')) {
+    return false
+  }
+
   const script = findElement(content, (element) => {
     const src = readLinkAttribute(element, 'src', readLink) ?? ''
 

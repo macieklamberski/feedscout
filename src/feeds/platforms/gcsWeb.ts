@@ -6,6 +6,7 @@ import {
   type Element,
   findElement,
   getReadLink,
+  hasRowText,
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
@@ -27,6 +28,10 @@ export const isGcsWebPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  if (!hasRowText(content, gcsWeb.pages, 'asset')) {
+    return false
+  }
+
   const asset = findElement(content, (element) => {
     const elementUrl = getAssetUrl(element, readLink) ?? ''
 

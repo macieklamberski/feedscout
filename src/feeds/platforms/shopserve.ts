@@ -6,6 +6,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -30,6 +31,10 @@ export const isShopserveHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  if (!hasRowText(content, shopserve.pages, 'asset')) {
+    return false
+  }
+
   const element = findElement(content, (element) => {
     return (
       isGeneratedPath(readLinkAttribute(element, 'href', readLink), url) ||

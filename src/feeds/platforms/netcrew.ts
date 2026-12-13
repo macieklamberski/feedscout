@@ -7,6 +7,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -25,6 +26,10 @@ const readAssetKey = (assetUrl: string | undefined): string | undefined => {
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
 // from `/ssi/css/` at the site root.
 export const isNetcrewHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, netcrew.pages, 'script')) {
+    return false
+  }
+
   const script = findElement(content, (element) => {
     return (
       element.name === 'script' &&

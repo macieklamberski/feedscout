@@ -7,6 +7,7 @@ import {
   getCookieNames,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -22,6 +23,10 @@ export const isZenfolioHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
+  if (!hasRowText(content, zenfolio.pages, 'asset')) {
+    return false
+  }
+
   const stylesheet = findElement(content, (element) => {
     const href = readLinkAttribute(element, 'href', readLink)
 

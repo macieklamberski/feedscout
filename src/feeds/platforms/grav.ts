@@ -8,6 +8,7 @@ import {
   getReadLink,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -25,6 +26,10 @@ const feeds = withHintLabels(grav.feeds)
 export const isGravHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   if (hasMetaContent(content, 'generator', 'GravCMS')) {
     return true
+  }
+
+  if (!hasRowText(content, grav.pages, 'asset')) {
+    return false
   }
 
   const asset = findElement(content, (element) => {

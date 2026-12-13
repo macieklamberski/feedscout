@@ -21,6 +21,7 @@ import {
   hasElementWithId,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   isOfAllowedMimeType,
   isRootOfPage,
   matchesAnyOfLinkSelectors,
@@ -1007,6 +1008,68 @@ describe('releaseParsedPage', () => {
     releaseParsedPage()
 
     expect(findElement(value, (element) => element.attribs.id === 'card')).not.toBe(cached)
+  })
+})
+
+describe('hasRowText', () => {
+  const table = {
+    rows: [
+      { key: 'asset', main: '{scheme}://{host}{/base*}/user/themes{/tail*}' },
+      { key: 'asset', main: '{scheme}://{host}/x', aliases: ['https://cdn.example.net/{file}'] },
+      { key: 'site', main: '{scheme}://{host}{/tail*}' },
+    ],
+  }
+
+  it('should return true for a page that holds the fixed text of a row of the key', () => {
+    const value = '<link href="/user/themes/quark/css/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written in another case', () => {
+    const value = '<link href="/USER/THEMES/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written with a run of slashes', () => {
+    const value = '<link href="/user//themes/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds the words of the fixed text apart', () => {
+    const value = '<link href="/user/plugins/themes/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for the fixed host of an alias', () => {
+    const value = '<script src="https://CDN.example.net/app.js"></script>'
+
+    expect(hasRowText(value, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds none of the fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for a key whose row writes no fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'site')).toBe(true)
+  })
+
+  it('should return true for a key with no rows', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, table, 'missing')).toBe(true)
+  })
+
+  it('should return false for no content', () => {
+    expect(hasRowText(undefined, table, 'asset')).toBe(false)
   })
 })
 

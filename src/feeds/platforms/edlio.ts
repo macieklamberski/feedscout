@@ -7,6 +7,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -20,6 +21,10 @@ const feeds = withHintLabels(edlio.feeds)
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
 export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, edlio.pages, 'asset')) {
+    return false
+  }
+
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false

@@ -2,6 +2,7 @@ import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
   decodePercent,
+  escapeRegex,
   isAnyOf,
   isInteger,
   isString,
@@ -27,6 +28,11 @@ export type PageMarkers = {
 
 // A link the page or a response writes, read against one base through the caller's url hooks.
 export type ReadLinkFn = (value: string | undefined) => string | undefined
+
+// The rows of a urlatlas table, of which a precheck reads the templates.
+type RowTable = {
+  rows: ReadonlyArray<{ key: string; main: string; aliases?: Array<string> | undefined }>
+}
 
 type ProcessConcurrentlyOptions = {
   concurrency: number
@@ -174,6 +180,81 @@ const getParsedPage = (content: string): ParsedPage => {
 export const releaseParsedPage = (): void => {
   lastParsedContent = undefined
   lastParsedPage = undefined
+}
+
+// The scheme of a template, and its query and fragment.
+const templateSchemeRegex = /^[^:]*:\/\//
+const templateQueryRegex = /[?#].*$/
+const templatePlaceholderRegex = /\{[^}]*\}/
+const edgeSlashesRegex = /^\/+|\/+$/g
+
+// The longest fixed text of a template's host and path between its placeholders, without the
+// slashes at its edges, which a trailing slash mark may drop.
+const toTemplateText = (template: string): string | undefined => {
+  const hostPath = template.replace(templateSchemeRegex, '').replace(templateQueryRegex, '')
+  let longest = ''
+
+  for (const text of hostPath.split(templatePlaceholderRegex)) {
+    const trimmed = text.replace(edgeSlashesRegex, '')
+
+    if (trimmed.length > longest.length) {
+      longest = trimmed
+    }
+  }
+
+  if (!longest || longest.includes('%')) {
+    return
+  }
+
+  return longest
+}
+
+// A slash of the text as a run of slashes or backslashes, which a URL parser reads as one path
+// separator under the slash run mark.
+const toTextSource = (text: string): string => {
+  return text
+    .split('/')
+    .map((part) => escapeRegex(part))
+    .join('[/\\\\]+')
+}
+
+const rowTextRegexes = new WeakMap<RowTable, Record<string, RegExp | undefined>>()
+
+// The fixed text of every template of the key's rows, in any letter case. None where a
+// template writes no fixed text, so any page may hold a URL it reads.
+const getRowTextRegex = (table: RowTable, key: string): RegExp | undefined => {
+  let regexes = rowTextRegexes.get(table)
+
+  if (!regexes) {
+    regexes = {}
+    rowTextRegexes.set(table, regexes)
+  }
+
+  if (Object.hasOwn(regexes, key)) {
+    return regexes[key]
+  }
+
+  const templates = table.rows
+    .filter((row) => row.key === key)
+    .flatMap((row) => [row.main, ...(row.aliases ?? [])])
+  const texts = templates.map(toTemplateText)
+  const regex = texts.every(isString)
+    ? new RegExp(texts.map(toTextSource).join('|'), 'i')
+    : undefined
+
+  regexes[key] = regex
+
+  return regex
+}
+
+// Whether the page text may hold a URL one of the key's rows reads, tested before a handler reads
+// every link of the page. A link that escapes the fixed text, as `write&#46;css`, is missed.
+export const hasRowText = (content: string | undefined, table: RowTable, key: string): boolean => {
+  if (!content) {
+    return false
+  }
+
+  return getRowTextRegex(table, key)?.test(content) ?? true
 }
 
 export const findElement = (

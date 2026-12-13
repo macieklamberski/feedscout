@@ -10,6 +10,7 @@ import {
   getReadLink,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
@@ -40,6 +41,10 @@ const isAssetUrl = (assetUrl: string | undefined): boolean => {
 // Typecho serves theme and plugin assets under the site root, as in
 // `https://example.com/blog/usr/themes/default/style.css`, so the asset names the root.
 const findAsset = (content: string | undefined, readLink: ReadLinkFn): Element | undefined => {
+  if (!hasRowText(content, typecho.pages, 'asset')) {
+    return
+  }
+
   return findElement(content, (element) => {
     return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, readLink))
   })
