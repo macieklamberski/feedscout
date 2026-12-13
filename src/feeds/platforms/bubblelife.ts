@@ -1,6 +1,6 @@
 import { isPresent } from 'trousse'
 import { bubblelife } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElements, repairAndResolveUrl } from '../../common/utils.js'
@@ -19,7 +19,7 @@ const feeds = withHintLabels(bubblelife.feeds)
 export const getBubblelifePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): BubblelifePage | undefined => {
   const page = bubblelife.pages.readUrl(url)
 

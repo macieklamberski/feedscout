@@ -11,7 +11,7 @@ import {
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
 import { composeLinkResolveUrlFn } from './discover/defaults.js'
-import type { DiscoverResolveUrlFn, DiscoverUriHint, FetchFn } from './types.js'
+import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
 
@@ -21,7 +21,7 @@ type ParsedPage = {
 }
 
 export type PageMarkers = {
-  html?: (content: string, url?: string, resolveUrlFn?: DiscoverResolveUrlFn) => boolean
+  html?: (content: string, url?: string, resolveUrlFn?: ResolveUrlFn) => boolean
   headers?: (headers: Headers) => boolean
 }
 
@@ -45,7 +45,7 @@ const defaultLinkResolveUrlFn = composeLinkResolveUrlFn({})
 export const repairAndResolveUrl = (
   url: string,
   baseUrl: string | undefined,
-  resolveUrlFn: DiscoverResolveUrlFn | undefined,
+  resolveUrlFn: ResolveUrlFn | undefined,
 ): string | undefined => {
   return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
 }
@@ -271,7 +271,7 @@ export const hasMarker = (
   headers: Headers | undefined,
   markers: PageMarkers,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   if (content && markers.html?.(content, url, resolveUrlFn)) {
     return true

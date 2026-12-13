@@ -1,6 +1,6 @@
 import { execOn, parseUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, repairAndResolveUrl } from '../../common/utils.js'
@@ -19,7 +19,7 @@ const feeds = withHintLabels(sportadmin.feeds)
 const readLayoutSectionId = (
   href: string | undefined,
   url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   if (!href) {
     return
@@ -38,7 +38,7 @@ const readLayoutSectionId = (
 const findLayoutSectionId = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const link = findElement(content, (element) => {
     return (
@@ -72,7 +72,7 @@ const getUrlSectionId = (url: string, content: string | undefined): string | und
 export const getSportadminPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): SportadminPage | undefined => {
   if (!sportadmin.pages.readUrl(url)) {
     return

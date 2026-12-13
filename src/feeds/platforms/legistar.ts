@@ -1,6 +1,6 @@
 import { getOrigin } from 'trousse'
 import { legistar } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -48,7 +48,7 @@ const getFeedUrl = (
   url: string,
   content: string | undefined,
   feedUrl: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string => {
   if (!content) {
     return feedUrl
@@ -72,7 +72,7 @@ const getFeedUrl = (
 export const getLegistarPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): LegistarPage | undefined => {
   // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
   const page = legistar.pages.readUrl(url, { isAnyHost: true })

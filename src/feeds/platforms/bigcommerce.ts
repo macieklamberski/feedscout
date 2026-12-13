@@ -1,5 +1,5 @@
 import { bigcommerce } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -22,7 +22,7 @@ export const isBigcommerceHeaders = (headers: Headers): boolean => {
 const readCategoryFeed = (
   href: string | undefined,
   url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const feedUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
   const feed = feedUrl ? bigcommerce.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
@@ -39,7 +39,7 @@ const readCategoryFeed = (
 const getCategoryId = (
   content: string | undefined,
   url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const link = findElement(content, (element) => {
     return (
@@ -54,7 +54,7 @@ const getCategoryId = (
 const getBigcommercePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): BigcommercePage => {
   const page = bigcommerce.pages.readUrl(url, { isAnyHost: true })
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type {
   DiscoverErrorContext,
-  DiscoverResolveUrlFn,
   FetchFn,
   FetchFnOptions,
+  ResolveUrlFn,
 } from '../../common/types.js'
 import { discoverHubs } from './index.js'
 
@@ -186,7 +186,7 @@ describe('discoverHubs', () => {
     it('should report a throwing resolveUrlFn', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const html = '<link rel="hub" href="http://[malformed">'
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
 
@@ -211,7 +211,7 @@ describe('discoverHubs', () => {
   describe('resolveUrlFn option', () => {
     it('should drop a malformed hub URL when resolveUrlFn throws', async () => {
       const html = '<link rel="hub" href="http://[malformed">'
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
       const value = await discoverHubs(
@@ -227,7 +227,7 @@ describe('discoverHubs', () => {
 
     it('should use custom resolveUrlFn for HTML hubs', async () => {
       const html = '<link rel="hub" href="/hub">'
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
         return `https://custom.example.com${url}`
       }
       const value = await discoverHubs(
@@ -251,7 +251,7 @@ describe('discoverHubs', () => {
       const headers = new Headers({
         link: '</hub>; rel="hub"',
       })
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
         return `https://custom.example.com${url}`
       }
       const value = await discoverHubs(
@@ -274,7 +274,7 @@ describe('discoverHubs', () => {
     it('should use custom resolveUrlFn for self URLs', async () => {
       const html =
         '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="/feed.xml">'
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
         if (url.startsWith('/')) {
           return `https://normalized.example.com${url}`
         }

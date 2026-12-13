@@ -7,10 +7,10 @@ import type {
   DiscoverErrorContext,
   DiscoverExtractFn,
   DiscoverProgress,
-  DiscoverResolveUrlFn,
   DiscoverResult,
   DiscoverStep,
   FetchFn,
+  ResolveUrlFn,
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
 
@@ -985,7 +985,7 @@ describe('discoverFeeds', () => {
         <a href="http://[malformed">RSS</a>
         <link rel="alternate" type="application/rss+xml" href="/feed.xml">
       `
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
       const value = await discoverFeeds(
@@ -1012,7 +1012,7 @@ describe('discoverFeeds', () => {
         <link rel="alternate" type="application/rss+xml" href="https://example.com/feed.xml">
       `
       // @ts-expect-error: This is for testing purposes.
-      const asyncResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const asyncResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return Promise.resolve(new URL(url, baseUrl).href)
       }
       const value = await discoverFeeds(
@@ -1977,7 +1977,7 @@ describe('discoverFeeds', () => {
       const mockFetch = createMockFetch({
         'https://example.com/feed.xml': rss,
       })
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
       const value = await discoverFeeds(
@@ -2007,7 +2007,7 @@ describe('discoverFeeds', () => {
       const mockFetch = createMockFetch({
         'https://custom.example.com/feed': rss,
       })
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const customResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         const fullUrl = baseUrl ? new URL(url, baseUrl).href : url
         return fullUrl.replace('example.com', 'custom.example.com')
       }
@@ -2039,7 +2039,7 @@ describe('discoverFeeds', () => {
       const mockFetch = createMockFetch({
         'https://cdn.example.com/feed.xml': rss,
       })
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
         return url.startsWith('/') ? `https://cdn.example.com${url}` : url
       }
       const value = await discoverFeeds(

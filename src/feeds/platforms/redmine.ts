@@ -8,7 +8,7 @@ import {
   parseUrl,
 } from 'trousse'
 import { redmine } from 'urlatlas'
-import type { DiscoverResolveUrlFn, DiscoverUriEntry } from '../../common/types.js'
+import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -80,7 +80,7 @@ const readRevisionsRepository = (
   href: string | undefined,
   url: string,
   base: Array<string>,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const feed = redmine.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
     isAnyHost: true,
@@ -100,7 +100,7 @@ const findRepository = (
   url: string,
   content: string | undefined,
   base: Array<string>,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const feedLink = findElement(content, (element) => {
     return readRevisionsRepository(element.attribs.href, url, base, resolveUrlFn) !== undefined
@@ -123,7 +123,7 @@ const hasMenuItem = (content: string | undefined, name: string): boolean => {
 const getAlternateHrefs = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): Array<string> => {
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
@@ -156,7 +156,7 @@ const withAlternateSpelling = (
 export const getRedminePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): RedminePage | undefined => {
   const body = findElement(content, (element) => element.name === 'body')
 

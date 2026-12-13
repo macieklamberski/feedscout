@@ -45,10 +45,10 @@ An entity is decoded only with its trailing semicolon, so a query such as `?id=1
 Provide a `repairUrlFn` to change the repairs, or `(url) => url` to turn them off:
 
 ```typescript
-import type { DiscoverRepairUrlFn } from 'feedscout'
+import type { RepairUrlFn } from 'feedscout'
 import { repairUrl } from 'trousse'
 
-const customRepair: DiscoverRepairUrlFn = (url, baseUrl) => {
+const customRepair: RepairUrlFn = (url, baseUrl) => {
   return repairUrl(url.replace('/feeds/legacy/', '/feeds/'), baseUrl)
 }
 
@@ -58,7 +58,7 @@ const feeds = await discoverFeeds(url, {
 ```
 
 ```typescript
-type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+type RepairUrlFn = (url: string, baseUrl?: string) => string
 ```
 
 ## Custom Resolution
@@ -66,9 +66,9 @@ type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
 Provide a `resolveUrlFn` to customize URL resolution. It receives the repaired URL, so it only has to resolve it:
 
 ```typescript
-import type { DiscoverResolveUrlFn } from 'feedscout'
+import type { ResolveUrlFn } from 'feedscout'
 
-const customResolve: DiscoverResolveUrlFn = (url, baseUrl) => {
+const customResolve: ResolveUrlFn = (url, baseUrl) => {
   // Resolve relative URLs
   const resolved = new URL(url, baseUrl).href
 
@@ -95,7 +95,7 @@ const hubs = await discoverHubs(url, {
 ## Interface
 
 ```typescript
-type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
 Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
@@ -113,7 +113,7 @@ The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (
 Strip unnecessary query parameters:
 
 ```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
+const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
   const resolved = new URL(url, baseUrl)
 
   // Keep only essential parameters
@@ -135,7 +135,7 @@ const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
 Upgrade HTTP URLs to HTTPS:
 
 ```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
+const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
   const resolved = new URL(url, baseUrl)
   resolved.protocol = 'https:'
   return resolved.href
@@ -147,7 +147,7 @@ const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
 Remove trailing slashes from paths:
 
 ```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
+const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
   const resolved = new URL(url, baseUrl)
   resolved.pathname = resolved.pathname.replace(/\/+$/, '')
   return resolved.href
@@ -159,7 +159,7 @@ const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
 Rewrite URLs for specific domains:
 
 ```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
+const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
   const resolved = new URL(url, baseUrl)
 
   // Use feeds subdomain for specific sites
@@ -184,7 +184,7 @@ const feeds = await discoverFeeds(url, {
 ```
 
 ```typescript
-type DiscoverMatchUrlFn = (url: string) => string
+type MatchUrlFn = (url: string) => string
 ```
 
 The URL `matchUrlFn` returns is only compared, never fetched. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `matchUrlFn` applies to `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.

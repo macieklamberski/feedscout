@@ -1,5 +1,5 @@
 import { pleroma } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getScriptText, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -19,7 +19,7 @@ const feeds = withHintLabels(pleroma.feeds)
 export const isPleromaHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const preload = findElement(content, (element) => {
     const href = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn) ?? ''

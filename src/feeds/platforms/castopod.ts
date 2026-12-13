@@ -1,6 +1,6 @@
 import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, repairAndResolveUrl } from '../../common/utils.js'
@@ -11,11 +11,7 @@ export type CastopodPage = { scheme: string; host: string; base?: Array<string>;
 
 const feeds = withHintLabels(castopod.feeds)
 
-const readColorsLink = (
-  href: string | undefined,
-  url: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
-) => {
+const readColorsLink = (href: string | undefined, url: string, resolveUrlFn?: ResolveUrlFn) => {
   const linkUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
   const link = linkUrl ? castopod.pages.readUrl(linkUrl, { isAnyHost: true }) : undefined
 
@@ -31,7 +27,7 @@ const readColorsLink = (
 const getCastopodPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): CastopodPage | undefined => {
   const link = findElement(content, (element) => {
     return (

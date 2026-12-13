@@ -1,6 +1,6 @@
 import { isString, parseJson, parseUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, hasMetaContent, repairAndResolveUrl } from '../../common/utils.js'
@@ -21,11 +21,7 @@ const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR
 
 const feeds = withHintLabels(hubspot.feeds)
 
-const readFeedLink = (
-  url: string,
-  href: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
-) => {
+const readFeedLink = (url: string, href: string | undefined, resolveUrlFn?: ResolveUrlFn) => {
   return hubspot.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
     isAnyHost: true,
   })
@@ -36,7 +32,7 @@ const readFeedLink = (
 const getBlogBase = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): Array<string> | undefined => {
   const link = findElement(content, (element) => {
     return (
@@ -71,7 +67,7 @@ export const getHubspotPage = (
   url: string,
   content: string | undefined,
   headers?: Headers,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): HubspotUrl | undefined => {
   const blogBase = getBlogBase(url, content, resolveUrlFn)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')

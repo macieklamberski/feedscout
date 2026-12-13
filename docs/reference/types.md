@@ -15,9 +15,9 @@ import type {
   DiscoverProgress,
   FetchFn,
   DiscoverExtractFn,
-  DiscoverRepairUrlFn,
-  DiscoverResolveUrlFn,
-  DiscoverMatchUrlFn,
+  RepairUrlFn,
+  ResolveUrlFn,
+  MatchUrlFn,
   DiscoverResolveSiteUrlFn,
   DiscoverOnProgressFn,
   DiscoverStep,
@@ -73,9 +73,9 @@ type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> =
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
-  repairUrlFn?: DiscoverRepairUrlFn
-  resolveUrlFn?: DiscoverResolveUrlFn
-  matchUrlFn?: DiscoverMatchUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
@@ -125,8 +125,8 @@ Options for `discoverHubs`:
 type DiscoverHubsOptions = {
   methods?: DiscoverHubsMethodsConfig
   fetchFn?: FetchFn
-  repairUrlFn?: DiscoverRepairUrlFn
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
   onError?: DiscoverOnErrorFn
 }
 
@@ -401,28 +401,30 @@ The `status` is the HTTP status of the fetched URL. It is not set when the extra
 
 ## URL Resolution Types
 
-### DiscoverRepairUrlFn
+### RepairUrlFn
+
+`RepairUrlFn`, `ResolveUrlFn` and `MatchUrlFn` come from [trousse](https://github.com/macieklamberski/trousse), so every feed package takes the same hooks. `DiscoverRepairUrlFn`, `DiscoverResolveUrlFn` and `DiscoverMatchUrlFn` are deprecated names for them.
 
 Custom URL repair function type. It runs before `resolveUrlFn` and returns the repaired URL:
 
 ```typescript
-type DiscoverRepairUrlFn = (url: string, baseUrl: string | undefined) => string
+type RepairUrlFn = (url: string, baseUrl?: string) => string
 ```
 
-### DiscoverResolveUrlFn
+### ResolveUrlFn
 
 Custom URL resolution function type. It receives the repaired URL and only resolves it. Return `undefined` to drop the URL. A result that is not an absolute http(s) URL counts as `undefined`:
 
 ```typescript
-type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
-### DiscoverMatchUrlFn
+### MatchUrlFn
 
 Gives platform handlers the page URL they match. See [Platform Matching](/customization/url-resolution#platform-matching):
 
 ```typescript
-type DiscoverMatchUrlFn = (url: string) => string
+type MatchUrlFn = (url: string) => string
 ```
 
 ### DiscoverResolveSiteUrlFn
@@ -432,7 +434,7 @@ Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrol
 ```typescript
 type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
 ) => string | undefined
 ```
 
@@ -448,11 +450,11 @@ type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
-  matchUrlFn?: DiscoverMatchUrlFn
+  matchUrlFn?: MatchUrlFn
 }
 ```
 
-`matchUrlFn` gives the handlers the page URL they match, see [DiscoverMatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 

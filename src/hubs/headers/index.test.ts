@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { defaultResolveUrlFn } from '../../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromHeaders } from './index.js'
 
 describe('discoverHubsFromHeaders', () => {
@@ -223,7 +223,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '</hub>; rel="hub", </feed.xml>; rel="self"',
     })
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveNothingFn)
 
     expect(value).toHaveLength(0)

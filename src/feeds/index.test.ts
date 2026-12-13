@@ -2,10 +2,10 @@ import { describe, expect, it } from 'bun:test'
 import { normalizeUrl, trimUrlValues } from 'trousse'
 import type {
   DiscoverExtractFn,
-  DiscoverResolveUrlFn,
   DiscoverResult,
   FetchFn,
   FetchFnOptions,
+  ResolveUrlFn,
 } from '../common/types.js'
 import type { PlatformHandler } from '../common/uris/platform/types.js'
 import { defaultPlatformOptions, urisBalanced, urisComprehensive, urisMinimal } from './defaults.js'
@@ -573,7 +573,7 @@ describe('discoverFeeds', () => {
     const mockFetch = createMockFetch({
       'https://feeds.example.com/feed': rss,
     })
-    const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+    const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
       const resolved = new URL(url, baseUrl)
 
       resolved.hostname = 'feeds.example.com'

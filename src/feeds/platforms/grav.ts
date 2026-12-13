@@ -1,5 +1,5 @@
 import { grav } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -20,11 +20,7 @@ const assetTags = ['link', 'script']
 const feeds = withHintLabels(grav.feeds)
 
 // `GravCMS` in full, since the value is compared as a prefix and `Grav` matches `Gravity Forms`.
-export const isGravHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
-): boolean => {
+export const isGravHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
   if (hasMetaContent(content, 'generator', 'GravCMS')) {
     return true
   }

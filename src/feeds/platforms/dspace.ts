@@ -1,6 +1,6 @@
 import { isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
 import { dspace } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -86,7 +86,7 @@ export const isDspaceHtml = (content: string): boolean => {
 export const isLegacyDspaceHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const stylesheet = findElement(content, (element) => {
     if (element.name !== 'link') {

@@ -1,5 +1,5 @@
 import { eklablog } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -12,7 +12,7 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 
 const feeds = withHintLabels(eklablog.feeds)
 
-const isConnectScript = (src: string | undefined, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
+const isConnectScript = (src: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
   return (
     eklablog.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key ===
     'connect'
@@ -20,7 +20,7 @@ const isConnectScript = (src: string | undefined, resolveUrlFn?: DiscoverResolve
 }
 
 // Every blog page loads the login ping script from connect.eklablog.com, on a custom domain too.
-export const isEklablogHtml = (content: string, resolveUrlFn?: DiscoverResolveUrlFn): boolean => {
+export const isEklablogHtml = (content: string, resolveUrlFn?: ResolveUrlFn): boolean => {
   const script = findElement(content, (element) => {
     return element.name === 'script' && isConnectScript(element.attribs.src, resolveUrlFn)
   })

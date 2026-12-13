@@ -1,6 +1,6 @@
 import { execOn } from 'trousse'
 import { dokuwiki } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -26,7 +26,7 @@ const getInstallUrl = (
   url: string,
   content?: string,
   headers?: Headers,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
@@ -52,7 +52,7 @@ const getDokuwikiPage = (
   url: string,
   content?: string,
   headers?: Headers,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): DokuwikiPage => {
   const installUrl = getInstallUrl(url, content, headers, resolveUrlFn)
 

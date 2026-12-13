@@ -23,9 +23,9 @@ import type {
   DiscoverMethodsConfigDefaults,
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
-  DiscoverResolveUrlFn,
   DiscoverUriEntry,
   FetchFn,
+  ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
 
@@ -159,7 +159,7 @@ const fileExtensionRegex = /\.([^./]+)$/
 // for, a relative one or one with another scheme, such as a `javascript:` link, is dropped.
 export const resolveDiscoveredUri = (
   uri: string,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
   onError?: DiscoverOnErrorFn,
 ): string | undefined => {
@@ -189,7 +189,7 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
 
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
   onError?: DiscoverOnErrorFn,
   ignoredExtensions: Array<string> = [],

@@ -1,6 +1,6 @@
 import { isHostOrSubdomainOf } from 'trousse'
 import { jugem } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -19,7 +19,7 @@ const feeds = withHintLabels(jugem.feeds)
 const isJugemAsset = (
   assetUrl: string | undefined,
   url: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const resolvedUrl = repairAndResolveUrl(assetUrl ?? '', url, resolveUrlFn) ?? ''
 
@@ -36,7 +36,7 @@ const isJugemAsset = (
 export const isJugemHtml = (
   content: string,
   url?: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {

@@ -1,6 +1,6 @@
 import { execOn } from 'trousse'
 import { smf } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
@@ -37,7 +37,7 @@ const readBoardId = (url: string | undefined): string | undefined => {
 const getBoardId = (
   url: string,
   content: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const urlBoardId = readBoardId(url)
 
@@ -61,7 +61,7 @@ const getBoardId = (
 const getSmfPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): SmfPage | undefined => {
   const scriptUrl = execOn(scriptUrlRegex, content)?.[1]
 

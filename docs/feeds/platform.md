@@ -3904,7 +3904,7 @@ A `PlatformHandler` has two methods and an optional third:
 type PlatformMatchContext = {
   content?: string
   headers?: Headers
-  resolveUrlFn?: DiscoverResolveUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 
 type PlatformResolveContext = PlatformMatchContext & {

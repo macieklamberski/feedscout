@@ -6,9 +6,9 @@ import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
-  DiscoverResolveUrlFn,
   FetchFn,
   FetchFnOptions,
+  ResolveUrlFn,
 } from '../types.js'
 import {
   composeLinkResolveUrlFn,
@@ -1774,7 +1774,7 @@ describe('composeLinkResolveUrlFn', () => {
 })
 
 describe('defaultResolveSiteUrlFn', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
 
@@ -2242,7 +2242,7 @@ describe('attempt', () => {
 })
 
 describe('normalizeUriEntry', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
 
@@ -2463,28 +2463,28 @@ describe('normalizeUriEntry', () => {
   })
 
   it('should return undefined for a relative uri when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: '/feed.xml' }
 
     expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
   })
 
   it('should return undefined for an absolute uri when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: 'https://example.com/feed.xml' }
 
     expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
   })
 
   it('should return undefined for array uris when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: ['/feed/', '?feed=rss'] }
 
     expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
   })
 
   it('should return undefined for a relative uri when resolveUrlFn throws', () => {
-    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+    const throwingResolveUrlFn: ResolveUrlFn = () => {
       throw new Error('Resolve URL error')
     }
     const value = { uri: '/feed.xml' }
@@ -2493,7 +2493,7 @@ describe('normalizeUriEntry', () => {
   })
 
   it('should keep an absolute uri when resolveUrlFn throws', () => {
-    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+    const throwingResolveUrlFn: ResolveUrlFn = () => {
       throw new Error('Resolve URL error')
     }
     const value = { uri: 'https://example.com/feed.xml' }
@@ -2503,7 +2503,7 @@ describe('normalizeUriEntry', () => {
   })
 
   it('should keep only the absolute alternatives when resolveUrlFn throws', () => {
-    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+    const throwingResolveUrlFn: ResolveUrlFn = () => {
       throw new Error('Resolve URL error')
     }
     const value = { uri: ['/feed/', 'https://example.com/?feed=rss'] }
@@ -2514,7 +2514,7 @@ describe('normalizeUriEntry', () => {
 
   it('should report a resolveUrlFn throw to onError with the uri', () => {
     const contexts: Array<DiscoverErrorContext> = []
-    const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+    const throwingResolveUrlFn: ResolveUrlFn = () => {
       throw new Error('Resolve URL error')
     }
     const value = { uri: '/feed.xml' }

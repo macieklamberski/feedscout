@@ -18,11 +18,11 @@ import {
 } from 'trousse'
 import type {
   ComposeResolveUrlFn,
-  DiscoverRepairUrlFn,
   DiscoverResolveSiteUrlFn,
-  DiscoverResolveUrlFn,
   DiscoverUrlHooks,
   FetchFn,
+  RepairUrlFn,
+  ResolveUrlFn,
 } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
@@ -63,9 +63,9 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
-export const defaultRepairUrlFn: DiscoverRepairUrlFn = repairUrl
+export const defaultRepairUrlFn: RepairUrlFn = repairUrl
 
-export const defaultResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
   // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
   // one that does not parse. URL resolves the first, which the guard drops, and throws on the
   // second, so a malformed URL reaches onError.
@@ -89,10 +89,7 @@ type UrlSteps = {
 // A hook that throws counts as one that returned its input: the throw is reported, and the input
 // goes on through the same steps as any other answer. A throwing resolve hands on the repaired
 // URL, which the http(s) guard keeps when it is absolute and drops when it is relative.
-const createUrlSteps = (
-  hooks: DiscoverUrlHooks,
-  fallbackResolveUrlFn: DiscoverResolveUrlFn,
-): UrlSteps => {
+const createUrlSteps = (hooks: DiscoverUrlHooks, fallbackResolveUrlFn: ResolveUrlFn): UrlSteps => {
   const repairUrlFn = hooks.repairUrlFn ?? defaultRepairUrlFn
   const resolveUrlFn = hooks.resolveUrlFn ?? fallbackResolveUrlFn
   const { onError } = hooks

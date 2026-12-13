@@ -1,19 +1,19 @@
 import type { MaybePromise } from 'trousse'
 import type {
   DiscoverEnrichFn,
-  DiscoverMatchUrlFn,
   DiscoverRef,
-  DiscoverResolveUrlFn,
   DiscoverUriEntry,
   DiscoverUriHint,
   FetchFn,
+  MatchUrlFn,
+  ResolveUrlFn,
 } from '../../types.js'
 
 // What the Platform method passes a handler beside the page URL.
 export type PlatformMatchContext = {
   content?: string
   headers?: Headers
-  resolveUrlFn?: DiscoverResolveUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 
 export type PlatformResolveContext = PlatformMatchContext & {
@@ -38,6 +38,6 @@ export type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
-  matchUrlFn?: DiscoverMatchUrlFn
-  resolveUrlFn?: DiscoverResolveUrlFn
+  matchUrlFn?: MatchUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }

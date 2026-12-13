@@ -1,6 +1,6 @@
 import { execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -28,7 +28,7 @@ const getLinkedFeedUrl = (
   parsedUrl: URL,
   content: string | undefined,
   rootPath: string,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
   const { host, href } = parsedUrl
   const feedPath = `${rootPath}/rss/index/index/`
@@ -58,7 +58,7 @@ export const isOpusHtml = (content: string): boolean => {
 export const getOpusPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): OpusPage | undefined => {
   const parsedUrl = parseUrl(url)
   const origin = getOrigin(parsedUrl)

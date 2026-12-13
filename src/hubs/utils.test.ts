@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test'
 import { defaultResolveUrlFn } from '../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../common/types.js'
+import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 import { toHubResults } from './utils.js'
 
 describe('toHubResults', () => {
-  const throwingResolveUrlFn: DiscoverResolveUrlFn = () => {
+  const throwingResolveUrlFn: ResolveUrlFn = () => {
     throw new Error('Resolve failed')
   }
 
@@ -22,7 +22,7 @@ describe('toHubResults', () => {
   })
 
   it('should drop a hub when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = toHubResults(
       ['https://hub.example.com/'],
       undefined,

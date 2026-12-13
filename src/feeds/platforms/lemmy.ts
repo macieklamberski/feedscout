@@ -1,6 +1,6 @@
 import { getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
@@ -49,7 +49,7 @@ export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
 export const getLemmyPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: DiscoverResolveUrlFn,
+  resolveUrlFn?: ResolveUrlFn,
 ): LemmyPage | undefined => {
   const parsed = parseLemmyUrl(url)
 

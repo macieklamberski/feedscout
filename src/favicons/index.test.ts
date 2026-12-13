@@ -4,9 +4,9 @@ import type {
   DiscoverEnrichFn,
   DiscoverExtractFn,
   DiscoverResolveSiteUrlFn,
-  DiscoverResolveUrlFn,
   DiscoverResult,
   FetchFn,
+  ResolveUrlFn,
 } from '../common/types.js'
 import type { PlatformHandler } from '../common/uris/platform/types.js'
 import { discoverFavicons } from './index.js'
@@ -846,7 +846,7 @@ describe('discoverFavicons', () => {
       'https://example.com': html,
       'https://cdn.example.com/favicon.ico': 'binary',
     })
-    const resolveUrlFn: DiscoverResolveUrlFn = () => 'https://cdn.example.com/favicon.ico'
+    const resolveUrlFn: ResolveUrlFn = () => 'https://cdn.example.com/favicon.ico'
     const result = await discoverFavicons('https://example.com', {
       methods: ['html'],
       fetchFn: mockFetch,

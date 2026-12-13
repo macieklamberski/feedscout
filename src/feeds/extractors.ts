@@ -1,11 +1,11 @@
 import { parseFeed } from 'feedsmith'
 import { composeResolveUrlFn } from '../common/discover/defaults.js'
 import { attempt, getFeedSiteUrl } from '../common/discover/utils.js'
-import type { DiscoverExtractFn, DiscoverResolveUrlFn } from '../common/types.js'
+import type { DiscoverExtractFn, ResolveUrlFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
 
-type CreateExtractFn = (resolveUrlFn: DiscoverResolveUrlFn) => DiscoverExtractFn<FeedResult>
+type CreateExtractFn = (resolveUrlFn: ResolveUrlFn) => DiscoverExtractFn<FeedResult>
 
 // The extractor resolves a feed's site link through the caller's url hooks.
 export const createExtractFn: CreateExtractFn = (resolveUrlFn) => {

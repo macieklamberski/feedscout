@@ -1,6 +1,6 @@
 import { isPresent } from 'trousse'
 import { resolveDiscoveredUri } from '../common/discover/utils.js'
-import type { DiscoverOnErrorFn, DiscoverResolveUrlFn } from '../common/types.js'
+import type { DiscoverOnErrorFn, ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
 // A hub is announced for the document's self URL, or for the document itself when it names none.
@@ -9,7 +9,7 @@ export const toHubResults = (
   hubUris: Array<string>,
   selfUri: string | undefined,
   baseUrl: string,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   onError?: DiscoverOnErrorFn,
 ): Array<HubResult> => {
   const resolve = (uri: string): string | undefined => {
