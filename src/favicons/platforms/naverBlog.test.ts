@@ -118,6 +118,14 @@ describe('naverBlogHandler', () => {
         expect(result).toHaveLength(0)
       })
 
+      it('should return empty array for a protocol-relative placeholder image', () => {
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {
+          content: placeholderPage.replace('https://', '//'),
+        })
+
+        expect(result).toHaveLength(0)
+      })
+
       it('should return empty array for paths with dots', () => {
         const value = 'https://m.blog.naver.com/BlogList.naver'
 

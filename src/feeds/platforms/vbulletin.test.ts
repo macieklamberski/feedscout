@@ -47,7 +47,7 @@ const getCookieHeaders = (names: Array<string>): Headers => {
 
 describe('isVbulletinHtml', () => {
   it('should return true for the vBulletin 4 core script', () => {
-    expect(isVbulletinHtml(juliForumHtml)).toBe(true)
+    expect(isVbulletinHtml(juliForumHtml, 'https://example.com/')).toBe(true)
   })
 
   it('should return true for a core script renamed by PageSpeed', () => {
@@ -58,11 +58,11 @@ describe('isVbulletinHtml', () => {
       ></script>
     `
 
-    expect(isVbulletinHtml(value)).toBe(true)
+    expect(isVbulletinHtml(value, 'https://example.com/')).toBe(true)
   })
 
   it('should return true for the vBulletin 5 header rollup script', () => {
-    expect(isVbulletinHtml(apolytonHtml)).toBe(true)
+    expect(isVbulletinHtml(apolytonHtml, 'https://example.com/')).toBe(true)
   })
 
   it('should return true for the vBulletin 6 header rollup script', () => {
@@ -74,13 +74,13 @@ describe('isVbulletinHtml', () => {
       ></script>
     `
 
-    expect(isVbulletinHtml(value)).toBe(true)
+    expect(isVbulletinHtml(value, 'https://example.com/')).toBe(true)
   })
 
   it('should return false for another script under clientscript', () => {
     const value = '<script src="clientscript/vbulletin_read_marker.js?v=425"></script>'
 
-    expect(isVbulletinHtml(value)).toBe(false)
+    expect(isVbulletinHtml(value, 'https://example.com/')).toBe(false)
   })
 
   it('should return false for empty content', () => {

@@ -12,6 +12,7 @@ import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  createReadLink,
   findDescendant,
   findElement,
   findElements,
@@ -19,7 +20,7 @@ import {
   getMetaContent,
   hasClass,
   hasMarker,
-  repairAndResolveUrl,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -68,24 +69,26 @@ export const isRedmineHeaders = (headers: Headers): boolean => {
 }
 
 // The top menu's home link names the install root, which can be a sub-path such as /redmine.
-const getBase = (url: string, content: string | undefined): Array<string> => {
+const getBase = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): Array<string> => {
   const homeLink = findElement(content, (element) => {
     return element.name === 'a' && hasClass(element, 'home')
   })
 
-  return getPathSegments(parseUrl(homeLink?.attribs.href ?? '/', url) ?? '')
+  const readLink = createReadLink(url, resolveUrlFn)
+  const homeUrl = readLinkAttribute(homeLink, 'href', readLink) ?? readLink('/')
+
+  return getPathSegments(parseUrl(homeUrl) ?? '')
 }
 
 const readRevisionsRepository = (
   href: string | undefined,
-  url: string,
   base: Array<string>,
-  resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
-  const feed = redmine.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
-    isAnyHost: true,
-    base,
-  })
+  const feed = redmine.feeds.readUrl(href ?? '', { isAnyHost: true, base })
 
   if (feed?.key !== 'revisions') {
     return
@@ -102,10 +105,12 @@ const findRepository = (
   base: Array<string>,
   resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const feedLink = findElement(content, (element) => {
-    return readRevisionsRepository(element.attribs.href, url, base, resolveUrlFn) !== undefined
+    return readRevisionsRepository(readLinkAttribute(element, 'href', readLink), base) !== undefined
   })
-  return readRevisionsRepository(feedLink?.attribs.href, url, base, resolveUrlFn)
+
+  return readRevisionsRepository(readLinkAttribute(feedLink, 'href', readLink), base)
 }
 
 // The project menu lists a module only when it is on and the reader may see it, and the feed of a
@@ -125,13 +130,12 @@ const getAlternateHrefs = (
   content: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): Array<string> => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
-  return links
-    .map((link) => repairAndResolveUrl(link.attribs.href ?? '', url, resolveUrlFn))
-    .filter(isPresent)
+  return links.map((link) => readLinkAttribute(link, 'href', readLink)).filter(isPresent)
 }
 
 // Redmine spells an alternate link from the request it sees, so an install behind a TLS proxy
@@ -179,7 +183,7 @@ export const getRedminePage = (
   const classProject = execOn(projectClassRegex, body?.attribs.class)?.[1]
   // The class is page markup, which can hold a `/`.
   const project = classProject ? encodePathSegment(classProject) : undefined
-  const base = getBase(url, content)
+  const base = getBase(url, content, resolveUrlFn)
   const alternateHrefs = getAlternateHrefs(url, content, resolveUrlFn)
   const read = redmine.pages.readUrl(url, { isAnyHost: true, base })
 

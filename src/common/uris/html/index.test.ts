@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import { discoverUrisFromHtml } from './index.js'
 import type { HtmlMethodOptions } from './types.js'
 
@@ -499,6 +500,19 @@ describe('discoverUrisFromHtml', () => {
       const expected = ['/feed.xml']
 
       expect(discoverUrisFromHtml(value, withBase)).toEqual(expected)
+    })
+
+    it('should resolve links under a <base href> through resolveUrlFn', () => {
+      const value = '<base href="/blog/"><a href="feed.php?type=rss&amp;amp;lang=en">RSS</a>'
+      const options = {
+        ...withBase,
+        resolveUrlFn: (url: string, baseUrl?: string) => {
+          return resolveUrl(url.replaceAll('&amp;', '&'), baseUrl)
+        },
+      }
+      const expected = ['https://example.com/blog/feed.php?type=rss&lang=en']
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
     })
 
     it('should use the first <base href> when multiple are present', () => {

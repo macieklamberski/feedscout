@@ -3,7 +3,7 @@ import { sportadmin } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news.
@@ -16,16 +16,12 @@ const nextGameRegex = /wNextGame\.asp\?SID=(\d+)/i
 
 const feeds = withHintLabels(sportadmin.feeds)
 
-const readLayoutSectionId = (
-  href: string | undefined,
-  url: string,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
+const readLayoutSectionId = (href: string | undefined): string | undefined => {
   if (!href) {
     return
   }
 
-  const page = sportadmin.pages.readUrl(repairAndResolveUrl(href, url, resolveUrlFn) ?? '')
+  const page = sportadmin.pages.readUrl(href)
 
   if (page?.key !== 'layout') {
     return
@@ -40,29 +36,35 @@ const findLayoutSectionId = (
   content: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'a' &&
-      readLayoutSectionId(element.attribs.href, url, resolveUrlFn) !== undefined
+      readLayoutSectionId(readLinkAttribute(element, 'href', readLink)) !== undefined
     )
   })
 
-  return readLayoutSectionId(link?.attribs.href, url, resolveUrlFn)
+  return readLayoutSectionId(readLinkAttribute(link, 'href', readLink))
 }
 
 // The new template answers an unknown section with the club home page, whose canonical is the
 // root, and its feed then serves the club news items.
-const getUrlSectionId = (url: string, content: string | undefined): string | undefined => {
+const getUrlSectionId = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): string | undefined => {
   const page = sportadmin.pages.readUrl(url)
-  const canonical = findElement(content, (element) => {
+  const canonicalLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'canonical'
-  })?.attribs.href
+  })
+  const canonical = readLinkAttribute(canonicalLink, 'href', createReadLink(url, resolveUrlFn))
 
   if (!canonical || (page?.key !== 'section' && page?.key !== 'layout')) {
     return
   }
 
-  if (parseUrl(canonical, url)?.pathname === '/') {
+  if (parseUrl(canonical)?.pathname === '/') {
     return
   }
 
@@ -80,7 +82,8 @@ export const getSportadminPage = (
 
   // On the classic template a team url redirects to `/start/?ID={page}`, so the layout link names
   // the team. The new template prints no layout link and keeps `/?SID={id}` in the url.
-  const sectionId = findLayoutSectionId(url, content, resolveUrlFn) ?? getUrlSectionId(url, content)
+  const sectionId =
+    findLayoutSectionId(url, content, resolveUrlFn) ?? getUrlSectionId(url, content, resolveUrlFn)
 
   // On the club home page the layout link names the root section, whose feed serves the club
   // news items.

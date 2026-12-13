@@ -1,7 +1,8 @@
 import { isNonEmptyString, isPlainObject, isString, t } from 'trousse'
 import type { FetchFnResponse } from '../common/types.js'
-import { isSuccessfulStatus } from '../common/utils.js'
+import { isSuccessfulStatus, repairAndResolveUrl } from '../common/utils.js'
 import locales from '../locales.json' with { type: 'json' }
+import type { FaviconEnricherContext } from './types.js'
 
 // The status and URL ride in the cause, so an onError consumer can tell a 404 from a 500 without
 // parsing the message.
@@ -70,4 +71,18 @@ export const getPointedUrl = (json: unknown, pointers: Array<string> = []): stri
       return value
     }
   }
+}
+
+// A URL an API response names belongs to that response, so a relative one resolves against the URL
+// the response came from, through the caller's url hooks.
+export const resolveResponseUrl = (
+  value: string | undefined,
+  response: FetchFnResponse,
+  context: Pick<FaviconEnricherContext, 'resolveUrlFn'>,
+): string | undefined => {
+  if (!value) {
+    return
+  }
+
+  return repairAndResolveUrl(value, response.url, context.resolveUrlFn)
 }

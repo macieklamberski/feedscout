@@ -107,6 +107,17 @@ describe('myanimelistHandler', () => {
         expect(myanimelistHandler.resolve(value, { content })).toHaveLength(0)
       })
 
+      it('should return empty array for a protocol-relative generic image', () => {
+        const value = 'https://myanimelist.net/profile/example'
+        const content = `
+          <div class="user-image mb8">
+            <img data-src="//cdn.myanimelist.net/images/questionmark_50.gif">
+          </div>
+        `
+
+        expect(myanimelistHandler.resolve(value, { content })).toHaveLength(0)
+      })
+
       it('should return empty array for the news page', () => {
         const value = 'https://myanimelist.net/news'
 

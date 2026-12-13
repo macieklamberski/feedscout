@@ -51,6 +51,23 @@ describe('ivooxHandler', () => {
       expect(ivooxHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should return feed URL of the series an episode page names by a relative url', () => {
+      const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
+      const content = `
+        <script type="application/ld+json">
+          {"partOfSeries":{"@type":"PodcastSeries","@id":"/podcast-example-show_sq_f1234_1.html#podcast"}}
+        </script>
+      `
+      const expected = [
+        {
+          uri: 'https://feeds.ivoox.com/feed_fg_f1234_filtro_1.xml',
+          hint: { key: 'ivoox:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(ivooxHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return empty array for episode page without content', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
 

@@ -16,34 +16,34 @@ const storeHeaders = new Headers({ 'x-frame-options': 'ALLOW-FROM https://my.big
 
 describe('isBigCartelHtml', () => {
   it('should return true for the theme stylesheet', () => {
-    expect(isBigCartelHtml(storeHtml)).toBe(true)
+    expect(isBigCartelHtml(storeHtml, 'https://shop.example.com/')).toBe(true)
   })
 
   it('should return true for the theme stylesheet with a capitalised rel', () => {
     const value =
       '<link href="/theme_stylesheets/93065233/1753660907/theme.css" media="screen" rel="Stylesheet" type="text/css" />'
 
-    expect(isBigCartelHtml(value)).toBe(true)
+    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(true)
   })
 
   it('should return false for another stylesheet', () => {
     const value = '<link href="/assets/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another element', () => {
     const value =
       '<a href="/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">CSS</a>'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another host', () => {
     const value =
       '<link href="https://cdn.example.com/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
   })
 
   it('should return false for empty content', () => {

@@ -3,7 +3,7 @@ import { gitlab as gitlabFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { gitlabHandler as gitlabFeedHandler, parseGitlabUrl } from '../../feeds/platforms/gitlab.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
 
 const platform = 'gitlab'
 
@@ -45,7 +45,8 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const userResponse = await context.fetchFn(userApi.uri)
-  const userAvatarUrl = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
+  const userValue = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
+  const userAvatarUrl = resolveResponseUrl(userValue, userResponse, context)
 
   if (userAvatarUrl) {
     return [userAvatarUrl]
@@ -59,7 +60,8 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const groupAvatarUrl = getPointedUrl(parseResponseJson(groupResponse), groupApi.pointers)
+  const groupValue = getPointedUrl(parseResponseJson(groupResponse), groupApi.pointers)
+  const groupAvatarUrl = resolveResponseUrl(groupValue, groupResponse, context)
 
   if (groupAvatarUrl) {
     return [groupAvatarUrl]

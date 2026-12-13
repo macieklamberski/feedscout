@@ -47,15 +47,15 @@ const phpHeaders = new Headers({
 
 describe('isPukiwikiHtml', () => {
   it('should return true for the PukiWiki 1.5 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki15Html)).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki15Html, 'https://example.com/')).toBe(true)
   })
 
   it('should return true for the PukiWiki 1.4 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki14Html)).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki14Html, 'https://example.com/')).toBe(true)
   })
 
   it('should return false for another wiki stylesheet', () => {
-    expect(isPukiwikiHtml(pyukiwikiHtml)).toBe(false)
+    expect(isPukiwikiHtml(pyukiwikiHtml, 'https://example.com/')).toBe(false)
   })
 
   it('should return false for empty content', () => {

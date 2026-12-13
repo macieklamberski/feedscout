@@ -3,7 +3,7 @@ import { bubblelife } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElements, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElements, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: library, news-alerts, posts.
@@ -28,8 +28,9 @@ export const getBubblelifePage = (
   }
 
   const kind = page.key === 'community' ? 'community' : 'library'
+  const readLink = createReadLink(url, resolveUrlFn)
   const anchorUrls = findElements(content, (element) => element.name === 'a')
-    .map((anchor) => repairAndResolveUrl(anchor.attribs.href ?? '', url, resolveUrlFn))
+    .map((anchor) => readLinkAttribute(anchor, 'href', readLink))
     .filter(isPresent)
 
   // The rssinfo page links the feeds themselves, its "All Posts" feed first and its "Flash News

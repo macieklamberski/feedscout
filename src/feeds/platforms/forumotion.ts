@@ -1,8 +1,9 @@
-import { isPlainObject, parseUrl } from 'trousse'
+import { isPlainObject, isString } from 'trousse'
 import { forumotion } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd, hasMarker } from '../../common/utils.js'
+import { createReadLink, getJsonLd, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: latest-topics.
@@ -20,8 +21,13 @@ export const isForumotionHtml = (content: string): boolean => {
   return content.includes('_userdata["session_logged_in"]')
 }
 
-const getBreadcrumbUrls = (url: string, content: string): Array<string> => {
+const getBreadcrumbUrls = (
+  url: string,
+  content: string,
+  resolveUrlFn?: ResolveUrlFn,
+): Array<string> => {
   const urls: Array<string> = []
+  const readLink = createReadLink(url, resolveUrlFn)
 
   for (const data of getJsonLd(content)) {
     if (!isPlainObject(data) || data['@type'] !== 'BreadcrumbList') {
@@ -33,7 +39,8 @@ const getBreadcrumbUrls = (url: string, content: string): Array<string> => {
     }
 
     for (const element of data.itemListElement) {
-      const itemUrl = parseUrl(element?.item?.['@id'], url)?.href
+      const itemId = element?.item?.['@id']
+      const itemUrl = isString(itemId) ? readLink(itemId) : undefined
 
       if (itemUrl) {
         urls.push(itemUrl)
@@ -46,12 +53,16 @@ const getBreadcrumbUrls = (url: string, content: string): Array<string> => {
 
 // Forumotion answers a forum id that does not exist with the site-wide feed, and its page with
 // a canonical link naming that id. Only the breadcrumb leaves the made-up forum out.
-export const getForumotionPage = (url: string, content: string | undefined): ForumotionPage => {
+export const getForumotionPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): ForumotionPage => {
   if (!content) {
     return { kind: 'home' }
   }
 
-  const urls = getBreadcrumbUrls(url, content)
+  const urls = getBreadcrumbUrls(url, content, resolveUrlFn)
   const lastPage = forumotion.pages.readUrl(urls.at(-1) ?? '', { isAnyHost: true })
 
   if (lastPage?.key === 'forum') {
@@ -78,8 +89,8 @@ export const forumotionHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isForumotionHtml }, url)
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getForumotionPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getForumotionPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

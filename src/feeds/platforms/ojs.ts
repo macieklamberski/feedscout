@@ -1,8 +1,16 @@
 import { isAnyOf } from 'trousse'
 import { ojs } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasMarker,
+  hasMetaContent,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles.
@@ -20,16 +28,24 @@ export const isOjsHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('OJSSID')
 }
 
-const readComponentUrl = (href: string | undefined) => {
-  return ojs.pages.readUrl(href ?? '', { isAnyHost: true })
+const readComponentUrl = (componentUrl: string | undefined) => {
+  return ojs.pages.readUrl(componentUrl ?? '', { isAnyHost: true })
 }
 
 // OJS loads its theme stylesheets through the component router under the journal's root.
-export const getOjsPage = (content: string | undefined): OjsPage | undefined => {
+export const getOjsPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): OjsPage | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const stylesheet = findElement(content, (element) => {
-    return element.name === 'link' && readComponentUrl(element.attribs.href) !== undefined
+    return (
+      element.name === 'link' &&
+      readComponentUrl(readLinkAttribute(element, 'href', readLink)) !== undefined
+    )
   })
-  const component = readComponentUrl(stylesheet?.attribs.href)
+  const component = readComponentUrl(readLinkAttribute(stylesheet, 'href', readLink))
 
   if (!component) {
     return
@@ -48,16 +64,16 @@ export const getOjsPage = (content: string | undefined): OjsPage | undefined => 
 }
 
 export const ojsHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders }, url)) {
       return false
     }
 
-    return getOjsPage(content) !== undefined
+    return getOjsPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (_url, { content } = {}) => {
-    const page = getOjsPage(content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getOjsPage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

@@ -1,8 +1,9 @@
 import { isHostOf, parseUrl } from 'trousse'
 import { cocolog } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,7 +11,11 @@ export type CocologPage = { blog: string }
 
 const feeds = withHintLabels(cocolog.feeds)
 
-const getCocologPage = (url: string, content: string | undefined): CocologPage | undefined => {
+const getCocologPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): CocologPage | undefined => {
   const parsedUrl = parseUrl(url)
   // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
   const urlPage = cocolog.pages.readUrl(url)
@@ -25,8 +30,8 @@ const getCocologPage = (url: string, content: string | undefined): CocologPage |
 
   // One account hosts several blogs, each under its own path, and the home page names only one
   // of them, in its feed links.
-  const readFeedBlog = (href: string | undefined): string | undefined => {
-    const feedUrl = parseUrl(href, url)
+  const readFeedBlog = (link: string | undefined): string | undefined => {
+    const feedUrl = parseUrl(link)
 
     if (!feedUrl || !isHostOf(feedUrl, parsedUrl.hostname)) {
       return
@@ -41,14 +46,15 @@ const getCocologPage = (url: string, content: string | undefined): CocologPage |
     return feed.values.blog
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
     }
 
-    return readFeedBlog(element.attribs.href) !== undefined
+    return readFeedBlog(readLinkAttribute(element, 'href', readLink)) !== undefined
   })
-  const linkedBlog = readFeedBlog(link?.attribs.href)
+  const linkedBlog = readFeedBlog(readLinkAttribute(link, 'href', readLink))
 
   if (!linkedBlog) {
     return
@@ -58,12 +64,12 @@ const getCocologPage = (url: string, content: string | undefined): CocologPage |
 }
 
 export const cocologHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
-    return getCocologPage(url, content) !== undefined
+  match: (url, { content, resolveUrlFn } = {}) => {
+    return getCocologPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getCocologPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getCocologPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -2,22 +2,29 @@ import { isAnyOf } from 'trousse'
 import { steam } from 'urlatlas'
 import { steam as steamFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getMetaContent, hasClass } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getMetaLink,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson } from '../utils.js'
 
 const platform = 'steam'
 
-const findAppIcon = (content: string | undefined): string | undefined => {
+const findAppIcon = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const image = findElement(content, (element) => {
     return (
       element.name === 'img' &&
       hasClass(element.parent, 'apphub_AppIcon') &&
-      Boolean(element.attribs.src)
+      readLinkAttribute(element, 'src', readLink) !== undefined
     )
   })
 
-  return image?.attribs.src
+  return readLinkAttribute(image, 'src', readLink)
 }
 
 const getIconUrl = (image: string): string => {
@@ -31,8 +38,9 @@ export const steamHandler: PlatformHandler = {
   },
 
   // Age-gated store pages and store app news pages carry no app icon in their markup.
-  resolve: (url, { content } = {}) => {
-    const appIcon = findAppIcon(content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const readLink = createReadLink(url, resolveUrlFn)
+    const appIcon = findAppIcon(content, readLink)
 
     if (appIcon) {
       return [{ uri: getIconUrl(appIcon) }]
@@ -42,7 +50,7 @@ export const steamHandler: PlatformHandler = {
 
     // A group page carries the group avatar in its preview image.
     if (page?.key === 'group') {
-      const avatar = getMetaContent(content ?? '', 'og:image')
+      const avatar = getMetaLink(content ?? '', 'og:image', readLink)
 
       if (!avatar) {
         return []

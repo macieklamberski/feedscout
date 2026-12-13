@@ -1,8 +1,9 @@
 import { isHostOf, parseUrl } from 'trousse'
 import { tischtennislive } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: dates, documents, news, tournaments.
@@ -19,14 +20,16 @@ const feeds = withHintLabels(tischtennislive.feeds)
 export const getTischtennislivePage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
 ): TischtennislivePage | undefined => {
   if (!tischtennislive.pages.readUrl(url)) {
     return
   }
 
   const hostname = parseUrl(url)?.hostname ?? ''
-  const readLink = (href: string | undefined) => {
-    const linkUrl = parseUrl(href, url)
+  const readLink = createReadLink(url, resolveUrlFn)
+  const readFeedLink = (href: string | undefined) => {
+    const linkUrl = parseUrl(href)
 
     if (!linkUrl || !isHostOf(linkUrl, hostname)) {
       return
@@ -41,9 +44,12 @@ export const getTischtennislivePage = (
     return feed
   }
   const link = findElement(content, (element) => {
-    return element.name === 'a' && readLink(element.attribs.href) !== undefined
+    return (
+      element.name === 'a' &&
+      readFeedLink(readLinkAttribute(element, 'href', readLink)) !== undefined
+    )
   })
-  const feed = readLink(link?.attribs.href)
+  const feed = readFeedLink(readLinkAttribute(link, 'href', readLink))
 
   if (feed?.key === 'group') {
     return { kind: 'group', group: feed.values.group }
@@ -61,8 +67,8 @@ export const tischtennisliveHandler: PlatformHandler = {
     return tischtennislive.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getTischtennislivePage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getTischtennislivePage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

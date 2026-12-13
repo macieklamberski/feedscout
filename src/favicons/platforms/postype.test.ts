@@ -88,6 +88,14 @@ describe('postypeHandler', () => {
         )
       })
 
+      it('should return a ref to the channel when the page carries a protocol-relative placeholder', () => {
+        const value = 'https://www.postype.com/@example'
+        const content = channelPageWithoutAvatar.replace('https://', '//')
+        const expected = [createRef(value)]
+
+        expect(postypeHandler.resolve(value, { content })).toEqual(expected)
+      })
+
       it('should return a ref to the channel when the page has no og:image', () => {
         const value = 'https://www.postype.com/@example'
         const expected = [createRef(value)]

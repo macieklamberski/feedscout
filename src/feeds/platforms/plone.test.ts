@@ -197,6 +197,20 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, subPathSiteHtml)).toEqual(expected)
   })
 
+  it('should return the site for a root under a sub-path with a protocol-relative portal url', () => {
+    const value = 'https://example.org/agency'
+    const html = subPathSiteHtml.replace(
+      'data-portal-url="https://example.org/agency"',
+      'data-portal-url="//example.org/agency"',
+    )
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
+    }
+
+    expect(getPlonePage(value, html)).toEqual(expected)
+  })
+
   it('should return the site for a view of the root context', () => {
     const value = 'https://example.org/agency/folder_contents'
     const html = searchHtml.replace('template-search', 'template-folder_contents')
@@ -370,13 +384,26 @@ describe('ploneHandler', () => {
       expect(folderFeed).toEqual(expected)
     })
 
-    it('should return nothing for a folder whose context URL is not absolute', async () => {
+    it('should resolve a relative folder context URL against the page', async () => {
       const value = 'https://example.org/news/region-news'
       const content = collectionHtml.replace(
         'data-base-url="https://example.org/news/region-news"',
         'data-base-url="news/region-news"',
       )
-      const expected: Array<DiscoverUriEntry> = []
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/news/news/region-news/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/news/news/region-news/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/news/news/region-news/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
 
       expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })

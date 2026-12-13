@@ -111,6 +111,15 @@ const createUrlSteps = (hooks: DiscoverUrlHooks, fallbackResolveUrlFn: ResolveUr
   return { repair, resolve }
 }
 
+// The repair step alone, for the URL a caller passes in, which has no base to resolve against.
+export const composeRepairUrlFn = (hooks: DiscoverUrlHooks): RepairUrlFn => {
+  const { repair } = createUrlSteps(hooks, defaultResolveUrlFn)
+
+  return (url, baseUrl) => {
+    return repair(url, baseUrl)
+  }
+}
+
 // Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
 export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
   const { repair, resolve } = createUrlSteps(hooks, defaultResolveUrlFn)

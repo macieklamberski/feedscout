@@ -25,6 +25,9 @@ export type PageMarkers = {
   headers?: (headers: Headers) => boolean
 }
 
+// A link the page or a response writes, read against one base through the caller's url hooks.
+export type ReadLinkFn = (value: string | undefined) => string | undefined
+
 type ProcessConcurrentlyOptions = {
   concurrency: number
   shouldStop?: () => boolean
@@ -48,6 +51,29 @@ export const repairAndResolveUrl = (
   resolveUrlFn: ResolveUrlFn | undefined,
 ): string | undefined => {
   return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+}
+
+// The one reader a handler takes every link of its page or response through, so no link skips the
+// caller's url hooks.
+export const createReadLink = (
+  baseUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn | undefined,
+): ReadLinkFn => {
+  return (value) => {
+    if (!value) {
+      return
+    }
+
+    return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
+  }
+}
+
+export const readLinkAttribute = (
+  element: Element | undefined,
+  name: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  return readLink(element?.attribs[name])
 }
 
 // An encoded slash belongs to its part, so the raw spelling splits before it decodes.
@@ -289,6 +315,14 @@ export const getMetaContent = (content: string, name: string): string | undefine
   return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }
 
+export const getMetaLink = (
+  content: string,
+  name: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  return readLink(getMetaContent(content, name))
+}
+
 // An http or https URL printed in raw text, as in an attribute, a script or a JSON value. It ends
 // at whitespace, a quote, an angle bracket or a backslash.
 const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
@@ -298,9 +332,11 @@ const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
 export const findTextUrlValue = <T>(
   content: string | undefined,
   read: (url: string) => T | undefined,
+  resolveUrlFn?: ResolveUrlFn,
 ): T | undefined => {
-  for (const [url] of content?.matchAll(textUrlRegex) ?? []) {
-    const value = read(url)
+  for (const [textUrl] of content?.matchAll(textUrlRegex) ?? []) {
+    const url = repairAndResolveUrl(textUrl, undefined, resolveUrlFn)
+    const value = url ? read(url) : undefined
 
     if (value !== undefined) {
       return value

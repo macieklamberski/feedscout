@@ -1,8 +1,9 @@
 import { execOn, parseUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, hasMarker } from '../../common/utils.js'
+import { createReadLink, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -27,6 +28,7 @@ export const isGnuboardHeaders = (headers: Headers): boolean => {
 export const getGnuboardPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
 ): GnuboardPage | undefined => {
   const board = execOn(boardVariableRegex, content)?.[1]
   const page = gnuboard.pages.readUrl(url, { isAnyHost: true })
@@ -48,7 +50,7 @@ export const getGnuboardPage = (
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
-  const installPath = parseUrl(installUrl, url)?.pathname
+  const installPath = parseUrl(createReadLink(url, resolveUrlFn)(installUrl))?.pathname
 
   if (!installPath) {
     return
@@ -64,16 +66,16 @@ export const getGnuboardPage = (
 }
 
 export const gnuboardHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (!hasMarker(content, headers, { headers: isGnuboardHeaders }, url)) {
       return false
     }
 
-    return getGnuboardPage(url, content) !== undefined
+    return getGnuboardPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getGnuboardPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getGnuboardPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

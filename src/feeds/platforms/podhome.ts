@@ -1,8 +1,8 @@
-import { parseUrl } from 'trousse'
 import { podhome } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElements } from '../../common/utils.js'
+import { createReadLink, findElements, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,22 +14,27 @@ const assetPath = 'cdn.podhome.fm/servesite'
 
 const feeds = withHintLabels(podhome.feeds)
 
-const getPodhomePage = (url: string, content: string | undefined): PodhomePage | undefined => {
+const getPodhomePage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): PodhomePage | undefined => {
   if (!content?.includes(assetPath)) {
     return
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      Boolean(element.attribs.href)
+      readLinkAttribute(element, 'href', readLink) !== undefined
     )
   })
   const feedIds: Array<string> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)?.href ?? ''
+    const feedUrl = readLinkAttribute(link, 'href', readLink) ?? ''
     const feedId = podhome.feeds.readUrl(feedUrl)?.values.feedId
 
     if (feedId) {
@@ -45,12 +50,12 @@ const getPodhomePage = (url: string, content: string | undefined): PodhomePage |
 }
 
 export const podhomeHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
-    return getPodhomePage(url, content) !== undefined
+  match: (url, { content, resolveUrlFn } = {}) => {
+    return getPodhomePage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPodhomePage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getPodhomePage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

@@ -4,6 +4,7 @@ import {
   type DiscoverInputObject,
   type DiscoverMethod,
   type DiscoverMethodsConfigDefaults,
+  type DiscoverOnErrorFn,
   type DiscoverOptionsInternal,
   type DiscoverResult,
   type DiscoverStep,
@@ -17,6 +18,7 @@ import {
   toPositiveInteger,
   withTextBody,
 } from '../utils.js'
+import { composeRepairUrlFn } from './defaults.js'
 import {
   attempt,
   htmlAcceptHeader,
@@ -31,8 +33,8 @@ import {
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
-const getDedupeKey = (uri: string): string => {
-  return normalizeUrl(uri, { sortQueryParams: true })
+const getDedupeKey = (matchedUri: string): string => {
+  return normalizeUrl(matchedUri, { sortQueryParams: true })
 }
 
 const runDiscover = async <TValid>(
@@ -43,7 +45,9 @@ const runDiscover = async <TValid>(
   const {
     methods,
     extractFn,
+    repairUrlFn,
     resolveUrlFn,
+    matchUrlFn,
     resolveSiteUrlFn,
     ignoredExtensions,
     acceptHeader,
@@ -58,6 +62,16 @@ const runDiscover = async <TValid>(
   } = options
   const fetchFn = withTextBody(options.fetchFn)
 
+  // Results compare by the URL the caller's matchUrlFn gives. A matchUrlFn that throws leaves the
+  // URL as it arrived.
+  const readMatchUrl = (url: string): string => {
+    if (!matchUrlFn) {
+      return url
+    }
+
+    return attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
+  }
+
   const reportStep = (step: DiscoverStep): void => {
     const url = 'url' in step ? step.url : undefined
 
@@ -71,20 +85,30 @@ const runDiscover = async <TValid>(
   const safeMaxUris =
     maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
+  // The caller's repair runs on the input URL too.
+  const repairInputUrlFn = composeRepairUrlFn({ repairUrlFn, onError })
+
   // Normalize input: string → fetch URL, object → use provided content.
   let hasInputFetchFailed = false
   const inputUrl = isString(input) ? input : undefined
   let requestedUrl: string | undefined
 
   if (inputUrl) {
-    requestedUrl = resolveInputUrl(inputUrl)
+    requestedUrl = resolveInputUrl(inputUrl, repairInputUrlFn)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  const sourceInput = await normalizeInput(input, fetchFn, (error, context) => {
+  const onInputError: DiscoverOnErrorFn = (error, context) => {
     hasInputFetchFailed = true
     reportError(onError, error, context)
-  })
+  }
+  const sourceInput = await normalizeInput(
+    input,
+    fetchFn,
+    onInputError,
+    htmlAcceptHeader,
+    repairInputUrlFn,
+  )
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
@@ -168,7 +192,7 @@ const runDiscover = async <TValid>(
       siteInput?.content ? siteInput.url : undefined,
     ]
       .filter((url) => url !== undefined)
-      .map(stripHash),
+      .map((url) => stripHash(readMatchUrl(url))),
   )
   const methodGroups: Array<{ method: DiscoverMethod; entries: Array<DiscoverUriEntry> }> = []
   let remaining = safeMaxUris
@@ -194,13 +218,13 @@ const runDiscover = async <TValid>(
       .map((entry) => {
         return normalizeUriEntry(entry, resolveUrlFn, baseUrl, onError, ignoredExtensions)
       })
-      .map((entry) => (entry ? omitReadPages(entry, readPageUrls) : undefined))
+      .map((entry) => (entry ? omitReadPages(entry, readPageUrls, readMatchUrl) : undefined))
       .filter((entry) => entry !== undefined)
 
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map(getDedupeKey)
+      const keys = coerceArray(entry.uri).map((uri) => getDedupeKey(readMatchUrl(uri)))
 
       if (keys.some((key) => seen.has(key))) {
         return false

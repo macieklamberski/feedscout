@@ -1,8 +1,9 @@
 import { isLooseMatch } from 'trousse'
 import { prlog } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -23,7 +24,11 @@ export const parsePrlogUrl = (url: string): PrlogUrl | undefined => {
 
 // The pressroom id answers in any case, and the page's feed alternate spells it as registered,
 // so `/door_renew/` links `/Door_Renew/latest.xml`.
-export const getPrlogPage = (url: string, content: string | undefined): PrlogPage | undefined => {
+export const getPrlogPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): PrlogPage | undefined => {
   const parsed = parsePrlogUrl(url)
 
   if (!parsed) {
@@ -37,7 +42,8 @@ export const getPrlogPage = (url: string, content: string | undefined): PrlogPag
       element.attribs.type === 'application/rss+xml'
     )
   })
-  const linked = parsePrlogUrl(link?.attribs.href ?? '')
+  const linkUrl = readLinkAttribute(link, 'href', createReadLink(url, resolveUrlFn))
+  const linked = parsePrlogUrl(linkUrl ?? '')
 
   if (linked && isLooseMatch(linked.pressroomId, parsed.pressroomId)) {
     return linked
@@ -51,8 +57,8 @@ export const prlogHandler: PlatformHandler = {
     return parsePrlogUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPrlogPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getPrlogPage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

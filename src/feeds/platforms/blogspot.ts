@@ -2,7 +2,7 @@ import { blogspot } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, post-comments, posts.
@@ -22,12 +22,13 @@ export const isBlogspotHtml = (
   url?: string,
   resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false
     }
 
-    const scriptUrl = repairAndResolveUrl(element.attribs.src ?? '', url, resolveUrlFn)
+    const scriptUrl = readLinkAttribute(element, 'src', readLink)
 
     return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
   })
@@ -35,12 +36,7 @@ export const isBlogspotHtml = (
   return script !== undefined
 }
 
-const readPostId = (
-  href: string | undefined,
-  url: string,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
-  const feedUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
+const readPostId = (feedUrl: string | undefined): string | undefined => {
   const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
   if (feed?.key !== 'post-comments') {
@@ -70,11 +66,12 @@ export const getBlogspotPage = (
   }
 
   // The post id is not in the URL, so it is read from the comments feed link in the page.
+  const readLink = createReadLink(url, resolveUrlFn)
   const commentsFeedLink = findElement(content, (element) => {
-    return readPostId(element.attribs.href, url, resolveUrlFn) !== undefined
+    return readPostId(readLinkAttribute(element, 'href', readLink)) !== undefined
   })
 
-  return { kind: 'post', postId: readPostId(commentsFeedLink?.attribs.href, url, resolveUrlFn) }
+  return { kind: 'post', postId: readPostId(readLinkAttribute(commentsFeedLink, 'href', readLink)) }
 }
 
 export const blogspotHandler: PlatformHandler = {

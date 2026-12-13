@@ -1,21 +1,29 @@
 import { wix } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  hasMarker,
+  hasMetaContent,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 const feeds = withHintLabels(wix.feeds)
 
-export const isWixHtml = (content: string): boolean => {
+export const isWixHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
   if (hasMetaContent(content, 'generator', 'Wix.com')) {
     return true
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' && wix.pages.readUrl(element.attribs.src ?? '')?.key === 'asset'
-    )
+    const src = readLinkAttribute(element, 'src', readLink)
+
+    return element.name === 'script' && wix.pages.readUrl(src ?? '')?.key === 'asset'
   })
 
   return script !== undefined
@@ -32,8 +40,10 @@ const readWixPage = (url: string) => {
 }
 
 export const wixHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isWixHtml, headers: isWixHeaders }, url)) {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
+    const markers = { html: isWixHtml, headers: isWixHeaders }
+
+    if (!hasMarker(content, headers, markers, url, resolveUrlFn)) {
       return false
     }
 

@@ -3,7 +3,7 @@ import { smf } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board.
@@ -49,13 +49,13 @@ const getBoardId = (
     return element.name === 'link' && element.attribs.rel === 'index'
   })
 
-  const href = indexLink?.attribs.href
+  const href = readLinkAttribute(indexLink, 'href', createReadLink(url, resolveUrlFn))
 
   if (!href) {
     return
   }
 
-  return readBoardId(repairAndResolveUrl(href, url, resolveUrlFn))
+  return readBoardId(href)
 }
 
 const getSmfPage = (
@@ -70,7 +70,7 @@ const getSmfPage = (
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const script = smf.pages.readUrl(repairAndResolveUrl(scriptUrl, url, resolveUrlFn) ?? '', {
+  const script = smf.pages.readUrl(createReadLink(url, resolveUrlFn)(scriptUrl) ?? '', {
     isAnyHost: true,
   })
 

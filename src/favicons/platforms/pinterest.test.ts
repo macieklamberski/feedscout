@@ -99,6 +99,20 @@ describe('pinterestHandler', () => {
         expect(result).toHaveLength(0)
       })
 
+      it('should return empty array for a protocol-relative default avatar', () => {
+        const html = createPageHtml({
+          '1': {
+            username: 'alice',
+            image_xlarge_url: '//s.pinimg.com/images/user/default_280.png',
+          },
+        })
+        const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {
+          content: html,
+        })
+
+        expect(result).toHaveLength(0)
+      })
+
       it('should return empty array when image_xlarge_url is missing', () => {
         const html = createPageHtml({ '1': { username: 'alice' } })
         const result = pinterestHandler.resolve('https://www.pinterest.com/alice/', {

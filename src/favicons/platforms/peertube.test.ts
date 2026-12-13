@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import type { DiscoverRef, FetchFn } from '../../common/types.js'
 import type { FaviconEnricherContext } from '../types.js'
 import { peertubeEnricher, peertubeHandler } from './peertube.js'
@@ -146,6 +147,22 @@ describe('peertubeEnricher', () => {
       expect(await peertubeEnricher(ref, context)).toEqual([
         'https://example.com/lazy-static/avatars/1500.png',
       ])
+    })
+
+    it('should resolve the avatar path through resolveUrlFn', async () => {
+      const ref = createRef('https://example.com/c/news', 'c/news')
+      const context: FaviconEnricherContext = {
+        ...createContext({ 'https://example.com/api/v1/video-channels/news': channelAvatars }),
+        resolveUrlFn: (url, baseUrl) => {
+          return resolveUrl(
+            url,
+            baseUrl?.replace('https://example.com/', 'https://cdn.example.com/'),
+          )
+        },
+      }
+      const expected = ['https://cdn.example.com/lazy-static/avatars/1500.png']
+
+      expect(await peertubeEnricher(ref, context)).toEqual(expected)
     })
 
     it('should resolve account avatar from API', async () => {

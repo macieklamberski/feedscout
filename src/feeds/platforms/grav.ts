@@ -3,11 +3,12 @@ import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  createReadLink,
   findElement,
   getCookieNames,
   hasMarker,
   hasMetaContent,
-  repairAndResolveUrl,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -25,16 +26,14 @@ export const isGravHtml = (content: string, url?: string, resolveUrlFn?: Resolve
     return true
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const asset = findElement(content, (element) => {
     if (!assetTags.includes(element.name)) {
       return false
     }
 
-    const assetUrl = repairAndResolveUrl(
-      element.attribs.href ?? element.attribs.src ?? '',
-      url,
-      resolveUrlFn,
-    )
+    const assetUrl =
+      readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 
     return grav.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })

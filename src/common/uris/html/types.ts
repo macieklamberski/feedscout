@@ -1,7 +1,8 @@
-import type { LinkSelector, Pattern } from '../../types.js'
+import type { LinkSelector, Pattern, ResolveUrlFn } from '../../types.js'
 
 export type HtmlMethodOptions = {
   baseUrl?: string
+  resolveUrlFn?: ResolveUrlFn
   linkSelectors: Array<LinkSelector>
   anchorUris: Array<Pattern>
   // Matched against the href's pathname only (not the query), so a feed path embedded in a

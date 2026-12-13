@@ -4,11 +4,12 @@ import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  createReadLink,
   findElement,
   hasClass,
   hasMarker,
   hasMetaContent,
-  repairAndResolveUrl,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -62,7 +63,7 @@ export const getLemmyPage = (
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
-  const feedUrl = repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn)
+  const feedUrl = readLinkAttribute(link, 'href', createReadLink(url, resolveUrlFn))
   const linkSort = feedUrl
     ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
     : undefined

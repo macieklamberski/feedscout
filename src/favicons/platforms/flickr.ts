@@ -2,7 +2,7 @@ import { execOn, isAnyOf } from 'trousse'
 import { flickr } from 'urlatlas'
 import { flickr as flickrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { type Element, findElement, hasClass, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, type Element, findElement, hasClass } from '../../common/utils.js'
 
 const backgroundImageRegex = /background-image:\s*url\(\s*["']?([^)"'#]+)/i
 
@@ -23,7 +23,7 @@ export const flickrHandler: PlatformHandler = {
     // The page owner's 300x300 buddyicon.
     const avatar = findElement(content, isOwnerAvatar)
     const src = execOn(backgroundImageRegex, avatar?.attribs.style)?.[1]
-    const uri = src ? repairAndResolveUrl(src, url, resolveUrlFn) : undefined
+    const uri = createReadLink(url, resolveUrlFn)(src)
 
     if (!uri || flickrFavicons.readUrl(uri)?.key !== 'icon') {
       return []

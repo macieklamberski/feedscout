@@ -3,7 +3,7 @@ import { jugem } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -16,12 +16,8 @@ const domains = jugem.hosts.tenant
 
 const feeds = withHintLabels(jugem.feeds)
 
-const isJugemAsset = (
-  assetUrl: string | undefined,
-  url: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  const resolvedUrl = repairAndResolveUrl(assetUrl ?? '', url, resolveUrlFn) ?? ''
+const isJugemAsset = (assetUrl: string | undefined): boolean => {
+  const resolvedUrl = assetUrl ?? ''
 
   if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
     return true
@@ -38,13 +34,14 @@ export const isJugemHtml = (
   url?: string,
   resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
-      return isJugemAsset(element.attribs.href, url, resolveUrlFn)
+      return isJugemAsset(readLinkAttribute(element, 'href', readLink))
     }
 
     if (element.name === 'script') {
-      return isJugemAsset(element.attribs.src, url, resolveUrlFn)
+      return isJugemAsset(readLinkAttribute(element, 'src', readLink))
     }
 
     return false

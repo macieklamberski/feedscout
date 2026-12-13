@@ -188,10 +188,15 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage('http://[', unparsableBaseHtml)).toBeUndefined()
   })
 
-  it('should return undefined for a base href that takes no relative path', () => {
+  it('should return the origin for a base href the url hooks refuse', () => {
     const value = journal3Html.replace('https://example.com/', 'mailto:shop@example.com')
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+      version: 'journal3',
+    }
 
-    expect(getOpencartJournalPage('https://example.com/', value)).toBeUndefined()
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
   })
 })
 

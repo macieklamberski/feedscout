@@ -2,7 +2,7 @@ import { estranky } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -18,17 +18,15 @@ export const isEstrankyHtml = (
   url?: string,
   resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const asset = findElement(content, (element) => {
     if (!assetTags.includes(element.name)) {
       return false
     }
 
     // A template loads some assets by a protocol-relative url.
-    const assetUrl = repairAndResolveUrl(
-      element.attribs.href ?? element.attribs.src ?? '',
-      url,
-      resolveUrlFn,
-    )
+    const assetUrl =
+      readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 
     return estranky.pages.readUrl(assetUrl ?? '')?.key === 'asset'
   })
@@ -39,16 +37,23 @@ export const isEstrankyHtml = (
 // A slice template on a custom domain links the home page slice on the Estranky subdomain.
 // An eOldal slice template links its `eoldal.hu` subdomain, which no longer resolves, so its
 // slices stay on the page's origin.
-const getSliceUrl = (url: string, content: string | undefined): string => {
+const getSliceUrl = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): string => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const anchor = findElement(content, (element) => {
     if (element.name !== 'a' || element.attribs.rel !== 'feedurl') {
       return false
     }
 
-    return estranky.pages.readUrl(element.attribs.href ?? '')?.key === 'site'
+    const href = readLinkAttribute(element, 'href', readLink)
+
+    return estranky.pages.readUrl(href ?? '')?.key === 'site'
   })
 
-  return anchor?.attribs.href ?? url
+  return readLinkAttribute(anchor, 'href', readLink) ?? url
 }
 
 export const estrankyHandler: PlatformHandler = {
@@ -67,9 +72,9 @@ export const estrankyHandler: PlatformHandler = {
 
   // A site serves the article feeds, the Web Slice feeds or both, by its template, and answers
   // 404 on a set it lacks. Its `photos.xml` and `comments.xml` links serve the posts feed.
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const siteFeeds = feeds.forSite(url)
-    const sliceFeeds = feeds.forSite(getSliceUrl(url, content))
+    const sliceFeeds = feeds.forSite(getSliceUrl(url, content, resolveUrlFn))
 
     if (!siteFeeds || !sliceFeeds) {
       return []

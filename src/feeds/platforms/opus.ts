@@ -5,10 +5,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
+  createReadLink,
   findElements,
   hasMarker,
   isRootOfPage,
-  repairAndResolveUrl,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -32,12 +33,13 @@ const getLinkedFeedUrl = (
 ): string | undefined => {
   const { host, href } = parsedUrl
   const feedPath = `${rootPath}/rss/index/index/`
+  const readLink = createReadLink(href, resolveUrlFn)
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
-    const feedUrl = parseUrl(repairAndResolveUrl(link.attribs.href ?? '', href, resolveUrlFn))
+    const feedUrl = parseUrl(readLinkAttribute(link, 'href', readLink))
 
     if (!feedUrl) {
       continue
@@ -68,7 +70,10 @@ export const getOpusPage = (
   }
 
   const assetRoot = execOn(assetRootRegex, content)?.[1]
-  const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
+  const assetRootUrl =
+    assetRoot === undefined
+      ? undefined
+      : parseUrl(createReadLink(url, resolveUrlFn)(`${assetRoot}/`))
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
     return

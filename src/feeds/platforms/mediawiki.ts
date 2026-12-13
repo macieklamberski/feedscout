@@ -3,7 +3,7 @@ import { mediawiki } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
@@ -22,17 +22,18 @@ const getRsdUrl = (
   url: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
       return false
     }
 
-    const rsdUrl = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn)
+    const rsdUrl = readLinkAttribute(element, 'href', readLink)
 
     return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn)
+  return readLinkAttribute(link, 'href', readLink)
 }
 
 export const isMediawikiHtml = (

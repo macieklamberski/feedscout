@@ -105,6 +105,18 @@ describe('producthuntHandler', () => {
       expect(producthuntHandler.resolve(value, { content: topicPage })).toEqual(expected)
     })
 
+    it('should return a protocol-relative topic image cropped to a square', () => {
+      const value = 'https://www.producthunt.com/topics/productivity'
+      const content = topicPage.replace('https://', '//')
+      const expected = [
+        {
+          uri: 'https://ph-files.imgix.net/5e906c86-5776-4ef0-9841-2b76dea8e255.jpeg?fit=crop&w=256&h=256',
+        },
+      ]
+
+      expect(producthuntHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return empty array for the generic share image on a topic page', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 

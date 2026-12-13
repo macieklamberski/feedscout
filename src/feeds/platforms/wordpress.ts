@@ -8,7 +8,13 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, hasClass } from '../../common/utils.js'
+import {
+  createReadLink,
+  digitsRegex,
+  findElement,
+  hasClass,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: author, category, comments, post-comments, posts, tag.
@@ -133,17 +139,20 @@ const readWordpressPage = (url: string) => {
 }
 
 export const wordpressHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
+  match: (url, { content, resolveUrlFn } = {}) => {
     if (!readWordpressPage(url)) {
       return false
     }
 
     // An unregistered {name}.home.blog redirects to home.blog, whose every page links its feed.
+    const readLink = createReadLink(url, resolveUrlFn)
     const platformFeedLink = findElement(content, (element) => {
+      const href = readLinkAttribute(element, 'href', readLink)
+
       return (
         element.name === 'link' &&
         element.attribs.rel === 'alternate' &&
-        wordpress.pages.readUrl(element.attribs.href ?? '')?.key === 'platform-feed'
+        wordpress.pages.readUrl(href ?? '')?.key === 'platform-feed'
       )
     })
 

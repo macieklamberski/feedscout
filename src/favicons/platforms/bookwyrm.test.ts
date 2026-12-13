@@ -140,12 +140,11 @@ describe('bookwyrmHandler', () => {
         expect(result).toHaveLength(0)
       })
 
-      it('should return empty array for an invalid avatar URL', () => {
-        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', {
-          content: invalidAvatarHtml,
-        })
+      it('should ask the actor JSON when the avatar URL is invalid', () => {
+        const value = 'https://books.example.com/user/reader'
+        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
-        expect(result).toHaveLength(0)
+        expect(bookwyrmHandler.resolve(value, { content: invalidAvatarHtml })).toEqual(expected)
       })
 
       it('should return empty array for a page outside a user', () => {

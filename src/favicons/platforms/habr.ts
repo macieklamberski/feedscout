@@ -1,7 +1,14 @@
 import { habr } from 'urlatlas'
 import { habr as habrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement, hasClass } from '../../common/utils.js'
+import {
+  createReadLink,
+  findDescendant,
+  findElement,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 const getCardClass = (url: string): string | undefined => {
   const page = habr.pages.readUrl(url)
@@ -20,7 +27,11 @@ const getCardClass = (url: string): string | undefined => {
   }
 }
 
-const findAvatarSrc = (content: string, cardClass: string): string | undefined => {
+const findAvatarUrl = (
+  content: string,
+  cardClass: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const card = findElement(content, (element) => hasClass(element, cardClass))
 
   if (!card) {
@@ -29,7 +40,7 @@ const findAvatarSrc = (content: string, cardClass: string): string | undefined =
 
   const image = findDescendant(card, (element) => element.name === 'img')
 
-  return image?.attribs.src
+  return readLinkAttribute(image, 'src', readLink)
 }
 
 export const habrHandler: PlatformHandler = {
@@ -37,14 +48,14 @@ export const habrHandler: PlatformHandler = {
     return getCardClass(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const cardClass = getCardClass(url)
 
     if (!cardClass || !content) {
       return []
     }
 
-    const avatar = findAvatarSrc(content, cardClass)
+    const avatar = findAvatarUrl(content, cardClass, createReadLink(url, resolveUrlFn))
 
     if (!avatar || habrFavicons.readUrl(avatar)?.key === 'placeholder') {
       return []

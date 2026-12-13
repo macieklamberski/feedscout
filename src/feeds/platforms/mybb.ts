@@ -1,12 +1,20 @@
-import { execOn, parseUrl } from 'trousse'
+import { execOn } from 'trousse'
 import { mybb } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasClass, hasMarker } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasClass,
+  hasMarker,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -28,10 +36,15 @@ export const isMybbHtml = (content: string): boolean => {
 }
 
 // The core breadcrumb ends with the thread's forum, and its page list sits in a nested div.
-const getBreadcrumbForumId = (url: string, content: string | undefined): string | undefined => {
+const getBreadcrumbForumId = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): string | undefined => {
   const navigation = findElement(content, (element) => {
     return element.name === 'div' && hasClass(element, 'navigation')
   })
+  const readLink = createReadLink(url, resolveUrlFn)
   let forumId: string | undefined
 
   for (const child of navigation?.children ?? []) {
@@ -39,7 +52,7 @@ const getBreadcrumbForumId = (url: string, content: string | undefined): string 
       continue
     }
 
-    const link = mybb.pages.readUrl(parseUrl(child.attribs.href ?? '', url)?.href ?? '', {
+    const link = mybb.pages.readUrl(readLinkAttribute(child, 'href', readLink) ?? '', {
       isAnyHost: true,
     })
 
@@ -53,23 +66,29 @@ const getBreadcrumbForumId = (url: string, content: string | undefined): string 
 
 // MyBB 1.8 prints the board URL as `rootpath`. Every MyBB script sits in the install
 // root, so on an older board the page's directory is the root.
-const getMybbPage = (url: string, content: string | undefined): MybbPage | undefined => {
+const getMybbPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): MybbPage | undefined => {
   const page = mybb.pages.readUrl(url, { isAnyHost: true })
 
   if (!page) {
     return
   }
 
-  const root = execOn(rootPathRegex, content)?.[1]
+  const rootPath = execOn(rootPathRegex, content)?.[1]
+  const root = createReadLink(url, resolveUrlFn)(rootPath)
   const { scheme, host, base = [] } = page.values
-  const site = (root && readPlatformSite(mybb.pages, root)) || { scheme, host, base }
+  const rootSite = root === undefined ? undefined : readPlatformSite(mybb.pages, root)
+  const site = rootSite ?? { scheme, host, base }
 
   if (page.key === 'forum') {
     return { site, forumId: page.values.forumId }
   }
 
   if (page.key === 'thread') {
-    return { site, forumId: getBreadcrumbForumId(url, content) }
+    return { site, forumId: getBreadcrumbForumId(url, content, resolveUrlFn) }
   }
 
   return { site }
@@ -80,8 +99,8 @@ export const mybbHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders }, url)
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getMybbPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getMybbPage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

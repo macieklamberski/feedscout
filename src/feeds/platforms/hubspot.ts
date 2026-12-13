@@ -3,7 +3,13 @@ import { hubspot } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  hasMarker,
+  hasMetaContent,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog.
@@ -21,10 +27,8 @@ const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR
 
 const feeds = withHintLabels(hubspot.feeds)
 
-const readFeedLink = (url: string, href: string | undefined, resolveUrlFn?: ResolveUrlFn) => {
-  return hubspot.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
-    isAnyHost: true,
-  })
+const readFeedLink = (feedUrl: string | undefined) => {
+  return hubspot.feeds.readUrl(feedUrl ?? '', { isAnyHost: true })
 }
 
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
@@ -34,15 +38,17 @@ const getBlogBase = (
   content: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): Array<string> | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      readFeedLink(url, element.attribs.href, resolveUrlFn)?.key === 'blog'
+      readFeedLink(readLinkAttribute(element, 'href', readLink))?.key === 'blog'
     )
   })
-  const feed = readFeedLink(url, link?.attribs.href, resolveUrlFn)
-  const feedUrl = parseUrl(repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn))
+  const linkUrl = readLinkAttribute(link, 'href', readLink)
+  const feed = readFeedLink(linkUrl)
+  const feedUrl = parseUrl(linkUrl)
   const pageUrl = parseUrl(url)
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {

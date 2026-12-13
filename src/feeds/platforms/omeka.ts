@@ -5,10 +5,12 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
+  createReadLink,
   type Element,
   findElement,
   hasMarker,
-  repairAndResolveUrl,
+  type ReadLinkFn,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -28,20 +30,18 @@ const feeds = withHintLabels(omeka.feeds)
 
 // Omeka Classic serves plugin views and core scripts from under the install root, as in
 // `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
-const readAsset = (
-  element: Element,
-  url: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): OmekaUrlPage | undefined => {
-  const href = element.name === 'script' ? element.attribs.src : element.attribs.href
-
-  if (!isAnyOf(element.name, ['link', 'script']) || !href) {
+const readAsset = (element: Element, readLink: ReadLinkFn): OmekaUrlPage | undefined => {
+  if (!isAnyOf(element.name, ['link', 'script'])) {
     return
   }
 
-  const asset = omeka.pages.readUrl(repairAndResolveUrl(href, url, resolveUrlFn) ?? '', {
-    isAnyHost: true,
-  })
+  const href = readLinkAttribute(element, element.name === 'script' ? 'src' : 'href', readLink)
+
+  if (!href) {
+    return
+  }
+
+  const asset = omeka.pages.readUrl(href, { isAnyHost: true })
 
   if (asset?.key !== 'asset') {
     return
@@ -55,15 +55,16 @@ const findAsset = (
   url: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): OmekaUrlPage | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const element = findElement(content, (element) => {
-    return readAsset(element, url, resolveUrlFn) !== undefined
+    return readAsset(element, readLink) !== undefined
   })
 
   if (!element) {
     return
   }
 
-  return readAsset(element, url, resolveUrlFn)
+  return readAsset(element, readLink)
 }
 
 export const isOmekaHtml = (

@@ -5,10 +5,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
+  createReadLink,
   findElements,
   getCookieNames,
   hasMarker,
-  repairAndResolveUrl,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -54,12 +55,13 @@ const getFeedUrl = (
     return feedUrl
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
-    const href = repairAndResolveUrl(link.attribs.href ?? '', url, resolveUrlFn)
+    const href = readLinkAttribute(link, 'href', readLink)
 
     if (href && isSameFeed(href, feedUrl)) {
       return href

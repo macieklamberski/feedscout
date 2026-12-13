@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { sleep } from 'trousse'
+import { normalizeUrl, sleep } from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import type { FeedResult } from '../../feeds/types.js'
 import locales from '../../locales.json' with { type: 'json' }
@@ -959,6 +959,25 @@ describe('discoverFeeds', () => {
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/popular/feed.xml'])
     })
+
+    it('should fetch the input URL as the caller repairUrlFn gives it', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const expected = 'https://example.com/blog'
+
+      await discoverFeeds('https://example.com/blog/legacy', {
+        methods: ['guess'],
+        fetchFn: recordingFetch,
+        repairUrlFn: (url) => url.replace('/legacy', ''),
+      })
+      const [inputUrl] = fetchedUrls
+
+      expect(inputUrl).toBe(expected)
+    })
   })
 
   describe('onError', () => {
@@ -1480,6 +1499,45 @@ describe('discoverFeeds', () => {
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
           url: 'https://example.com/feed.xml',
+          isValid: false,
+          method: 'html',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should deduplicate URIs that matchUrlFn gives as one', async () => {
+      const mockFetch = createMockFetch({})
+      const headers = new Headers({
+        Link: '</feed.xml>; rel="alternate"; type="application/rss+xml"',
+      })
+      const value = await discoverFeeds(
+        {
+          url: 'https://example.com',
+          content: '<link rel="alternate" type="application/rss+xml" href="/feed.xml/">',
+          headers,
+        },
+        {
+          methods: {
+            html: {
+              linkSelectors: [{ rel: 'alternate', types: ['application/rss+xml'] }],
+              anchorUris: [],
+              anchorIgnoredUris: [],
+              anchorLabels: [],
+            },
+            headers: {
+              linkSelectors: [{ rel: 'alternate', types: ['application/rss+xml'] }],
+            },
+          },
+          fetchFn: mockFetch,
+          matchUrlFn: (url) => normalizeUrl(url, { stripTrailingSlash: true }),
+          includeInvalid: true,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed.xml/',
           isValid: false,
           method: 'html',
         },

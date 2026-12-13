@@ -1,19 +1,40 @@
-import { getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
+import { getOrigin, getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
 import { civicplus } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasMarker,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: agenda-center, alert-center, blog, calendar, jobs, media-center, news-flash, pages, photo-gallery, real-estate.
 
 const feeds = withHintLabels(civicplus.feeds)
 
-export const isCivicplusHtml = (content: string): boolean => {
+// The layout scripts sit on the site's own host.
+export const isCivicplusHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: ResolveUrlFn,
+): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' && startsWithAnyOf(element.attribs.src, '/Areas/Layout/Assets/')
-    )
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = parseUrl(readLinkAttribute(element, 'src', readLink))
+
+    if (!scriptUrl || scriptUrl.origin !== getOrigin(url)) {
+      return false
+    }
+
+    return startsWithAnyOf(scriptUrl.pathname, '/Areas/Layout/Assets/')
   })
 
   return script !== undefined
@@ -34,8 +55,14 @@ const getModuleId = (content: string | undefined): string | undefined => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
+    return hasMarker(
+      content,
+      headers,
+      { html: isCivicplusHtml, headers: isCivicplusHeaders },
+      url,
+      resolveUrlFn,
+    )
   },
 
   resolve: (url, { content } = {}) => {

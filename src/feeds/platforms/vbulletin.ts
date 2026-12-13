@@ -1,8 +1,16 @@
 import { execOn, parseUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -23,18 +31,30 @@ const vbulletinLegacyFeeds = withHintLabels(vbulletinLegacy.feeds)
 // vBulletin 4 prints `clientscript/vbulletin-core.js` as an absolute URL under the forum root.
 // vBulletin 5 and 6 print `js/header-rollup-{version}.js` or `js/header-rollup.js?c={hash}`
 // relative to a `<base>` at the root.
-const getScriptSrc = (content: string | undefined, srcRegex: RegExp): string | undefined => {
+const getScriptSrc = (
+  content: string | undefined,
+  srcRegex: RegExp,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && srcRegex.test(element.attribs.src ?? '')
+    return (
+      element.name === 'script' && srcRegex.test(readLinkAttribute(element, 'src', readLink) ?? '')
+    )
   })
 
-  return script?.attribs.src
+  return readLinkAttribute(script, 'src', readLink)
 }
 
-export const isVbulletinHtml = (content: string): boolean => {
+export const isVbulletinHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: ResolveUrlFn,
+): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
+
   return (
-    getScriptSrc(content, coreScriptRegex) !== undefined ||
-    getScriptSrc(content, rollupScriptRegex) !== undefined
+    getScriptSrc(content, coreScriptRegex, readLink) !== undefined ||
+    getScriptSrc(content, rollupScriptRegex, readLink) !== undefined
   )
 }
 
@@ -68,18 +88,18 @@ const getRoot = (url: URL, key?: string): VbulletinRoot | undefined => {
 }
 
 // vBulletin 5 and 6 serve `external?type=rss2` and have no `external.php`.
-const getVbulletin5Page = (url: string, content: string | undefined): VbulletinPage | undefined => {
-  const rollupScriptSrc = getScriptSrc(content, rollupScriptRegex)
-
-  if (!rollupScriptSrc) {
-    return
-  }
-
+const getVbulletin5Page = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): VbulletinPage | undefined => {
   const baseElement = findElement(content, (element) => {
     return element.name === 'base'
   })
-  const baseUrl = parseUrl(baseElement?.attribs.href, url) ?? url
-  const rollupScriptUrl = parseUrl(rollupScriptSrc, baseUrl)
+  const baseUrl = readLinkAttribute(baseElement, 'href', createReadLink(url, resolveUrlFn)) ?? url
+  const rollupScriptUrl = parseUrl(
+    getScriptSrc(content, rollupScriptRegex, createReadLink(baseUrl, resolveUrlFn)),
+  )
 
   if (!rollupScriptUrl) {
     return
@@ -102,9 +122,14 @@ const getVbulletin5Page = (url: string, content: string | undefined): VbulletinP
 }
 
 // A rewritten page URL such as `/other-gps-systems.html` names no install root.
-const getVbulletin4Root = (parsedUrl: URL, content: string | undefined): VbulletinRoot => {
-  const coreScriptSrc = getScriptSrc(content, coreScriptRegex)
-  const coreScriptUrl = coreScriptSrc ? parseUrl(coreScriptSrc, parsedUrl) : undefined
+const getVbulletin4Root = (
+  parsedUrl: URL,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): VbulletinRoot => {
+  const coreScriptUrl = parseUrl(
+    getScriptSrc(content, coreScriptRegex, createReadLink(parsedUrl.href, resolveUrlFn)),
+  )
   const coreScriptRoot = coreScriptUrl ? getRoot(coreScriptUrl, 'asset') : undefined
 
   if (coreScriptRoot) {
@@ -117,14 +142,18 @@ const getVbulletin4Root = (parsedUrl: URL, content: string | undefined): Vbullet
   return getRoot(parsedUrl) ?? origin
 }
 
-const getVbulletinPage = (url: string, content: string | undefined): VbulletinPage | undefined => {
+const getVbulletinPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): VbulletinPage | undefined => {
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
     return
   }
 
-  const vbulletin5Page = getVbulletin5Page(url, content)
+  const vbulletin5Page = getVbulletin5Page(url, content, resolveUrlFn)
 
   if (vbulletin5Page) {
     return vbulletin5Page
@@ -135,18 +164,20 @@ const getVbulletinPage = (url: string, content: string | undefined): VbulletinPa
 
   return {
     version: 4,
-    root: getVbulletin4Root(parsedUrl, content),
+    root: getVbulletin4Root(parsedUrl, content, resolveUrlFn),
     forumId: page?.key === 'forum' ? page.values.forumId : undefined,
   }
 }
 
 export const vbulletinHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isVbulletinHtml, headers: isVbulletinHeaders }, url)
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
+    const markers = { html: isVbulletinHtml, headers: isVbulletinHeaders }
+
+    return hasMarker(content, headers, markers, url, resolveUrlFn)
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getVbulletinPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getVbulletinPage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

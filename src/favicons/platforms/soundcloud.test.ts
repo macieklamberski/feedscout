@@ -60,6 +60,20 @@ describe('soundcloudHandler', () => {
       expect(entries).toHaveLength(0)
     })
 
+    it('should return the avatar for a protocol-relative og:image', () => {
+      const value = `
+        <meta
+          property="og:image"
+          content="//i1.sndcdn.com/avatars-000012345678-abcdef-t500x500.jpg"
+        >
+      `
+      const expected = [{ uri: 'https://i1.sndcdn.com/avatars-000012345678-abcdef-t500x500.jpg' }]
+
+      const entries = soundcloudHandler.resolve('https://soundcloud.com/alice', { content: value })
+
+      expect(entries).toEqual(expected)
+    })
+
     it('should return empty array when content is missing', () => {
       expect(soundcloudHandler.resolve('https://soundcloud.com/alice')).toHaveLength(0)
     })

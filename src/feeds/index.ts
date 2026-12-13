@@ -23,6 +23,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const resolveUrlFn = composeResolveUrlFn(options)
+  const linkResolveUrlFn = composeLinkResolveUrlFn(options)
 
   return discover<TValid>(
     input,
@@ -40,11 +41,11 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       platform: {
         ...defaultPlatformOptions,
         matchUrlFn: options.matchUrlFn,
-        resolveUrlFn: composeLinkResolveUrlFn(options),
+        resolveUrlFn: linkResolveUrlFn,
       },
-      html: defaultHtmlOptions,
+      html: { ...defaultHtmlOptions, resolveUrlFn: linkResolveUrlFn },
       headers: defaultHeadersOptions,
-      guess: defaultGuessOptions,
+      guess: { ...defaultGuessOptions, resolveUrlFn: linkResolveUrlFn },
     },
   )
 }

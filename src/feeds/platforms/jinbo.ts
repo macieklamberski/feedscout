@@ -1,7 +1,8 @@
 import { jinbo } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, posts, responses, tag.
@@ -11,15 +12,20 @@ const feeds = withHintLabels(jinbo.feeds)
 
 // The site answers a blog under any case of its name, and its pages link the feed in the
 // blog's own case.
-const getFeedUsername = (content: string | undefined): string | undefined => {
+const getFeedUsername = (
+  content: string | undefined,
+  url: string,
+  resolveUrlFn?: ResolveUrlFn,
+): string | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      jinbo.feeds.readUrl(element.attribs.href ?? '')?.key === 'posts'
+      jinbo.feeds.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')?.key === 'posts'
     )
   })
-  const feed = jinbo.feeds.readUrl(link?.attribs.href ?? '')
+  const feed = jinbo.feeds.readUrl(readLinkAttribute(link, 'href', readLink) ?? '')
 
   if (feed?.key !== 'posts') {
     return
@@ -33,14 +39,17 @@ export const jinboHandler: PlatformHandler = {
     return jinbo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const page = jinbo.pages.readUrl(url)
 
     if (!page) {
       return []
     }
 
-    const values = { ...page.values, username: getFeedUsername(content) ?? page.values.username }
+    const values = {
+      ...page.values,
+      username: getFeedUsername(content, url, resolveUrlFn) ?? page.values.username,
+    }
     const { rawValues } = page
 
     if (page.key === 'category') {

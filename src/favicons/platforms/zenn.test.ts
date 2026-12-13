@@ -34,15 +34,23 @@ describe('zennHandler', () => {
         expect(await zennHandler.resolve('https://zenn.dev/p/acme', { content })).toHaveLength(0)
       })
 
+      it('should return empty array for a root-relative placeholder', async () => {
+        const content = createPage('/images/topic.png')
+
+        expect(await zennHandler.resolve('https://zenn.dev/topics/rust', { content })).toHaveLength(
+          0,
+        )
+      })
+
       it('should return empty array when og:image is missing', async () => {
         const content = '<html><head><title>alice | Zenn</title></head></html>'
 
         expect(await zennHandler.resolve('https://zenn.dev/alice', { content })).toHaveLength(0)
       })
 
-      it('should keep an og:image that is not an absolute URL as it is', async () => {
+      it('should resolve an og:image that is not an absolute URL against the page', async () => {
         const content = createPage('avatar.jpeg')
-        const expected = [{ uri: 'avatar.jpeg' }]
+        const expected = [{ uri: 'https://zenn.dev/avatar.jpeg' }]
 
         expect(await zennHandler.resolve('https://zenn.dev/alice', { content })).toEqual(expected)
       })

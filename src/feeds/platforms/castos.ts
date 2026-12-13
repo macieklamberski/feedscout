@@ -1,4 +1,5 @@
 import { castos } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findTextUrlValue } from '../../common/utils.js'
@@ -9,7 +10,11 @@ export type CastosPage = { kind: 'show'; slug: string; feedId?: string }
 
 const feeds = withHintLabels(castos.feeds)
 
-export const getCastosPage = (url: string, content: string | undefined): CastosPage | undefined => {
+export const getCastosPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): CastosPage | undefined => {
   const page = castos.pages.readUrl(url)
 
   if (!page) {
@@ -18,7 +23,11 @@ export const getCastosPage = (url: string, content: string | undefined): CastosP
 
   // The feed id is opaque, so it is read from the feed link every show page carries. The site feed
   // link reads as the same feed with no id, so it is skipped.
-  const feedId = findTextUrlValue(content, (href) => castos.feeds.readUrl(href)?.values.feedId)
+  const feedId = findTextUrlValue(
+    content,
+    (href) => castos.feeds.readUrl(href)?.values.feedId,
+    resolveUrlFn,
+  )
 
   return { kind: 'show', slug: page.values.slug, feedId }
 }
@@ -28,8 +37,8 @@ export const castosHandler: PlatformHandler = {
     return castos.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getCastosPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getCastosPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

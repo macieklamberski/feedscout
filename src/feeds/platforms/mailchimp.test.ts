@@ -42,6 +42,17 @@ describe('getMailchimpPage', () => {
     expect(getMailchimpPage(campaignUrl, content)).toEqual(expected)
   })
 
+  it('should return the list a campaign page links as its archive by a relative path', () => {
+    const value = '<a href="/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, value)).toEqual(expected)
+  })
+
   it('should return undefined for a campaign page without content', () => {
     expect(getMailchimpPage(campaignUrl, undefined)).toBeUndefined()
   })

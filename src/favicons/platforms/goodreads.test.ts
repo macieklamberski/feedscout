@@ -107,6 +107,13 @@ describe('goodreadsHandler', () => {
         expect(goodreadsHandler.resolve(value, { content: userPageWithoutPhoto })).toHaveLength(0)
       })
 
+      it('should return empty array for a user with a protocol-relative placeholder photo', () => {
+        const value = 'https://www.goodreads.com/user/show/10'
+        const content = userPageWithoutPhoto.replaceAll('https://', '//')
+
+        expect(goodreadsHandler.resolve(value, { content })).toHaveLength(0)
+      })
+
       it('should return empty array for a page without an avatar', () => {
         const value = 'https://www.goodreads.com/user/show/1'
 

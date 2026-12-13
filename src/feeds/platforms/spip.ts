@@ -1,12 +1,13 @@
 import { parseUrl } from 'trousse'
 import { spip } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles, author, keyword, section.
@@ -43,17 +44,23 @@ export const isSpipHeaders = (headers: Headers): boolean => {
 // Rewritten URLs such as `/Some-Title` name no id, and SPIP answers any id with a well-formed
 // empty feed, so those pages get the site feed alone. A rewritten URL with folders needs a
 // `<base href>` at the install root for its relative `spip.php` links to work.
-export const getSpipPage = (url: string, content: string | undefined): SpipPage | undefined => {
+export const getSpipPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): SpipPage | undefined => {
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
     return
   }
 
+  const readLink = createReadLink(url, resolveUrlFn)
   const baseElement = findElement(content, (element) => {
-    return element.name === 'base' && Boolean(element.attribs.href)
+    return element.name === 'base' && readLinkAttribute(element, 'href', readLink) !== undefined
   })
-  const baseUrl = parseUrl(baseElement?.attribs.href, parsedUrl) ?? parsedUrl
+  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
+  const baseUrl = parseUrl(baseHref) ?? parsedUrl
   // The install root is the folder of the base URL, where its relative `spip.php` links lead. The
   // base URL can name another origin than the page.
   const site = readPlatformSite(spip.pages, parseUrl('.', baseUrl)?.href ?? '')
@@ -78,16 +85,16 @@ export const getSpipPage = (url: string, content: string | undefined): SpipPage 
 }
 
 export const spipHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (!hasMarker(content, headers, { headers: isSpipHeaders }, url)) {
       return false
     }
 
-    return getSpipPage(url, content) !== undefined
+    return getSpipPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getSpipPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getSpipPage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

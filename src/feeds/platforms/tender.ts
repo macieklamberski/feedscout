@@ -1,8 +1,9 @@
 import { execOn, getPathSegments, parseUrl } from 'trousse'
 import { tender } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, hasMarker } from '../../common/utils.js'
+import { createReadLink, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -35,11 +36,15 @@ export const isTenderHeaders = (headers: Headers): boolean => {
 }
 
 // A site can live under `/help/`, which the settings script names as its root.
-const getBase = (url: string, content: string | undefined): Array<string> => {
+const getBase = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): Array<string> => {
   const root = getSettingsRoot(content)
 
   if (root) {
-    return getPathSegments(parseUrl(root, url) ?? '')
+    return getPathSegments(parseUrl(createReadLink(url, resolveUrlFn)(root)) ?? '')
   }
 
   if (tender.pages.readUrl(url, { isAnyHost: true })?.key === 'help') {
@@ -49,7 +54,11 @@ const getBase = (url: string, content: string | undefined): Array<string> => {
   return []
 }
 
-export const getTenderPage = (url: string, content: string | undefined): TenderPage | undefined => {
+export const getTenderPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): TenderPage | undefined => {
   // Asked for anything but `text/html`, a missing page answers a bare line of text without the
   // settings script, and a discussion page answers its own Atom feed.
   if (content && (!isTenderHtml(content) || errorPageRegex.test(content))) {
@@ -60,7 +69,7 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
     return
   }
 
-  const base = getBase(url, content)
+  const base = getBase(url, content, resolveUrlFn)
   const match = tender.pages.readUrl(url, { isAnyHost: true, base })
 
   if (match?.key === 'discussion') {
@@ -73,18 +82,18 @@ export const getTenderPage = (url: string, content: string | undefined): TenderP
 }
 
 export const tenderHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
     if (!tender.isOwnHost(url) && !hasMarker(content, headers, markers, url)) {
       return false
     }
 
-    return getTenderPage(url, content) !== undefined
+    return getTenderPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getTenderPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getTenderPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

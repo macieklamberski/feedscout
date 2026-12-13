@@ -82,6 +82,22 @@ describe('geoblogHandler', () => {
       expect(geoblogHandler.resolve(value, { content: entryPage })).toEqual(expected)
     })
 
+    it('should return the trip feed of a protocol-relative breadcrumb trip for an entry page', () => {
+      const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
+      const content = entryPage.replace(
+        'href="/podroz/12345/majorka-2024"',
+        'href="//alice.geoblog.pl/podroz/12345/majorka-2024"',
+      )
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.geoblog.pl/podroz/rss/12345.xml',
+          hint: { key: 'geoblog:trip', label: 'Trip' },
+        },
+      ]
+
+      expect(geoblogHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return empty array for an entry page linking other trips only', () => {
       const value = 'http://alice.geoblog.pl/wpis/67890/na-plazy'
 

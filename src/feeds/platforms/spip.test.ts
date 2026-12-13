@@ -155,10 +155,15 @@ describe('getSpipPage', () => {
     expect(getSpipPage('https://example.com/spip/Some-Title', undefined)).toEqual(expected)
   })
 
-  it('should return undefined for a base href that takes no relative path', () => {
+  it('should read the page url for a base href the url hooks refuse', () => {
     const value = '<base href="mailto:site@example.com">'
+    const expected: SpipPage = {
+      kind: 'article',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+      id: '869',
+    }
 
-    expect(getSpipPage('https://example.com/spip.php?article869', value)).toBeUndefined()
+    expect(getSpipPage('https://example.com/spip.php?article869', value)).toEqual(expected)
   })
 })
 

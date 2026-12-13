@@ -2,7 +2,13 @@ import { pleroma } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getScriptText, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getScriptText,
+  hasMarker,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -21,8 +27,9 @@ export const isPleromaHtml = (
   url?: string,
   resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const preload = findElement(content, (element) => {
-    const href = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn) ?? ''
+    const href = readLinkAttribute(element, 'href', readLink) ?? ''
 
     return (
       element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'

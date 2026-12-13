@@ -1,7 +1,8 @@
 import { sapoBlogs } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -38,6 +39,7 @@ export const parseSapoBlogsUrl = (url: string): SapoBlogsUrl | undefined => {
 export const getSapoBlogsPage = (
   url: string,
   content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
 ): SapoBlogsPage | undefined => {
   const parsed = parseSapoBlogsUrl(url)
 
@@ -46,8 +48,10 @@ export const getSapoBlogsPage = (
   }
 
   // The endpoint answers an empty channel for a made-up post id, so only a linked post counts.
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
-    const feed = sapoBlogs.feeds.readUrl(element.attribs.href ?? '')
+    const href = readLinkAttribute(element, 'href', readLink)
+    const feed = sapoBlogs.feeds.readUrl(href ?? '')
 
     return feed?.key === 'post-comments' && feed.values.postId === parsed.postId
   })
@@ -64,8 +68,8 @@ export const sapoBlogsHandler: PlatformHandler = {
     return parseSapoBlogsUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getSapoBlogsPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getSapoBlogsPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

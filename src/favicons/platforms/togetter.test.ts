@@ -49,6 +49,17 @@ describe('togetterHandler', () => {
         expect(entries).toEqual(expected)
       })
 
+      it('should return the 400x400 avatar for a protocol-relative image', () => {
+        const value = createProfilePage('//pbs.twimg.com/profile_images/123/abc_normal.jpg')
+        const expected = [{ uri: 'https://pbs.twimg.com/profile_images/123/abc_400x400.jpg' }]
+
+        const entries = togetterHandler.resolve('https://togetter.com/id/example', {
+          content: value,
+        })
+
+        expect(entries).toEqual(expected)
+      })
+
       it('should return the avatar from a JSON-LD script with another attribute', () => {
         const jsonLd = JSON.stringify({
           '@type': 'ProfilePage',

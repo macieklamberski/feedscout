@@ -2,7 +2,7 @@ import { goope } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,29 +15,19 @@ export type GoopeUrl = {
 
 const feeds = withHintLabels(goope.feeds)
 
-const isQrCode = (src: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
-  return (
-    goope.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key === 'qr'
-  )
-}
-
-const isGoopeAsset = (href: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
-  return (
-    goope.pages.readUrl(repairAndResolveUrl(href ?? '', undefined, resolveUrlFn) ?? '')?.key ===
-    'asset'
-  )
-}
-
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon
 // uploaded to the site loads from cdn.goope.jp.
 export const isGoopeHtml = (content: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+  const readLink = createReadLink(undefined, resolveUrlFn)
   const element = findElement(content, (element) => {
     if (element.name === 'img') {
-      return isQrCode(element.attribs.src, resolveUrlFn)
+      return goope.pages.readUrl(readLinkAttribute(element, 'src', readLink) ?? '')?.key === 'qr'
     }
 
     if (element.name === 'link') {
-      return isGoopeAsset(element.attribs.href, resolveUrlFn)
+      return (
+        goope.pages.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')?.key === 'asset'
+      )
     }
 
     return false

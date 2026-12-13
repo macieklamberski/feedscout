@@ -7,7 +7,8 @@ import {
   isString,
   parseUrl,
 } from 'trousse'
-import type { UriEntry } from '../../types.js'
+import type { ResolveUrlFn, UriEntry } from '../../types.js'
+import { repairAndResolveUrl } from '../../utils.js'
 
 type ResolveUriFn = (uri: string) => string | undefined
 
@@ -126,6 +127,7 @@ export const extractSectionBaseUrls = (
   content: string,
   baseUrl: string,
   sectionNames: Array<string>,
+  resolveUrlFn?: ResolveUrlFn,
 ): Array<string> => {
   const base = parseUrl(baseUrl)
 
@@ -141,7 +143,7 @@ export const extractSectionBaseUrls = (
           return
         }
 
-        const url = parseUrl(attributes.href, base)
+        const url = parseUrl(repairAndResolveUrl(attributes.href, baseUrl, resolveUrlFn))
 
         if (!url || url.origin !== base.origin) {
           return

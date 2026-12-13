@@ -1,7 +1,8 @@
 import { redcircle } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { createReadLink, getMetaLink } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -9,7 +10,11 @@ export type RedcirclePage = { showUuid: string }
 
 const feeds = withHintLabels(redcircle.feeds)
 
-const findShowUuid = (url: string, content: string | undefined): string | undefined => {
+const findShowUuid = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): string | undefined => {
   const page = redcircle.pages.readUrl(url)
 
   if (!page) {
@@ -25,9 +30,8 @@ const findShowUuid = (url: string, content: string | undefined): string | undefi
   }
 
   // A show or episode page under a slug names the show uuid in its `og:url`.
-  const ogPage = redcircle.pages.readUrl(getMetaContent(content, 'og:url') ?? '', {
-    isAnyHost: true,
-  })
+  const ogUrl = getMetaLink(content, 'og:url', createReadLink(url, resolveUrlFn))
+  const ogPage = redcircle.pages.readUrl(ogUrl ?? '', { isAnyHost: true })
 
   if (ogPage?.key !== 'show') {
     return
@@ -36,8 +40,12 @@ const findShowUuid = (url: string, content: string | undefined): string | undefi
   return ogPage.values.showUuid
 }
 
-const getRedcirclePage = (url: string, content: string | undefined): RedcirclePage | undefined => {
-  const showUuid = findShowUuid(url, content)
+const getRedcirclePage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): RedcirclePage | undefined => {
+  const showUuid = findShowUuid(url, content, resolveUrlFn)
 
   if (!showUuid) {
     return
@@ -47,12 +55,12 @@ const getRedcirclePage = (url: string, content: string | undefined): RedcirclePa
 }
 
 export const redcircleHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
-    return getRedcirclePage(url, content) !== undefined
+  match: (url, { content, resolveUrlFn } = {}) => {
+    return getRedcirclePage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getRedcirclePage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getRedcirclePage(url, content, resolveUrlFn)
 
     if (!page) {
       return []

@@ -3,7 +3,7 @@ import { castopod } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,8 +11,7 @@ export type CastopodPage = { scheme: string; host: string; base?: Array<string>;
 
 const feeds = withHintLabels(castopod.feeds)
 
-const readColorsLink = (href: string | undefined, url: string, resolveUrlFn?: ResolveUrlFn) => {
-  const linkUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
+const readColorsLink = (linkUrl: string | undefined) => {
   const link = linkUrl ? castopod.pages.readUrl(linkUrl, { isAnyHost: true }) : undefined
 
   if (link?.key !== 'colors') {
@@ -29,13 +28,14 @@ const getCastopodPage = (
   content: string | undefined,
   resolveUrlFn?: ResolveUrlFn,
 ): CastopodPage | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      readColorsLink(element.attribs.href, url, resolveUrlFn) !== undefined
+      readColorsLink(readLinkAttribute(element, 'href', readLink)) !== undefined
     )
   })
-  const colors = readColorsLink(link?.attribs.href, url, resolveUrlFn)
+  const colors = readColorsLink(readLinkAttribute(link, 'href', readLink))
 
   if (!colors) {
     return

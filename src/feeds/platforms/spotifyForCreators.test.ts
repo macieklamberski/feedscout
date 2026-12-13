@@ -31,6 +31,13 @@ describe('getSpotifyForCreatorsPage', () => {
     expect(getSpotifyForCreatorsPage(showUrl, alternateHtml)).toEqual(expected)
   })
 
+  it('should return the station id a protocol-relative feed link names', () => {
+    const value = '<a href="//anchor.fm/s/1a2b3c4d/podcast/rss">RSS</a>'
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, value)).toEqual(expected)
+  })
+
   it('should return undefined without content', () => {
     expect(getSpotifyForCreatorsPage(showUrl, undefined)).toBeUndefined()
   })

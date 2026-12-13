@@ -1,7 +1,15 @@
+import { execOn, parseUrl } from 'trousse'
 import { geoblog } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import {
+  createReadLink,
+  type Element,
+  findDescendant,
+  findElement,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: trip.
@@ -13,19 +21,32 @@ const tripPathRegex = /^\/podroz\/(\d+)(?:\/|$)/i
 const feeds = withHintLabels(geoblog.feeds)
 
 // A trip feed answers on any user's host, under that user's name, so the trip comes from the page.
-// Trip and entry pages link their own trip by a relative path, in the breadcrumb, and the user's
-// other trips by absolute urls.
-const getGeoblogPage = (url: string, content: string | undefined): GeoblogPage | undefined => {
+// Trip and entry pages link their own trip in the breadcrumb, and the user's other trips elsewhere.
+const getGeoblogPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): GeoblogPage | undefined => {
   const page = geoblog.pages.readUrl(url)
 
   if (!page) {
     return
   }
 
-  const anchor = findElement(content, (element) => {
-    return element.name === 'a' && tripPathRegex.test(element.attribs.href ?? '')
+  const readLink = createReadLink(url, resolveUrlFn)
+  const readTripPath = (element: Element | undefined): string | undefined => {
+    return parseUrl(readLinkAttribute(element, 'href', readLink))?.pathname
+  }
+
+  const breadcrumb = findElement(content, (element) => {
+    return element.name === 'div' && element.attribs.id === 'linkPath'
   })
-  const tripId = tripPathRegex.exec(anchor?.attribs.href ?? '')?.[1]
+  const anchor = breadcrumb
+    ? findDescendant(breadcrumb, (element) => {
+        return element.name === 'a' && tripPathRegex.test(readTripPath(element) ?? '')
+      })
+    : undefined
+  const tripId = execOn(tripPathRegex, readTripPath(anchor))?.[1]
 
   if (!tripId) {
     return
@@ -35,12 +56,12 @@ const getGeoblogPage = (url: string, content: string | undefined): GeoblogPage |
 }
 
 export const geoblogHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
-    return getGeoblogPage(url, content) !== undefined
+  match: (url, { content, resolveUrlFn } = {}) => {
+    return getGeoblogPage(url, content, resolveUrlFn) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getGeoblogPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getGeoblogPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

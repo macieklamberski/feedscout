@@ -1,8 +1,16 @@
-import { getAnyOf } from 'trousse'
+import { getAnyOf, parseUrl } from 'trousse'
 import { discourse } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  hasElementWithId,
+  hasMarker,
+  hasMetaContent,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, top, topic.
@@ -22,10 +30,15 @@ export const isDiscourseHeaders = (headers: Headers): boolean => {
 }
 
 // An install under a sub-path such as `/forum` names it in the setup meta's `data-base-uri`.
-const getBasePath = (content: string | undefined): string => {
+const getBasePath = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): string => {
   const setup = findElement(content, (element) => element.attribs.id === 'data-discourse-setup')
+  const baseUrl = readLinkAttribute(setup, 'data-base-uri', createReadLink(url, resolveUrlFn))
 
-  return setup?.attribs['data-base-uri'] ?? ''
+  return parseUrl(baseUrl)?.pathname ?? ''
 }
 
 export const discourseHandler: PlatformHandler = {
@@ -37,9 +50,10 @@ export const discourseHandler: PlatformHandler = {
     return discourse.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     // A path the table does not name falls back to the latest topics, on the root and elsewhere.
-    const page = discourse.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
+    const base = getBasePath(url, content, resolveUrlFn)
+    const page = discourse.pages.readUrl(url, { isAnyHost: true, base })
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

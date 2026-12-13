@@ -1,17 +1,23 @@
 import { getOrigin, parseUrl } from 'trousse'
 import { shinobi } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 const feeds = withHintLabels(shinobi.feeds)
 
 // Every blog page prints the Ninja Blog banner, whose logo loads from the blog's own host.
-export const isShinobiHtml = (content: string, url?: string): boolean => {
+export const isShinobiHtml = (
+  content: string,
+  url?: string,
+  resolveUrlFn?: ResolveUrlFn,
+): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const logo = findElement(content, (element) => {
-    const src = parseUrl(element.attribs.src, url)
+    const src = parseUrl(readLinkAttribute(element, 'src', readLink))
 
     return (
       element.name === 'img' &&
@@ -24,11 +30,11 @@ export const isShinobiHtml = (content: string, url?: string): boolean => {
 }
 
 export const shinobiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and
     // a blog on any other is known by the banner its pages print.
     if (!shinobi.isOwnHost(url)) {
-      return hasMarker(content, headers, { html: isShinobiHtml }, url)
+      return hasMarker(content, headers, { html: isShinobiHtml }, url, resolveUrlFn)
     }
 
     return shinobi.pages.readUrl(url)?.key === 'blog'

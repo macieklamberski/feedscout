@@ -3,7 +3,13 @@ import { dokuwiki } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasMarker,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: namespace-pages, recent-changes.
@@ -28,12 +34,11 @@ const getInstallUrl = (
   headers?: Headers,
   resolveUrlFn?: ResolveUrlFn,
 ): string | undefined => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const startLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'start'
   })
-  const startUrl = startLink?.attribs.href
-    ? repairAndResolveUrl(startLink.attribs.href, url, resolveUrlFn)
-    : undefined
+  const startUrl = readLinkAttribute(startLink, 'href', readLink)
 
   if (startUrl) {
     return startUrl
@@ -41,11 +46,7 @@ const getInstallUrl = (
 
   const cookiePath = execOn(sessionCookiePathRegex, headers?.get('set-cookie'))?.[1]
 
-  if (!cookiePath) {
-    return
-  }
-
-  return repairAndResolveUrl(cookiePath, url, resolveUrlFn)
+  return readLink(cookiePath)
 }
 
 const getDokuwikiPage = (

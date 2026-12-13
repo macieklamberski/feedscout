@@ -60,17 +60,17 @@ const civicplusHeaders = new Headers({ 'set-cookie': 'CP_IsMobile=false; path=/'
 
 describe('isCivicplusHtml', () => {
   it('should return true for the layout scripts', () => {
-    expect(isCivicplusHtml(newsFlashHtml)).toBe(true)
+    expect(isCivicplusHtml(newsFlashHtml, 'https://www.example.gov/')).toBe(true)
   })
 
   it('should return false for other markup', () => {
-    expect(isCivicplusHtml(otherHtml)).toBe(false)
+    expect(isCivicplusHtml(otherHtml, 'https://www.example.gov/')).toBe(false)
   })
 
   it('should return false for the script path quoted in text', () => {
     const value = '<code>/Areas/Layout/Assets/Scripts/Search.js</code>'
 
-    expect(isCivicplusHtml(value)).toBe(false)
+    expect(isCivicplusHtml(value, 'https://www.example.gov/')).toBe(false)
   })
 })
 

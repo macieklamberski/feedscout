@@ -3,7 +3,7 @@ import { netcrew } from 'urlatlas'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
@@ -12,14 +12,8 @@ const styleImportRegex = /@import\s+url\(["']?\/ssi\/css\//i
 
 const feeds = withHintLabels(netcrew.feeds)
 
-const readAssetKey = (
-  href: string | undefined,
-  url: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
-  return netcrew.pages.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
-    isAnyHost: true,
-  })?.key
+const readAssetKey = (assetUrl: string | undefined): string | undefined => {
+  return netcrew.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key
 }
 
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
@@ -29,14 +23,16 @@ export const isNetcrewHtml = (
   url?: string,
   resolveUrlFn?: ResolveUrlFn,
 ): boolean => {
+  const readLink = createReadLink(url, resolveUrlFn)
   const script = findElement(content, (element) => {
     return (
-      element.name === 'script' && readAssetKey(element.attribs.src, url, resolveUrlFn) === 'script'
+      element.name === 'script' &&
+      readAssetKey(readLinkAttribute(element, 'src', readLink)) === 'script'
     )
   })
   const stylesheet = findElement(content, (element) => {
     if (element.name === 'link') {
-      return readAssetKey(element.attribs.href, url, resolveUrlFn) === 'stylesheet'
+      return readAssetKey(readLinkAttribute(element, 'href', readLink)) === 'stylesheet'
     }
 
     // Some templates load every stylesheet through an import in a style element.

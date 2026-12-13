@@ -1,7 +1,38 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import type { DiscoverResult } from '../common/types.js'
-import { defaultExtractFn } from './extractors.js'
+import { createExtractFn, defaultExtractFn } from './extractors.js'
 import type { FeedResult } from './types.js'
+
+describe('createExtractFn', () => {
+  it('should resolve the site link through the given resolveUrlFn', async () => {
+    const value = `
+      <rss version="2.0">
+        <channel>
+          <title>Test</title>
+          <link>/blog</link>
+        </channel>
+      </rss>
+    `
+    const extractFn = createExtractFn((url, baseUrl) => {
+      return resolveUrl(url, baseUrl?.replace('https://example.com/', 'https://proxy.example.org/'))
+    })
+    const result = await extractFn({
+      content: value,
+      headers: new Headers(),
+      url: 'https://example.com/feed.xml',
+    })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      title: 'Test',
+      siteUrl: 'https://proxy.example.org/blog',
+    }
+
+    expect(result).toEqual(expected)
+  })
+})
 
 describe('defaultExtractFn', () => {
   it('should return isValid: false when content is empty', async () => {

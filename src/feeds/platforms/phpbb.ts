@@ -1,8 +1,15 @@
-import { parseUrl } from 'trousse'
 import { phpbb } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasElementWithId, hasMarker } from '../../common/utils.js'
+import {
+  createReadLink,
+  findElement,
+  getCookieNames,
+  hasElementWithId,
+  hasMarker,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import { isForumotionHtml } from './forumotion.js'
 
 // Discoverability: Discoverable without handler.
@@ -47,7 +54,11 @@ const readTopicId = (url: string | undefined): string | undefined => {
   return page.values.topicId
 }
 
-const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | undefined => {
+const getPhpbbPage = (
+  url: string,
+  content: string | undefined,
+  resolveUrlFn?: ResolveUrlFn,
+): PhpbbPage | undefined => {
   const page = phpbb.pages.readUrl(url, { isAnyHost: true })
 
   if (!page) {
@@ -58,7 +69,7 @@ const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | und
   const canonicalLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'canonical'
   })
-  const canonicalUrl = parseUrl(canonicalLink?.attribs.href, url)
+  const canonicalUrl = readLinkAttribute(canonicalLink, 'href', createReadLink(url, resolveUrlFn))
 
   return {
     // A board is routinely mounted under a sub-path such as `/community`.
@@ -66,7 +77,7 @@ const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | und
     host: page.values.host,
     base: page.values.base,
     forumId: page.key === 'board' ? undefined : page.values.forumId,
-    topicId: readTopicId(url) ?? readTopicId(canonicalUrl?.href),
+    topicId: readTopicId(url) ?? readTopicId(canonicalUrl),
   }
 }
 
@@ -75,8 +86,8 @@ export const phpbbHandler: PlatformHandler = {
     return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders }, url)
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPhpbbPage(url, content)
+  resolve: (url, { content, resolveUrlFn } = {}) => {
+    const page = getPhpbbPage(url, content, resolveUrlFn)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

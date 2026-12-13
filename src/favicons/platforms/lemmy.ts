@@ -1,11 +1,10 @@
-import { isNonEmptyString } from 'trousse'
 import { lemmy } from 'urlatlas'
 import { lemmy as lemmyFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { createReadLink, getMetaLink } from '../../common/utils.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
 
 const platform = 'lemmy'
 
@@ -22,11 +21,11 @@ const getProfileId = (url: string): string | undefined => {
 }
 
 export const lemmyHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return !!getProfileId(url) && lemmyFeedHandler.match(url, { content, headers })
+  match: (url, context) => {
+    return !!getProfileId(url) && lemmyFeedHandler.match(url, context)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, resolveUrlFn } = {}) => {
     const id = getProfileId(url)
 
     if (!id) {
@@ -34,9 +33,10 @@ export const lemmyHandler: PlatformHandler = {
     }
 
     // The page carries the community icon or user avatar as og:image, and none when it has none.
-    const ogImage = content ? getMetaContent(content, 'og:image') : undefined
+    const readLink = createReadLink(url, resolveUrlFn)
+    const ogImage = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
-    if (isNonEmptyString(ogImage)) {
+    if (ogImage) {
       return [{ uri: ogImage }]
     }
 
@@ -58,7 +58,8 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(api.uri)
-  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const icon = resolveResponseUrl(value, response, context)
 
   if (!icon) {
     return []

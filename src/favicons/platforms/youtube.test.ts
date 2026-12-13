@@ -67,6 +67,16 @@ describe('youtubeHandler', () => {
       expect(await youtubeHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should return a protocol-relative og:image avatar at s900', async () => {
+      const value = 'https://www.youtube.com/@creator'
+      const content = channelHtml.replace('https://', '//').replace('=s900-', '=s176-')
+      const expected = [
+        { uri: 'https://yt3.googleusercontent.com/abc123=s900-c-k-c0x00ffffff-no-rj' },
+      ]
+
+      expect(await youtubeHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return owner thumbnail at s900 for a watch page', async () => {
       const value = 'https://www.youtube.com/watch?v=abc123'
       const expected = [{ uri: 'https://yt3.ggpht.com/def456=s900-c-k-c0x00ffffff-no-rj' }]
