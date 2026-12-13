@@ -1,13 +1,18 @@
 import { parseUrl } from 'trousse'
 import { spip } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles, author, keyword, section.
@@ -47,7 +52,7 @@ export const isSpipHeaders = (headers: Headers): boolean => {
 export const getSpipPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): SpipPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -55,7 +60,6 @@ export const getSpipPage = (
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const baseElement = findElement(content, (element) => {
     return element.name === 'base' && readLinkAttribute(element, 'href', readLink) !== undefined
   })
@@ -85,16 +89,20 @@ export const getSpipPage = (
 }
 
 export const spipHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { headers: isSpipHeaders }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { headers: isSpipHeaders }, getReadLink(url, context))) {
       return false
     }
 
-    return getSpipPage(url, content, resolveUrlFn) !== undefined
+    return getSpipPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getSpipPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getSpipPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

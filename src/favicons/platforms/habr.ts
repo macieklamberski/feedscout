@@ -2,9 +2,9 @@ import { habr } from 'urlatlas'
 import { habr as habrFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findDescendant,
   findElement,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
@@ -48,14 +48,14 @@ export const habrHandler: PlatformHandler = {
     return getCardClass(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const cardClass = getCardClass(url)
 
     if (!cardClass || !content) {
       return []
     }
 
-    const avatar = findAvatarUrl(content, cardClass, createReadLink(url, resolveUrlFn))
+    const avatar = findAvatarUrl(content, cardClass, getReadLink(url, context))
 
     if (!avatar || habrFavicons.readUrl(avatar)?.key === 'placeholder') {
       return []

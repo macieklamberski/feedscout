@@ -17,7 +17,7 @@ export const nethouseHandler: PlatformHandler = {
       return nethouse.pages.readUrl(url)?.key === 'site'
     }
 
-    return hasMarker(content, headers, { headers: isNethouseHeaders }, url)
+    return hasMarker(content, headers, { headers: isNethouseHeaders })
   },
 
   resolve: (url) => {

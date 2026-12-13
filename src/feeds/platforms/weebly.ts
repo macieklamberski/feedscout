@@ -1,9 +1,13 @@
 import { isHostOf, parseUrl } from 'trousse'
 import { weebly } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElements, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,7 +18,7 @@ const feeds = withHintLabels(weebly.feeds)
 export const getWeeblyPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): WeeblyPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -40,7 +44,6 @@ export const getWeeblyPage = (
   // not blogs.
   const pages = new Set<string>()
   const anchors = content ? findElements(content, (element) => element.name === 'a') : []
-  const readLink = createReadLink(url, resolveUrlFn)
 
   // A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`.
   for (const anchor of anchors) {
@@ -65,8 +68,10 @@ export const weeblyHandler: PlatformHandler = {
     return weebly.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getWeeblyPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getWeeblyPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

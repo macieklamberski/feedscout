@@ -1,9 +1,8 @@
 import { execOn, getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, hasMarker } from '../../common/utils.js'
+import { getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -25,10 +24,10 @@ export type PowerpressPage = { kind: 'site'; base: Array<string> }
 const getPinwBase = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): Array<string> | undefined => {
   const playerHref = execOn(pinwCallRegex, content)?.groups?.playerUrl
-  const playerUrl = createReadLink(url, resolveUrlFn)(playerHref) ?? ''
+  const playerUrl = readLink(playerHref) ?? ''
   const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
 
   if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(url)) {
@@ -48,18 +47,20 @@ const getPinwBase = (
 export const getPowerpressPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PowerpressPage => {
-  return { kind: 'site', base: getPinwBase(url, content, resolveUrlFn) ?? [] }
+  return { kind: 'site', base: getPinwBase(url, content, readLink) ?? [] }
 }
 
 export const powerpressHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isPowerpressHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isPowerpressHtml })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPowerpressPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPowerpressPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

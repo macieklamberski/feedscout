@@ -2,10 +2,10 @@ import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
 import { pinterest } from 'urlatlas'
 import { pinterest as pinterestFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getScriptText, type ReadLinkFn } from '../../common/utils.js'
+import { getReadLink, getScriptText, type ReadLinkFn } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'pinterest'
 
@@ -45,7 +45,7 @@ export const pinterestHandler: PlatformHandler = {
     return parsePinterestUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const parsed = parsePinterestUrl(url)
 
     if (!parsed) {
@@ -57,7 +57,7 @@ export const pinterestHandler: PlatformHandler = {
       return [{ platform, id: parsed.username, url }]
     }
 
-    const image = findProfileImage(content, parsed.username, createReadLink(url, resolveUrlFn))
+    const image = findProfileImage(content, parsed.username, getReadLink(url, context))
 
     if (!image) {
       return []
@@ -83,7 +83,7 @@ export const pinterestEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(profileUrl)
   const body = getResponseText(response)
-  const image = findProfileImage(body, ref.id, createReadLink(profileUrl, context.resolveUrlFn))
+  const image = findProfileImage(body, ref.id, getResponseReadLink(response, context))
 
   if (image) {
     return [image]

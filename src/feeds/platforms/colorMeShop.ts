@@ -20,7 +20,7 @@ export const colorMeShopHandler: PlatformHandler = {
       return true
     }
 
-    return hasMarker(content, headers, { headers: isColorMeShopHeaders }, url)
+    return hasMarker(content, headers, { headers: isColorMeShopHeaders })
   },
 
   resolve: (url) => {

@@ -1,13 +1,14 @@
 import { getOrigin, getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
 import { civicplus } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -19,10 +20,10 @@ const feeds = withHintLabels(civicplus.feeds)
 // The layout scripts sit on the site's own host.
 export const isCivicplusHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+  // The page's own origin, read through the same url hooks as the script.
+  const pageOrigin = getOrigin(readLink('/'))
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false
@@ -30,7 +31,7 @@ export const isCivicplusHtml = (
 
     const scriptUrl = parseUrl(readLinkAttribute(element, 'src', readLink))
 
-    if (!scriptUrl || scriptUrl.origin !== getOrigin(url)) {
+    if (!scriptUrl || scriptUrl.origin !== pageOrigin) {
       return false
     }
 
@@ -55,13 +56,12 @@ const getModuleId = (content: string | undefined): string | undefined => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     return hasMarker(
       content,
       headers,
       { html: isCivicplusHtml, headers: isCivicplusHeaders },
-      url,
-      resolveUrlFn,
+      getReadLink(url, context),
     )
   },
 

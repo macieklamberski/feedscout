@@ -1,6 +1,11 @@
-import type { ResolveUrlFn } from '../../common/types.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, createReadLink, findElements, readLinkAttribute } from '../../common/utils.js'
+import {
+  composeHint,
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,13 +19,12 @@ const feedTitlePrefix = 'Podcast Feed: '
 export const getPodlovePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PodlovePage | undefined => {
   if (!content?.includes(pluginPath)) {
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
@@ -47,12 +51,16 @@ export const getPodlovePage = (
 }
 
 export const podloveHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getPodlovePage(url, content, resolveUrlFn) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getPodlovePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPodlovePage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPodlovePage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

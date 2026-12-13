@@ -1,6 +1,5 @@
 import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -8,9 +7,9 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   type Element,
   findElement,
+  getReadLink,
   hasMarker,
   type ReadLinkFn,
   readLinkAttribute,
@@ -81,7 +80,7 @@ const getPortalUrl = (
 export const getPlonePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PlonePage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -93,7 +92,6 @@ export const getPlonePage = (
   const baseElement = findElement(content, (element) => {
     return element.name === 'base'
   })
-  const readLink = createReadLink(url, resolveUrlFn)
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
   const contextUrl = (
     readLinkAttribute(body, 'data-base-url', readLink) ??
@@ -134,16 +132,20 @@ export const getPlonePage = (
 }
 
 export const ploneHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isPloneHtml }, getReadLink(url, context))) {
       return false
     }
 
-    return getPlonePage(url, content, resolveUrlFn) !== undefined
+    return getPlonePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPlonePage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPlonePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -1,13 +1,13 @@
 import { parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -29,9 +29,8 @@ export const isTextpatternHtml = (content: string): boolean => {
 const getBase = (
   parsedUrl: URL,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): Array<string> | undefined => {
-  const readLink = createReadLink(parsedUrl.href, resolveUrlFn)
   const feedLink = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
@@ -67,7 +66,7 @@ const getBase = (
 export const getTextpatternPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TextpatternPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -75,7 +74,7 @@ export const getTextpatternPage = (
     return
   }
 
-  const base = getBase(parsedUrl, content, resolveUrlFn) ?? []
+  const base = getBase(parsedUrl, content, readLink) ?? []
   const page = textpattern.pages.readUrl(url, { isAnyHost: true, base })
 
   if (page?.key === 'category') {
@@ -90,12 +89,12 @@ export const getTextpatternPage = (
 }
 
 export const textpatternHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isTextpatternHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isTextpatternHtml })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getTextpatternPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const page = getTextpatternPage(url, context.content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -21,7 +21,7 @@ export const friendicaHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isFriendicaHtml, headers: isFriendicaHeaders }, url)
+    return hasMarker(content, headers, { html: isFriendicaHtml, headers: isFriendicaHeaders })
   },
 
   resolve: (url) => {

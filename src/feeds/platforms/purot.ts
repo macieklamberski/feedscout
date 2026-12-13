@@ -1,9 +1,8 @@
 import { isHostOf } from 'trousse'
 import { purot } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page-activity, page-changes, page-discussions, recent-changes.
@@ -44,7 +43,7 @@ const readPageLink = (href: string | undefined, url: string): string | undefined
 export const getPurotPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PurotPage | undefined => {
   const parsed = parsePurotUrl(url)
 
@@ -52,7 +51,6 @@ export const getPurotPage = (
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -73,8 +71,10 @@ export const purotHandler: PlatformHandler = {
     return parsePurotUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPurotPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPurotPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

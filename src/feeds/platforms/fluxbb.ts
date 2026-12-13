@@ -23,7 +23,7 @@ export const isFluxbbHtml = (content: string): boolean => {
 
 export const fluxbbHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isFluxbbHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isFluxbbHtml })) {
       return false
     }
 

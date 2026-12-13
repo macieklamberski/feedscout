@@ -1,13 +1,13 @@
 import { execOn, parseUrl } from 'trousse'
 import { geoblog } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   type Element,
   findDescendant,
   findElement,
+  getReadLink,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -25,7 +25,7 @@ const feeds = withHintLabels(geoblog.feeds)
 const getGeoblogPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): GeoblogPage | undefined => {
   const page = geoblog.pages.readUrl(url)
 
@@ -33,7 +33,6 @@ const getGeoblogPage = (
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const readTripPath = (element: Element | undefined): string | undefined => {
     return parseUrl(readLinkAttribute(element, 'href', readLink))?.pathname
   }
@@ -56,12 +55,12 @@ const getGeoblogPage = (
 }
 
 export const geoblogHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getGeoblogPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getGeoblogPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getGeoblogPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGeoblogPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

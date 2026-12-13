@@ -1,13 +1,13 @@
 import { isString, parseJson, parseUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -36,9 +36,8 @@ const readFeedLink = (feedUrl: string | undefined) => {
 const getBlogBase = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): Array<string> | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -73,9 +72,9 @@ export const getHubspotPage = (
   url: string,
   content: string | undefined,
   headers?: Headers,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): HubspotUrl | undefined => {
-  const blogBase = getBlogBase(url, content, resolveUrlFn)
+  const blogBase = getBlogBase(url, content, readLink)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
 
   // A page with no feed link is a site page, unless its page type names a blog.
@@ -132,8 +131,8 @@ const isNonBlogPage = (headers: Headers): boolean => {
 }
 
 export const hubspotHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders })) {
       return false
     }
 
@@ -141,11 +140,11 @@ export const hubspotHandler: PlatformHandler = {
       return false
     }
 
-    return getHubspotPage(url, content, headers, resolveUrlFn) !== undefined
+    return getHubspotPage(url, content, headers, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, headers, resolveUrlFn } = {}) => {
-    const parsed = getHubspotPage(url, content, headers, resolveUrlFn)
+  resolve: (url, { content, headers, ...context } = {}) => {
+    const parsed = getHubspotPage(url, content, headers, getReadLink(url, context))
     const page = feeds.forSite(url)
 
     if (!parsed || !page) {

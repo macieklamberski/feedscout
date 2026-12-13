@@ -1,12 +1,13 @@
 import { skycms } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -26,12 +27,7 @@ export const isSkycmsHeaders = (headers: Headers): boolean => {
 
 // The bulletin template loads its icons from `/cms/public/image/default/bip_v{n}/`, or from
 // `/clients/cms_{client}/image/default/bip/` when branded, so the marker holds without headers.
-export const isSkycmsHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+export const isSkycmsHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -47,9 +43,8 @@ export const isSkycmsHtml = (
 export const hasSkycmsRssList = (
   content: string | undefined,
   url: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'a' &&
@@ -61,14 +56,16 @@ export const hasSkycmsRssList = (
 }
 
 export const skycmsHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const markers = { html: isSkycmsHtml, headers: isSkycmsHeaders }
 
-    if (!hasMarker(content, headers, markers, url, resolveUrlFn)) {
+    if (!hasMarker(content, headers, markers, getReadLink(url, context))) {
       return false
     }
 
-    if (!hasSkycmsRssList(content, url, resolveUrlFn)) {
+    if (!hasSkycmsRssList(content, url, getReadLink(url, context))) {
       return false
     }
 

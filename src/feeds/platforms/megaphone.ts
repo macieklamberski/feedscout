@@ -1,8 +1,7 @@
 import { megaphone } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: podcast.
@@ -14,7 +13,7 @@ const feeds = withHintLabels(megaphone.feeds)
 export const getMegaphonePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): MegaphonePage | undefined => {
   const page = megaphone.pages.readUrl(url)
 
@@ -29,7 +28,6 @@ export const getMegaphonePage = (
 
   // The episode player names its episode in the path or the e parameter.
   // An episode id is not its show's id, so the show comes from the player's RSS link.
-  const readLink = createReadLink(url, resolveUrlFn)
   const feedLink = findElement(content, (element) => {
     return (
       element.name === 'a' &&
@@ -51,8 +49,10 @@ export const megaphoneHandler: PlatformHandler = {
     return megaphone.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getMegaphonePage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getMegaphonePage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

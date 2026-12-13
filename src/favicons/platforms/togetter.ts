@@ -2,7 +2,7 @@ import { isNonEmptyString, isPlainObject } from 'trousse'
 import { togetter } from 'urlatlas'
 import { x as xFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getJsonLd, type ReadLinkFn } from '../../common/utils.js'
+import { getJsonLd, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // The ProfilePage avatar is the user's X avatar at 48 by 48 pixels.
 const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefined => {
@@ -30,12 +30,12 @@ export const togetterHandler: PlatformHandler = {
     return togetter.pages.readUrl(url)?.key === 'user'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     if (!content) {
       return []
     }
 
-    const image = getProfileImage(content, createReadLink(url, resolveUrlFn))
+    const image = getProfileImage(content, getReadLink(url, context))
 
     if (!image) {
       return []

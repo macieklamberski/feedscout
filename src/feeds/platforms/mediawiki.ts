@@ -1,9 +1,15 @@
 import { execOn } from 'trousse'
 import { mediawiki } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
@@ -17,12 +23,7 @@ const namespaceNumberRegex = /"wgNamespaceNumber":(-?\d+)/
 const feeds = withHintLabels(mediawiki.feeds)
 
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
-const getRsdUrl = (
-  content: string | undefined,
-  url: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
+const getRsdUrl = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
       return false
@@ -38,10 +39,9 @@ const getRsdUrl = (
 
 export const isMediawikiHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  return getRsdUrl(content, url, resolveUrlFn) !== undefined
+  return getRsdUrl(content, readLink) !== undefined
 }
 
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
@@ -63,13 +63,12 @@ const getPageName = (content: string | undefined): string | undefined => {
 }
 
 const getMediawikiPage = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): MediawikiPage | undefined => {
   // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
   // path is kept.
-  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url, resolveUrlFn) ?? '', {
+  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, readLink) ?? '', {
     isAnyHost: true,
   })
 
@@ -81,12 +80,16 @@ const getMediawikiPage = (
 }
 
 export const mediawikiHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    return hasMarker(content, headers, { html: isMediawikiHtml }, url, resolveUrlFn)
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    return hasMarker(content, headers, { html: isMediawikiHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getMediawikiPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getMediawikiPage(content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

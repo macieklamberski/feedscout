@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import type { PukiwikiPage } from './pukiwiki.js'
 import { getPukiwikiPage, isPukiwikiHeaders, isPukiwikiHtml, pukiwikiHandler } from './pukiwiki.js'
 
@@ -47,15 +48,21 @@ const phpHeaders = new Headers({
 
 describe('isPukiwikiHtml', () => {
   it('should return true for the PukiWiki 1.5 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki15Html, 'https://example.com/')).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki15Html, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for the PukiWiki 1.4 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki14Html, 'https://example.com/')).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki14Html, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return false for another wiki stylesheet', () => {
-    expect(isPukiwikiHtml(pyukiwikiHtml, 'https://example.com/')).toBe(false)
+    expect(isPukiwikiHtml(pyukiwikiHtml, createReadLink('https://example.com/', undefined))).toBe(
+      false,
+    )
   })
 
   it('should return false for empty content', () => {

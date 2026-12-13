@@ -1,9 +1,8 @@
 import { isHostOf } from 'trousse'
 import { librivox } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: audiobook.
@@ -18,14 +17,13 @@ export type LibrivoxPage = { audiobookId: string }
 const getLibrivoxPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): LibrivoxPage | undefined => {
   if (librivox.pages.readUrl(url)?.key !== 'audiobook') {
     return
   }
 
   // An audiobook page links its feed by numeric id, which the slug does not carry.
-  const readLink = createReadLink(url, resolveUrlFn)
   const feedLink = findElement(content, (element) => {
     return (
       element.name === 'a' &&
@@ -47,8 +45,10 @@ export const librivoxHandler: PlatformHandler = {
     return isHostOf(url, hosts)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getLibrivoxPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getLibrivoxPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return [feeds.getFeedEntry('latest')]

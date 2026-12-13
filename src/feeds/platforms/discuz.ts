@@ -33,7 +33,7 @@ const isLegacyDiscuz = (content: string | undefined): boolean => {
 
 export const discuzHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders }, url)) {
+    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders })) {
       return false
     }
 

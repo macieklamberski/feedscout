@@ -1,9 +1,8 @@
 import { execOn, parseUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getCookieNames, hasMarker } from '../../common/utils.js'
+import { getCookieNames, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -28,7 +27,7 @@ export const isGnuboardHeaders = (headers: Headers): boolean => {
 export const getGnuboardPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): GnuboardPage | undefined => {
   const board = execOn(boardVariableRegex, content)?.[1]
   const page = gnuboard.pages.readUrl(url, { isAnyHost: true })
@@ -50,7 +49,7 @@ export const getGnuboardPage = (
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
-  const installPath = parseUrl(createReadLink(url, resolveUrlFn)(installUrl))?.pathname
+  const installPath = parseUrl(readLink(installUrl))?.pathname
 
   if (!installPath) {
     return
@@ -66,16 +65,16 @@ export const getGnuboardPage = (
 }
 
 export const gnuboardHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { headers: isGnuboardHeaders }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { headers: isGnuboardHeaders })) {
       return false
     }
 
-    return getGnuboardPage(url, content, resolveUrlFn) !== undefined
+    return getGnuboardPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getGnuboardPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGnuboardPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -1,12 +1,13 @@
 import { wix } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   findElement,
+  getReadLink,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -14,12 +15,11 @@ import {
 
 const feeds = withHintLabels(wix.feeds)
 
-export const isWixHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+export const isWixHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   if (hasMetaContent(content, 'generator', 'Wix.com')) {
     return true
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const script = findElement(content, (element) => {
     const src = readLinkAttribute(element, 'src', readLink)
 
@@ -40,10 +40,12 @@ const readWixPage = (url: string) => {
 }
 
 export const wixHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const markers = { html: isWixHtml, headers: isWixHeaders }
 
-    if (!hasMarker(content, headers, markers, url, resolveUrlFn)) {
+    if (!hasMarker(content, headers, markers, getReadLink(url, context))) {
       return false
     }
 

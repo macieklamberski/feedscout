@@ -1,12 +1,13 @@
 import { getOrigin } from 'trousse'
 import { typecho } from 'urlatlas'
-import type { DiscoverUriEntry, DiscoverUriHint, ResolveUrlFn } from '../../common/types.js'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   type Element,
   findElement,
+  getReadLink,
   hasMarker,
   hasMetaContent,
   isRootOfPage,
@@ -44,20 +45,15 @@ const findAsset = (content: string | undefined, readLink: ReadLinkFn): Element |
   })
 }
 
-export const isTypechoHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  return findAsset(content, createReadLink(url, resolveUrlFn)) !== undefined
+export const isTypechoHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  return findAsset(content, readLink) !== undefined
 }
 
 export const getTypechoPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TypechoPage | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const asset = findAsset(content, readLink)
   const assetUrl = asset ? getAssetUrl(asset, readLink) : undefined
   const assetMatch = typecho.pages.readUrl(assetUrl ?? '', { isAnyHost: true })
@@ -101,16 +97,20 @@ const getFeedEntries = (
 }
 
 export const typechoHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isTypechoHtml }, url, resolveUrlFn)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isTypechoHtml }, getReadLink(url, context))) {
       return false
     }
 
-    return getTypechoPage(url, content, resolveUrlFn) !== undefined
+    return getTypechoPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getTypechoPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getTypechoPage(url, content, getReadLink(url, context))
     const siteFeeds = feeds.forSite(url)
 
     if (!page || !siteFeeds) {

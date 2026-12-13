@@ -2,7 +2,7 @@ import { isNonEmptyString, parseJson } from 'trousse'
 import { nebula } from 'urlatlas'
 import { nebula as nebulaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
 
@@ -66,14 +66,14 @@ export const nebulaHandler: PlatformHandler = {
     return nebula.pages.readUrl(url)?.key === 'channel'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = nebula.pages.readUrl(url)
 
     if (page?.key !== 'channel') {
       return []
     }
 
-    const avatar = createReadLink(url, resolveUrlFn)(getPageAvatar(content))
+    const avatar = getReadLink(url, context)(getPageAvatar(content))
 
     if (!avatar) {
       return [{ platform, id: page.values.slug, url }]

@@ -1,13 +1,13 @@
 import { phpbb } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasElementWithId,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 import { isForumotionHtml } from './forumotion.js'
@@ -57,7 +57,7 @@ const readTopicId = (url: string | undefined): string | undefined => {
 const getPhpbbPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): PhpbbPage | undefined => {
   const page = phpbb.pages.readUrl(url, { isAnyHost: true })
 
@@ -69,7 +69,7 @@ const getPhpbbPage = (
   const canonicalLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'canonical'
   })
-  const canonicalUrl = readLinkAttribute(canonicalLink, 'href', createReadLink(url, resolveUrlFn))
+  const canonicalUrl = readLinkAttribute(canonicalLink, 'href', readLink)
 
   return {
     // A board is routinely mounted under a sub-path such as `/community`.
@@ -82,12 +82,14 @@ const getPhpbbPage = (
 }
 
 export const phpbbHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPhpbbPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPhpbbPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

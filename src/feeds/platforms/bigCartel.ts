@@ -1,9 +1,15 @@
 import { getOrigin, isAnyOf, isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { bigCartel } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: products.
@@ -18,10 +24,10 @@ const feeds = withHintLabels(bigCartel.feeds)
 // The theme stylesheet sits on the store's own host.
 export const isBigCartelHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+  // The page's own origin, read through the same url hooks as the stylesheet.
+  const pageOrigin = getOrigin(readLink('/'))
   const stylesheet = findElement(content, (element) => {
     if (element.name !== 'link' || !isAnyOf(element.attribs.rel, 'stylesheet')) {
       return false
@@ -29,7 +35,7 @@ export const isBigCartelHtml = (
 
     const stylesheetUrl = parseUrl(readLinkAttribute(element, 'href', readLink))
 
-    if (!stylesheetUrl || stylesheetUrl.origin !== getOrigin(url)) {
+    if (!stylesheetUrl || stylesheetUrl.origin !== pageOrigin) {
       return false
     }
 
@@ -44,7 +50,7 @@ export const isBigCartelHeaders = (headers: Headers): boolean => {
 }
 
 export const bigCartelHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return bigCartel.pages.readUrl(url)?.key === 'store'
     }
@@ -53,8 +59,7 @@ export const bigCartelHandler: PlatformHandler = {
       content,
       headers,
       { html: isBigCartelHtml, headers: isBigCartelHeaders },
-      url,
-      resolveUrlFn,
+      getReadLink(url, context),
     )
   },
 

@@ -1,12 +1,11 @@
 import { isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { gcsWeb } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   type Element,
   findElement,
+  getReadLink,
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
@@ -26,9 +25,8 @@ const getAssetUrl = (element: Element | undefined, readLink: ReadLinkFn): string
 export const isGcsWebPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const asset = findElement(content, (element) => {
     const elementUrl = getAssetUrl(element, readLink) ?? ''
 
@@ -44,12 +42,12 @@ export const isGcsWebPage = (
 }
 
 export const gcsWebHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
+  match: (url, { content, ...context } = {}) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return gcsWeb.pages.readUrl(url)?.key === 'site'
     }
 
-    return isGcsWebPage(url, content, resolveUrlFn)
+    return isGcsWebPage(url, content, getReadLink(url, context))
   },
 
   resolve: (url) => {

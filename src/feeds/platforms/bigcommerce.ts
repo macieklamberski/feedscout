@@ -1,11 +1,10 @@
 import { bigcommerce } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   type ReadLinkFn,
   readLinkAttribute,
@@ -52,7 +51,7 @@ const getCategoryId = (content: string | undefined, readLink: ReadLinkFn): strin
 const getBigcommercePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): BigcommercePage => {
   const page = bigcommerce.pages.readUrl(url, { isAnyHost: true })
 
@@ -60,7 +59,7 @@ const getBigcommercePage = (
     return { kind: 'search', query: page.values.query }
   }
 
-  const categoryId = getCategoryId(content, createReadLink(url, resolveUrlFn))
+  const categoryId = getCategoryId(content, readLink)
 
   if (categoryId) {
     return { kind: 'category', categoryId }
@@ -70,12 +69,12 @@ const getBigcommercePage = (
 }
 
 export const bigcommerceHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { headers: isBigcommerceHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { headers: isBigcommerceHeaders })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getBigcommercePage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getBigcommercePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

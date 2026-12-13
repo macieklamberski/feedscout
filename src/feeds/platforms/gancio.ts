@@ -1,9 +1,8 @@
 import { getOrigin, isAnyOf } from 'trousse'
 import { gancio } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -21,9 +20,8 @@ const readAssetUrl = (assetUrl: string | undefined) => {
 const getGancioPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): GancioPage | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -71,12 +69,12 @@ const getGancioPage = (
 }
 
 export const gancioHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getGancioPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getGancioPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getGancioPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGancioPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

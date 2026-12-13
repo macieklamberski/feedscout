@@ -1,8 +1,7 @@
 import { redcircle } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -13,7 +12,7 @@ const feeds = withHintLabels(redcircle.feeds)
 const findShowUuid = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): string | undefined => {
   const page = redcircle.pages.readUrl(url)
 
@@ -30,7 +29,7 @@ const findShowUuid = (
   }
 
   // A show or episode page under a slug names the show uuid in its `og:url`.
-  const ogUrl = getMetaLink(content, 'og:url', createReadLink(url, resolveUrlFn))
+  const ogUrl = getMetaLink(content, 'og:url', readLink)
   const ogPage = redcircle.pages.readUrl(ogUrl ?? '', { isAnyHost: true })
 
   if (ogPage?.key !== 'show') {
@@ -43,9 +42,9 @@ const findShowUuid = (
 const getRedcirclePage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): RedcirclePage | undefined => {
-  const showUuid = findShowUuid(url, content, resolveUrlFn)
+  const showUuid = findShowUuid(url, content, readLink)
 
   if (!showUuid) {
     return
@@ -55,12 +54,16 @@ const getRedcirclePage = (
 }
 
 export const redcircleHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getRedcirclePage(url, content, resolveUrlFn) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getRedcirclePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getRedcirclePage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getRedcirclePage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

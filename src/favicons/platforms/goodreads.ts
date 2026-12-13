@@ -2,15 +2,15 @@ import { goodreads } from 'urlatlas'
 import { goodreads as goodreadsFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getMetaLink,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'goodreads'
 
@@ -38,7 +38,7 @@ export const goodreadsHandler: PlatformHandler = {
     return goodreads.pages.readUrl(url)?.key === 'user'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = goodreads.pages.readUrl(url)
 
     if (page?.key !== 'user') {
@@ -49,7 +49,7 @@ export const goodreadsHandler: PlatformHandler = {
       return [{ platform, id: page.values.userId, url }]
     }
 
-    return parseAvatar(content, createReadLink(url, resolveUrlFn)).map((uri) => ({ uri }))
+    return parseAvatar(content, getReadLink(url, context)).map((uri) => ({ uri }))
   },
 }
 
@@ -61,5 +61,5 @@ export const goodreadsEnricher: FaviconEnricher = async (ref, context) => {
   const userUrl = goodreads.pages.getMainUrl(ref.url) ?? ref.url
   const response = await context.fetchFn(userUrl)
 
-  return parseAvatar(getResponseText(response), createReadLink(userUrl, context.resolveUrlFn))
+  return parseAvatar(getResponseText(response), getResponseReadLink(response, context))
 }

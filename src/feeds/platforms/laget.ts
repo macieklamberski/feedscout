@@ -40,7 +40,7 @@ export const lagetHandler: PlatformHandler = {
 
     const markers = { html: (page: string) => isLagetHtml(page, resolveUrlFn) }
 
-    return hasMarker(content, headers, markers, url)
+    return hasMarker(content, headers, markers)
   },
 
   resolve: (url) => {

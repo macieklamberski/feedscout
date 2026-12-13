@@ -1,6 +1,6 @@
 import { youtube as youtubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
 
 const ownerThumbnailRegex = /"videoOwnerRenderer":\{"thumbnail":\{"thumbnails":\[\{"url":"([^"]+)"/
@@ -15,14 +15,14 @@ export const youtubeHandler: PlatformHandler = {
     return kind !== undefined && iconKinds.includes(kind)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const kind = parseYoutubeUrl(url)?.kind
 
     if (!content) {
       return []
     }
 
-    const readLink = createReadLink(url, resolveUrlFn)
+    const readLink = getReadLink(url, context)
 
     // A watch page's og:image is the video thumbnail, not the channel avatar.
     if (kind === 'watch') {

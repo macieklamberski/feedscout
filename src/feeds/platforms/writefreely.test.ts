@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { isWritefreelyHtml, writefreelyHandler } from './writefreely.js'
 
 const writefreelyHtml = '<meta name="generator" content="WriteFreely">'
@@ -13,7 +14,9 @@ describe('isWritefreelyHtml', () => {
   it('should return true for the stylesheet a theme keeps', () => {
     const value = '<link rel="stylesheet" href="/css/write.css?v=1" />'
 
-    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
+    expect(isWritefreelyHtml(value, createReadLink('https://example.org/alice', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for a single-quoted stylesheet link', () => {
@@ -24,7 +27,9 @@ describe('isWritefreelyHtml', () => {
       />
     `
 
-    expect(isWritefreelyHtml(value, 'https://example.org/alice')).toBe(true)
+    expect(isWritefreelyHtml(value, createReadLink('https://example.org/alice', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for a Write.as blog on its own domain', () => {

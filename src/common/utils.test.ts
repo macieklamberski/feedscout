@@ -13,6 +13,7 @@ import {
   getJsonLd,
   getMetaContent,
   getMetaLink,
+  getReadLink,
   getScriptDirectory,
   getScriptText,
   hasAnyMeta,
@@ -1323,6 +1324,23 @@ describe('createReadLink', () => {
     const readLink = createReadLink('https://example.com/blog/post', undefined)
 
     expect(readLink('')).toBeUndefined()
+  })
+})
+
+describe('getReadLink', () => {
+  it('should return the reader the context holds', () => {
+    const readLink = createReadLink('https://example.org/blog/', undefined)
+    const value = getReadLink('https://example.com/alice', { readLink })
+    const expected = 'https://example.org/blog/feed.xml'
+
+    expect(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against the page url when the context holds no reader', () => {
+    const value = getReadLink('https://example.com/alice/', undefined)
+    const expected = 'https://example.com/alice/feed.xml'
+
+    expect(value('feed.xml')).toBe(expected)
   })
 })
 

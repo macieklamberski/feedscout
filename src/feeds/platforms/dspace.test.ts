@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import {
   type DspacePage,
   dspaceHandler,
@@ -177,7 +178,7 @@ describe('isLegacyDspaceHtml', () => {
   it('should return true for the JSPUI stylesheet', () => {
     const value = 'https://example.com/jspui/handle/123456789/2'
 
-    expect(isLegacyDspaceHtml(jspuiItemHtml, value)).toBe(true)
+    expect(isLegacyDspaceHtml(jspuiItemHtml, createReadLink(value, undefined))).toBe(true)
   })
 
   it('should return true for the DSpace generator', () => {

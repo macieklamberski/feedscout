@@ -1,15 +1,16 @@
 import { isPresent } from 'trousse'
 import { wildApricot } from 'urlatlas'
-import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
-  createReadLink,
   type Element,
   findElement,
+  getReadLink,
   hasClass,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -59,13 +60,12 @@ const findLink = (content: string, isWantedId: (id: string) => boolean): Element
 export const getWildApricotPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): WildApricotPage | undefined => {
   if (!content) {
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const blogLink = findLink(content, (id) => id.endsWith('_blogPostView_title_backLink'))
 
   if (blogLink) {
@@ -106,16 +106,22 @@ export const getWildApricotPage = (
 }
 
 export const wildApricotHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { headers: isWildApricotHeaders }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (
+      !hasMarker(content, headers, { headers: isWildApricotHeaders }, getReadLink(url, context))
+    ) {
       return false
     }
 
-    return getWildApricotPage(url, content, resolveUrlFn) !== undefined
+    return getWildApricotPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getWildApricotPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getWildApricotPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

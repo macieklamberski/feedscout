@@ -19,7 +19,7 @@ export const isMisskeyHtml = (content: string): boolean => {
 
 export const misskeyHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isMisskeyHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isMisskeyHtml })) {
       return false
     }
 

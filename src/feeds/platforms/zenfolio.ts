@@ -1,12 +1,13 @@
 import { zenfolio } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -19,10 +20,8 @@ const feeds = withHintLabels(zenfolio.feeds)
 
 export const isZenfolioHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const stylesheet = findElement(content, (element) => {
     const href = readLinkAttribute(element, 'href', readLink)
 
@@ -47,7 +46,9 @@ export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
 }
 
 export const zenfolioHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const hasZenfolioMarker = hasMarker(
       content,
       headers,
@@ -55,8 +56,7 @@ export const zenfolioHandler: PlatformHandler = {
         html: isZenfolioHtml,
         headers: isZenfolioHeaders,
       },
-      url,
-      resolveUrlFn,
+      getReadLink(url, context),
     )
 
     if (!zenfolio.isOwnHost(url) && !hasZenfolioMarker) {

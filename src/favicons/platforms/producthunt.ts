@@ -1,6 +1,6 @@
 import { producthunt as producthuntFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { type ProducthuntUrl, parseProducthuntUrl } from '../../feeds/platforms/producthunt.js'
 
 const braceRegex = /[{}]/
@@ -41,13 +41,13 @@ export const producthuntHandler: PlatformHandler = {
     return handledKinds.includes(parsed.kind)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const parsed = parseProducthuntUrl(url)
 
     if (parsed?.kind === 'topic') {
       // The topic image comes in any shape, and imgix crops it to a square. The topics index and a
       // missing topic carry the generic share image, which reads as a placeholder.
-      const image = getMetaLink(content ?? '', 'og:image', createReadLink(url, resolveUrlFn))
+      const image = getMetaLink(content ?? '', 'og:image', getReadLink(url, context))
       const uri = image ? producthuntFavicons.getMainFaviconUrl(image) : undefined
 
       if (!uri) {

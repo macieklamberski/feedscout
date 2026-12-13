@@ -1,9 +1,8 @@
 import { isHostOf, parseUrl } from 'trousse'
 import { cocolog } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,7 +13,7 @@ const feeds = withHintLabels(cocolog.feeds)
 const getCocologPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): CocologPage | undefined => {
   const parsedUrl = parseUrl(url)
   // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
@@ -46,7 +45,6 @@ const getCocologPage = (
     return feed.values.blog
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
@@ -64,12 +62,12 @@ const getCocologPage = (
 }
 
 export const cocologHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getCocologPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getCocologPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getCocologPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getCocologPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -1,9 +1,9 @@
 import { naverBlog } from 'urlatlas'
 import { naverBlog as naverBlogFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink, type ReadLinkFn } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'naverBlog'
 
@@ -23,7 +23,7 @@ export const naverBlogHandler: PlatformHandler = {
     return naverBlog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = naverBlog.pages.readUrl(url)
 
     if (!page) {
@@ -40,7 +40,7 @@ export const naverBlogHandler: PlatformHandler = {
       return []
     }
 
-    const image = getProfileImage(content, createReadLink(url, resolveUrlFn))
+    const image = getProfileImage(content, getReadLink(url, context))
 
     if (!image) {
       return []
@@ -62,10 +62,7 @@ export const naverBlogEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(mobileUrl)
-  const image = getProfileImage(
-    getResponseText(response),
-    createReadLink(mobileUrl, context.resolveUrlFn),
-  )
+  const image = getProfileImage(getResponseText(response), getResponseReadLink(response, context))
 
   if (image) {
     return [image]

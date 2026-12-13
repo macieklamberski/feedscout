@@ -3,15 +3,15 @@ import { letterboxd } from 'urlatlas'
 import { gravatar as gravatarFavicons, letterboxd as letterboxdFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findDescendant,
   findElement,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
 
@@ -55,7 +55,7 @@ export const letterboxdHandler: PlatformHandler = {
     return letterboxd.pages.readUrl(url)?.key === 'member'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = letterboxd.pages.readUrl(url)
 
     if (page?.key !== 'member') {
@@ -66,9 +66,7 @@ export const letterboxdHandler: PlatformHandler = {
 
     // The profile root and the diary answer 403 to non-browser clients, so their content
     // carries no avatar.
-    const src = content
-      ? getAvatarSrc(content, username, createReadLink(url, resolveUrlFn))
-      : undefined
+    const src = content ? getAvatarSrc(content, username, getReadLink(url, context)) : undefined
 
     if (!src) {
       return [{ platform, id: username, url }]
@@ -101,7 +99,7 @@ export const letterboxdEnricher: FaviconEnricher = async (ref, context) => {
   const src = getAvatarSrc(
     getResponseText(response),
     ref.id,
-    createReadLink(filmsUrl, context.resolveUrlFn),
+    getResponseReadLink(response, context),
   )
   const uri = src ? getLargeAvatarUri(src) : undefined
 

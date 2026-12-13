@@ -1,8 +1,12 @@
 import { podhome } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElements, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,15 +19,13 @@ const assetPath = 'cdn.podhome.fm/servesite'
 const feeds = withHintLabels(podhome.feeds)
 
 const getPodhomePage = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): PodhomePage | undefined => {
   if (!content?.includes(assetPath)) {
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
@@ -50,12 +52,16 @@ const getPodhomePage = (
 }
 
 export const podhomeHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getPodhomePage(url, content, resolveUrlFn) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getPodhomePage(content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPodhomePage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPodhomePage(content, getReadLink(url, context))
 
     if (!page) {
       return []

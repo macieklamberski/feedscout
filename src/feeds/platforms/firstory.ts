@@ -1,8 +1,7 @@
 import { firstory } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -13,7 +12,7 @@ export type FirstoryPage = { kind: 'show'; cuid: string }
 export const getFirstoryPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): FirstoryPage | undefined => {
   if (!firstory.pages.readUrl(url)) {
     return
@@ -21,7 +20,6 @@ export const getFirstoryPage = (
 
   // The feed is keyed by the show's cuid, and the vanity-slug form of it answers 403.
   // Show, episode and firstory.cc pages each link the show's feed by an anchor.
-  const readLink = createReadLink(url, resolveUrlFn)
   const feedLink = findElement(content, (element) => {
     return (
       element.name === 'a' &&
@@ -39,12 +37,12 @@ export const getFirstoryPage = (
 }
 
 export const firstoryHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getFirstoryPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getFirstoryPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getFirstoryPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getFirstoryPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

@@ -1,9 +1,15 @@
 import { DomUtils } from 'htmlparser2'
 import { netcrew } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
@@ -18,12 +24,7 @@ const readAssetKey = (assetUrl: string | undefined): string | undefined => {
 
 // Every NetCrew CMS template loads its search script from `/ssi/js/search-trend.js` and its styles
 // from `/ssi/css/` at the site root.
-export const isNetcrewHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+export const isNetcrewHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const script = findElement(content, (element) => {
     return (
       element.name === 'script' &&
@@ -53,8 +54,10 @@ const isHomePage = (url: string): boolean => {
 }
 
 export const netcrewHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isNetcrewHtml }, url, resolveUrlFn)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isNetcrewHtml }, getReadLink(url, context))) {
       return false
     }
 

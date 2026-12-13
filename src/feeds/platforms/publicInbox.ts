@@ -72,7 +72,7 @@ export const getPublicInboxPage = (url: string, content?: string): PublicInboxPa
 
 export const publicInboxHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!isHostOf(url, hosts) && !hasMarker(content, headers, { html: isPublicInboxHtml }, url)) {
+    if (!isHostOf(url, hosts) && !hasMarker(content, headers, { html: isPublicInboxHtml })) {
       return false
     }
 

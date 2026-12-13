@@ -1,12 +1,7 @@
 import { isAnyOf } from 'trousse'
 import { velog as velogFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  createReadLink,
-  findElement,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 import { parseVelogUrl } from '../../feeds/platforms/velog.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
@@ -43,14 +38,14 @@ export const velogHandler: PlatformHandler = {
     return parseVelogUrl(url)?.kind === 'user'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const parsed = parseVelogUrl(url)
 
     if (parsed?.kind !== 'user') {
       return []
     }
 
-    const avatar = getSquareAvatar(findProfileImageUrl(content, createReadLink(url, resolveUrlFn)))
+    const avatar = getSquareAvatar(findProfileImageUrl(content, getReadLink(url, context)))
 
     if (!avatar) {
       return [{ platform, id: parsed.username, url }]

@@ -1,13 +1,13 @@
 import { parseUrl } from 'trousse'
 import { openstatus } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getMetaLink,
+  getReadLink,
   isRootOfPage,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -20,13 +20,12 @@ const feeds = withHintLabels(openstatus.feeds)
 export const isOpenstatusPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
   if (!content) {
     return false
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const previewImage = getMetaLink(content, 'og:image', readLink)
 
   if (previewImage && openstatus.pages.readUrl(previewImage)?.key === 'preview') {
@@ -52,8 +51,10 @@ export const isOpenstatusPage = (
 }
 
 export const openstatusHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return isOpenstatusPage(url, content, resolveUrlFn)
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return isOpenstatusPage(url, content, getReadLink(url, context))
   },
 
   resolve: (url) => {

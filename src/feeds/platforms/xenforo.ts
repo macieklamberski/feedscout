@@ -64,8 +64,8 @@ export const getXenforoPage = (url: string, content: string | undefined): Xenfor
 }
 
 export const xenforoHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isXenforoHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isXenforoHtml })
   },
 
   resolve: (url, { content } = {}) => {

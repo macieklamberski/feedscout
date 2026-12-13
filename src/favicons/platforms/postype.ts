@@ -1,9 +1,9 @@
 import { postype } from 'urlatlas'
 import { postype as postypeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink, type ReadLinkFn } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'postype'
 
@@ -23,7 +23,7 @@ export const postypeHandler: PlatformHandler = {
     return postype.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = postype.pages.readUrl(url)
 
     if (!page) {
@@ -32,7 +32,7 @@ export const postypeHandler: PlatformHandler = {
 
     // A post page carries the post cover as its og:image.
     if (content && page.key === 'channel') {
-      const avatar = parseAvatar(content, createReadLink(url, resolveUrlFn))
+      const avatar = parseAvatar(content, getReadLink(url, context))
 
       if (avatar) {
         return [{ uri: avatar }]
@@ -56,10 +56,7 @@ export const postypeEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(channelUrl)
-  const avatar = parseAvatar(
-    getResponseText(response),
-    createReadLink(channelUrl, context.resolveUrlFn),
-  )
+  const avatar = parseAvatar(getResponseText(response), getResponseReadLink(response, context))
 
   if (avatar) {
     return [avatar]

@@ -1,8 +1,7 @@
 import { mailchimp } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -21,12 +20,7 @@ const readListLink = (href: string | undefined): string | undefined => {
   return linked.values.listId
 }
 
-const findListId = (
-  url: string,
-  content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
+const findListId = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'a' &&
@@ -40,7 +34,7 @@ const findListId = (
 export const getMailchimpPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): MailchimpPage | undefined => {
   const page = mailchimp.pages.readUrl(url)
 
@@ -54,7 +48,7 @@ export const getMailchimpPage = (
 
   // Outside the archive page the id names one campaign, which has no feed. The page links its
   // archive and feed, whose id is the list the campaign went to.
-  const listId = findListId(url, content, resolveUrlFn)
+  const listId = findListId(content, readLink)
 
   if (!listId) {
     return
@@ -68,8 +62,10 @@ export const mailchimpHandler: PlatformHandler = {
     return mailchimp.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getMailchimpPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getMailchimpPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

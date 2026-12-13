@@ -1,7 +1,7 @@
 import { pixelfed } from 'urlatlas'
 import { pixelfed as pixelfedFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink, hasMarker } from '../../common/utils.js'
+import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
@@ -19,23 +19,21 @@ const getAvatar = (image: string | undefined): string | undefined => {
 
 export const pixelfedHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
       return false
     }
 
     return pixelfed.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const username = pixelfed.pages.readUrl(url, { isAnyHost: true })?.values.username
 
     if (!username) {
       return []
     }
 
-    const avatar = getAvatar(
-      getMetaLink(content ?? '', 'og:image', createReadLink(url, resolveUrlFn)),
-    )
+    const avatar = getAvatar(getMetaLink(content ?? '', 'og:image', getReadLink(url, context)))
 
     if (avatar) {
       return [{ uri: avatar }]

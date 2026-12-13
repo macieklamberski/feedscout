@@ -1,7 +1,7 @@
 import { lemmy } from 'urlatlas'
 import { lemmy as lemmyFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
@@ -25,7 +25,7 @@ export const lemmyHandler: PlatformHandler = {
     return !!getProfileId(url) && lemmyFeedHandler.match(url, context)
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const id = getProfileId(url)
 
     if (!id) {
@@ -33,7 +33,7 @@ export const lemmyHandler: PlatformHandler = {
     }
 
     // The page carries the community icon or user avatar as og:image, and none when it has none.
-    const readLink = createReadLink(url, resolveUrlFn)
+    const readLink = getReadLink(url, context)
     const ogImage = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     if (ogImage) {

@@ -50,7 +50,7 @@ export const parseKohaUrl = (url: string): KohaUrl | undefined => {
 
 export const kohaHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isKohaHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isKohaHtml })) {
       return false
     }
 

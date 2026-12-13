@@ -2,8 +2,8 @@ import { bookwyrm } from 'urlatlas'
 import { bookwyrm as bookwyrmFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
@@ -34,7 +34,7 @@ const isPlaceholder = (image: string): boolean => {
 export const bookwyrmHandler: PlatformHandler = {
   match: bookwyrmFeedHandler.match,
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = bookwyrm.pages.readUrl(url, { isAnyHost: true })
 
     if (!page) {
@@ -43,7 +43,7 @@ export const bookwyrmHandler: PlatformHandler = {
 
     // Only the profile page carries the avatar, so other user pages go to the actor JSON.
     const avatarUrl =
-      page.key === 'profile' ? findAvatarUrl(content, createReadLink(url, resolveUrlFn)) : undefined
+      page.key === 'profile' ? findAvatarUrl(content, getReadLink(url, context)) : undefined
 
     if (!avatarUrl) {
       return [{ platform, id: page.values.username, url }]

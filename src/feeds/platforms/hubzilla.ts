@@ -14,7 +14,7 @@ export const isHubzillaHtml = (content: string): boolean => {
 
 export const hubzillaHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isHubzillaHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isHubzillaHtml })) {
       return false
     }
 

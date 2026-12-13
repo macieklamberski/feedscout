@@ -1,13 +1,13 @@
 import { endsWithAnyOf, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   type Element,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   type ReadLinkFn,
   readLinkAttribute,
@@ -38,10 +38,9 @@ const findStylesheet = (content: string | undefined, readLink: ReadLinkFn): Elem
 
 export const isPukiwikiHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  return findStylesheet(content, createReadLink(url, resolveUrlFn)) !== undefined
+  return findStylesheet(content, readLink) !== undefined
 }
 
 export const isPukiwikiHeaders = (headers: Headers): boolean => {
@@ -53,9 +52,8 @@ export const isPukiwikiHeaders = (headers: Headers): boolean => {
 const getSkinBase = (
   url: URL,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): Array<string> | undefined => {
-  const readLink = createReadLink(url.href, resolveUrlFn)
   const stylesheetUrl = parseUrl(
     readLinkAttribute(findStylesheet(content, readLink), 'href', readLink),
   )
@@ -79,7 +77,7 @@ const getSkinBase = (
 export const getPukiwikiPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PukiwikiPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -90,7 +88,7 @@ export const getPukiwikiPage = (
   const { pathname } = parsedUrl
   const skinBase = endsWithAnyOf(pathname, '.php')
     ? undefined
-    : getSkinBase(parsedUrl, content, resolveUrlFn)
+    : getSkinBase(parsedUrl, content, readLink)
 
   if (skinBase && pukiwiki.pages.readUrl(url, { isAnyHost: true, base: skinBase })) {
     return { kind: 'wiki', base: skinBase }
@@ -107,14 +105,14 @@ export const getPukiwikiPage = (
 }
 
 export const pukiwikiHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
     const markers = { html: isPukiwikiHtml, headers: isPukiwikiHeaders }
 
-    return hasMarker(content, headers, markers, url, resolveUrlFn)
+    return hasMarker(context.content, context.headers, markers, getReadLink(url, context))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPukiwikiPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const page = getPukiwikiPage(url, context.content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

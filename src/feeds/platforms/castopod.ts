@@ -1,9 +1,8 @@
 import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -26,9 +25,8 @@ const readColorsLink = (linkUrl: string | undefined) => {
 const getCastopodPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): CastopodPage | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -51,12 +49,12 @@ const getCastopodPage = (
 }
 
 export const castopodHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getCastopodPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getCastopodPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getCastopodPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getCastopodPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

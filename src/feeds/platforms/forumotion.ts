@@ -1,9 +1,8 @@
 import { isPlainObject, isString } from 'trousse'
 import { forumotion } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getJsonLd, hasMarker } from '../../common/utils.js'
+import { getJsonLd, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: latest-topics.
@@ -21,13 +20,8 @@ export const isForumotionHtml = (content: string): boolean => {
   return content.includes('_userdata["session_logged_in"]')
 }
 
-const getBreadcrumbUrls = (
-  url: string,
-  content: string,
-  resolveUrlFn?: ResolveUrlFn,
-): Array<string> => {
+const getBreadcrumbUrls = (content: string, readLink: ReadLinkFn): Array<string> => {
   const urls: Array<string> = []
-  const readLink = createReadLink(url, resolveUrlFn)
 
   for (const data of getJsonLd(content)) {
     if (!isPlainObject(data) || data['@type'] !== 'BreadcrumbList') {
@@ -56,13 +50,13 @@ const getBreadcrumbUrls = (
 export const getForumotionPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): ForumotionPage => {
   if (!content) {
     return { kind: 'home' }
   }
 
-  const urls = getBreadcrumbUrls(url, content, resolveUrlFn)
+  const urls = getBreadcrumbUrls(content, readLink)
   const lastPage = forumotion.pages.readUrl(urls.at(-1) ?? '', { isAnyHost: true })
 
   if (lastPage?.key === 'forum') {
@@ -86,11 +80,11 @@ export const forumotionHandler: PlatformHandler = {
       return pageKey === 'board'
     }
 
-    return hasMarker(content, headers, { html: isForumotionHtml }, url)
+    return hasMarker(content, headers, { html: isForumotionHtml })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getForumotionPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getForumotionPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

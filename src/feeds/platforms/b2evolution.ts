@@ -1,13 +1,12 @@
 import { execOn } from 'trousse'
 import { b2evolution } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
-  createReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   hasMetaContent,
   type ReadLinkFn,
@@ -63,9 +62,8 @@ const findLinkUrl = (
 // Newer skins drop the alternate links and keep only the feed widget, whose comments anchor names
 // the blog where a category anchor beside it names a category feed.
 const getB2evolutionPage = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): B2evolutionPage | undefined => {
   // An unknown blog path answers 404 with the default blog's layout and feed links.
   const notFoundElement = findElement(content, (element) => {
@@ -76,7 +74,6 @@ const getB2evolutionPage = (
     return
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const alternateUrl = findLinkUrl(content, 'link', blogFeedHrefRegex, readLink)
   const commentsUrl = findLinkUrl(content, 'a', blogCommentsHrefRegex, readLink)
   const feedPrefix =
@@ -106,18 +103,16 @@ const getB2evolutionPage = (
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (
-      !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
-    ) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders })) {
       return false
     }
 
-    return getB2evolutionPage(url, content, resolveUrlFn) !== undefined
+    return getB2evolutionPage(content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getB2evolutionPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getB2evolutionPage(content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

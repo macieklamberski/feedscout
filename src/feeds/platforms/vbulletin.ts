@@ -5,8 +5,10 @@ import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/plat
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   createReadLink,
+  defaultReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   type ReadLinkFn,
   readLinkAttribute,
@@ -47,11 +49,8 @@ const getScriptSrc = (
 
 export const isVbulletinHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
-
   return (
     getScriptSrc(content, coreScriptRegex, readLink) !== undefined ||
     getScriptSrc(content, rollupScriptRegex, readLink) !== undefined
@@ -91,12 +90,13 @@ const getRoot = (url: URL, key?: string): VbulletinRoot | undefined => {
 const getVbulletin5Page = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
+  resolveUrlFn: ResolveUrlFn | undefined,
 ): VbulletinPage | undefined => {
   const baseElement = findElement(content, (element) => {
     return element.name === 'base'
   })
-  const baseUrl = readLinkAttribute(baseElement, 'href', createReadLink(url, resolveUrlFn)) ?? url
+  const baseUrl = readLinkAttribute(baseElement, 'href', readLink) ?? url
   const rollupScriptUrl = parseUrl(
     getScriptSrc(content, rollupScriptRegex, createReadLink(baseUrl, resolveUrlFn)),
   )
@@ -125,11 +125,9 @@ const getVbulletin5Page = (
 const getVbulletin4Root = (
   parsedUrl: URL,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): VbulletinRoot => {
-  const coreScriptUrl = parseUrl(
-    getScriptSrc(content, coreScriptRegex, createReadLink(parsedUrl.href, resolveUrlFn)),
-  )
+  const coreScriptUrl = parseUrl(getScriptSrc(content, coreScriptRegex, readLink))
   const coreScriptRoot = coreScriptUrl ? getRoot(coreScriptUrl, 'asset') : undefined
 
   if (coreScriptRoot) {
@@ -145,7 +143,8 @@ const getVbulletin4Root = (
 const getVbulletinPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
+  resolveUrlFn: ResolveUrlFn | undefined,
 ): VbulletinPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -153,7 +152,7 @@ const getVbulletinPage = (
     return
   }
 
-  const vbulletin5Page = getVbulletin5Page(url, content, resolveUrlFn)
+  const vbulletin5Page = getVbulletin5Page(url, content, readLink, resolveUrlFn)
 
   if (vbulletin5Page) {
     return vbulletin5Page
@@ -164,20 +163,22 @@ const getVbulletinPage = (
 
   return {
     version: 4,
-    root: getVbulletin4Root(parsedUrl, content, resolveUrlFn),
+    root: getVbulletin4Root(parsedUrl, content, readLink),
     forumId: page?.key === 'forum' ? page.values.forumId : undefined,
   }
 }
 
 export const vbulletinHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
     const markers = { html: isVbulletinHtml, headers: isVbulletinHeaders }
 
-    return hasMarker(content, headers, markers, url, resolveUrlFn)
+    return hasMarker(context.content, context.headers, markers, getReadLink(url, context))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getVbulletinPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content, resolveUrlFn } = context
+
+    const page = getVbulletinPage(url, content, getReadLink(url, context), resolveUrlFn)
 
     if (!page) {
       return []

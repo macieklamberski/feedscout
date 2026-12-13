@@ -1,7 +1,7 @@
 import { isNonEmptyString, isPlainObject } from 'trousse'
 import { behance } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getJsonLd } from '../../common/utils.js'
+import { getJsonLd, getReadLink } from '../../common/utils.js'
 
 // Profile pages carry a JSON-LD Person whose `image` lists the same square avatar
 // in several sizes, not sorted, topping out at 138 or 276 pixels depending on the account.
@@ -34,12 +34,12 @@ export const behanceHandler: PlatformHandler = {
     return behance.pages.readUrl(url)?.key === 'profile'
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     if (!content) {
       return []
     }
 
-    const image = createReadLink(url, resolveUrlFn)(getPersonImage(content))
+    const image = getReadLink(url, context)(getPersonImage(content))
 
     if (!image) {
       return []

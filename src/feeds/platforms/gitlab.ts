@@ -71,7 +71,7 @@ export const gitlabHandler: PlatformHandler = {
       return ownPage.key !== 'platform'
     }
 
-    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders }, url)
+    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders })
   },
 
   resolve: (url) => {

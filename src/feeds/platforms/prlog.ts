@@ -1,9 +1,8 @@
 import { isLooseMatch } from 'trousse'
 import { prlog } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -27,7 +26,7 @@ export const parsePrlogUrl = (url: string): PrlogUrl | undefined => {
 export const getPrlogPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PrlogPage | undefined => {
   const parsed = parsePrlogUrl(url)
 
@@ -42,7 +41,7 @@ export const getPrlogPage = (
       element.attribs.type === 'application/rss+xml'
     )
   })
-  const linkUrl = readLinkAttribute(link, 'href', createReadLink(url, resolveUrlFn))
+  const linkUrl = readLinkAttribute(link, 'href', readLink)
   const linked = parsePrlogUrl(linkUrl ?? '')
 
   if (linked && isLooseMatch(linked.pressroomId, parsed.pressroomId)) {
@@ -57,8 +56,10 @@ export const prlogHandler: PlatformHandler = {
     return parsePrlogUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPrlogPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPrlogPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

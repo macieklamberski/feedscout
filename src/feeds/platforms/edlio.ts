@@ -1,11 +1,11 @@
 import { edlio } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   type Element,
   findElement,
+  getReadLink,
   hasMarker,
   type ReadLinkFn,
   readLinkAttribute,
@@ -19,12 +19,7 @@ const feeds = withHintLabels(edlio.feeds)
 
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
-export const isEdlioHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false
@@ -51,9 +46,8 @@ const readFeedLink = (element: Element | undefined, readLink: ReadLinkFn) => {
 const getEdlioPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): EdlioPage => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const classLink = findElement(content, (element) => {
     return element.name === 'a' && readFeedLink(element, readLink)?.key === 'assignments'
   })
@@ -81,12 +75,12 @@ const getEdlioPage = (
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    return hasMarker(content, headers, { html: isEdlioHtml }, url, resolveUrlFn)
+  match: (url, { content, headers, ...context } = {}) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getEdlioPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getEdlioPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

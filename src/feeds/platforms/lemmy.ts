@@ -1,14 +1,14 @@
 import { getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasClass,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -50,7 +50,7 @@ export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
 export const getLemmyPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): LemmyPage | undefined => {
   const parsed = parseLemmyUrl(url)
 
@@ -63,7 +63,7 @@ export const getLemmyPage = (
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
-  const feedUrl = readLinkAttribute(link, 'href', createReadLink(url, resolveUrlFn))
+  const feedUrl = readLinkAttribute(link, 'href', readLink)
   const linkSort = feedUrl
     ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
     : undefined
@@ -85,12 +85,14 @@ export const isLemmyHeaders = (headers: Headers): boolean => {
 }
 
 export const lemmyHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getLemmyPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getLemmyPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

@@ -3,9 +3,8 @@ import { isNonEmptyString } from 'trousse'
 import { medium } from 'urlatlas'
 import { medium as mediumFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'medium'
 
@@ -73,7 +72,7 @@ export const mediumEnricher: FaviconEnricher = async (ref, context) => {
   const result = parseFeed(getResponseText(response))
   const value = result.format === 'rss' ? result.feed.image?.url : undefined
   const imageUrl = isNonEmptyString(value)
-    ? createReadLink(feedUrl, context.resolveUrlFn)(value)
+    ? getResponseReadLink(response, context)(value)
     : undefined
 
   // Publications without a logo carry Medium's wordmark.

@@ -19,7 +19,7 @@ export const proboardsHandler: PlatformHandler = {
 
     // A URL off the ProBoards hosts is a custom domain, told by the page.
     if (!page) {
-      return hasMarker(content, headers, { html: isProboardsHtml }, url)
+      return hasMarker(content, headers, { html: isProboardsHtml })
     }
 
     return page.key !== 'platform'

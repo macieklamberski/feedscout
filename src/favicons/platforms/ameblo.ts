@@ -2,7 +2,7 @@ import { isNonEmptyString, parseJson } from 'trousse'
 import { ameblo } from 'urlatlas'
 import { ameblo as amebloFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils.js'
 
 const initDataPrefix = 'window.INIT_DATA='
 
@@ -21,7 +21,7 @@ export const amebloHandler: PlatformHandler = {
     return ameblo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     if (!content) {
       return []
     }
@@ -41,7 +41,7 @@ export const amebloHandler: PlatformHandler = {
       return []
     }
 
-    const image = createReadLink(url, resolveUrlFn)(value)
+    const image = getReadLink(url, context)(value)
 
     if (!image || amebloFavicons.readUrl(image)?.key === 'placeholder') {
       return []

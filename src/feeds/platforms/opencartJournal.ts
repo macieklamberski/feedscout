@@ -1,13 +1,18 @@
 import { parseUrl } from 'trousse'
 import { opencartJournal } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
@@ -42,7 +47,7 @@ export const isOpencartJournalHtml = (content: string): boolean => {
 export const getOpencartJournalPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpencartJournalPage | undefined => {
   if (!content) {
     return
@@ -55,7 +60,6 @@ export const getOpencartJournalPage = (
   }
 
   const base = findElement(content, (element) => element.name === 'base')
-  const readLink = createReadLink(url, resolveUrlFn)
   // The store is the base's directory: an empty base would otherwise keep the page's own query.
   let baseUrl = parseUrl(url)
 
@@ -78,12 +82,14 @@ export const getOpencartJournalPage = (
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isOpencartJournalHtml })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getOpencartJournalPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getOpencartJournalPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

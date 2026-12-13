@@ -9,9 +9,9 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   digitsRegex,
   findElement,
+  getReadLink,
   hasClass,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -139,13 +139,15 @@ const readWordpressPage = (url: string) => {
 }
 
 export const wordpressHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
+    const { content } = context
+
     if (!readWordpressPage(url)) {
       return false
     }
 
     // An unregistered {name}.home.blog redirects to home.blog, whose every page links its feed.
-    const readLink = createReadLink(url, resolveUrlFn)
+    const readLink = getReadLink(url, context)
     const platformFeedLink = findElement(content, (element) => {
       const href = readLinkAttribute(element, 'href', readLink)
 

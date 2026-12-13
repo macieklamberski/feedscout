@@ -1,9 +1,14 @@
 import { includesAnyOf, parseUrl } from 'trousse'
 import { peertube } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: channel, channel-podcast, instance.
@@ -36,9 +41,8 @@ const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | u
 const getPodcastChannelId = (
   parsedUrl: URL,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): string | undefined => {
-  const readLink = createReadLink(parsedUrl.href, resolveUrlFn)
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -51,14 +55,14 @@ const getPodcastChannelId = (
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
       return false
     }
 
     return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, context = {}) => {
     const parsedUrl = parseUrl(url)
     const page = peertube.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
@@ -72,7 +76,7 @@ export const peertubeHandler: PlatformHandler = {
     if (page.key === 'channel') {
       const params = {
         name: page.values.name,
-        channelId: getPodcastChannelId(parsedUrl, content, resolveUrlFn),
+        channelId: getPodcastChannelId(parsedUrl, context.content, getReadLink(url, context)),
       }
 
       if (!params.channelId) {

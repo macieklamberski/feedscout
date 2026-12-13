@@ -1,12 +1,13 @@
 import { pleroma } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
+  defaultReadLink,
   findElement,
+  getReadLink,
   getScriptText,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -22,12 +23,7 @@ const feeds = withHintLabels(pleroma.feeds)
 
 // The frontend preloads its config from the API, and older releases inline that response in the
 // `initial-results` script, keyed by its path.
-export const isPleromaHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
-  const readLink = createReadLink(url, resolveUrlFn)
+export const isPleromaHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const preload = findElement(content, (element) => {
     const href = readLinkAttribute(element, 'href', readLink) ?? ''
 
@@ -55,8 +51,10 @@ export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
 }
 
 export const pleromaHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isPleromaHtml }, url, resolveUrlFn)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isPleromaHtml }, getReadLink(url, context))) {
       return false
     }
 

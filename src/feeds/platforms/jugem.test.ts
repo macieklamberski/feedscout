@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { isJugemHtml, type JugemUrl, jugemHandler, parseJugemUrl } from './jugem.js'
 
@@ -23,7 +24,9 @@ describe('isJugemHtml', () => {
   })
 
   it('should return true for the cookie script', () => {
-    expect(isJugemHtml(cookieScriptHtml, 'http://blog.example.com/?eid=1')).toBe(true)
+    const readLink = createReadLink('http://blog.example.com/?eid=1', undefined)
+
+    expect(isJugemHtml(cookieScriptHtml, readLink)).toBe(true)
   })
 
   it('should return false for another page', () => {

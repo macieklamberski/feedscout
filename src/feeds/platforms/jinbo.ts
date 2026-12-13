@@ -1,8 +1,7 @@
 import { jinbo } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, findElement, readLinkAttribute } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, posts, responses, tag.
@@ -12,12 +11,7 @@ const feeds = withHintLabels(jinbo.feeds)
 
 // The site answers a blog under any case of its name, and its pages link the feed in the
 // blog's own case.
-const getFeedUsername = (
-  content: string | undefined,
-  url: string,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
+const getFeedUsername = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -39,7 +33,7 @@ export const jinboHandler: PlatformHandler = {
     return jinbo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = jinbo.pages.readUrl(url)
 
     if (!page) {
@@ -48,7 +42,7 @@ export const jinboHandler: PlatformHandler = {
 
     const values = {
       ...page.values,
-      username: getFeedUsername(content, url, resolveUrlFn) ?? page.values.username,
+      username: getFeedUsername(content, getReadLink(url, context)) ?? page.values.username,
     }
     const { rawValues } = page
 

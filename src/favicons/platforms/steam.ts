@@ -3,9 +3,9 @@ import { steam } from 'urlatlas'
 import { steam as steamFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getMetaLink,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
@@ -38,8 +38,8 @@ export const steamHandler: PlatformHandler = {
   },
 
   // Age-gated store pages and store app news pages carry no app icon in their markup.
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const readLink = createReadLink(url, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const readLink = getReadLink(url, context)
     const appIcon = findAppIcon(content, readLink)
 
     if (appIcon) {

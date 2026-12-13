@@ -1,14 +1,14 @@
 import { getAnyOf, parseUrl } from 'trousse'
 import { discourse } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasElementWithId,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -30,29 +30,25 @@ export const isDiscourseHeaders = (headers: Headers): boolean => {
 }
 
 // An install under a sub-path such as `/forum` names it in the setup meta's `data-base-uri`.
-const getBasePath = (
-  url: string,
-  content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
-): string => {
+const getBasePath = (content: string | undefined, readLink: ReadLinkFn): string => {
   const setup = findElement(content, (element) => element.attribs.id === 'data-discourse-setup')
-  const baseUrl = readLinkAttribute(setup, 'data-base-uri', createReadLink(url, resolveUrlFn))
+  const baseUrl = readLinkAttribute(setup, 'data-base-uri', readLink)
 
   return parseUrl(baseUrl)?.pathname ?? ''
 }
 
 export const discourseHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders }, url)) {
+    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders })) {
       return false
     }
 
     return discourse.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     // A path the table does not name falls back to the latest topics, on the root and elsewhere.
-    const base = getBasePath(url, content, resolveUrlFn)
+    const base = getBasePath(content, getReadLink(url, context))
     const page = discourse.pages.readUrl(url, { isAnyHost: true, base })
     const pageFeeds = feeds.forSite(url)
 

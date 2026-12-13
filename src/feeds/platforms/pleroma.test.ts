@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { isPleromaHtml, type PleromaUrl, parsePleromaUrl, pleromaHandler } from './pleroma.js'
 
 const pageUrl = 'https://example.com/'
@@ -22,24 +23,24 @@ describe('parsePleromaUrl', () => {
 describe('pleromaHandler', () => {
   describe('isPleromaHtml', () => {
     it('should return true for the preloaded frontend config', () => {
-      expect(isPleromaHtml(pleromaHtml, pageUrl)).toBe(true)
+      expect(isPleromaHtml(pleromaHtml, createReadLink(pageUrl, undefined))).toBe(true)
     })
 
     it('should return true for the inlined frontend config', () => {
       const value =
         '<script id="initial-results" type="application/json">{"/api/pleroma/frontend_configurations":"e30="}</script>'
 
-      expect(isPleromaHtml(value, pageUrl)).toBe(true)
+      expect(isPleromaHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
     })
 
     it('should return false for the API path in prose', () => {
       const value = '<p>The admin endpoints sit under /api/pleroma/admin.</p>'
 
-      expect(isPleromaHtml(value, pageUrl)).toBe(false)
+      expect(isPleromaHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
     })
 
     it('should return false for non-Pleroma content', () => {
-      expect(isPleromaHtml(otherHtml, pageUrl)).toBe(false)
+      expect(isPleromaHtml(otherHtml, createReadLink(pageUrl, undefined))).toBe(false)
     })
   })
 

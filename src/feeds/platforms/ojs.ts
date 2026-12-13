@@ -1,14 +1,14 @@
 import { isAnyOf } from 'trousse'
 import { ojs } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   hasMetaContent,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -36,9 +36,8 @@ const readComponentUrl = (componentUrl: string | undefined) => {
 export const getOjsPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OjsPage | undefined => {
-  const readLink = createReadLink(url, resolveUrlFn)
   const stylesheet = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -64,16 +63,27 @@ export const getOjsPage = (
 }
 
 export const ojsHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (
+      !hasMarker(
+        content,
+        headers,
+        { html: isOjsHtml, headers: isOjsHeaders },
+        getReadLink(url, context),
+      )
+    ) {
       return false
     }
 
-    return getOjsPage(url, content, resolveUrlFn) !== undefined
+    return getOjsPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getOjsPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getOjsPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

@@ -1,14 +1,14 @@
 import { getOrigin } from 'trousse'
 import { legistar } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
-  createReadLink,
   findElements,
   getCookieNames,
+  getReadLink,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -45,17 +45,11 @@ const isSameFeed = (href: string, feedUrl: string): boolean => {
 
 // A meeting page's alternate link appends a `Title` the page URL does not carry, so the feed is
 // spelled as the page links it when the page names the same feed, and from the page URL otherwise.
-const getFeedUrl = (
-  url: string,
-  content: string | undefined,
-  feedUrl: string,
-  resolveUrlFn?: ResolveUrlFn,
-): string => {
+const getFeedUrl = (content: string | undefined, feedUrl: string, readLink: ReadLinkFn): string => {
   if (!content) {
     return feedUrl
   }
 
-  const readLink = createReadLink(url, resolveUrlFn)
   const links = findElements(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
@@ -74,7 +68,7 @@ const getFeedUrl = (
 export const getLegistarPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): LegistarPage | undefined => {
   // Feed.ashx answers 410 to an id without its own GUID, so a record is read only with both.
   const page = legistar.pages.readUrl(url, { isAnyHost: true })
@@ -94,7 +88,7 @@ export const getLegistarPage = (
       return
     }
 
-    return { kind: 'legislation', feedUrl: getFeedUrl(url, content, feedUrl, resolveUrlFn) }
+    return { kind: 'legislation', feedUrl: getFeedUrl(content, feedUrl, readLink) }
   }
 
   const feedUrl = pageFeeds.getFeedUrl('meeting', {
@@ -106,14 +100,14 @@ export const getLegistarPage = (
     return
   }
 
-  return { kind: 'meeting', feedUrl: getFeedUrl(url, content, feedUrl, resolveUrlFn) }
+  return { kind: 'meeting', feedUrl: getFeedUrl(content, feedUrl, readLink) }
 }
 
 export const legistarHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
     if (
       !legistar.isOwnHost(url) &&
-      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders }, url)
+      !hasMarker(content, headers, { html: isLegistarHtml, headers: isLegistarHeaders })
     ) {
       return false
     }
@@ -121,8 +115,10 @@ export const legistarHandler: PlatformHandler = {
     return legistar.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getLegistarPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getLegistarPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

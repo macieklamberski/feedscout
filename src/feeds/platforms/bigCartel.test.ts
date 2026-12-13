@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { bigCartelHandler, isBigCartelHeaders, isBigCartelHtml } from './bigCartel.js'
 
@@ -15,35 +16,37 @@ const storeHtml = `
 const storeHeaders = new Headers({ 'x-frame-options': 'ALLOW-FROM https://my.bigcartel.com' })
 
 describe('isBigCartelHtml', () => {
+  const readLink = createReadLink('https://shop.example.com/', undefined)
+
   it('should return true for the theme stylesheet', () => {
-    expect(isBigCartelHtml(storeHtml, 'https://shop.example.com/')).toBe(true)
+    expect(isBigCartelHtml(storeHtml, readLink)).toBe(true)
   })
 
   it('should return true for the theme stylesheet with a capitalised rel', () => {
     const value =
       '<link href="/theme_stylesheets/93065233/1753660907/theme.css" media="screen" rel="Stylesheet" type="text/css" />'
 
-    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(true)
+    expect(isBigCartelHtml(value, readLink)).toBe(true)
   })
 
   it('should return false for another stylesheet', () => {
     const value = '<link href="/assets/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another element', () => {
     const value =
       '<a href="/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">CSS</a>'
 
-    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another host', () => {
     const value =
       '<link href="https://cdn.example.com/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value, 'https://shop.example.com/')).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for empty content', () => {

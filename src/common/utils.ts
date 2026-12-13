@@ -21,7 +21,7 @@ type ParsedPage = {
 }
 
 export type PageMarkers = {
-  html?: (content: string, url?: string, resolveUrlFn?: ResolveUrlFn) => boolean
+  html?: (content: string, readLink: ReadLinkFn) => boolean
   headers?: (headers: Headers) => boolean
 }
 
@@ -66,6 +66,17 @@ export const createReadLink = (
 
     return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
   }
+}
+
+// A reader with no page to resolve against, for a marker called without one.
+export const defaultReadLink: ReadLinkFn = createReadLink(undefined, undefined)
+
+// The reader the Platform method built for the page, or one on the page url for a direct call.
+export const getReadLink = (
+  url: string,
+  context: { readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
+): ReadLinkFn => {
+  return context?.readLink ?? createReadLink(url, context?.resolveUrlFn)
 }
 
 export const readLinkAttribute = (
@@ -296,10 +307,9 @@ export const hasMarker = (
   content: string | undefined,
   headers: Headers | undefined,
   markers: PageMarkers,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  if (content && markers.html?.(content, url, resolveUrlFn)) {
+  if (content && markers.html?.(content, readLink)) {
     return true
   }
 

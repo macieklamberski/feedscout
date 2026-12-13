@@ -1,6 +1,5 @@
 import { execOn } from 'trousse'
 import { mybb } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -8,11 +7,12 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasClass,
   hasMarker,
+  type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -37,14 +37,12 @@ export const isMybbHtml = (content: string): boolean => {
 
 // The core breadcrumb ends with the thread's forum, and its page list sits in a nested div.
 const getBreadcrumbForumId = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): string | undefined => {
   const navigation = findElement(content, (element) => {
     return element.name === 'div' && hasClass(element, 'navigation')
   })
-  const readLink = createReadLink(url, resolveUrlFn)
   let forumId: string | undefined
 
   for (const child of navigation?.children ?? []) {
@@ -69,7 +67,7 @@ const getBreadcrumbForumId = (
 const getMybbPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): MybbPage | undefined => {
   const page = mybb.pages.readUrl(url, { isAnyHost: true })
 
@@ -78,7 +76,7 @@ const getMybbPage = (
   }
 
   const rootPath = execOn(rootPathRegex, content)?.[1]
-  const root = createReadLink(url, resolveUrlFn)(rootPath)
+  const root = readLink(rootPath)
   const { scheme, host, base = [] } = page.values
   const rootSite = root === undefined ? undefined : readPlatformSite(mybb.pages, root)
   const site = rootSite ?? { scheme, host, base }
@@ -88,19 +86,21 @@ const getMybbPage = (
   }
 
   if (page.key === 'thread') {
-    return { site, forumId: getBreadcrumbForumId(url, content, resolveUrlFn) }
+    return { site, forumId: getBreadcrumbForumId(content, readLink) }
   }
 
   return { site }
 }
 
 export const mybbHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isMybbHtml, headers: isMybbHeaders })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getMybbPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getMybbPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

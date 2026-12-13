@@ -2,14 +2,14 @@ import { isAnyOf } from 'trousse'
 import { sourcehut } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   findElement,
+  getReadLink,
   hasClass,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'sourcehut'
 
@@ -37,7 +37,7 @@ export const sourcehutHandler: PlatformHandler = {
     return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['user', 'repo'])
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = sourcehut.pages.readUrl(url)
 
     if (!page || page.key === 'project') {
@@ -53,7 +53,7 @@ export const sourcehutHandler: PlatformHandler = {
       return []
     }
 
-    return parseAvatar(content, createReadLink(url, resolveUrlFn)).map((uri) => ({ uri }))
+    return parseAvatar(content, getReadLink(url, context)).map((uri) => ({ uri }))
   },
 }
 
@@ -71,5 +71,5 @@ export const sourcehutEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(userUrl)
 
-  return parseAvatar(getResponseText(response), createReadLink(userUrl, context.resolveUrlFn))
+  return parseAvatar(getResponseText(response), getResponseReadLink(response, context))
 }

@@ -55,7 +55,7 @@ export const jiraHandler: PlatformHandler = {
       return true
     }
 
-    if (!hasMarker(content, headers, { html: isJiraHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isJiraHtml })) {
       return false
     }
 

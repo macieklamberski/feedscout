@@ -1,13 +1,18 @@
 import { execOn, getOrigin } from 'trousse'
 import { publii } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
+import {
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  isRootOfPage,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -32,10 +37,10 @@ export type PubliiPage = { kind: 'site'; site: PlatformSite }
 const getMediaSiteUrl = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): string | undefined => {
   const mediaSiteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
-  const siteUrl = createReadLink(url, resolveUrlFn)(mediaSiteUrl)
+  const siteUrl = readLink(mediaSiteUrl)
 
   if (!siteUrl || !isRootOfPage(siteUrl, url)) {
     return
@@ -48,9 +53,9 @@ const getMediaSiteUrl = (
 export const getPubliiPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PubliiPage | undefined => {
-  const mediaSiteUrl = getMediaSiteUrl(url, content, resolveUrlFn)
+  const mediaSiteUrl = getMediaSiteUrl(url, content, readLink)
   const mediaSite = mediaSiteUrl ? readPlatformSite(publii.pages, mediaSiteUrl) : undefined
 
   if (mediaSite) {
@@ -71,16 +76,23 @@ export const getPubliiPage = (
 }
 
 export const publiiHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!content || !hasMarker(content, headers, { html: isPubliiHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (
+      !content ||
+      !hasMarker(content, headers, { html: isPubliiHtml }, getReadLink(url, context))
+    ) {
       return false
     }
 
-    return getPubliiPage(url, content, resolveUrlFn) !== undefined
+    return getPubliiPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getPubliiPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPubliiPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

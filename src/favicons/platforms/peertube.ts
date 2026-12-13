@@ -2,7 +2,7 @@ import { isNonEmptyString } from 'trousse'
 import { peertube } from 'urlatlas'
 import { peertube as peertubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { createReadLink, getMetaLink, hasMarker } from '../../common/utils.js'
+import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointerValue, parseResponseJson, resolveResponseUrl } from '../utils.js'
@@ -28,21 +28,21 @@ const getProfileId = (url: string): string | undefined => {
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
       return false
     }
 
     return Boolean(getProfileId(url))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const id = getProfileId(url)
 
     if (!id) {
       return []
     }
 
-    const readLink = createReadLink(url, resolveUrlFn)
+    const readLink = getReadLink(url, context)
     const ogImage = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     if (!ogImage) {
