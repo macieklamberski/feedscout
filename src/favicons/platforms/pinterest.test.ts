@@ -68,17 +68,17 @@ describe('pinterestHandler', () => {
       })
 
       it('should return a ref for board pages', () => {
-        const url = 'https://www.pinterest.com/alice/recipes/'
-        const expected = [{ platform: 'pinterest', id: 'alice', url }]
+        const value = 'https://www.pinterest.com/alice/recipes/'
+        const expected = [{ platform: 'pinterest', id: 'alice', url: value }]
 
-        expect(pinterestHandler.resolve(url, profileHtml)).toEqual(expected)
+        expect(pinterestHandler.resolve(value, profileHtml)).toEqual(expected)
       })
 
       it('should return a ref for profile pages when content is missing', () => {
-        const url = 'https://www.pinterest.com/alice/'
-        const expected = [{ platform: 'pinterest', id: 'alice', url }]
+        const value = 'https://www.pinterest.com/alice/'
+        const expected = [{ platform: 'pinterest', id: 'alice', url: value }]
 
-        expect(pinterestHandler.resolve(url)).toEqual(expected)
+        expect(pinterestHandler.resolve(value)).toEqual(expected)
       })
     })
 
