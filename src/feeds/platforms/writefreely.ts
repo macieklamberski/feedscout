@@ -79,7 +79,7 @@ const getWritefreelyPage = (
 }
 
 export const writefreelyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isWritefreelyHtml }, url)) {
       return false
     }
@@ -87,7 +87,7 @@ export const writefreelyHandler: PlatformHandler = {
     return getWritefreelyPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getWritefreelyPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

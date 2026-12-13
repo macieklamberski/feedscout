@@ -44,7 +44,7 @@ export const soundcloudHandler: PlatformHandler = {
     return soundcloud.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getSoundcloudPage(url, content)
 
     if (!page) {

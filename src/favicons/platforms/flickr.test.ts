@@ -29,9 +29,11 @@ describe('flickrHandler', () => {
         { uri: 'https://live.staticflickr.com/2852/buddyicons/12345678@N00_r.jpg?1369154786' },
       ]
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', profileContent)).toEqual(
-        expected,
-      )
+      const entries = flickrHandler.resolve('https://www.flickr.com/photos/alice', {
+        content: profileContent,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the owner buddyicon when style comes before class', () => {
@@ -47,7 +49,7 @@ describe('flickrHandler', () => {
         { uri: 'https://live.staticflickr.com/2852/buddyicons/12345678@N00_r.jpg?1369154786' },
       ]
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toEqual(
+      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', { content })).toEqual(
         expected,
       )
     })
@@ -60,7 +62,9 @@ describe('flickrHandler', () => {
         ></div>
       `
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toHaveLength(0)
+      const entries = flickrHandler.resolve('https://www.flickr.com/photos/alice', { content })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array when the owner avatar is no buddyicon', () => {
@@ -73,7 +77,9 @@ describe('flickrHandler', () => {
         </div>
       `
 
-      expect(flickrHandler.resolve('https://www.flickr.com/photos/alice', content)).toHaveLength(0)
+      const entries = flickrHandler.resolve('https://www.flickr.com/photos/alice', { content })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return empty array without content', () => {

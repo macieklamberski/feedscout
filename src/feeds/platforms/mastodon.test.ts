@@ -87,11 +87,18 @@ describe('isMastodonHeaders', () => {
 describe('mastodonHandler', () => {
   describe('match', () => {
     it('should match profile path with Mastodon HTML', () => {
-      expect(mastodonHandler.match('https://example.com/@Bob', mastodonHtml)).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@Bob', { content: mastodonHtml })).toBe(
+        true,
+      )
     })
 
     it('should match profile path with Mastodon server header', () => {
-      expect(mastodonHandler.match('https://example.com/@user', '', mastodonHeaders)).toBe(true)
+      const isMatch = mastodonHandler.match('https://example.com/@user', {
+        content: '',
+        headers: mastodonHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content and headers', () => {
@@ -99,7 +106,9 @@ describe('mastodonHandler', () => {
     })
 
     it('should not match non-profile and non-tag paths', () => {
-      expect(mastodonHandler.match('https://example.com/about', mastodonHtml)).toBe(false)
+      expect(mastodonHandler.match('https://example.com/about', { content: mastodonHtml })).toBe(
+        false,
+      )
     })
   })
 

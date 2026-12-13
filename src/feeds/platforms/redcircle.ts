@@ -47,11 +47,11 @@ const getRedcirclePage = (url: string, content: string | undefined): RedcirclePa
 }
 
 export const redcircleHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     return getRedcirclePage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getRedcirclePage(url, content)
 
     if (!page) {

@@ -78,7 +78,7 @@ export const parseGoopeUrl = (url: string): GoopeUrl | undefined => {
 }
 
 export const goopeHandler: PlatformHandler = {
-  match: (url, content, headers, resolveUrlFn) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     const parsed = parseGoopeUrl(url)
 
     if (parsed?.kind === 'site') {

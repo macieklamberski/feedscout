@@ -21,7 +21,7 @@ const readNoticeablePage = (url: string) => {
 }
 
 export const noticeableHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (
       !noticeable.isOwnHost(url) &&
       !hasMarker(content, headers, { html: isNoticeableHtml }, url)

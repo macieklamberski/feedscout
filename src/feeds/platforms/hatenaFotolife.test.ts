@@ -169,7 +169,7 @@ describe('hatenaFotolifeHandler', () => {
         },
       ]
 
-      expect(hatenaFotolifeHandler.resolve(value, withoutPhoto)).toEqual(expected)
+      expect(hatenaFotolifeHandler.resolve(value, { content: withoutPhoto })).toEqual(expected)
     })
 
     it('should return the tag feed for a tag page', () => {

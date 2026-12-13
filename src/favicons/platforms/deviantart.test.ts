@@ -24,9 +24,9 @@ describe('deviantartHandler', () => {
     })
 
     it('should return empty array for the daily deviations page', () => {
-      expect(deviantartHandler.resolve('https://www.deviantart.com/daily-deviations')).toHaveLength(
-        0,
-      )
+      const entries = deviantartHandler.resolve('https://www.deviantart.com/daily-deviations')
+
+      expect(entries).toHaveLength(0)
     })
   })
 })

@@ -8,7 +8,7 @@ export const bitchuteHandler: PlatformHandler = {
     return bitchute.pages.readUrl(url) !== undefined
   },
 
-  resolve: (_url, content) => {
+  resolve: (_url, { content } = {}) => {
     const image = content ? getMetaContent(content, 'og:image') : undefined
 
     // An unknown channel serves a generic sharing image.

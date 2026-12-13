@@ -20,7 +20,12 @@ describe('isShopifyHeaders', () => {
 describe('shopifyHandler', () => {
   describe('match', () => {
     it('should match a blog page', () => {
-      expect(shopifyHandler.match('https://example.com/blogs/news', '', shopifyHeaders)).toBe(true)
+      const isMatch = shopifyHandler.match('https://example.com/blogs/news', {
+        content: '',
+        headers: shopifyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the header', () => {

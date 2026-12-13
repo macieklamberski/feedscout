@@ -29,7 +29,7 @@ const getBasePath = (content: string | undefined): string => {
 }
 
 export const discourseHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders }, url)) {
       return false
     }
@@ -37,7 +37,7 @@ export const discourseHandler: PlatformHandler = {
     return discourse.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     // A path the table does not name falls back to the latest topics, on the root and elsewhere.
     const page = discourse.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
     const pageFeeds = feeds.forSite(url)

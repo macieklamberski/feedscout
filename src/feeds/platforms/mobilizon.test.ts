@@ -23,7 +23,9 @@ describe('isMobilizonHtml', () => {
 describe('mobilizonHandler', () => {
   describe('match', () => {
     it('should match a Mobilizon page', () => {
-      expect(mobilizonHandler.match('https://example.org/@group', mobilizonHtml)).toBe(true)
+      expect(mobilizonHandler.match('https://example.org/@group', { content: mobilizonHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {

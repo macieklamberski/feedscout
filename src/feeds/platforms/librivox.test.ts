@@ -35,7 +35,7 @@ describe('librivoxHandler', () => {
         },
       ]
 
-      expect(librivoxHandler.resolve(value, audiobookHtml)).toEqual(expected)
+      expect(librivoxHandler.resolve(value, { content: audiobookHtml })).toEqual(expected)
     })
 
     it('should return the new releases feed for an audiobook page without content', () => {
@@ -59,7 +59,7 @@ describe('librivoxHandler', () => {
         },
       ]
 
-      expect(librivoxHandler.resolve(value, audiobookHtml)).toEqual(expected)
+      expect(librivoxHandler.resolve(value, { content: audiobookHtml })).toEqual(expected)
     })
   })
 

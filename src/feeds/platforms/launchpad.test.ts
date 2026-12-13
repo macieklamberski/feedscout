@@ -266,9 +266,9 @@ describe('launchpadHandler', () => {
         },
       ]
 
-      expect(launchpadHandler.resolve('https://code.launchpad.net/~example/project/trunk')).toEqual(
-        expected,
-      )
+      const entries = launchpadHandler.resolve('https://code.launchpad.net/~example/project/trunk')
+
+      expect(entries).toEqual(expected)
     })
   })
 

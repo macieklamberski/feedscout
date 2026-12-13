@@ -93,7 +93,7 @@ describe('bloggoHandler', () => {
         },
       ]
 
-      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
+      expect(bloggoHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the posts feed for a missing post', () => {
@@ -112,7 +112,7 @@ describe('bloggoHandler', () => {
         },
       ]
 
-      expect(bloggoHandler.resolve(value, content)).toEqual(expected)
+      expect(bloggoHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

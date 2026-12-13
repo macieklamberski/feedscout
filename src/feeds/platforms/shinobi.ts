@@ -24,7 +24,7 @@ export const isShinobiHtml = (content: string, url?: string): boolean => {
 }
 
 export const shinobiHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     // Ninja Blog serves its blogs as subdomains of 101 domains. Only its branded one is listed, and
     // a blog on any other is known by the banner its pages print.
     if (!shinobi.isOwnHost(url)) {

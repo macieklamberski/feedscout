@@ -64,7 +64,7 @@ export const getGnuboardPage = (
 }
 
 export const gnuboardHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!hasMarker(content, headers, { headers: isGnuboardHeaders }, url)) {
       return false
     }
@@ -72,7 +72,7 @@ export const gnuboardHandler: PlatformHandler = {
     return getGnuboardPage(url, content) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGnuboardPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

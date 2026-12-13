@@ -31,7 +31,7 @@ describe('aushaHandler', () => {
         },
       ]
 
-      expect(aushaHandler.resolve(value, content)).toEqual(expected)
+      expect(aushaHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when no content provided', () => {
@@ -44,7 +44,7 @@ describe('aushaHandler', () => {
       const value = 'https://podcast.ausha.co/example-show'
       const content = '<html><body>No feed here</body></html>'
 
-      expect(aushaHandler.resolve(value, content)).toHaveLength(0)
+      expect(aushaHandler.resolve(value, { content })).toHaveLength(0)
     })
   })
 
