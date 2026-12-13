@@ -243,7 +243,7 @@ const fetchFn: FetchFn = async (url, options) => {
 
 ### Default URL Repairs Run Before a Custom `resolveUrlFn`
 
-In 2.x a custom `resolveUrlFn` replaced the default resolver, and with it the repairs the default made, such as decoding HTML entities and fixing a malformed scheme. 3.x splits the two steps: the default repairs run first, and `resolveUrlFn` gets the repaired URL. The new `repairUrlFn` option replaces the repairs. Calls that pass no `resolveUrlFn` are not affected.
+In 2.x a custom `resolveUrlFn` replaced the default resolver, and with it the repairs the default made, such as decoding HTML entities and fixing a malformed scheme. 3.x splits the two steps: the default repairs run first, and `resolveUrlFn` gets the repaired URL. The new `repairUrlFn` option replaces the repairs. Calls that pass no `resolveUrlFn` are not affected. A custom `resolveUrlFn` now also resolves the `siteUrl` of feed results, which 2.x resolved with the default resolver whatever you passed.
 
 A resolver that repairs URLs on its own, such as `resolveUrl` from trousse 3, now repairs a URL that is already repaired, and decodes its entities twice. Pass `repairUrlFn: (url) => url` to keep the 2.x behavior for it. trousse 4 splits its `resolveUrl` into `repairUrl` and a `resolveUrl` that repairs nothing, and those two are the 3.x defaults.
 
