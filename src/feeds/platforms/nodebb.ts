@@ -1,4 +1,4 @@
-import { includesAnyOf } from 'trousse'
+import { execOn, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -18,7 +18,7 @@ export const isNodebbHeaders = (headers: Headers): boolean => {
 }
 
 export const getNodebbBase = (content: string | undefined): string => {
-  return content?.match(relativePathRegex)?.groups?.relativePath ?? ''
+  return execOn(relativePathRegex, content)?.groups?.relativePath ?? ''
 }
 
 export const nodebbHandler: PlatformHandler = {

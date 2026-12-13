@@ -23,15 +23,15 @@ describe('parseHatenaBookmarkUrl', () => {
   })
 
   it('should keep the search filters of a query page', () => {
+    const value =
+      'https://b.hatena.ne.jp/q/rss?target=title&sort=recent&users=10&date_range=1w&safe=on'
     const expected: HatenaBookmarkUrl = {
       kind: 'search',
       query: 'rss',
       params: { target: 'title', sort: 'recent', users: '10', date_range: '1w', safe: 'on' },
     }
-    const url =
-      'https://b.hatena.ne.jp/q/rss?target=title&sort=recent&users=10&date_range=1w&safe=on'
 
-    expect(parseHatenaBookmarkUrl(url)).toEqual(expected)
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
   })
 
   it('should drop the page and unknown parameters of a query page', () => {

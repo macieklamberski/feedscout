@@ -48,24 +48,24 @@ describe('mediumHandler', () => {
 
   describe('resolve', () => {
     it('should return a ref for a profile', async () => {
-      const url = 'https://medium.com/@alice'
-      const expected = [{ platform: 'medium', id: '@alice', url }]
+      const value = 'https://medium.com/@alice'
+      const expected = [{ platform: 'medium', id: '@alice', url: value }]
 
-      expect(await mediumHandler.resolve(url)).toEqual(expected)
+      expect(await mediumHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return a ref for a publication', async () => {
-      const url = 'https://medium.com/the-startup'
-      const expected = [{ platform: 'medium', id: 'the-startup', url }]
+      const value = 'https://medium.com/the-startup'
+      const expected = [{ platform: 'medium', id: 'the-startup', url: value }]
 
-      expect(await mediumHandler.resolve(url)).toEqual(expected)
+      expect(await mediumHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return a ref for a subdomain', async () => {
-      const url = 'https://alice.medium.com/hello-world-1a2b3c'
-      const expected = [{ platform: 'medium', id: 'alice', url }]
+      const value = 'https://alice.medium.com/hello-world-1a2b3c'
+      const expected = [{ platform: 'medium', id: 'alice', url: value }]
 
-      expect(await mediumHandler.resolve(url)).toEqual(expected)
+      expect(await mediumHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for tag pages', async () => {

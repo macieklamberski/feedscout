@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { b2evolution } from 'urlatlas'
 import type { DiscoverResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -70,7 +71,8 @@ const getB2evolutionPage = (
   const alternateHref = findHref(content, 'link', blogFeedHrefRegex)
   const commentsHref = findHref(content, 'a', blogCommentsHrefRegex)
   const feedPrefix =
-    alternateHref?.match(blogFeedHrefRegex)?.[1] ?? commentsHref?.match(blogCommentsHrefRegex)?.[1]
+    execOn(blogFeedHrefRegex, alternateHref)?.[1] ??
+    execOn(blogCommentsHrefRegex, commentsHref)?.[1]
 
   if (feedPrefix === undefined) {
     return
