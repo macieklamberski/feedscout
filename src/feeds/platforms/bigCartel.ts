@@ -3,7 +3,6 @@ import { bigCartel } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  defaultReadLink,
   findElement,
   getReadLink,
   hasMarker,
@@ -22,10 +21,7 @@ const themeStylesheetRegex = /^\/theme_stylesheets\/\d+\/\d+\/theme\.css$/i
 const feeds = withHintLabels(bigCartel.feeds)
 
 // The theme stylesheet sits on the store's own host.
-export const isBigCartelHtml = (
-  content: string,
-  readLink: ReadLinkFn = defaultReadLink,
-): boolean => {
+export const isBigCartelHtml = (content: string, readLink: ReadLinkFn): boolean => {
   // The page's own origin, read through the same url hooks as the stylesheet.
   const pageOrigin = getOrigin(readLink('/'))
   const stylesheet = findElement(content, (element) => {

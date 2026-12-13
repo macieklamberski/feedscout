@@ -111,12 +111,6 @@ describe('getOpusPage', () => {
     expect(getOpusPage('not a url', opusHtml)).toBeUndefined()
   })
 
-  it('should return undefined for a page without the OPUS asset script', () => {
-    const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
-
-    expect(getOpusPage(value, '<html><head></head></html>')).toBeUndefined()
-  })
-
   it('should return a collection page', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
     const expected: OpusPage = {

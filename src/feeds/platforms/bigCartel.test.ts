@@ -50,7 +50,7 @@ describe('isBigCartelHtml', () => {
   })
 
   it('should return false for empty content', () => {
-    expect(isBigCartelHtml('')).toBe(false)
+    expect(isBigCartelHtml('', readLink)).toBe(false)
   })
 })
 

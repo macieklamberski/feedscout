@@ -10,7 +10,7 @@ import {
 } from '../../common/utils.js'
 import { bookwyrmHandler as bookwyrmFeedHandler } from '../../feeds/platforms/bookwyrm.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
 
 const platform = 'bookwyrm'
 
@@ -71,7 +71,11 @@ export const bookwyrmEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(api.uri)
-  const iconUrl = getPointedUrl(parseResponseJson(response), api.pointers)
+  const iconUrl = resolveResponseUrl(
+    getPointedUrl(parseResponseJson(response), api.pointers),
+    response,
+    context,
+  )
 
   if (!iconUrl || isPlaceholder(iconUrl)) {
     return []

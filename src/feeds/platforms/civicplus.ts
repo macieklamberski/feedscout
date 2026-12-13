@@ -3,7 +3,6 @@ import { civicplus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  defaultReadLink,
   findElement,
   getCookieNames,
   getReadLink,
@@ -18,10 +17,7 @@ import {
 const feeds = withHintLabels(civicplus.feeds)
 
 // The layout scripts sit on the site's own host.
-export const isCivicplusHtml = (
-  content: string,
-  readLink: ReadLinkFn = defaultReadLink,
-): boolean => {
+export const isCivicplusHtml = (content: string, readLink: ReadLinkFn): boolean => {
   // The page's own origin, read through the same url hooks as the script.
   const pageOrigin = getOrigin(readLink('/'))
   const script = findElement(content, (element) => {

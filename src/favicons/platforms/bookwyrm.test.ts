@@ -175,6 +175,19 @@ describe('bookwyrmEnricher', () => {
     expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual(expected)
   })
 
+  it('should resolve a relative avatar against the actor JSON url', async () => {
+    const context = createContext({
+      [actorJsonUrl]: JSON.stringify({
+        icon: {
+          url: '/images/avatars/abc.jpeg',
+        },
+      }),
+    })
+    const expected = ['https://books.example.com/images/avatars/abc.jpeg']
+
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual(expected)
+  })
+
   it('should keep a plus in the username as written', async () => {
     const context = createContext({
       'https://books.example.com/user/alice+bob.json': JSON.stringify({

@@ -69,12 +69,7 @@ export const getOpusPage = (
   }
 
   const assetRoot = execOn(assetRootRegex, content)?.[1]
-
-  if (assetRoot === undefined) {
-    return
-  }
-
-  const assetRootUrl = parseUrl(readLink(`${assetRoot}/`))
+  const assetRootUrl = parseUrl(readLink(assetRoot === undefined ? undefined : `${assetRoot}/`))
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
     return

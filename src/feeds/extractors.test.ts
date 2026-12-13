@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
 import type { DiscoverResult } from '../common/types.js'
-import { createExtractFn, defaultExtractFn } from './extractors.js'
+import { createExtractFn } from '../exports/feeds.js'
+import { defaultExtractFn } from './extractors.js'
 import type { FeedResult } from './types.js'
 
 describe('createExtractFn', () => {
