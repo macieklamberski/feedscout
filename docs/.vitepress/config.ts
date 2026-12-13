@@ -78,9 +78,10 @@ export default defineConfig({
       { text: 'Discover Feeds', link: '/feeds' },
       { text: 'Customization', link: '/customization/data-fetching' },
       {
-        text: 'v2.x',
+        text: 'v3.x',
         items: [
-          { text: 'v2.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v3.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v2.x', link: 'https://v2.feedscout.dev', target: '_self' },
           { text: 'v1.x', link: 'https://v1.feedscout.dev', target: '_self' },
         ],
       },
