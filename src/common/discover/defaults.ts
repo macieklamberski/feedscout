@@ -2,26 +2,25 @@ import { detectAtomFeed, detectJsonFeed, detectRdfFeed, detectRssFeed, parseFeed
 import {
   archiveExtensions,
   audioExtensions,
+  type ComposedUrlHooks,
   codeExtensions,
+  composeUrlHooks,
   documentExtensions,
   flashExtensions,
   fontExtensions,
   imageExtensions,
   installerExtensions,
-  isHttpUrl,
-  isNonEmptyString,
   parseUrl,
-  repairUrl,
   resolveUrl,
   subtitleExtensions,
+  type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
 import type {
-  ComposeResolveUrlFn,
+  DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
   DiscoverUrlHooks,
   FetchFn,
-  RepairUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
@@ -63,8 +62,6 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
-export const defaultRepairUrlFn: RepairUrlFn = repairUrl
-
 export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
   // An empty link names no URL, where URL would resolve it to the base itself.
   if (!url) {
@@ -78,83 +75,31 @@ export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
   return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
 }
 
-const getHttpUrl = (url: string | undefined): string | undefined => {
-  if (!url || !isHttpUrl(url)) {
-    return
-  }
+// The error context has no repairUrlFn or matchUrlFn phase, so a throw in either reports under
+// resolveUrlFn and platformHandler.
+const createUrlHookThrowFn = (onError: DiscoverOnErrorFn | undefined): UrlHookThrowFn => {
+  return (error, info) => {
+    const phase = info.hook === 'matchUrlFn' ? 'platformHandler' : 'resolveUrlFn'
 
-  return url
-}
-
-type UrlSteps = {
-  repair: (url: string, baseUrl: string | undefined) => string
-  resolve: (url: string, repairedUrl: string, baseUrl: string | undefined) => string | undefined
-}
-
-// A hook that throws counts as one that returned its input: the throw is reported, and the input
-// goes on through the same steps as any other answer. A throwing resolve hands on the repaired
-// URL, which the http(s) guard keeps when it is absolute and drops when it is relative.
-const createUrlSteps = (hooks: DiscoverUrlHooks, fallbackResolveUrlFn: ResolveUrlFn): UrlSteps => {
-  const repairUrlFn = hooks.repairUrlFn ?? defaultRepairUrlFn
-  const resolveUrlFn = hooks.resolveUrlFn ?? fallbackResolveUrlFn
-  const { onError } = hooks
-
-  const repair: UrlSteps['repair'] = (url, baseUrl) => {
-    return attempt(() => repairUrlFn(url, baseUrl), url, 'resolveUrlFn', onError)
-  }
-
-  const resolve: UrlSteps['resolve'] = (url, repairedUrl, baseUrl) => {
-    try {
-      return getHttpUrl(resolveUrlFn(repairedUrl, baseUrl))
-    } catch (error) {
-      reportError(onError, error, { phase: 'resolveUrlFn', url })
-
-      return getHttpUrl(repairedUrl)
-    }
-  }
-
-  return { repair, resolve }
-}
-
-// The repair step alone, for the URL a caller passes in, which has no base to resolve against.
-export const composeRepairUrlFn = (hooks: DiscoverUrlHooks): RepairUrlFn => {
-  return createUrlSteps(hooks, defaultResolveUrlFn).repair
-}
-
-// Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
-export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const { repair, resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
-
-  return (url, baseUrl) => {
-    return resolve(url, repair(url, baseUrl), baseUrl)
+    reportError(onError, error, { phase, url: info.url })
   }
 }
 
-// The resolve step alone, for a URL a method already repaired, so no URL is repaired twice: the
-// default repairUrl decodes an entity, and a second pass decodes `&amp;lt;` on to `<`.
-export const composeResolveOnlyUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const { resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
-
-  return (url, baseUrl) => {
-    return resolve(url, url, baseUrl)
-  }
+// The caller's url hooks for a url a caller passes in, a feed or a response names. A malformed url
+// the default cannot resolve is reported.
+export const composeDiscoverUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks => {
+  return composeUrlHooks({
+    repairUrlFn: hooks.repairUrlFn,
+    resolveUrlFn: hooks.resolveUrlFn ?? defaultResolveUrlFn,
+    matchUrlFn: hooks.matchUrlFn,
+    onThrow: createUrlHookThrowFn(hooks.onError),
+  })
 }
 
-// The same steps for a link a platform handler reads from its page. A link that repairs to blank
-// names no URL, and so does one the default cannot resolve, such as an asset link read with no
-// base, which is not reported: a malformed link is a site bug.
-export const composeLinkResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
-  const { repair, resolve } = createUrlSteps(hooks, resolveUrl)
-
-  return (url, baseUrl) => {
-    const repairedUrl = repair(url, baseUrl)
-
-    if (!isNonEmptyString(repairedUrl)) {
-      return
-    }
-
-    return resolve(url, repairedUrl, baseUrl)
-  }
+// The same hooks for a link a platform handler reads from its page. A malformed link the default
+// cannot resolve, such as an asset link read with no base, is not reported: it is a site bug.
+export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks => {
+  return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons

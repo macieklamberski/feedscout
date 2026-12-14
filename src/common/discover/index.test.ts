@@ -1152,6 +1152,20 @@ describe('discoverFeeds', () => {
       expect(value).toHaveLength(0)
     })
 
+    it('should drop a relative link a custom html resolveUrlFn returns', async () => {
+      const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: html },
+        {
+          methods: { html: { resolveUrlFn: (url) => url } },
+          fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+          includeInvalid: true,
+        },
+      )
+
+      expect(value).toHaveLength(0)
+    })
+
     it('should report an extractFn that throws on the input and keep discovering', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'

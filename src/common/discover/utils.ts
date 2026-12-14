@@ -6,7 +6,6 @@ import {
   htmlMimeTypes,
   isAnyOf,
   isFunction,
-  isHttpUrl,
   isObject,
   isPresent,
   isString,
@@ -156,31 +155,6 @@ export const attempt = <TValue, TFallback>(
 
 const fileExtensionRegex = /\.([^./]+)$/
 
-// A resolve that throws counts as one that returned its input unchanged, and the throw is reported.
-// The answer is kept only when it is an absolute http(s) URL, so a URI the resolve answers nothing
-// for, a relative one or one with another scheme, such as a `javascript:` link, is dropped.
-export const resolveDiscoveredUri = (
-  uri: string,
-  resolveUrlFn: ResolveUrlFn,
-  baseUrl: string | undefined,
-  onError?: DiscoverOnErrorFn,
-): string | undefined => {
-  let resolvedUri: string | undefined
-
-  try {
-    resolvedUri = resolveUrlFn(uri, baseUrl)
-  } catch (error) {
-    reportError(onError, error, { phase: 'resolveUrlFn', url: uri })
-    resolvedUri = uri
-  }
-
-  if (!resolvedUri || !isHttpUrl(resolvedUri)) {
-    return
-  }
-
-  return resolvedUri
-}
-
 // A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
   const pathname = parseUrl(uri)?.pathname ?? ''
@@ -193,13 +167,12 @@ export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
   resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
-  onError?: DiscoverOnErrorFn,
   ignoredExtensions: Array<string> = [],
 ): DiscoverUriEntry | undefined => {
   const { uri } = entry
 
   if (isString(uri)) {
-    const resolvedUri = resolveDiscoveredUri(uri, resolveUrlFn, baseUrl, onError)
+    const resolvedUri = resolveUrlFn(uri, baseUrl)
 
     if (!resolvedUri || !isFetchableUri(resolvedUri, ignoredExtensions)) {
       return
@@ -212,7 +185,7 @@ export const normalizeUriEntry = (
   }
 
   const resolvedUris = uri
-    .map((alternative) => resolveDiscoveredUri(alternative, resolveUrlFn, baseUrl, onError))
+    .map((alternative) => resolveUrlFn(alternative, baseUrl))
     .filter(isPresent)
   const fetchableUris = resolvedUris.filter((resolvedUri) => {
     return isFetchableUri(resolvedUri, ignoredExtensions)

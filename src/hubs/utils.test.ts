@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { defaultResolveUrlFn } from '../common/discover/defaults.js'
+import { composeDiscoverUrlHooks } from '../common/discover/defaults.js'
 import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 import { toHubResults } from './utils.js'
@@ -8,13 +8,15 @@ describe('toHubResults', () => {
   const throwingResolveUrlFn: ResolveUrlFn = () => {
     throw new Error('Resolve failed')
   }
+  const resolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
+  const throwingHooks = composeDiscoverUrlHooks({ resolveUrlFn: throwingResolveUrlFn })
 
   it('should drop a hub with a non-http scheme', () => {
     const value = toHubResults(
       ['javascript:subscribe()', 'mailto:hub@example.com', 'https://hub.example.com/'],
       undefined,
       'https://example.com/page',
-      defaultResolveUrlFn,
+      resolveUrlFn,
     )
     const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/page' }]
 
@@ -35,14 +37,17 @@ describe('toHubResults', () => {
 
   it('should drop a relative hub and report the error when resolving throws', () => {
     const errors: Array<unknown> = []
+    const reportingHooks = composeDiscoverUrlHooks({
+      resolveUrlFn: throwingResolveUrlFn,
+      onError: (error) => {
+        errors.push(error)
+      },
+    })
     const value = toHubResults(
       ['/hub'],
       undefined,
       'https://example.com/',
-      throwingResolveUrlFn,
-      (error) => {
-        errors.push(error)
-      },
+      reportingHooks.repairAndResolveUrl,
     )
 
     expect(value).toHaveLength(0)
@@ -54,7 +59,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       'https://example.com/feed.xml',
       'https://example.com/',
-      throwingResolveUrlFn,
+      throwingHooks.repairAndResolveUrl,
     )
     const expected: Array<HubResult> = [
       { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
@@ -68,7 +73,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       '/feed.xml',
       'https://example.com/',
-      throwingResolveUrlFn,
+      throwingHooks.repairAndResolveUrl,
     )
 
     expect(value).toHaveLength(0)
