@@ -66,6 +66,11 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
 export const defaultRepairUrlFn: RepairUrlFn = repairUrl
 
 export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+  // An empty link names no URL, where URL would resolve it to the base itself.
+  if (!url) {
+    return
+  }
+
   // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
   // one that does not parse. URL resolves the first, which the guard drops, and throws on the
   // second, so a malformed URL reaches onError.

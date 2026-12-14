@@ -209,6 +209,18 @@ describe('discoverHubs', () => {
   })
 
   describe('resolveUrlFn option', () => {
+    it('should drop an empty hub link in headers', async () => {
+      const headers = new Headers({
+        link: '<>; rel="hub", <https://example.com/feed.xml>; rel="self"',
+      })
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers },
+        { methods: ['headers'] },
+      )
+
+      expect(value).toHaveLength(0)
+    })
+
     it('should drop a malformed hub URL when resolveUrlFn throws', async () => {
       const html = '<link rel="hub" href="http://[malformed">'
       const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
