@@ -318,6 +318,29 @@ describe('lemmyHandler', () => {
       expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should match the alternate rel among other rel words', () => {
+      const value = 'https://example.com/'
+      const content = `
+        <link
+          rel="alternate nofollow"
+          type="application/atom+xml"
+          href="/feeds/local.xml?sort=Active"
+        >
+      `
+      const expected = [
+        {
+          uri: 'https://example.com/feeds/all.xml?sort=Active',
+          hint: { key: 'lemmy:all', label: 'All' },
+        },
+        {
+          uri: 'https://example.com/feeds/local.xml?sort=Active',
+          hint: { key: 'lemmy:local', label: 'Local' },
+        },
+      ]
+
+      expect(lemmyHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should prefer the ?sort= of the page URL over the advertised sort', () => {
       const value = 'https://example.com/c/programming?sort=New'
       const content = `
