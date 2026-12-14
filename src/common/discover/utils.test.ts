@@ -1695,6 +1695,7 @@ describe('composeDiscoverUrlHooks', () => {
 
     expect(reported).toEqual(expected)
   })
+
   it('should report a promise from resolveUrlFn to onError and drop the URL', () => {
     const contexts: Array<DiscoverErrorContext> = []
     const errors: Array<unknown> = []
@@ -1818,15 +1819,15 @@ describe('composeLinkUrlHooks', () => {
 
     expect(reported).toHaveLength(0)
   })
-  it('should hand a link that repairs to blank to a custom resolveUrlFn', () => {
+
+  it('should read nothing for a link that repairs to blank with a custom resolveUrlFn', () => {
     const resolveUrlFn = composeLinkUrlHooks({
       resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
     }).repairAndResolveUrl
     const value = '&#32;'
     const baseUrl = 'https://example.com/page'
-    const expected = 'https://example.com/page'
 
-    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
   })
 })
 
