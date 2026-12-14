@@ -1194,6 +1194,13 @@ describe('getJsonLd', () => {
     expect(getJsonLd(value)).toEqual(expected)
   })
 
+  it('should read a block that starts with a byte order mark', () => {
+    const value = '<script type="application/ld+json">\ufeff{"@type":"Person"}</script>'
+    const expected = [{ '@type': 'Person' }]
+
+    expect(getJsonLd(value)).toEqual(expected)
+  })
+
   it('should read a block with other attributes in any order', () => {
     const value = `
       <script

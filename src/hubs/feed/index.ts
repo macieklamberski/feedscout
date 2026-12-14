@@ -1,16 +1,20 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
-import { isNonEmptyString } from 'trousse'
+import { isNonEmptyString, isRelation } from 'trousse'
 import type { ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
 
+// An Atom link with no rel is an alternate link.
+// See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
 const getLinksWithRel = (
   links: Array<Atom.Link<string>> | undefined,
   rel: string,
 ): Array<string> => {
   return (
-    links?.filter((link) => link.rel === rel && link.href).map((link) => link.href as string) ?? []
+    links
+      ?.filter((link) => isRelation(link.rel ?? 'alternate', rel) && link.href)
+      .map((link) => link.href as string) ?? []
   )
 }
 

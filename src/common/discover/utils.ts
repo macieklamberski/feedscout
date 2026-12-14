@@ -1,14 +1,16 @@
 import type { Atom } from 'feedsmith'
 import {
+  callQuietly,
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
   htmlMimeTypes,
   isAnyOf,
-  isFunction,
   isObject,
   isPresent,
+  isRelation,
   isString,
+  isThenable,
   parseUrl,
   resolveFeedScheme,
 } from 'trousse'
@@ -80,8 +82,10 @@ export const normalizeInput = async (
   return { url }
 }
 
+// An Atom link with no rel is an alternate link.
+// See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
 const getLinkOfType = (links: Array<Atom.Link<string>> | undefined, rel: string) => {
-  return links?.find((link) => link.rel === rel)
+  return links?.find((link) => isRelation(link.rel ?? 'alternate', rel))
 }
 
 export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
@@ -98,25 +102,14 @@ export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
   }
 }
 
-const isThenable = (value: unknown): value is PromiseLike<unknown> => {
-  return isObject(value) && 'then' in value && isFunction(value.then)
-}
-
-// onError is where failures get reported, so an error thrown from it has nowhere to go. It is
-// swallowed, so that a broken callback cannot end discovery.
+// onError is where failures get reported, so a throw or a rejection from it has nowhere to go
+// and a broken callback cannot end discovery.
 export const reportError = (
   onError: DiscoverOnErrorFn | undefined,
   error: unknown,
   context: DiscoverErrorContext,
 ): void => {
-  try {
-    const result: unknown = onError?.(error, context)
-
-    // A function typed as sync can still be async. Its rejection has nowhere to go either.
-    if (isThenable(result)) {
-      void Promise.resolve(result).catch(() => {})
-    }
-  } catch {}
+  callQuietly(onError, error, context)
 }
 
 // Runs a user-supplied function. A throw never ends discovery: it is reported through onError

@@ -98,7 +98,7 @@ export const discoverUrisFromPlatform = async (
 
   const fetchedPage: PlatformPage = { url: fetchedPageUrl, linkBaseUrl: baseUrl, content, headers }
   const candidatePages = [fetchedPage]
-  let refsUrl = fetchedPageUrl
+  let refsUrl: string = fetchedPageUrl
 
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.

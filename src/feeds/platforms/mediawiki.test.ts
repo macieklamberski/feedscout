@@ -108,6 +108,22 @@ describe('mediawikiHandler', () => {
       expect(mediawikiHandler.resolve(value, { content })).toContainEqual(expected)
     })
 
+    it('should return only the recent changes feed for a page name JSON refuses', () => {
+      const value = 'https://example.org/wiki/Main_Page'
+      const content = `
+        ${rsdLink}
+        <script>RLCONF={"wgPageName":"Main\\x_Page"};</script>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
+          hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
+        },
+      ]
+
+      expect(mediawikiHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return only the recent changes feed for a special page', () => {
       const value = 'https://example.org/wiki/Special:RecentChanges'
       const content = `
