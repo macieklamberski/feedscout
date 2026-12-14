@@ -29,6 +29,13 @@ describe('isBigCartelHtml', () => {
     expect(isBigCartelHtml(value, readLink)).toBe(true)
   })
 
+  it('should return true for the theme stylesheet among other rel words', () => {
+    const value =
+      '<link href="/theme_stylesheets/217471873/1704246899/theme.css" rel="alternate stylesheet">'
+
+    expect(isBigCartelHtml(value, readLink)).toBe(true)
+  })
+
   it('should return false for another stylesheet', () => {
     const value = '<link href="/assets/theme.css" rel="stylesheet">'
 

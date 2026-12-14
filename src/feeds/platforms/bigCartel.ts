@@ -1,4 +1,4 @@
-import { getOrigin, isAnyOf, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin, isHostOrSubdomainOf, parseUrl } from 'trousse'
 import { bigCartel } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,7 +25,10 @@ export const isBigCartelHtml = (content: string, readLink: ReadLinkFn): boolean 
   // The page's own origin, read through the same url hooks as the stylesheet.
   const pageOrigin = getOrigin(readLink('/'))
   const stylesheet = findElement(content, (element) => {
-    if (element.name !== 'link' || !isAnyOf(element.attribs.rel, 'stylesheet')) {
+    if (
+      element.name !== 'link' ||
+      !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['stylesheet'])
+    ) {
       return false
     }
 

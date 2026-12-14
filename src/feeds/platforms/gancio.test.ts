@@ -19,6 +19,12 @@ describe('gancioHandler', () => {
       expect(gancioHandler.match('https://example.org/', { content })).toBe(true)
     })
 
+    it('should match the custom_css stylesheet among other rel words', () => {
+      const value = `<link rel="alternate stylesheet" href="/custom_css">${eventsScript}`
+
+      expect(gancioHandler.match('https://example.org/', { content: value })).toBe(true)
+    })
+
     it('should not match the stylesheet without the events script', () => {
       const value = '<link rel="stylesheet" href="/custom_css">'
 

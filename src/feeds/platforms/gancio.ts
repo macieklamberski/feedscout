@@ -1,4 +1,4 @@
-import { getOrigin, isAnyOf } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin } from 'trousse'
 import { gancio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,7 +25,7 @@ const getGancioPage = (
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      isAnyOf(element.attribs.rel, 'stylesheet') &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['stylesheet']) &&
       readAssetUrl(readLinkAttribute(element, 'href', readLink))?.key === 'stylesheet'
     )
   })
