@@ -4,6 +4,7 @@ import type { HubResult } from './discover/types.js'
 
 // A hub is announced for the document's self URL, or for the document itself when it names none.
 // A self URL that resolves to nothing drops the hubs, since their topic is unknown.
+// A uri a method already repaired takes a resolveUrlFn that skips repair, which is not idempotent.
 export const toHubResults = (
   hubUris: Array<string>,
   selfUri: string | undefined,

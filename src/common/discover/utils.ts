@@ -163,6 +163,7 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
   return !isAnyOf(extension, ignoredExtensions)
 }
 
+// A uri a method already repaired takes a resolveUrlFn that skips repair, which is not idempotent.
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
   resolveUrlFn: ResolveUrlFn,
