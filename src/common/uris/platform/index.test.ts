@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { normalizeUrl, trimUrlValues } from 'trousse'
+import { normalizeUrl, type ResolveUrlFn, resolveUrl, trimUrlValues } from 'trousse'
 import { plurk } from 'urlatlas'
 import type {
   DiscoverEnrichFn,
@@ -259,10 +259,14 @@ describe('discoverUrisFromPlatform', () => {
       match: () => true,
       resolve: (_url, { readLink } = {}) => [{ uri: readLink?.('feed.xml') ?? '' }],
     }
-    const value = '<head><base href="mailto:editor@example.com"></head>'
+    const refuseBaseFn: ResolveUrlFn = (url, base) => {
+      return url === '/archive/' ? undefined : resolveUrl(url, base)
+    }
+    const value = '<head><base href="/archive/"></head>'
     const options = {
       baseUrl: 'https://example.com/blog/post',
       handlers: [handler],
+      resolveUrlFn: refuseBaseFn,
     }
     const expected = [{ uri: 'https://example.com/blog/feed.xml' }]
 
