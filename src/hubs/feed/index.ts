@@ -1,7 +1,7 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString } from 'trousse'
-import type { DiscoverOnErrorFn, ResolveUrlFn } from '../../common/types.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
 
@@ -18,7 +18,6 @@ export const discoverHubsFromFeed = (
   content: string,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
-  onError?: DiscoverOnErrorFn,
 ): Array<HubResult> => {
   try {
     const { format, feed } = parseFeed(content)
@@ -27,7 +26,7 @@ export const discoverHubsFromFeed = (
     if (format === 'json') {
       const hubUris = (feed.hubs ?? []).map((hub) => hub.url).filter(isNonEmptyString)
 
-      return toHubResults(hubUris, feed.feed_url, baseUrl, resolveUrlFn, onError)
+      return toHubResults(hubUris, feed.feed_url, baseUrl, resolveUrlFn)
     }
 
     // Get links array based on format.
@@ -37,7 +36,7 @@ export const discoverHubsFromFeed = (
     if (hubUris.length > 0) {
       const selfUris = getLinksWithRel(links, 'self')
 
-      return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn, onError)
+      return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn)
     }
   } catch {
     // Silently fail - content is not a valid feed.

@@ -1,5 +1,5 @@
 import { parseFeed } from 'feedsmith'
-import { composeResolveUrlFn } from '../common/discover/defaults.js'
+import { composeDiscoverUrlHooks } from '../common/discover/defaults.js'
 import { attempt, getFeedSiteUrl } from '../common/discover/utils.js'
 import type { DiscoverExtractFn, ResolveUrlFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
@@ -54,5 +54,5 @@ export const createExtractFn: CreateExtractFn = (resolveUrlFn) => {
 }
 
 export const defaultExtractFn: DiscoverExtractFn<FeedResult> = createExtractFn(
-  composeResolveUrlFn({}),
+  composeDiscoverUrlHooks({}).repairAndResolveUrl,
 )

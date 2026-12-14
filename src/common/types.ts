@@ -48,10 +48,9 @@ export type DiscoverMatchUrlFn = MatchUrlFn
 export type DiscoverUrlHooks = {
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   onError?: DiscoverOnErrorFn
 }
-
-export type ComposeResolveUrlFn = (hooks: DiscoverUrlHooks) => ResolveUrlFn
 
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,

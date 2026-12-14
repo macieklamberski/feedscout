@@ -10,7 +10,7 @@ import {
   videoExtensions,
 } from 'trousse'
 import {
-  composeLinkResolveUrlFn,
+  composeLinkUrlHooks,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
@@ -48,7 +48,7 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const { enrichFn, ...discoverOptions } = options
   const fetchFn = options.fetchFn ?? defaultFetchFn
-  const linkResolveUrlFn = composeLinkResolveUrlFn(options)
+  const linkResolveUrlFn = composeLinkUrlHooks(options).repairAndResolveUrl
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
   const getEnrichFn = (): DiscoverEnrichFn | undefined => {
