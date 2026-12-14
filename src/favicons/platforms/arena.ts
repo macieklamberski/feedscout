@@ -2,7 +2,7 @@ import { isAnyOf } from 'trousse'
 import { arena } from 'urlatlas'
 import { arena as arenaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
@@ -12,9 +12,7 @@ const platform = 'arena'
 const ownerKeys = ['profile', 'channel']
 
 // Accounts without an avatar get the site-wide og-image.png on the profile page.
-const getAvatarUrls = (value: string, readLink: ReadLinkFn): Array<string> => {
-  const image = readLink(value)
-
+const getAvatarUrls = (image: string | undefined): Array<string> => {
   if (!image || arenaFavicons.readUrl(image)?.key === 'placeholder') {
     return []
   }
@@ -42,11 +40,7 @@ export const arenaHandler: PlatformHandler = {
     const readLink = getReadLink(url, context)
     const image = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
-    if (!image) {
-      return []
-    }
-
-    return getAvatarUrls(image, readLink).map((uri) => ({ uri }))
+    return getAvatarUrls(image).map((uri) => ({ uri }))
   },
 }
 
@@ -78,5 +72,5 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  return getAvatarUrls(display, getResponseReadLink(response, context))
+  return getAvatarUrls(getResponseReadLink(response, context)(display))
 }
