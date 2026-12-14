@@ -142,6 +142,21 @@ describe('dokuwikiHandler', () => {
       )
     })
 
+    it('should match the start rel in another case', () => {
+      const value = 'https://example.org/wiki/start'
+      const content = '<link rel="Start" href="http://wiki.example.com/wiki/"/>'
+      const expected = [
+        {
+          uri: 'https://example.org/wiki/feed.php',
+          hint: { key: 'dokuwiki:recent-changes', label: 'Recent changes' },
+        },
+      ]
+
+      expect(dokuwikiHandler.resolve(value, { content, headers: dokuwikiHeaders })).toEqual(
+        expected,
+      )
+    })
+
     it('should build the feeds from the session cookie path without a start link', () => {
       const value = 'https://example.org/wiki/doku.php?id=start'
       const headers = new Headers()

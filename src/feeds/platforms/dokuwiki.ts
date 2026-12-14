@@ -1,4 +1,4 @@
-import { execOn } from 'trousse'
+import { anyWordMatchesAnyOf, execOn } from 'trousse'
 import { dokuwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -34,7 +34,7 @@ const getInstallUrl = (
   readLink: ReadLinkFn,
 ): string | undefined => {
   const startLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'start'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['start'])
   })
   const startUrl = readLinkAttribute(startLink, 'href', readLink)
 

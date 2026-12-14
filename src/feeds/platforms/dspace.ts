@@ -1,4 +1,4 @@
-import { isAnyOf, isHttpUrl, isString } from 'trousse'
+import { anyWordMatchesAnyOf, isAnyOf, isHttpUrl, isString } from 'trousse'
 import { dspace } from 'urlatlas'
 import {
   type PlatformSite,
@@ -115,7 +115,7 @@ export const isLegacyDspaceHeaders = (headers: Headers): boolean => {
 // DSpace 6 and older links its feeds on the home, community and collection pages.
 const getLegacyLinks = (content: string, readLink: ReadLinkFn): Array<LegacyLink> => {
   const links = findElements(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
   const legacyLinks: Array<LegacyLink> = []
 

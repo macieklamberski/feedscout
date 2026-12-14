@@ -92,6 +92,32 @@ describe('podloveHandler', () => {
       )
     })
 
+    it('should match the alternate rel in another case', () => {
+      const opusLink = `
+        <link
+          rel="Alternate"
+          type="application/rss+xml"
+          title="Podcast Feed: Example Show (Ogg Opus Audio)"
+          href="https://example.com/feed/opus/"
+        >
+      `
+      const value = `${stylesheet}${blogLink}${mp3Link}${opusLink}`
+      const expected = [
+        {
+          uri: 'https://example.com/feed/mp3/',
+          hint: { key: 'podlove:podcast', label: 'Podcast' },
+        },
+        {
+          uri: 'https://example.com/feed/opus/',
+          hint: { key: 'podlove:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(podloveHandler.resolve('https://example.com/an-episode/', { content: value })).toEqual(
+        expected,
+      )
+    })
+
     it('should resolve a relative feed link against the page', () => {
       const relativeLink = `
         <link

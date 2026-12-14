@@ -1,4 +1,4 @@
-import { isString, parseJson, parseUrl, stripWww } from 'trousse'
+import { anyWordMatchesAnyOf, isString, parseJson, parseUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -40,7 +40,7 @@ const getBlogBase = (
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       readFeedLink(readLinkAttribute(element, 'href', readLink))?.key === 'blog'
     )
   })

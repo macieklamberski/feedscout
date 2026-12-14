@@ -154,6 +154,19 @@ describe('getOpusPage', () => {
     expect(getOpusPage(value, opusEmptyFacetHtml)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const value =
+      'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/doctypefq/article/start/0/rows/10'
+    const content = opusEmptyFacetHtml.replaceAll('rel="alternate"', 'rel="Alternate"')
+    const expected: OpusPage = {
+      kind: 'search',
+      feedUrl:
+        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq//doctypefq/article',
+    }
+
+    expect(getOpusPage(value, content)).toEqual(expected)
+  })
+
   it('should build the feed when the page links only the site feed', () => {
     const value = 'https://example.com/solrsearch/index/search/searchtype/collection/id/112'
     const expected: OpusPage = {

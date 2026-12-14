@@ -1,4 +1,4 @@
-import { execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -35,7 +35,7 @@ const getLinkedFeedUrl = (
   const { host } = parsedUrl
   const feedPath = `${rootPath}/rss/index/index/`
   const links = findElements(content ?? '', (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
 
   for (const link of links) {

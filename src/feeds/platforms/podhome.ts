@@ -1,3 +1,4 @@
+import { anyWordMatchesAnyOf } from 'trousse'
 import { podhome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -29,7 +30,7 @@ const getPodhomePage = (
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       readLinkAttribute(element, 'href', readLink) !== undefined
     )
   })

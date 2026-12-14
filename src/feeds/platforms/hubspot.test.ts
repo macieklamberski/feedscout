@@ -90,6 +90,12 @@ describe('hubspotHandler', () => {
       expect(hubspotHandler.match('https://example.com/', { content })).toBe(true)
     })
 
+    it('should match the alternate rel in another case', () => {
+      const content = `${hubspotHtml}<link rel="Alternate" href="https://example.com/rss.xml">`
+
+      expect(hubspotHandler.match('https://example.com/', { content })).toBe(true)
+    })
+
     it('should match a blog page whose worker header is not valid JSON', () => {
       const value = 'https://example.com/blog/some-post'
       const headers = new Headers({ 'x-hs-cfworker-meta': '{"contentType":' })

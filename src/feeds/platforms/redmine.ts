@@ -1,4 +1,5 @@
 import {
+  anyWordMatchesAnyOf,
   encodePathSegment,
   execOn,
   getPathSegments,
@@ -121,7 +122,7 @@ const hasMenuItem = (content: string | undefined, name: string): boolean => {
 
 const getAlternateHrefs = (content: string | undefined, readLink: ReadLinkFn): Array<string> => {
   const links = findElements(content ?? '', (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
 
   return links.map((link) => readLinkAttribute(link, 'href', readLink)).filter(isPresent)

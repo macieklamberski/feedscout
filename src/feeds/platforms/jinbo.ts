@@ -1,3 +1,4 @@
+import { anyWordMatchesAnyOf } from 'trousse'
 import { jinbo } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -15,7 +16,7 @@ const getFeedUsername = (content: string | undefined, readLink: ReadLinkFn): str
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       jinbo.feeds.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')?.key === 'posts'
     )
   })

@@ -62,6 +62,19 @@ describe('podhomeHandler', () => {
 
       expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
     })
+
+    it('should match the alternate rel in another case', () => {
+      const url = 'https://serve.podhome.fm/episodepage/example-show/1'
+      const value = `${stylesheet}${feedLink.replace('rel="alternate"', 'rel="Alternate"')}`
+      const expected = [
+        {
+          uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',
+          hint: { key: 'podhome:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
+    })
   })
 
   describe('getFeedHint', () => {

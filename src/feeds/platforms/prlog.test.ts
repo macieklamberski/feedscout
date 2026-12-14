@@ -34,6 +34,14 @@ describe('getPrlogPage', () => {
     expect(getPrlogPage(value, content)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const content =
+      '<link rel="Alternate" href="https://pressroom.prlog.org/Example_Co/latest.xml" type="application/rss+xml" />'
+    const expected: PrlogPage = { kind: 'pressroom', pressroomId: 'Example_Co' }
+
+    expect(getPrlogPage(value, content)).toEqual(expected)
+  })
+
   it('should spell the pressroom id as a relative page alternate spells it', () => {
     const content =
       '<link rel="alternate" href="/Example_Co/latest.xml" type="application/rss+xml" />'

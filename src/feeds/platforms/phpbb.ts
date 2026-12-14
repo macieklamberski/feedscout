@@ -1,3 +1,4 @@
+import { anyWordMatchesAnyOf } from 'trousse'
 import { phpbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -67,7 +68,7 @@ const getPhpbbPage = (
 
   // A post link, `viewtopic.php?p={id}`, names no topic, and the page's canonical link does.
   const canonicalLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'canonical'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['canonical'])
   })
   const canonicalUrl = readLinkAttribute(canonicalLink, 'href', readLink)
 

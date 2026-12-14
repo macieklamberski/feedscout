@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin, parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -32,7 +32,7 @@ const getBase = (
   readLink: ReadLinkFn,
 ): Array<string> | undefined => {
   const feedLink = findElement(content, (element) => {
-    if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
+    if (element.name !== 'link' || !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])) {
       return false
     }
 

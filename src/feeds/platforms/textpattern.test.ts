@@ -43,6 +43,24 @@ describe('getTextpatternPage', () => {
     expect(getTextpatternPage(value, content)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const value = 'https://example.com/blog/articles/1/hello'
+    const content = `
+      <link
+        rel="Alternate"
+        type="application/rss+xml"
+        href="https://example.com/blog/rss/"
+      >
+    `
+    const expected: TextpatternPage = {
+      kind: 'section',
+      base: ['blog'],
+      section: 'articles',
+    }
+
+    expect(getTextpatternPage(value, content)).toEqual(expected)
+  })
+
   it('should return the origin without content', () => {
     const value = 'https://example.com/blog/articles/1/hello'
     const expected: TextpatternPage = {
