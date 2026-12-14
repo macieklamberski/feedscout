@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { spip } from 'urlatlas'
 import {
   type PlatformSite,
@@ -6,13 +5,7 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { findElement, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles, author, keyword, section.
@@ -52,22 +45,11 @@ export const isSpipHeaders = (headers: Headers): boolean => {
 export const getSpipPage = (
   url: string,
   content: string | undefined,
-  readLink: ReadLinkFn = getReadLink(url, undefined),
+  readLink: ReadLinkFn = getReadLink(url, { content }),
 ): SpipPage | undefined => {
-  const parsedUrl = parseUrl(url)
-
-  if (!parsedUrl) {
-    return
-  }
-
-  const baseElement = findElement(content, (element) => {
-    return element.name === 'base' && readLinkAttribute(element, 'href', readLink) !== undefined
-  })
-  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
-  const baseUrl = parseUrl(baseHref) ?? parsedUrl
   // The install root is the folder of the base URL, where its relative `spip.php` links lead. The
   // base URL can name another origin than the page.
-  const site = readPlatformSite(spip.pages, parseUrl('.', baseUrl)?.href ?? '')
+  const site = readPlatformSite(spip.pages, readLink('.') ?? '')
 
   if (!site) {
     return

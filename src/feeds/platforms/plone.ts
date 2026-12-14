@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, isNonEmptyString, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
 import {
   type PlatformSite,
@@ -80,7 +80,7 @@ const getPortalUrl = (
 export const getPlonePage = (
   url: string,
   content: string | undefined,
-  readLink: ReadLinkFn = getReadLink(url, undefined),
+  readLink: ReadLinkFn = getReadLink(url, { content }),
 ): PlonePage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -90,12 +90,14 @@ export const getPlonePage = (
 
   const body = findBody(content)
   const baseElement = findElement(content, (element) => {
-    return element.name === 'base'
+    return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
   })
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
+  // The reader already resolves links against the `<base>`, so its base url is the context. A base
+  // the hooks refuse leaves the reader on the page url, which names no context.
+  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
   const contextUrl = (
-    readLinkAttribute(body, 'data-base-url', readLink) ??
-    readLinkAttribute(baseElement, 'href', readLink)
+    readLinkAttribute(body, 'data-base-url', readLink) ?? (baseHref ? readLink.baseUrl : undefined)
   )?.replace(trailingSlashRegex, '')
 
   // An error page prints the portal type of the nearest existing context.

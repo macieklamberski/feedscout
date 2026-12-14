@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { opencartJournal } from 'urlatlas'
 import {
   type PlatformSite,
@@ -6,13 +5,7 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { findElement, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
@@ -47,7 +40,7 @@ export const isOpencartJournalHtml = (content: string): boolean => {
 export const getOpencartJournalPage = (
   url: string,
   content: string | undefined,
-  readLink: ReadLinkFn = getReadLink(url, undefined),
+  readLink: ReadLinkFn = getReadLink(url, { content }),
 ): OpencartJournalPage | undefined => {
   if (!content) {
     return
@@ -59,20 +52,9 @@ export const getOpencartJournalPage = (
     return
   }
 
-  const base = findElement(content, (element) => element.name === 'base')
-  // The store is the base's directory: an empty base would otherwise keep the page's own query.
-  let baseUrl = parseUrl(url)
-
-  // The url hooks drop an empty base as no link, so it keeps the page url.
-  if (base?.attribs.href !== '') {
-    baseUrl = parseUrl(readLinkAttribute(base, 'href', readLink) ?? readLink('/'))
-  }
-
-  if (!baseUrl) {
-    return
-  }
-
-  const site = readPlatformSite(opencartJournal.pages, parseUrl('.', baseUrl)?.href ?? '')
+  // The store is the folder of the page's base, and the origin when the page has no <base>.
+  const hasBase = findElement(content, (element) => element.name === 'base') !== undefined
+  const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
 
   if (!site) {
     return

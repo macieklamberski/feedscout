@@ -1,10 +1,8 @@
 import { execOn, parseUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  createReadLink,
   defaultReadLink,
   findElement,
   getCookieNames,
@@ -88,18 +86,10 @@ const getRoot = (url: URL, key?: string): VbulletinRoot | undefined => {
 
 // vBulletin 5 and 6 serve `external?type=rss2` and have no `external.php`.
 const getVbulletin5Page = (
-  url: string,
   content: string | undefined,
   readLink: ReadLinkFn,
-  resolveUrlFn: ResolveUrlFn | undefined,
 ): VbulletinPage | undefined => {
-  const baseElement = findElement(content, (element) => {
-    return element.name === 'base'
-  })
-  const baseUrl = readLinkAttribute(baseElement, 'href', readLink) ?? url
-  const rollupScriptUrl = parseUrl(
-    getScriptSrc(content, rollupScriptRegex, createReadLink(baseUrl, resolveUrlFn)),
-  )
+  const rollupScriptUrl = parseUrl(getScriptSrc(content, rollupScriptRegex, readLink))
 
   if (!rollupScriptUrl) {
     return
@@ -144,7 +134,6 @@ const getVbulletinPage = (
   url: string,
   content: string | undefined,
   readLink: ReadLinkFn,
-  resolveUrlFn: ResolveUrlFn | undefined,
 ): VbulletinPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -152,7 +141,7 @@ const getVbulletinPage = (
     return
   }
 
-  const vbulletin5Page = getVbulletin5Page(url, content, readLink, resolveUrlFn)
+  const vbulletin5Page = getVbulletin5Page(content, readLink)
 
   if (vbulletin5Page) {
     return vbulletin5Page
@@ -176,9 +165,7 @@ export const vbulletinHandler: PlatformHandler = {
   },
 
   resolve: (url, context = {}) => {
-    const { content, resolveUrlFn } = context
-
-    const page = getVbulletinPage(url, content, getReadLink(url, context), resolveUrlFn)
+    const page = getVbulletinPage(url, context.content, getReadLink(url, context))
 
     if (!page) {
       return []

@@ -3,6 +3,7 @@ import { resolveUrl } from 'trousse'
 import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
 import {
   composeHint,
+  createPageReadLink,
   createReadLink,
   type Element,
   findDescendant,
@@ -28,6 +29,7 @@ import {
   type PageMarkers,
   processConcurrently,
   readLinkAttribute,
+  readPageUrl,
   releaseParsedPage,
   toPositiveInteger,
   withTextBody,
@@ -611,6 +613,17 @@ describe('isRootOfPage', () => {
 
   it('should return false for an invalid url', () => {
     expect(isRootOfPage('http://[example', 'https://example.com/')).toBe(false)
+  })
+})
+
+describe('readPageUrl', () => {
+  it('should return the page url when a base href moves the links elsewhere', () => {
+    const content = '<base href="https://cdn.example.net/assets/">'
+    const readLink = createPageReadLink('https://example.com/blog/a-post', content, undefined)
+    const value = readPageUrl('https://example.com/blog/a-post', readLink)
+    const expected = 'https://example.com/blog/a-post'
+
+    expect(value).toBe(expected)
   })
 })
 
