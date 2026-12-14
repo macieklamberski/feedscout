@@ -96,6 +96,13 @@ export const resolveBaseHref = (
   return repairAndResolveUrl(baseHref, pageUrl, resolveUrlFn) ?? pageUrl
 }
 
+// A page's first <base> with a non-empty href, the one its relative links resolve against.
+export const findBaseElement = (content: string | undefined): Element | undefined => {
+  return findElement(content, (element) => {
+    return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
+  })
+}
+
 // The url a page's relative links resolve against: its first <base href>, else the page url.
 export const getPageBaseUrl = (
   content: string | undefined,
@@ -106,9 +113,7 @@ export const getPageBaseUrl = (
     return pageUrl
   }
 
-  const base = findElement(content, (element) => {
-    return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
-  })
+  const base = findBaseElement(content)
 
   return resolveBaseHref(base?.attribs.href?.trim(), pageUrl, resolveUrlFn)
 }

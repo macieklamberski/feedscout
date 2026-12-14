@@ -6,6 +6,7 @@ import {
   createPageReadLink,
   createReadLink,
   type Element,
+  findBaseElement,
   findDescendant,
   findElement,
   findElements,
@@ -1081,6 +1082,48 @@ describe('findElement', () => {
 
   it('should return undefined for undefined content', () => {
     expect(findElement(undefined, () => true)).toBeUndefined()
+  })
+})
+
+describe('findBaseElement', () => {
+  it('should return the first base with an href', () => {
+    const value = `
+      <base href="https://example.com/first/">
+      <base href="https://example.com/second/">
+    `
+    const expected = 'https://example.com/first/'
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should skip a base without an href', () => {
+    const value = `
+      <base target="_blank">
+      <base href="https://example.com/blog/">
+    `
+    const expected = 'https://example.com/blog/'
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should skip a base whose href is only whitespace', () => {
+    const value = `
+      <base href="  ">
+      <base href="https://example.com/blog/">
+    `
+    const expected = 'https://example.com/blog/'
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should return undefined for undefined content', () => {
+    expect(findBaseElement(undefined)).toBeUndefined()
   })
 })
 
