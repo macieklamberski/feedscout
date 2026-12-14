@@ -1,5 +1,4 @@
 import {
-  composeResolveUrlFn,
   defaultFetchFn,
   defaultIgnoredExtensions,
   defaultResolveSiteUrlFn,
@@ -24,7 +23,6 @@ export const discoverBlogrolls = <TValid extends BlogrollResult = BlogrollResult
       methods: options.methods ?? ['html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: composeResolveUrlFn(options),
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,

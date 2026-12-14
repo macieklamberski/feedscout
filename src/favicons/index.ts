@@ -11,7 +11,6 @@ import {
 } from 'trousse'
 import {
   composeLinkResolveUrlFn,
-  composeResolveUrlFn,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
@@ -67,7 +66,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       methods: options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess'],
       fetchFn,
       extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: composeResolveUrlFn(options),
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,
       acceptHeader,
@@ -76,13 +74,11 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       platform: {
         ...defaultPlatformOptions,
         enrichFn: getEnrichFn(),
-        matchUrlFn: options.matchUrlFn,
-        resolveUrlFn: linkResolveUrlFn,
       },
       feed: defaultFeedOptions,
-      html: { ...defaultHtmlOptions, resolveUrlFn: linkResolveUrlFn },
+      html: defaultHtmlOptions,
       headers: defaultHeadersOptions,
-      guess: { ...defaultGuessOptions, resolveUrlFn: linkResolveUrlFn },
+      guess: defaultGuessOptions,
     },
   )
 }

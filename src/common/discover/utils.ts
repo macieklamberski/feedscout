@@ -236,7 +236,7 @@ export const stripHash = (url: string): string => {
 export const omitReadPages = (
   entry: DiscoverUriEntry,
   readPageUrls: Set<string>,
-  readMatchUrl: (url: string) => string = (url) => url,
+  readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
   const unread = uris.filter((uri) => !readPageUrls.has(stripHash(readMatchUrl(uri))))

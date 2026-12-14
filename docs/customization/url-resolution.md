@@ -106,7 +106,7 @@ A result that is not an absolute `http` or `https` URL counts as no result. A `j
 
 `repairUrlFn` also runs on the URL you pass in, before Feedscout fetches it. With the default repairs, `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`.
 
-A link can go through `repairUrlFn` more than once: a platform handler repairs a link it reads from the page, and Feedscout repairs the URL the handler returns before it fetches it. Write a `repairUrlFn` that gives the same URL when it runs on its own output.
+Each URL goes through `repairUrlFn` once. A link a platform handler or the HTML method reads from the page is repaired there, and Feedscout only resolves the URL the method returns before it fetches it. The default repairs decode entities, so a second pass would turn `&amp;lt;` into `<`, not `&lt;`.
 
 The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (url) => url` to turn them off for a resolver that repairs on its own, such as one built on trousse 3's `resolveUrl`, which would otherwise decode entities twice. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
@@ -191,7 +191,7 @@ const feeds = await discoverFeeds(url, {
 type MatchUrlFn = (url: string) => string
 ```
 
-The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `matchUrlFn` applies to `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. Every discoverer compares its results by `matchUrlFn`. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
 
 ## Combining with Other Options
 

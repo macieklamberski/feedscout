@@ -125,6 +125,16 @@ export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
   }
 }
 
+// The resolve step alone, for a URL a method already repaired, so no URL is repaired twice: the
+// default repairUrl decodes an entity, and a second pass decodes `&amp;lt;` on to `<`.
+export const composeResolveOnlyUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const { resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
+
+  return (url, baseUrl) => {
+    return resolve(url, url, baseUrl)
+  }
+}
+
 // The same steps for a link a platform handler reads from its page. A link that repairs to blank
 // names no URL, and so does one the default cannot resolve, such as an asset link read with no
 // base, which is not reported: a malformed link is a site bug.

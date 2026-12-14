@@ -1,6 +1,5 @@
 import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes } from 'trousse'
 import {
-  composeLinkResolveUrlFn,
   composeResolveUrlFn,
   defaultFetchFn,
   defaultIgnoredExtensions,
@@ -23,7 +22,6 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const resolveUrlFn = composeResolveUrlFn(options)
-  const linkResolveUrlFn = composeLinkResolveUrlFn(options)
 
   return discover<TValid>(
     input,
@@ -32,20 +30,15 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       methods: options.methods ?? ['platform', 'html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? createExtractFn(resolveUrlFn),
-      resolveUrlFn,
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,
       // No resolveSiteUrlFn — feeds discoverer early-returns in extractFn before site resolution.
     },
     {
-      platform: {
-        ...defaultPlatformOptions,
-        matchUrlFn: options.matchUrlFn,
-        resolveUrlFn: linkResolveUrlFn,
-      },
-      html: { ...defaultHtmlOptions, resolveUrlFn: linkResolveUrlFn },
+      platform: defaultPlatformOptions,
+      html: defaultHtmlOptions,
       headers: defaultHeadersOptions,
-      guess: { ...defaultGuessOptions, resolveUrlFn: linkResolveUrlFn },
+      guess: defaultGuessOptions,
     },
   )
 }

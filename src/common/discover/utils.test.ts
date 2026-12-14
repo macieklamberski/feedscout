@@ -2538,15 +2538,18 @@ describe('normalizeUriEntry', () => {
 
 describe('omitReadPages', () => {
   const readPageUrls = new Set(['https://example.com/'])
+  const readUrlAsIs = (url: string) => url
 
   it('should return the entry when no alternative points at a read page', () => {
     const value = { uri: ['https://example.com/feed', 'https://example.com/rss'] }
 
-    expect(omitReadPages(value, readPageUrls)).toBe(value)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toBe(value)
   })
 
   it('should return undefined when the entry points at a read page with a hash', () => {
-    expect(omitReadPages({ uri: 'https://example.com/#feeds' }, readPageUrls)).toBeUndefined()
+    const value = { uri: 'https://example.com/#feeds' }
+
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toBeUndefined()
   })
 
   it('should drop only the alternatives that point at a read page', () => {
@@ -2556,7 +2559,7 @@ describe('omitReadPages', () => {
     }
     const expected = { uri: 'https://example.com/feed' }
 
-    expect(omitReadPages(value, readPageUrls)).toEqual(expected)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toEqual(expected)
   })
 
   it('should keep several alternatives as an array', () => {
@@ -2565,6 +2568,6 @@ describe('omitReadPages', () => {
     }
     const expected = { uri: ['https://example.com/feed', 'https://example.com/rss'] }
 
-    expect(omitReadPages(value, readPageUrls)).toEqual(expected)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toEqual(expected)
   })
 })

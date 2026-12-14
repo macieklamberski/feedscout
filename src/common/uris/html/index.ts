@@ -1,4 +1,5 @@
 import { Parser } from 'htmlparser2'
+import { isPresent, parseUrl } from 'trousse'
 import { repairAndResolveUrl } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
@@ -17,15 +18,16 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   parser.end()
 
   const uris = [...context.discoveredUris]
+  const { baseUrl, resolveUrlFn } = options
+  // A <base href> the caller's hooks refuse counts as no base, as in a browser.
+  const base = context.baseHref
+    ? (repairAndResolveUrl(context.baseHref, baseUrl, resolveUrlFn) ?? baseUrl)
+    : baseUrl
 
-  // Resolve discovered URLs against <base href> when present (browser semantics). Without a
-  // <base>, URLs are returned as-is and resolved downstream against the page URL.
-  if (context.baseHref) {
-    const { baseUrl, resolveUrlFn } = options
-    const base = repairAndResolveUrl(context.baseHref, baseUrl, resolveUrlFn) ?? baseUrl
-
-    return uris.map((uri) => repairAndResolveUrl(uri, base, resolveUrlFn) ?? uri)
+  // With no base and no page URL a relative link has nothing to resolve against.
+  if (!base || !parseUrl(base)) {
+    return uris
   }
 
-  return uris
+  return uris.map((uri) => repairAndResolveUrl(uri, base, resolveUrlFn)).filter(isPresent)
 }

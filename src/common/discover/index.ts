@@ -9,7 +9,9 @@ import {
   type DiscoverResult,
   type DiscoverStep,
   type DiscoverUriEntry,
+  type DiscoverUrlHooks,
   discoverMethodOrder,
+  type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
 import {
@@ -18,7 +20,12 @@ import {
   toPositiveInteger,
   withTextBody,
 } from '../utils.js'
-import { composeRepairUrlFn } from './defaults.js'
+import {
+  composeLinkResolveUrlFn,
+  composeRepairUrlFn,
+  composeResolveOnlyUrlFn,
+  composeResolveUrlFn,
+} from './defaults.js'
 import {
   attempt,
   htmlAcceptHeader,
@@ -30,6 +37,8 @@ import {
   resolveInputUrl,
   stripHash,
 } from './utils.js'
+
+const keepUrlFn: ResolveUrlFn = (url) => url
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
@@ -45,8 +54,6 @@ const runDiscover = async <TValid>(
   const {
     methods,
     extractFn,
-    repairUrlFn,
-    resolveUrlFn,
     matchUrlFn,
     resolveSiteUrlFn,
     ignoredExtensions,
@@ -61,6 +68,27 @@ const runDiscover = async <TValid>(
     onError,
   } = options
   const fetchFn = withTextBody(options.fetchFn)
+
+  // Every discoverer reads its URLs through the caller's hooks the same way, and repairs each once.
+  const hooks: DiscoverUrlHooks = {
+    repairUrlFn: options.repairUrlFn,
+    resolveUrlFn: options.resolveUrlFn,
+    onError,
+  }
+  const resolveUrlFn = composeResolveUrlFn(hooks)
+  const resolveRepairedUrlFn = composeResolveOnlyUrlFn(hooks)
+  const linkResolveUrlFn = composeLinkResolveUrlFn(hooks)
+  const repairInputUrlFn = composeRepairUrlFn(hooks)
+  // The Feed and Headers methods return links as written. The HTML method returns links it already
+  // read through linkResolveUrlFn. The Platform and Guess methods build URLs from the repaired page
+  // URL and from links read through linkResolveUrlFn, so they skip the repair.
+  const methodResolveUrlFns: Record<DiscoverMethod, ResolveUrlFn> = {
+    platform: resolveRepairedUrlFn,
+    feed: resolveUrlFn,
+    html: keepUrlFn,
+    headers: resolveUrlFn,
+    guess: resolveRepairedUrlFn,
+  }
 
   // Results compare by the URL the caller's matchUrlFn gives. Each URL is matched once per run, so
   // a matchUrlFn that throws is reported once per URL and leaves it as it arrived.
@@ -95,9 +123,6 @@ const runDiscover = async <TValid>(
   const safeMaxUris =
     maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
-  // The caller's repair runs on the input URL too.
-  const repairInputUrlFn = composeRepairUrlFn({ repairUrlFn, onError })
-
   // Normalize input: string → fetch URL, object → use provided content.
   let hasInputFetchFailed = false
   const inputUrl = isString(input) ? input : undefined
@@ -112,13 +137,7 @@ const runDiscover = async <TValid>(
     hasInputFetchFailed = true
     reportError(onError, error, context)
   }
-  const sourceInput = await normalizeInput(
-    input,
-    fetchFn,
-    onInputError,
-    htmlAcceptHeader,
-    repairInputUrlFn,
-  )
+  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, onInputError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
@@ -178,15 +197,21 @@ const runDiscover = async <TValid>(
 
   // Step 2: Build methods config from input and selected methods.
   // The Platform method and the guess filter match through the same run's cache.
-  const platformDefaults = defaults.platform && {
-    ...defaults.platform,
-    matchUrlFn: readMatchUrl,
+  const methodDefaults: DiscoverMethodsConfigDefaults = {
+    ...defaults,
+    platform: defaults.platform && {
+      ...defaults.platform,
+      matchUrlFn: readMatchUrl,
+      resolveUrlFn: linkResolveUrlFn,
+    },
+    html: defaults.html && { ...defaults.html, resolveUrlFn: linkResolveUrlFn },
+    guess: defaults.guess && { ...defaults.guess, resolveUrlFn: linkResolveUrlFn },
   }
   const methodsConfig = normalizeMethodsConfig(
     sourceInput,
     siteInput,
     methods,
-    { ...defaults, platform: platformDefaults },
+    methodDefaults,
     hasInputFetchFailed,
     requestedUrl,
   )
@@ -229,9 +254,10 @@ const runDiscover = async <TValid>(
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
     const baseUrl = method === 'feed' ? sourceInput.url : (siteInput ?? sourceInput).url
+    const methodResolveUrlFn = methodResolveUrlFns[method]
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, resolveUrlFn, baseUrl, onError, ignoredExtensions)
+        return normalizeUriEntry(entry, methodResolveUrlFn, baseUrl, onError, ignoredExtensions)
       })
       .map((entry) => (entry ? omitReadPages(entry, readPageUrls, readMatchUrl) : undefined))
       .filter((entry) => entry !== undefined)

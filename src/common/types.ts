@@ -230,7 +230,7 @@ export type DiscoverOptionsInternal<TValid> = {
   fetchFn: FetchFn
   extractFn: DiscoverExtractFn<TValid>
   repairUrlFn?: RepairUrlFn
-  resolveUrlFn: ResolveUrlFn
+  resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
