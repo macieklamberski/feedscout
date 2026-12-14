@@ -43,7 +43,7 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
 | `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `resolveUrlFn` throws |
+| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `repairUrlFn` or `resolveUrlFn` throws |
 
 #### methods
 

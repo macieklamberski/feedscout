@@ -1,6 +1,6 @@
 import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes } from 'trousse'
 import {
-  composeResolveUrlFn,
+  composeDiscoverUrlHooks,
   defaultFetchFn,
   defaultIgnoredExtensions,
 } from '../common/discover/defaults.js'
@@ -21,7 +21,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   input: DiscoverInput,
   options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
-  const resolveUrlFn = composeResolveUrlFn(options)
+  const resolveUrlFn = composeDiscoverUrlHooks(options).repairAndResolveUrl
 
   return discover<TValid>(
     input,

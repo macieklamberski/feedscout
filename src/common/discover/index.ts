@@ -20,12 +20,7 @@ import {
   toPositiveInteger,
   withTextBody,
 } from '../utils.js'
-import {
-  composeLinkResolveUrlFn,
-  composeRepairUrlFn,
-  composeResolveOnlyUrlFn,
-  composeResolveUrlFn,
-} from './defaults.js'
+import { composeDiscoverUrlHooks, composeLinkUrlHooks } from './defaults.js'
 import {
   attempt,
   htmlAcceptHeader,
@@ -38,7 +33,13 @@ import {
   stripHash,
 } from './utils.js'
 
-const keepUrlFn: ResolveUrlFn = (url) => url
+const keepHttpUrl: ResolveUrlFn = (url) => {
+  if (!isHttpUrl(url)) {
+    return
+  }
+
+  return url
+}
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
@@ -73,21 +74,21 @@ const runDiscover = async <TValid>(
   const hooks: DiscoverUrlHooks = {
     repairUrlFn: options.repairUrlFn,
     resolveUrlFn: options.resolveUrlFn,
+    matchUrlFn,
     onError,
   }
-  const resolveUrlFn = composeResolveUrlFn(hooks)
-  const resolveRepairedUrlFn = composeResolveOnlyUrlFn(hooks)
-  const linkResolveUrlFn = composeLinkResolveUrlFn(hooks)
-  const repairInputUrlFn = composeRepairUrlFn(hooks)
+  const urlHooks = composeDiscoverUrlHooks(hooks)
+  const resolveUrlFn = urlHooks.repairAndResolveUrl
+  const linkResolveUrlFn = composeLinkUrlHooks(hooks).repairAndResolveUrl
   // The Feed and Headers methods return links as written. The HTML method returns links it already
   // read through linkResolveUrlFn. The Platform and Guess methods build URLs from the repaired page
   // URL and from links read through linkResolveUrlFn, so they skip the repair.
   const methodResolveUrlFns: Record<DiscoverMethod, ResolveUrlFn> = {
-    platform: resolveRepairedUrlFn,
+    platform: urlHooks.resolveUrl,
     feed: resolveUrlFn,
-    html: keepUrlFn,
+    html: keepHttpUrl,
     headers: resolveUrlFn,
-    guess: resolveRepairedUrlFn,
+    guess: urlHooks.resolveUrl,
   }
 
   // Results compare by the URL the caller's matchUrlFn gives. Each URL is matched once per run, so
@@ -104,7 +105,7 @@ const runDiscover = async <TValid>(
       return cached
     }
 
-    const matched = attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
+    const matched = urlHooks.matchUrl(url)
     matchedUrls.set(url, matched)
 
     return matched
@@ -129,7 +130,7 @@ const runDiscover = async <TValid>(
   let requestedUrl: string | undefined
 
   if (inputUrl) {
-    requestedUrl = resolveInputUrl(inputUrl, repairInputUrlFn)
+    requestedUrl = resolveInputUrl(inputUrl, urlHooks.repairUrl)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
@@ -257,7 +258,7 @@ const runDiscover = async <TValid>(
     const methodResolveUrlFn = methodResolveUrlFns[method]
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, methodResolveUrlFn, baseUrl, onError, ignoredExtensions)
+        return normalizeUriEntry(entry, methodResolveUrlFn, baseUrl, ignoredExtensions)
       })
       .map((entry) => (entry ? omitReadPages(entry, readPageUrls, readMatchUrl) : undefined))
       .filter((entry) => entry !== undefined)
@@ -285,21 +286,22 @@ const runDiscover = async <TValid>(
 
   // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
-  const recorded: Array<{ entryIndex: number; result: DiscoverResult<TValid> }> = []
+  const recorded: Array<{ entryIndex: number; key: string; result: DiscoverResult<TValid> }> = []
 
   let tested = 0
   let found = 0
 
   // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
   // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing.
+  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
   const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
+    const key = getDedupeKey(readMatchUrl(result.url))
     const existing = recorded.find((record) => {
-      return record.result.url === result.url && record.result.isValid === result.isValid
+      return record.key === key && record.result.isValid === result.isValid
     })
 
     if (!existing) {
-      recorded.push({ entryIndex, result })
+      recorded.push({ entryIndex, key, result })
 
       if (result.isValid) {
         found += 1

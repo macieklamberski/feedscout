@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { normalizeUrl, sleep } from 'trousse'
+import { collapseSlashRuns, normalizeUrl, sleep } from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import type { FeedResult } from '../../feeds/types.js'
 import locales from '../../locales.json' with { type: 'json' }
@@ -1152,6 +1152,20 @@ describe('discoverFeeds', () => {
       expect(value).toHaveLength(0)
     })
 
+    it('should drop a relative link a custom html resolveUrlFn returns', async () => {
+      const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: html },
+        {
+          methods: { html: { resolveUrlFn: (url) => url } },
+          fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+          includeInvalid: true,
+        },
+      )
+
+      expect(value).toHaveLength(0)
+    })
+
     it('should report an extractFn that throws on the input and keep discovering', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
@@ -1669,6 +1683,36 @@ describe('discoverFeeds', () => {
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
           url: 'https://example.com/feed/',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return one result when candidates redirect to feeds matchUrlFn gives as one', async () => {
+      const redirectingFetch: FetchFn = async (url) => ({
+        headers: new Headers(),
+        body: rss,
+        url: url.endsWith('/rss') ? 'https://example.com/feed//x' : 'https://example.com/feed/x',
+        status: 200,
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        {
+          methods: { guess: { uris: ['/rss', '/atom'] } },
+          fetchFn: redirectingFetch,
+          matchUrlFn: collapseSlashRuns,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed//x',
           isValid: true,
           method: 'guess',
           format: 'rss',

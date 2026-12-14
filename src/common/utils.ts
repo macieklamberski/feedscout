@@ -1,6 +1,7 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  composeUrlHooks,
   decodePercent,
   isAnyOf,
   isInteger,
@@ -11,7 +12,6 @@ import {
   stripWww,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
-import { composeLinkResolveUrlFn } from './discover/defaults.js'
 import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
@@ -48,7 +48,7 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
-const defaultLinkResolveUrlFn = composeLinkResolveUrlFn({})
+const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
 
 // A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
 export const repairAndResolveUrl = (

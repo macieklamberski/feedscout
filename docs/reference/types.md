@@ -346,7 +346,7 @@ type DiscoverErrorContext = {
 
 - `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
-- `resolveUrlFn`: The URL repair or resolution function threw. The URL as discovered is kept when it is an absolute http(s) URL, and dropped otherwise.
+- `resolveUrlFn`: The URL repair or resolution function threw. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
 - `extractFn`: The extractor threw on the input content. The input is not returned as a result, and the methods run.
 - `platformHandler`: A platform handler threw from its `match` or `resolve`. That handler is skipped and the next one is tried. The URL is the page's.

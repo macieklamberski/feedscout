@@ -448,6 +448,17 @@ describe('extractSectionBaseUrls', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should keep a section link when resolveUrlFn moves the page to https', () => {
+    const html = '<a href="/blog">Blog</a>'
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      return resolveUrl(url, baseUrl)?.replace('http://', 'https://')
+    }
+    const value = extractSectionBaseUrls(html, 'http://example.com/', sectionNames, resolveUrlFn)
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
   it('should ignore cross-origin links', () => {
     const html = '<a href="https://example.org/blog">Blog</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)

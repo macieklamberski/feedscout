@@ -1,5 +1,5 @@
 import { coerceArray, isString } from 'trousse'
-import { attempt } from '../discover/utils.js'
+import { composeDiscoverUrlHooks } from '../discover/defaults.js'
 import type {
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
@@ -26,16 +26,13 @@ const excludeGuesses = (
   matchUrlFn: MatchUrlFn | undefined,
   onError: DiscoverOnErrorFn | undefined,
 ): Array<UriEntry> => {
+  const { matchUrl } = composeDiscoverUrlHooks({ matchUrlFn, onError })
   const isKept = (uri: string) => {
     if (platformUris.includes(uri)) {
       return true
     }
 
-    const matchedUri = matchUrlFn
-      ? attempt(() => matchUrlFn(uri), uri, 'platformHandler', onError)
-      : uri
-
-    return !getFeedHint(handlers, matchedUri)
+    return !getFeedHint(handlers, matchUrl(uri))
   }
 
   return guesses.flatMap((guess): Array<UriEntry> => {

@@ -6,7 +6,8 @@ import {
   parseUrl,
   stripWww,
 } from 'trousse'
-import { attempt, reportError } from '../../discover/utils.js'
+import { composeDiscoverUrlHooks } from '../../discover/defaults.js'
+import { reportError } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
   DiscoverOnErrorFn,
@@ -85,13 +86,7 @@ export const discoverUrisFromPlatform = async (
   }
 
   // A matchUrlFn that throws leaves the URL as it arrived.
-  const readPageUrl = (url: string): string => {
-    if (!matchUrlFn) {
-      return url
-    }
-
-    return attempt(() => matchUrlFn(url), url, 'platformHandler', onError)
-  }
+  const readPageUrl = composeDiscoverUrlHooks({ matchUrlFn, onError }).matchUrl
 
   const fetchedPageUrl = readPageUrl(baseUrl)
   // A URL that is one of a handler's feeds is that feed, and no page parser reads it.
