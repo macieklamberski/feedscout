@@ -285,21 +285,22 @@ const runDiscover = async <TValid>(
 
   // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
-  const recorded: Array<{ entryIndex: number; result: DiscoverResult<TValid> }> = []
+  const recorded: Array<{ entryIndex: number; key: string; result: DiscoverResult<TValid> }> = []
 
   let tested = 0
   let found = 0
 
   // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
   // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing.
+  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
   const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
+    const key = getDedupeKey(readMatchUrl(result.url))
     const existing = recorded.find((record) => {
-      return record.result.url === result.url && record.result.isValid === result.isValid
+      return record.key === key && record.result.isValid === result.isValid
     })
 
     if (!existing) {
-      recorded.push({ entryIndex, result })
+      recorded.push({ entryIndex, key, result })
 
       if (result.isValid) {
         found += 1
