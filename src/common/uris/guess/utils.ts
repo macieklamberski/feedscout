@@ -129,7 +129,9 @@ export const extractSectionBaseUrls = (
   sectionNames: Array<string>,
   resolveUrlFn?: ResolveUrlFn,
 ): Array<string> => {
-  const base = parseUrl(baseUrl)
+  // The page origin goes through the same hooks as its links, so a hook that rewrites one
+  // rewrites the other.
+  const base = parseUrl(repairAndResolveUrl('/', baseUrl, resolveUrlFn) ?? baseUrl)
 
   if (!base) {
     return []

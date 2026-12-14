@@ -63,22 +63,20 @@ type RepairUrlFn = (url: string, baseUrl?: string) => string
 
 ## Custom Resolution
 
-Provide a `resolveUrlFn` to customize URL resolution. It receives the repaired URL, so it only has to resolve it:
+Provide a `resolveUrlFn` to customize URL resolution. It receives the repaired URL and resolves it, nothing else: return the absolute URL, or `undefined` to drop it. This one drops links into a site's admin area:
 
 ```typescript
 import type { ResolveUrlFn } from 'feedscout'
+import { parseUrl, resolveUrl } from 'trousse'
 
 const customResolve: ResolveUrlFn = (url, baseUrl) => {
-  // Resolve relative URLs
-  const resolved = new URL(url, baseUrl).href
+  const resolved = resolveUrl(url, baseUrl)
 
-  // Remove tracking parameters
-  const parsed = new URL(resolved)
-  parsed.searchParams.delete('utm_source')
-  parsed.searchParams.delete('utm_medium')
-  parsed.searchParams.delete('utm_campaign')
+  if (parseUrl(resolved)?.pathname.startsWith('/wp-admin/')) {
+    return
+  }
 
-  return parsed.href
+  return resolved
 }
 
 const feeds = await discoverFeeds(url, {
@@ -92,13 +90,15 @@ const hubs = await discoverHubs(url, {
 })
 ```
 
+A resolver also reads every link a platform handler takes from the page, so a resolver that rewrites URLs changes which platform a page is recognized as. Cleaning and comparing have their own places, below.
+
 ## Interface
 
 ```typescript
 type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
+Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. An empty URL names nothing, so the default resolution drops it too. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 
@@ -112,67 +112,43 @@ The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (
 
 ## Use Cases
 
-### Removing Query Parameters
+### Cleaning the Results
 
-Strip unnecessary query parameters:
+Clean the URLs Feedscout returns, such as stripping tracking parameters, on the results. A cleaned URL is one Feedscout never fetched, so it is yours to decide on:
 
 ```typescript
-const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
+import { parseUrl } from 'trousse'
 
-  // Keep only essential parameters
-  const essentialParams = ['format', 'type']
-  const params = new URLSearchParams()
+const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign']
 
-  for (const key of essentialParams) {
-    const value = resolved.searchParams.get(key)
-    if (value) params.set(key, value)
+const stripTracking = (url: string): string => {
+  const parsed = parseUrl(url)
+
+  if (!parsed) {
+    return url
   }
 
-  resolved.search = params.toString()
-  return resolved.href
-}
-```
-
-### Forcing HTTPS
-
-Upgrade HTTP URLs to HTTPS:
-
-```typescript
-const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-  resolved.protocol = 'https:'
-  return resolved.href
-}
-```
-
-### Removing Trailing Slashes
-
-Remove trailing slashes from paths:
-
-```typescript
-const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-  resolved.pathname = resolved.pathname.replace(/\/+$/, '')
-  return resolved.href
-}
-```
-
-### Custom Domain Handling
-
-Rewrite URLs for specific domains:
-
-```typescript
-const resolveUrl: ResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-
-  // Use feeds subdomain for specific sites
-  if (resolved.hostname === 'example.com') {
-    resolved.hostname = 'feeds.example.com'
+  for (const param of trackingParams) {
+    parsed.searchParams.delete(param)
   }
 
-  return resolved.href
+  return parsed.href
 }
+
+const feeds = await discoverFeeds(url)
+const cleanFeeds = feeds.map((feed) => ({ ...feed, url: stripTracking(feed.url) }))
+```
+
+### Comparing URLs
+
+Two spellings of one feed, such as with and without a trailing slash, are told apart by `matchUrlFn`, not by rewriting them in `resolveUrlFn`. Feedscout then fetches them once and still fetches the URL as the page wrote it:
+
+```typescript
+import { normalizeUrl } from 'trousse'
+
+const feeds = await discoverFeeds(url, {
+  matchUrlFn: (url) => normalizeUrl(url, { stripTrailingSlash: true }),
+})
 ```
 
 ## Platform Matching
@@ -191,7 +167,7 @@ const feeds = await discoverFeeds(url, {
 type MatchUrlFn = (url: string) => string
 ```
 
-The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. Every discoverer compares its results by `matchUrlFn`. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `discoverFeeds`, `discoverBlogrolls` and `discoverFavicons` compare their results by `matchUrlFn`, and `discoverHubs` takes none. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
 
 ## Combining with Other Options
 
