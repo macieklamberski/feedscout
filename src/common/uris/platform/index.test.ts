@@ -321,6 +321,24 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  it('should read page links against the fetched URL, not the one matchUrlFn gives', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (_url, context) => {
+        return [{ uri: context?.readLink?.('feed') ?? '' }]
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/a//b/',
+      handlers: [handler],
+      matchUrlFn: (url: string) => normalizeUrl(url, { collapseSlashes: true }),
+    }
+    const entries = await discoverUrisFromPlatform(undefined, undefined, options)
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://example.com/a//b/feed' }]
+
+    expect(entries).toEqual(expected)
+  })
+
   it('should report a matchUrlFn throw to onError with the page URL', async () => {
     const reported: Array<[unknown, DiscoverErrorContext]> = []
     const error = new Error('Match URL error')

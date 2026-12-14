@@ -18,7 +18,9 @@ import type {
 import { createReadLink } from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
-type PlatformPage = Omit<DiscoverInputObject, 'status'>
+// The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
+// against since match output only recognizes.
+type PlatformPage = Omit<DiscoverInputObject, 'status'> & { linkBaseUrl: string }
 
 // The same page answers under https, with www, with a trailing slash, without the fragment and
 // with the query reordered.
@@ -99,7 +101,7 @@ export const discoverUrisFromPlatform = async (
     return [{ uri: baseUrl, hint: ownFeedHint }]
   }
 
-  const fetchedPage: PlatformPage = { url: fetchedPageUrl, content, headers }
+  const fetchedPage: PlatformPage = { url: fetchedPageUrl, linkBaseUrl: baseUrl, content, headers }
   const candidatePages = [fetchedPage]
   let refsUrl = fetchedPageUrl
 
@@ -120,7 +122,7 @@ export const discoverUrisFromPlatform = async (
       fetchedHost &&
       stripWww(requestedHost) === stripWww(fetchedHost)
     ) {
-      candidatePages.push({ url: requestedPageUrl })
+      candidatePages.push({ url: requestedPageUrl, linkBaseUrl: requestedUrl })
     }
   }
 
@@ -129,7 +131,7 @@ export const discoverUrisFromPlatform = async (
     const hasMarkers = page.content !== undefined || page.headers !== undefined
     const pageHandlers = hasMarkers ? orderHandlers(handlers, page.url) : handlers
 
-    const readLink = createReadLink(page.url, resolveUrlFn)
+    const readLink = createReadLink(page.linkBaseUrl, resolveUrlFn)
     const pageContext = { content: page.content, headers: page.headers, resolveUrlFn, readLink }
 
     for (const handler of pageHandlers) {
@@ -145,7 +147,7 @@ export const discoverUrisFromPlatform = async (
             content,
             headers,
             resolveUrlFn,
-            readLink: createReadLink(fetchedPageUrl, resolveUrlFn),
+            readLink: createReadLink(baseUrl, resolveUrlFn),
           })
 
           if (hasDeclined) {
