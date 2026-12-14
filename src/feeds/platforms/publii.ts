@@ -12,6 +12,7 @@ import {
   hasMetaContent,
   isRootOfPage,
   type ReadLinkFn,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -42,7 +43,7 @@ const getMediaSiteUrl = (
   const mediaSiteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
   const siteUrl = readLink(mediaSiteUrl)
 
-  if (!siteUrl || !isRootOfPage(siteUrl, readLink(url) ?? '')) {
+  if (!siteUrl || !isRootOfPage(siteUrl, readPageUrl(url, readLink) ?? '')) {
     return
   }
 

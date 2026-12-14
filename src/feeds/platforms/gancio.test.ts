@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
 import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { gancioHandler } from './gancio.js'
 
 const eventsScript = '<script src="/gancio-events.es.js"></script>'
@@ -59,6 +60,15 @@ describe('gancioHandler', () => {
       }
 
       expect(gancioHandler.match('http://example.org/', { content: value, resolveUrlFn })).toBe(
+        true,
+      )
+    })
+
+    it('should match when matchUrlFn moves the page off the host it was fetched from', () => {
+      const value = `<link rel="stylesheet" href="/custom_css">${eventsScript}`
+      const readLink = createReadLink('https://proxy.example.com/events.example.org/', undefined)
+
+      expect(gancioHandler.match('https://events.example.org/', { content: value, readLink })).toBe(
         true,
       )
     })

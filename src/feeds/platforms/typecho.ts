@@ -13,6 +13,7 @@ import {
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -69,7 +70,7 @@ export const getTypechoPage = (
   // the page as Typecho.
   if (
     !hasMetaContent(content, 'generator', 'Typecho') &&
-    !isRootOfPage(getOrigin(assetUrl) ?? '', readLink(url) ?? '')
+    !isRootOfPage(getOrigin(assetUrl) ?? '', readPageUrl(url, readLink) ?? '')
   ) {
     return
   }

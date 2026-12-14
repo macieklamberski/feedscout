@@ -30,7 +30,7 @@ export const isShopserveHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
-  const pageOrigin = getOrigin(readLink(url))
+  const pageOrigin = getOrigin(readLink('/'))
   const element = findElement(content, (element) => {
     return (
       isGeneratedPath(readLinkAttribute(element, 'href', readLink), pageOrigin) ||

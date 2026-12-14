@@ -10,6 +10,7 @@ import {
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -61,7 +62,7 @@ export const getOpusPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpusPage | undefined => {
-  const parsedUrl = parseUrl(readLink(url))
+  const parsedUrl = parseUrl(readPageUrl(url, readLink))
   const origin = getOrigin(parsedUrl)
 
   if (!parsedUrl || !origin) {

@@ -50,7 +50,6 @@ export const isPukiwikiHeaders = (headers: Headers): boolean => {
 // The default stylesheet names the root only when it sits in a `skin/` directory on the page's
 // origin: wiki farms share a `skin/` elsewhere, and some sites move it.
 const getSkinBase = (
-  url: URL,
   content: string | undefined,
   readLink: ReadLinkFn,
 ): Array<string> | undefined => {
@@ -58,7 +57,7 @@ const getSkinBase = (
     readLinkAttribute(findStylesheet(content, readLink), 'href', readLink),
   )
 
-  if (!stylesheetUrl || stylesheetUrl.origin !== getOrigin(readLink(url.href))) {
+  if (!stylesheetUrl || stylesheetUrl.origin !== getOrigin(readLink('/'))) {
     return
   }
 
@@ -86,9 +85,7 @@ export const getPukiwikiPage = (
   }
 
   const { pathname } = parsedUrl
-  const skinBase = endsWithAnyOf(pathname, '.php')
-    ? undefined
-    : getSkinBase(parsedUrl, content, readLink)
+  const skinBase = endsWithAnyOf(pathname, '.php') ? undefined : getSkinBase(content, readLink)
 
   if (skinBase && pukiwiki.pages.readUrl(url, { isAnyHost: true, base: skinBase })) {
     return { kind: 'wiki', base: skinBase }

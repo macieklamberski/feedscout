@@ -26,7 +26,10 @@ export type PageMarkers = {
 }
 
 // A link the page or a response writes, read against one base through the caller's url hooks.
-export type ReadLinkFn = (value: string | undefined) => string | undefined
+export type ReadLinkFn = {
+  (value: string | undefined): string | undefined
+  baseUrl?: string // The url relative links resolve against
+}
 
 type ProcessConcurrentlyOptions = {
   concurrency: number
@@ -59,13 +62,17 @@ export const createReadLink = (
   baseUrl: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ReadLinkFn => {
-  return (value) => {
+  const readLink: ReadLinkFn = (value) => {
     if (!value) {
       return
     }
 
     return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
   }
+
+  readLink.baseUrl = baseUrl
+
+  return readLink
 }
 
 // A reader with no page to resolve against, for a marker called without one.
@@ -77,6 +84,12 @@ export const getReadLink = (
   context: { readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
 ): ReadLinkFn => {
   return context?.readLink ?? createReadLink(url, context?.resolveUrlFn)
+}
+
+// The page url on the reader's own base and through its hooks, so a check that compares a link
+// with the page sees both sides rewritten alike.
+export const readPageUrl = (url: string, readLink: ReadLinkFn): string | undefined => {
+  return readLink(readLink.baseUrl ?? url)
 }
 
 export const readLinkAttribute = (

@@ -42,11 +42,10 @@ const readPodcastFeedId = (
 // The podcast feed takes only the numeric channel id, which the channel page carries in its link
 // to that feed. An instance too old to serve the feed links none.
 const getPodcastChannelId = (
-  url: string,
   content: string | undefined,
   readLink: ReadLinkFn,
 ): string | undefined => {
-  const pageOrigin = getOrigin(readLink(url))
+  const pageOrigin = getOrigin(readLink('/'))
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
@@ -79,7 +78,7 @@ export const peertubeHandler: PlatformHandler = {
     if (page.key === 'channel') {
       const params = {
         name: page.values.name,
-        channelId: getPodcastChannelId(url, context.content, getReadLink(url, context)),
+        channelId: getPodcastChannelId(context.content, getReadLink(url, context)),
       }
 
       if (!params.channelId) {

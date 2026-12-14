@@ -9,6 +9,7 @@ import {
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
@@ -47,7 +48,7 @@ export const isOpenstatusPage = (
     return false
   }
 
-  return isRootOfPage(summaryUrl.origin, readLink(url) ?? '')
+  return isRootOfPage(summaryUrl.origin, readPageUrl(url, readLink) ?? '')
 }
 
 export const openstatusHandler: PlatformHandler = {

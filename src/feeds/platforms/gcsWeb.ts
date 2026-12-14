@@ -9,6 +9,7 @@ import {
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
@@ -38,7 +39,7 @@ export const isGcsWebPage = (
     return false
   }
 
-  return isRootOfPage(assetUrl.origin, readLink(url) ?? '')
+  return isRootOfPage(assetUrl.origin, readPageUrl(url, readLink) ?? '')
 }
 
 export const gcsWebHandler: PlatformHandler = {

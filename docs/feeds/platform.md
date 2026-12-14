@@ -3908,7 +3908,10 @@ type PlatformMatchContext = {
   readLink?: ReadLinkFn
 }
 
-type ReadLinkFn = (value: string | undefined) => string | undefined
+type ReadLinkFn = {
+  (value: string | undefined): string | undefined
+  baseUrl?: string // The url relative links resolve against
+}
 
 type PlatformResolveContext = PlatformMatchContext & {
   fetchFn?: FetchFn

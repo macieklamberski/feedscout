@@ -34,7 +34,6 @@ const readFeedLink = (feedUrl: string | undefined) => {
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
 // sit at the host root or several segments deep.
 const getBlogBase = (
-  url: string,
   content: string | undefined,
   readLink: ReadLinkFn,
 ): Array<string> | undefined => {
@@ -48,7 +47,7 @@ const getBlogBase = (
   const linkUrl = readLinkAttribute(link, 'href', readLink)
   const feed = readFeedLink(linkUrl)
   const feedUrl = parseUrl(linkUrl)
-  const pageUrl = parseUrl(readLink(url))
+  const pageUrl = parseUrl(readLink('/'))
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return
@@ -74,7 +73,7 @@ export const getHubspotPage = (
   headers?: Headers,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): HubspotUrl | undefined => {
-  const blogBase = getBlogBase(url, content, readLink)
+  const blogBase = getBlogBase(content, readLink)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
 
   // A page with no feed link is a site page, unless its page type names a blog.

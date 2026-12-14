@@ -20,7 +20,7 @@ export const isShinobiHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
-  const pageOrigin = getOrigin(readLink(url))
+  const pageOrigin = getOrigin(readLink('/'))
   const logo = findElement(content, (element) => {
     const src = parseUrl(readLinkAttribute(element, 'src', readLink))
 

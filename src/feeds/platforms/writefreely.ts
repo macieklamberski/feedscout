@@ -22,7 +22,7 @@ export type WritefreelyPage = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 const feeds = withHintLabels(writefreely.feeds)
 
 // A blog title links the blog's root, which on a single-user instance is the instance root.
-const readBlogLink = (url: string, content: string | undefined, readLink: ReadLinkFn) => {
+const readBlogLink = (content: string | undefined, readLink: ReadLinkFn) => {
   const title = findElement(content, (element) => element.attribs.id === 'blog-title')
 
   if (!title) {
@@ -32,7 +32,7 @@ const readBlogLink = (url: string, content: string | undefined, readLink: ReadLi
   const anchor = findDescendant(title, (element) => element.name === 'a')
   const link = parseUrl(readLinkAttribute(anchor, 'href', readLink))
 
-  if (!link || link.origin !== getOrigin(readLink(url))) {
+  if (!link || link.origin !== getOrigin(readLink('/'))) {
     return
   }
 
@@ -67,7 +67,7 @@ const getWritefreelyPage = (
   readLink: ReadLinkFn,
 ): WritefreelyPage | undefined => {
   const page = writefreely.pages.readUrl(url, { isAnyHost: true })
-  const blogLink = readBlogLink(url, content, readLink)
+  const blogLink = readBlogLink(content, readLink)
 
   // The root of a single-user instance is its blog, and a multi-user root redirects to /signup or
   // /read, so only a blog title linking the root names a blog there.

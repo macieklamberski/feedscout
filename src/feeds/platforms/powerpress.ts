@@ -2,7 +2,7 @@ import { execOn, getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
+import { getReadLink, hasMarker, type ReadLinkFn, readPageUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -29,7 +29,7 @@ const getPinwBase = (
   const playerHref = execOn(pinwCallRegex, content)?.groups?.playerUrl
   const playerUrl = readLink(playerHref) ?? ''
   const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
-  const pageUrl = readLink(url) ?? ''
+  const pageUrl = readPageUrl(url, readLink) ?? ''
 
   if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(pageUrl)) {
     return

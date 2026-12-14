@@ -47,7 +47,7 @@ const getBase = (
 
   const feedUrl = parseUrl(readLinkAttribute(feedLink, 'href', readLink))
 
-  if (!feedUrl || feedUrl.origin !== getOrigin(readLink(parsedUrl.href))) {
+  if (!feedUrl || feedUrl.origin !== getOrigin(readLink('/'))) {
     return
   }
 
