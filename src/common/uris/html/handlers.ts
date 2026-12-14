@@ -1,5 +1,5 @@
 import type { Handler } from 'htmlparser2'
-import { endsWithAnyOf, includesAnyOf, parseUrl } from 'trousse'
+import { endsWithAnyOf, includesAnyOf, parseUrl, placeholderBaseUrl } from 'trousse'
 import { matchesAnyOfLinkSelectors } from '../../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
@@ -51,7 +51,7 @@ export const handleOpenTag = (
     // Match feed path segments against the pathname only, so a feed path embedded in a wrapper's
     // query string (e.g. ?add=https://site/rss/x) does not count as a feed.
     if (context.options.anchorPathSegments?.length) {
-      const pathname = parseUrl(attribs.href, 'https://feedscout.invalid')?.pathname
+      const pathname = parseUrl(attribs.href, placeholderBaseUrl)?.pathname
 
       if (pathname && includesAnyOf(pathname, context.options.anchorPathSegments)) {
         context.discoveredUris.add(attribs.href)

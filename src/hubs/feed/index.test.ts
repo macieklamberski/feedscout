@@ -24,6 +24,46 @@ describe('discoverHubsFromFeed', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should discover hub and self written as IANA relation IRIs', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Example Feed</title>
+        <link href="https://hub.example.com/" rel="http://www.iana.org/assignments/relation/hub"/>
+        <link href="https://example.com/feed.xml" rel="http://www.iana.org/assignments/relation/self"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', defaultResolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should discover hub and self in another case', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Example Feed</title>
+        <link href="https://hub.example.com/" rel="Hub"/>
+        <link href="https://example.com/feed.xml" rel="SELF"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', defaultResolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
   it('should use baseUrl as topic when Atom self link is missing', () => {
     const content = `
       <?xml version="1.0" encoding="utf-8"?>

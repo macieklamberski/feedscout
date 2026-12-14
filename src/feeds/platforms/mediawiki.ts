@@ -1,4 +1,4 @@
-import { execOn } from 'trousse'
+import { execOn, isString, parseJson } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -59,7 +59,12 @@ const getPageName = (content: string | undefined): string | undefined => {
     return
   }
 
-  return JSON.parse(pageName)
+  // The regex also takes an escape JSON refuses, such as `\x`.
+  const parsed = parseJson(pageName)
+
+  if (isString(parsed)) {
+    return parsed
+  }
 }
 
 const getMediawikiPage = (

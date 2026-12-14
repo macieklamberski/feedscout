@@ -7,6 +7,7 @@ import {
   isInteger,
   isNonEmptyString,
   isString,
+  parseJson,
   parseUrl,
   startsWithAnyOf,
   stripWww,
@@ -296,9 +297,11 @@ export const getJsonLd = (content: string): Array<unknown> => {
   const blocks: Array<unknown> = []
 
   for (const script of scripts) {
-    try {
-      blocks.push(JSON.parse(DomUtils.textContent(script)))
-    } catch {}
+    const block = parseJson(DomUtils.textContent(script))
+
+    if (block !== undefined) {
+      blocks.push(block)
+    }
   }
 
   return blocks

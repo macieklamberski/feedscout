@@ -1392,11 +1392,38 @@ describe('getFeedSiteUrl', () => {
     expect(getFeedSiteUrl(value)).toBe(expected)
   })
 
+  it('should return site URL from RSS feed with atom:link without rel', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><atom:link href="https://example.com"/></channel></rss>',
+    )
+    const expected = 'https://example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
   it('should prefer atom:link alternate over channel link in RSS', () => {
     const value = parseFeed(
       '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><link>https://fallback.example.com</link><atom:link rel="alternate" href="https://preferred.example.com"/></channel></rss>',
     )
     const expected = 'https://preferred.example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
+  it('should return site URL from Atom feed with link without rel', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link href="https://example.com"/></feed>',
+    )
+    const expected = 'https://example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
+  it('should return site URL from Atom feed with alternate link in another case', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link rel="Alternate" href="https://example.com"/></feed>',
+    )
+    const expected = 'https://example.com'
 
     expect(getFeedSiteUrl(value)).toBe(expected)
   })
@@ -1541,7 +1568,7 @@ describe('defaultResolveUrlFn', () => {
 })
 
 describe('composeDiscoverUrlHooks', () => {
-  const resolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
+  const resolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
 
   it('should decode an HTML entity in the URL', () => {
     const value = '/feed?format=rss&amp;lang=en'
@@ -1575,7 +1602,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should drop a relative URL a custom resolveUrlFn returns', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       resolveUrlFn: (url) => url,
     }).repairAndResolveUrl
     const value = '/feed.xml'
@@ -1585,7 +1612,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should repair with the default repairUrlFn before a custom resolveUrlFn', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
     }).repairAndResolveUrl
     const value = '/feed?format=rss&amp;lang=en'
@@ -1596,7 +1623,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should repair before a custom resolveUrlFn when a repairUrlFn is given', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       repairUrlFn: (url) => url.replaceAll('&amp;', '&'),
       resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
     }).repairAndResolveUrl
@@ -1608,7 +1635,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should run a custom repairUrlFn before the default resolveUrlFn', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       repairUrlFn: (url) => url,
     }).repairAndResolveUrl
     const value = 'feed://example.com/rss.xml'
@@ -1618,7 +1645,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should resolve the URL as it arrived when repairUrlFn throws', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       repairUrlFn: () => {
         throw new Error('Repair URL error')
       },
@@ -1633,7 +1660,7 @@ describe('composeDiscoverUrlHooks', () => {
   it('should report a repairUrlFn throw to onError with the URL', () => {
     const reported: Array<[unknown, DiscoverErrorContext]> = []
     const error = new Error('Repair URL error')
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       repairUrlFn: () => {
         throw error
       },
@@ -1651,7 +1678,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should keep an absolute repaired URL when resolveUrlFn throws', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       repairUrlFn: (url) => url.replace('htp://', 'http://'),
       resolveUrlFn: () => {
         throw new Error('Resolve URL error')
@@ -1665,7 +1692,7 @@ describe('composeDiscoverUrlHooks', () => {
   })
 
   it('should drop a relative repaired URL when resolveUrlFn throws', () => {
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       resolveUrlFn: () => {
         throw new Error('Resolve URL error')
       },
@@ -1679,7 +1706,7 @@ describe('composeDiscoverUrlHooks', () => {
   it('should report a resolveUrlFn throw to onError with the URL', () => {
     const reported: Array<[unknown, DiscoverErrorContext]> = []
     const error = new Error('Resolve URL error')
-    const customResolveUrlFn = composeDiscoverUrlHooks({
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       resolveUrlFn: () => {
         throw error
       },
@@ -1703,7 +1730,7 @@ describe('composeDiscoverUrlHooks', () => {
     const asyncResolveUrlFn: ResolveUrlFn = () => {
       return Promise.resolve('https://example.com/feed.xml')
     }
-    const resolveUrlFn = composeDiscoverUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({
       resolveUrlFn: asyncResolveUrlFn,
       onError: (error, context) => {
         errors.push(error)
@@ -1725,12 +1752,12 @@ describe('composeDiscoverUrlHooks', () => {
     const asyncMatchUrlFn: MatchUrlFn = () => {
       return Promise.resolve('https://example.com/')
     }
-    const { matchUrl } = composeDiscoverUrlHooks({
+    const matchUrl: MatchUrlFn = composeDiscoverUrlHooks({
       matchUrlFn: asyncMatchUrlFn,
       onError: (_error, context) => {
         contexts.push(context)
       },
-    })
+    }).matchUrl
     const expectedContexts: Array<DiscoverErrorContext> = [
       { phase: 'platformHandler', url: 'https://example.com/page' },
     ]
@@ -1742,7 +1769,7 @@ describe('composeDiscoverUrlHooks', () => {
 
 describe('composeLinkUrlHooks', () => {
   it('should read nothing for a link that repairs to blank', () => {
-    const resolveUrlFn = composeLinkUrlHooks({}).repairAndResolveUrl
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({}).repairAndResolveUrl
     const value = '&#32;'
     const baseUrl = 'https://example.com/page'
 
@@ -1750,7 +1777,7 @@ describe('composeLinkUrlHooks', () => {
   })
 
   it('should resolve the link as the page wrote it when repairUrlFn throws', () => {
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       repairUrlFn: () => {
         throw new Error('Repair URL error')
       },
@@ -1763,7 +1790,7 @@ describe('composeLinkUrlHooks', () => {
   })
 
   it('should keep an absolute repaired link when resolveUrlFn throws', () => {
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       resolveUrlFn: () => {
         throw new Error('Resolve URL error')
       },
@@ -1776,7 +1803,7 @@ describe('composeLinkUrlHooks', () => {
   })
 
   it('should drop a relative repaired link when resolveUrlFn throws', () => {
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       resolveUrlFn: () => {
         throw new Error('Resolve URL error')
       },
@@ -1790,7 +1817,7 @@ describe('composeLinkUrlHooks', () => {
   it('should report a resolveUrlFn throw on a link to onError with the link', () => {
     const reported: Array<[unknown, DiscoverErrorContext]> = []
     const error = new Error('Resolve URL error')
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       resolveUrlFn: () => {
         throw error
       },
@@ -1809,7 +1836,7 @@ describe('composeLinkUrlHooks', () => {
 
   it('should report nothing for a relative link with no base', () => {
     const reported: Array<unknown> = []
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       onError: (error) => {
         reported.push(error)
       },
@@ -1821,7 +1848,7 @@ describe('composeLinkUrlHooks', () => {
   })
 
   it('should read nothing for a link that repairs to blank with a custom resolveUrlFn', () => {
-    const resolveUrlFn = composeLinkUrlHooks({
+    const resolveUrlFn: ResolveUrlFn = composeLinkUrlHooks({
       resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
     }).repairAndResolveUrl
     const value = '&#32;'
@@ -2303,7 +2330,7 @@ describe('normalizeUriEntry', () => {
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
-  const composedResolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
+  const composedResolveUrlFn: ResolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
 
   it('should normalize string entry', () => {
     const value = { uri: '/feed.xml' }

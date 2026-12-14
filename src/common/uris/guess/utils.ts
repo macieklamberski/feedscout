@@ -2,6 +2,7 @@ import { Parser } from 'htmlparser2'
 import {
   getPathSegments,
   getRegistrableDomain,
+  getWwwPair,
   isIpAddress,
   isPresent,
   isString,
@@ -174,14 +175,12 @@ export const getWwwCounterpart = (baseUrl: string): string => {
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
   const url = new URL(baseUrl)
   const port = url.port ? `:${url.port}` : ''
+  // A host with no www. form, such as `www.com`, an IP address or `localhost`, is its own
+  // counterpart.
+  const [bare, wwwForm = bare] = getWwwPair(url.hostname)
+  const hostname = url.hostname.startsWith('www.') ? bare : wwwForm
 
-  // Remove www.
-  if (url.hostname.startsWith('www.')) {
-    return `${url.protocol}//${url.hostname.slice(4)}${port}`
-  }
-
-  // Add www.
-  return `${url.protocol}//www.${url.hostname}${port}`
+  return `${url.protocol}//${hostname}${port}`
 }
 
 export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): Array<string> => {

@@ -605,9 +605,30 @@ describe('getWwwCounterpart', () => {
     expect(getWwwCounterpart(value)).toBe(expected)
   })
 
-  it('should add www to localhost', () => {
+  it('should return localhost as its own counterpart', () => {
     const value = 'https://localhost'
-    const expected = 'https://www.localhost'
+    const expected = 'https://localhost'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should return an IP address as its own counterpart', () => {
+    const value = 'https://192.0.2.1:8080'
+    const expected = 'https://192.0.2.1:8080'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should return www.com as its own counterpart', () => {
+    const value = 'https://www.com'
+    const expected = 'https://www.com'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should remove every leading www label', () => {
+    const value = 'https://www.www.example.com'
+    const expected = 'https://example.com'
 
     expect(getWwwCounterpart(value)).toBe(expected)
   })
