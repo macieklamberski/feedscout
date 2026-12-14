@@ -15,7 +15,7 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import { createReadLink } from '../../utils.js'
+import { createPageReadLink } from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 // The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
@@ -131,7 +131,7 @@ export const discoverUrisFromPlatform = async (
     const hasMarkers = page.content !== undefined || page.headers !== undefined
     const pageHandlers = hasMarkers ? orderHandlers(handlers, page.url) : handlers
 
-    const readLink = createReadLink(page.linkBaseUrl, resolveUrlFn)
+    const readLink = createPageReadLink(page.linkBaseUrl, page.content, resolveUrlFn)
     const pageContext = { content: page.content, headers: page.headers, resolveUrlFn, readLink }
 
     for (const handler of pageHandlers) {
@@ -147,7 +147,7 @@ export const discoverUrisFromPlatform = async (
             content,
             headers,
             resolveUrlFn,
-            readLink: createReadLink(baseUrl, resolveUrlFn),
+            readLink: createPageReadLink(baseUrl, content, resolveUrlFn),
           })
 
           if (hasDeclined) {

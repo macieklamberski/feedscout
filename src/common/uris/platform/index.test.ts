@@ -239,6 +239,36 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedHtml).toBe(html)
   })
 
+  it('should read page links against the page <base href>', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (_url, { readLink } = {}) => [{ uri: readLink?.('feed.xml') ?? '' }],
+    }
+    const value = '<head><base href="https://example.com/blog/"></head>'
+    const options = {
+      baseUrl: 'https://example.com/blog/2024/post',
+      handlers: [handler],
+    }
+    const expected = [{ uri: 'https://example.com/blog/feed.xml' }]
+
+    expect(await discoverUrisFromPlatform(value, undefined, options)).toEqual(expected)
+  })
+
+  it('should read page links against the page url when the hooks refuse its <base href>', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (_url, { readLink } = {}) => [{ uri: readLink?.('feed.xml') ?? '' }],
+    }
+    const value = '<head><base href="mailto:editor@example.com"></head>'
+    const options = {
+      baseUrl: 'https://example.com/blog/post',
+      handlers: [handler],
+    }
+    const expected = [{ uri: 'https://example.com/blog/feed.xml' }]
+
+    expect(await discoverUrisFromPlatform(value, undefined, options)).toEqual(expected)
+  })
+
   it('should pass baseUrl to handler match and resolve methods', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {

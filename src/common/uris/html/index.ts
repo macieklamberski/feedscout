@@ -1,6 +1,6 @@
 import { Parser } from 'htmlparser2'
 import { isPresent, parseUrl } from 'trousse'
-import { repairAndResolveUrl } from '../../utils.js'
+import { repairAndResolveUrl, resolveBaseHref } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 
@@ -19,10 +19,7 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
 
   const uris = [...context.discoveredUris]
   const { baseUrl, resolveUrlFn } = options
-  // A <base href> the caller's hooks refuse counts as no base, as in a browser.
-  const base = context.baseHref
-    ? (repairAndResolveUrl(context.baseHref, baseUrl, resolveUrlFn) ?? baseUrl)
-    : baseUrl
+  const base = resolveBaseHref(context.baseHref, baseUrl, resolveUrlFn)
 
   // With no base and no page URL a relative link has nothing to resolve against.
   if (!base || !parseUrl(base)) {

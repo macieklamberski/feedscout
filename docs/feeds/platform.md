@@ -3911,6 +3911,7 @@ type PlatformMatchContext = {
 type ReadLinkFn = {
   (value: string | undefined): string | undefined
   baseUrl?: string // The url relative links resolve against
+  pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
 }
 
 type PlatformResolveContext = PlatformMatchContext & {
@@ -3937,7 +3938,7 @@ The context holds what the Platform method knows about the page beside its URL: 
 
 `resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
-`readLink` reads a link from the page against the URL the page was fetched under, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses.
+`readLink` reads a link from the page against the page's first `<base href>`, or the URL the page was fetched under when it has none, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. A base the hooks refuse counts as no base. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses.
 
 ### Declaring Feeds
 

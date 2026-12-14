@@ -4,6 +4,7 @@ import {
   decodePercent,
   isAnyOf,
   isInteger,
+  isNonEmptyString,
   isString,
   parseUrl,
   startsWithAnyOf,
@@ -29,6 +30,7 @@ export type PageMarkers = {
 export type ReadLinkFn = {
   (value: string | undefined): string | undefined
   baseUrl?: string // The url relative links resolve against
+  pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
 }
 
 type ProcessConcurrentlyOptions = {
@@ -44,6 +46,7 @@ export const wordOrHyphenRegex = /^[\w-]+$/
 export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 // A format extension after a value that cannot hold a dot, as `.rss` or `.html`.
 export const formatSuffixRegex = /\.[a-z]+$/i
+const baseTagRegex = /<base[\s/>]/i
 
 const defaultLinkResolveUrlFn = composeLinkResolveUrlFn({})
 
@@ -78,18 +81,62 @@ export const createReadLink = (
 // A reader with no page to resolve against, for a marker called without one.
 export const defaultReadLink: ReadLinkFn = createReadLink(undefined, undefined)
 
-// The reader the Platform method built for the page, or one on the page url for a direct call.
-export const getReadLink = (
-  url: string,
-  context: { readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
-): ReadLinkFn => {
-  return context?.readLink ?? createReadLink(url, context?.resolveUrlFn)
+// The url a page's relative links resolve against. A <base href> the caller's hooks refuse counts
+// as no base, as in a browser.
+export const resolveBaseHref = (
+  baseHref: string | undefined,
+  pageUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn | undefined,
+): string | undefined => {
+  if (!baseHref) {
+    return pageUrl
+  }
+
+  return repairAndResolveUrl(baseHref, pageUrl, resolveUrlFn) ?? pageUrl
 }
 
-// The page url on the reader's own base and through its hooks, so a check that compares a link
-// with the page sees both sides rewritten alike.
+// The url a page's relative links resolve against: its first <base href>, else the page url.
+export const getPageBaseUrl = (
+  content: string | undefined,
+  pageUrl: string,
+  resolveUrlFn: ResolveUrlFn | undefined,
+): string | undefined => {
+  if (!content || !baseTagRegex.test(content)) {
+    return pageUrl
+  }
+
+  const base = findElement(content, (element) => {
+    return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
+  })
+
+  return resolveBaseHref(base?.attribs.href?.trim(), pageUrl, resolveUrlFn)
+}
+
+// A page's reader, on its <base href> when it has one.
+export const createPageReadLink = (
+  pageUrl: string,
+  content: string | undefined,
+  resolveUrlFn: ResolveUrlFn | undefined,
+): ReadLinkFn => {
+  const readLink = createReadLink(getPageBaseUrl(content, pageUrl, resolveUrlFn), resolveUrlFn)
+
+  readLink.pageUrl = pageUrl
+
+  return readLink
+}
+
+// The reader the Platform method built for the page, or one on the page for a direct call.
+export const getReadLink = (
+  url: string,
+  context: { content?: string; readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
+): ReadLinkFn => {
+  return context?.readLink ?? createPageReadLink(url, context?.content, context?.resolveUrlFn)
+}
+
+// The page url the reader was built for, through its hooks, so a check that compares a link with
+// the page sees both sides rewritten alike. A <base href> moves where links resolve, not the page.
 export const readPageUrl = (url: string, readLink: ReadLinkFn): string | undefined => {
-  return readLink(readLink.baseUrl ?? url)
+  return readLink(readLink.pageUrl ?? readLink.baseUrl ?? url)
 }
 
 export const readLinkAttribute = (
