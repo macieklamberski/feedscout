@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import { discoverUrisFromHtml } from './index.js'
 import type { HtmlMethodOptions } from './types.js'
 
@@ -494,11 +495,38 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, withBase)).toEqual(expected)
     })
 
-    it('should ignore an empty <base href> and leave URLs unchanged', () => {
+    it('should resolve against the page URL under an empty <base href>', () => {
       const value = '<base href=""><a href="/feed.xml">RSS</a>'
-      const expected = ['/feed.xml']
+      const expected = ['https://example.com/feed.xml']
 
       expect(discoverUrisFromHtml(value, withBase)).toEqual(expected)
+    })
+
+    it('should resolve links under a <base href> through resolveUrlFn', () => {
+      const value = '<base href="/blog/"><a href="feed.php?type=rss&amp;amp;lang=en">RSS</a>'
+      const options = {
+        ...withBase,
+        resolveUrlFn: (url: string, baseUrl?: string) => {
+          return resolveUrl(url.replaceAll('&amp;', '&'), baseUrl)
+        },
+      }
+      const expected = ['https://example.com/blog/feed.php?type=rss&lang=en']
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+    })
+
+    it('should drop a link resolveUrlFn refuses under an accepted <base href>', () => {
+      const value = '<base href="/blog/"><a href="feed.xml">RSS</a>'
+      const options = {
+        ...withBase,
+        resolveUrlFn: (url: string, baseUrl?: string) => {
+          const resolved = resolveUrl(url, baseUrl)
+
+          return resolved?.endsWith('/feed.xml') ? undefined : resolved
+        },
+      }
+
+      expect(discoverUrisFromHtml(value, options)).toHaveLength(0)
     })
 
     it('should use the first <base href> when multiple are present', () => {

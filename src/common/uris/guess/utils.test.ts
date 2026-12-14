@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import type { UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
@@ -432,6 +433,17 @@ describe('extractSectionBaseUrls', () => {
     const html = '<a href="https://example.com/news">News</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)
     const expected = ['https://example.com/news/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should read section links through resolveUrlFn', () => {
+    const html = '<a href="https://example.org/blog">Blog</a>'
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      return resolveUrl(url.replace('https://example.org/', '/'), baseUrl)
+    }
+    const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames, resolveUrlFn)
+    const expected = ['https://example.com/blog/']
 
     expect(value).toEqual(expected)
   })

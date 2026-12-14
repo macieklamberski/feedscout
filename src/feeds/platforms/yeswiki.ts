@@ -90,8 +90,8 @@ const getYeswikiPage = (content: string | undefined, headers: Headers | undefine
 }
 
 export const yeswikiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { headers: isYeswikiHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { headers: isYeswikiHeaders })
   },
 
   resolve: (url, { content, headers } = {}) => {

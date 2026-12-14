@@ -90,6 +90,14 @@ describe('pixelfedHandler', () => {
         expect(result).toEqual(expected)
       })
 
+      it('should return a ref when og:image is a root-relative default avatar', () => {
+        const value = 'https://example.com/alice'
+        const content = '<meta property="og:image" content="/storage/avatars/default.jpg">'
+        const expected = [{ platform: 'pixelfed', id: 'alice', url: value }]
+
+        expect(pixelfedHandler.resolve(value, { content })).toEqual(expected)
+      })
+
       it('should return empty array for post paths', () => {
         const value = 'https://example.com/p/alice/123'
 

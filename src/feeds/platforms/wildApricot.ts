@@ -1,9 +1,18 @@
-import { isPresent, parseUrl } from 'trousse'
+import { isPresent } from 'trousse'
 import { wildApricot } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElement, hasClass, hasMarker } from '../../common/utils.js'
+import {
+  composeHint,
+  type Element,
+  findElement,
+  getReadLink,
+  hasClass,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -40,12 +49,10 @@ export const isWildApricotHeaders = (headers: Headers): boolean => {
   return headers.get('x-lb-server')?.endsWith('.wa.local') ?? false
 }
 
-const getLinkHref = (content: string, isWantedId: (id: string) => boolean): string | undefined => {
-  const link = findElement(content, (element) => {
+const findLink = (content: string, isWantedId: (id: string) => boolean): Element | undefined => {
+  return findElement(content, (element) => {
     return element.name === 'a' && isWantedId(element.attribs.id ?? '')
   })
-
-  return link?.attribs.href
 }
 
 // A post page links its feed as `/page-{id}/RSS`, which answers 404, and names its blog in the
@@ -53,15 +60,16 @@ const getLinkHref = (content: string, isWantedId: (id: string) => boolean): stri
 export const getWildApricotPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): WildApricotPage | undefined => {
   if (!content) {
     return
   }
 
-  const blogUrl = getLinkHref(content, (id) => id.endsWith('_blogPostView_title_backLink'))
+  const blogLink = findLink(content, (id) => id.endsWith('_blogPostView_title_backLink'))
 
-  if (blogUrl) {
-    const postBlogUrl = parseUrl(blogUrl, url)?.href
+  if (blogLink) {
+    const postBlogUrl = readLinkAttribute(blogLink, 'href', readLink)
 
     if (!postBlogUrl) {
       return
@@ -70,10 +78,10 @@ export const getWildApricotPage = (
     return { kind: 'post', blogUrl: postBlogUrl }
   }
 
-  const feedUrl = getLinkHref(content, (id) => id.endsWith('_blogPostList_rssLink'))
+  const feedLink = findLink(content, (id) => id.endsWith('_blogPostList_rssLink'))
 
-  if (feedUrl) {
-    const blogFeedUrl = parseUrl(feedUrl, url)?.href
+  if (feedLink) {
+    const blogFeedUrl = readLinkAttribute(feedLink, 'href', readLink)
 
     if (!blogFeedUrl) {
       return
@@ -86,8 +94,8 @@ export const getWildApricotPage = (
     return element.name === 'a' && eventsModeLinkClasses.some((name) => hasClass(element, name))
   })
 
-  if (eventsLink?.attribs.href) {
-    const eventsUrl = parseUrl(eventsLink.attribs.href, url)?.href
+  if (eventsLink) {
+    const eventsUrl = readLinkAttribute(eventsLink, 'href', readLink)
 
     if (!eventsUrl) {
       return
@@ -98,16 +106,20 @@ export const getWildApricotPage = (
 }
 
 export const wildApricotHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isWildApricotHeaders }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { headers: isWildApricotHeaders })) {
       return false
     }
 
-    return getWildApricotPage(url, content) !== undefined
+    return getWildApricotPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getWildApricotPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getWildApricotPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

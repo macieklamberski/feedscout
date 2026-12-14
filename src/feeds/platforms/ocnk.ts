@@ -1,8 +1,14 @@
 import { ocnk } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,9 +16,9 @@ const feeds = withHintLabels(ocnk.feeds)
 
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
-export const isOcnkHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+export const isOcnkHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const script = findElement(content, (element) => {
-    const src = repairAndResolveUrl(element.attribs.src ?? '', url, resolveUrlFn) ?? ''
+    const src = readLinkAttribute(element, 'src', readLink) ?? ''
 
     return (
       element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'
@@ -29,9 +35,11 @@ const isShopPage = (url: string): boolean => {
 }
 
 export const ocnkHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     if (!ocnk.isOwnHost(url)) {
-      return hasMarker(content, headers, { html: isOcnkHtml }, url, resolveUrlFn)
+      return hasMarker(content, headers, { html: isOcnkHtml }, getReadLink(url, context))
     }
 
     return isShopPage(url)

@@ -1,8 +1,15 @@
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -19,24 +26,28 @@ export const isTextpatternHtml = (content: string): boolean => {
 
 // Textpattern serves its feeds at `{site}/rss` and `{site}/atom`, so the feed link a theme prints
 // names the site root. It counts only on the page's own host, under a root that holds the page.
-const getBase = (parsedUrl: URL, content: string | undefined): Array<string> | undefined => {
+const getBase = (
+  parsedUrl: URL,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): Array<string> | undefined => {
   const feedLink = findElement(content, (element) => {
     if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
       return false
     }
 
-    const href = parseUrl(element.attribs.href, parsedUrl)?.href ?? ''
+    const href = readLinkAttribute(element, 'href', readLink)
 
-    return textpattern.feeds.readUrl(href, { isAnyHost: true }) !== undefined
+    return textpattern.feeds.readUrl(href ?? '', { isAnyHost: true }) !== undefined
   })
 
   if (!feedLink) {
     return
   }
 
-  const feedUrl = parseUrl(feedLink.attribs.href, parsedUrl)
+  const feedUrl = parseUrl(readLinkAttribute(feedLink, 'href', readLink))
 
-  if (!feedUrl || feedUrl.origin !== parsedUrl.origin) {
+  if (!feedUrl || feedUrl.origin !== getOrigin(readLink('/'))) {
     return
   }
 
@@ -55,6 +66,7 @@ const getBase = (parsedUrl: URL, content: string | undefined): Array<string> | u
 export const getTextpatternPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TextpatternPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -62,7 +74,7 @@ export const getTextpatternPage = (
     return
   }
 
-  const base = getBase(parsedUrl, content) ?? []
+  const base = getBase(parsedUrl, content, readLink) ?? []
   const page = textpattern.pages.readUrl(url, { isAnyHost: true, base })
 
   if (page?.key === 'category') {
@@ -77,12 +89,12 @@ export const getTextpatternPage = (
 }
 
 export const textpatternHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isTextpatternHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isTextpatternHtml })
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getTextpatternPage(url, content)
+  resolve: (url, context = {}) => {
+    const page = getTextpatternPage(url, context.content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

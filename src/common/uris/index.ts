@@ -1,9 +1,11 @@
 import { coerceArray, isString } from 'trousse'
+import { attempt } from '../discover/utils.js'
 import type {
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
   DiscoverUrisResult,
   FetchFn,
+  MatchUrlFn,
   UriEntry,
 } from '../types.js'
 import { discoverUrisFromFeed } from './feed/index.js'
@@ -14,15 +16,26 @@ import { discoverUrisFromPlatform, getFeedHint } from './platform/index.js'
 import type { PlatformHandler } from './platform/types.js'
 
 // A guess is kept when no handler claims it as one of its feeds or the platform emitted it: a
-// guessed `/feed.xml` on a platform host can be the feed of a user named feed. An entry with
-// alternatives keeps the ones that pass and is dropped when none do.
+// guessed `/feed.xml` on a platform host can be the feed of a user named feed. A handler reads a
+// guess as the caller's matchUrlFn gives it. An entry with alternatives keeps the ones that pass
+// and is dropped when none do.
 const excludeGuesses = (
   guesses: Array<UriEntry>,
   handlers: Array<PlatformHandler>,
   platformUris: Array<string>,
+  matchUrlFn: MatchUrlFn | undefined,
+  onError: DiscoverOnErrorFn | undefined,
 ): Array<UriEntry> => {
   const isKept = (uri: string) => {
-    return platformUris.includes(uri) || !getFeedHint(handlers, uri)
+    if (platformUris.includes(uri)) {
+      return true
+    }
+
+    const matchedUri = matchUrlFn
+      ? attempt(() => matchUrlFn(uri), uri, 'platformHandler', onError)
+      : uri
+
+    return !getFeedHint(handlers, matchedUri)
   }
 
   return guesses.flatMap((guess): Array<UriEntry> => {
@@ -89,7 +102,8 @@ export const discoverUris = async (
     const platformUris = result.platform?.flatMap((entry) => entry.uri) ?? []
     const guesses = discoverUrisFromGuess(config.guess.options)
     const handlers = config.platform?.options.handlers ?? []
-    const uris = excludeGuesses(guesses, handlers, platformUris)
+    const matchUrlFn = config.platform?.options.matchUrlFn
+    const uris = excludeGuesses(guesses, handlers, platformUris, matchUrlFn, onError)
 
     if (uris.length > 0) {
       result.guess = uris.map((uri) => ({ uri }))

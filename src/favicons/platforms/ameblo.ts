@@ -1,7 +1,8 @@
-import { isHttpUrl, isNonEmptyString, parseJson } from 'trousse'
+import { isNonEmptyString, parseJson } from 'trousse'
 import { ameblo } from 'urlatlas'
 import { ameblo as amebloFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink } from '../../common/utils.js'
 
 const initDataPrefix = 'window.INIT_DATA='
 
@@ -20,7 +21,7 @@ export const amebloHandler: PlatformHandler = {
     return ameblo.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     if (!content) {
       return []
     }
@@ -34,13 +35,15 @@ export const amebloHandler: PlatformHandler = {
       return []
     }
 
-    const image = getProfileImage(content.slice(start + initDataPrefix.length, end), username)
+    const value = getProfileImage(content.slice(start + initDataPrefix.length, end), username)
 
-    if (!isNonEmptyString(image) || !isHttpUrl(image)) {
+    if (!isNonEmptyString(value)) {
       return []
     }
 
-    if (amebloFavicons.readUrl(image)?.key === 'placeholder') {
+    const image = getReadLink(url, context)(value)
+
+    if (!image || amebloFavicons.readUrl(image)?.key === 'placeholder') {
       return []
     }
 

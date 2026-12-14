@@ -1,13 +1,15 @@
 import { grav } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  defaultReadLink,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   hasMetaContent,
-  repairAndResolveUrl,
+  type ReadLinkFn,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -20,7 +22,7 @@ const assetTags = ['link', 'script']
 const feeds = withHintLabels(grav.feeds)
 
 // `GravCMS` in full, since the value is compared as a prefix and `Grav` matches `Gravity Forms`.
-export const isGravHtml = (content: string, url?: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+export const isGravHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   if (hasMetaContent(content, 'generator', 'GravCMS')) {
     return true
   }
@@ -30,11 +32,8 @@ export const isGravHtml = (content: string, url?: string, resolveUrlFn?: Resolve
       return false
     }
 
-    const assetUrl = repairAndResolveUrl(
-      element.attribs.href ?? element.attribs.src ?? '',
-      url,
-      resolveUrlFn,
-    )
+    const assetUrl =
+      readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 
     return grav.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -47,10 +46,10 @@ export const isGravHeaders = (headers: Headers): boolean => {
 }
 
 export const gravHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     const markers = { html: isGravHtml, headers: isGravHeaders }
 
-    if (!hasMarker(content, headers, markers, url, resolveUrlFn)) {
+    if (!hasMarker(content, headers, markers, getReadLink(url, context))) {
       return false
     }
 

@@ -6,7 +6,14 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { type Element, findElement, hasMarker } from '../../common/utils.js'
+import {
+  type Element,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -46,8 +53,9 @@ export const isPloneHtml = (content: string): boolean => {
 const getPortalUrl = (
   content: string | undefined,
   body: Element | undefined,
+  readLink: ReadLinkFn,
 ): string | undefined => {
-  const portalUrl = body?.attribs['data-portal-url']
+  const portalUrl = readLinkAttribute(body, 'data-portal-url', readLink)
 
   if (portalUrl) {
     return portalUrl
@@ -56,7 +64,8 @@ const getPortalUrl = (
   const searchLink = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'search'
   })
-  const searchPage = plone.pages.readUrl(searchLink?.attribs.href ?? '', { isAnyHost: true })
+  const searchHref = readLinkAttribute(searchLink, 'href', readLink)
+  const searchPage = plone.pages.readUrl(searchHref ?? '', { isAnyHost: true })
 
   if (searchPage?.key !== 'search') {
     return
@@ -68,7 +77,11 @@ const getPortalUrl = (
 // Plone 5 and later print the context URL on the body, Plone 4 as `<base>`. The search page links
 // `search_rss` with its own query string, and a folder or collection links its syndication feeds
 // under the context URL, which a default page or a view name leaves out.
-export const getPlonePage = (url: string, content: string | undefined): PlonePage | undefined => {
+export const getPlonePage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): PlonePage | undefined => {
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
@@ -79,11 +92,11 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
   const baseElement = findElement(content, (element) => {
     return element.name === 'base'
   })
-  const portalUrl = getPortalUrl(content, body)
-  const contextUrl = (body?.attribs['data-base-url'] ?? baseElement?.attribs.href)?.replace(
-    trailingSlashRegex,
-    '',
-  )
+  const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
+  const contextUrl = (
+    readLinkAttribute(body, 'data-base-url', readLink) ??
+    readLinkAttribute(baseElement, 'href', readLink)
+  )?.replace(trailingSlashRegex, '')
 
   // An error page prints the portal type of the nearest existing context.
   if (anyWordMatchesAnyOf(body?.attribs.class ?? '', [errorTemplateRegex])) {
@@ -119,16 +132,20 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 }
 
 export const ploneHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isPloneHtml })) {
       return false
     }
 
-    return getPlonePage(url, content) !== undefined
+    return getPlonePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPlonePage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPlonePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

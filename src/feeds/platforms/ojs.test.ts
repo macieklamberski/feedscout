@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { getOjsPage, isOjsHeaders, isOjsHtml, type OjsPage, ojsHandler } from './ojs.js'
 
+const pageUrl = 'https://example.com/journal/issue/current'
 const generatorMeta = '<meta name="generator" content="Open Journal Systems 3.3.0.20">'
 const journalHtml = `
   <head>
@@ -155,7 +156,7 @@ describe('getOjsPage', () => {
       base: ['index.php', 'journal'],
     }
 
-    expect(getOjsPage(journalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, journalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a rewritten install', () => {
@@ -166,13 +167,13 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(rewrittenJournalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, rewrittenJournalHtml)).toEqual(expected)
   })
 
   it('should return the origin for a journal on its own domain', () => {
     const expected: OjsPage = { kind: 'journal', scheme: 'https', host: 'example.com' }
 
-    expect(getOjsPage(domainJournalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, domainJournalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 journal home with locale alternates', () => {
@@ -183,7 +184,7 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(localeHomeHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, localeHomeHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 article page with locale alternates', () => {
@@ -194,15 +195,33 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(localeArticleHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, localeArticleHtml)).toEqual(expected)
+  })
+
+  it('should return the journal root from a relative stylesheet link', () => {
+    const value = `
+      <link
+        rel="stylesheet"
+        href="/journal/$$$call$$$/page/page/css?name=stylesheet"
+        type="text/css"
+      />
+    `
+    const expected: OjsPage = {
+      kind: 'journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['journal'],
+    }
+
+    expect(getOjsPage(pageUrl, value)).toEqual(expected)
   })
 
   it('should return undefined for the site pages of a multi-journal install', () => {
-    expect(getOjsPage(siteHtml)).toBeUndefined()
+    expect(getOjsPage(pageUrl, siteHtml)).toBeUndefined()
   })
 
   it('should return undefined without the component router stylesheet', () => {
-    expect(getOjsPage(generatorMeta)).toBeUndefined()
+    expect(getOjsPage(pageUrl, generatorMeta)).toBeUndefined()
   })
 })
 

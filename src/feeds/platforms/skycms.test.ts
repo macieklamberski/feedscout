@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { hasSkycmsRssList, isSkycmsHeaders, isSkycmsHtml, skycmsHandler } from './skycms.js'
 
 const skycmsHeaders = new Headers([
@@ -55,7 +56,7 @@ describe('isSkycmsHeaders', () => {
 
 describe('isSkycmsHtml', () => {
   it('should return true for a template icon', () => {
-    expect(isSkycmsHtml(iconHtml, pageUrl)).toBe(true)
+    expect(isSkycmsHtml(iconHtml, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for an older template icon', () => {
@@ -66,7 +67,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for a client-branded template icon', () => {
@@ -77,7 +78,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(true)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for a client icon outside the bulletin template', () => {
@@ -88,13 +89,13 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a template path outside a link element', () => {
     const value = '<a href="/cms/public/image/default/bip_v4/x.pdf">Pobierz</a>'
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a shared asset path', () => {
@@ -105,7 +106,7 @@ describe('isSkycmsHtml', () => {
       >
     `
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a stylesheet of a site outside the bulletin template', () => {
@@ -116,7 +117,7 @@ describe('isSkycmsHtml', () => {
       />
     `
 
-    expect(isSkycmsHtml(value, pageUrl)).toBe(false)
+    expect(isSkycmsHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 })
 

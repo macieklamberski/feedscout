@@ -1,8 +1,14 @@
 import { greasyFork } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement, hasClass, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  findDescendant,
+  findElement,
+  getReadLink,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: new, updated, user.
@@ -42,7 +48,7 @@ export const parseGreasyForkUrl = (url: string): GreasyForkUrl | undefined => {
 export const getGreasyForkPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): GreasyForkPage | undefined => {
   const parsed = parseGreasyForkUrl(url)
 
@@ -54,9 +60,7 @@ export const getGreasyForkPage = (
     return element.name === 'dd' && hasClass(element, 'script-show-author')
   })
   const authorLink = author && findDescendant(author, (element) => element.name === 'a')
-  const authorPage = greasyFork.pages.readUrl(
-    repairAndResolveUrl(authorLink?.attribs.href ?? '', url, resolveUrlFn) ?? '',
-  )
+  const authorPage = greasyFork.pages.readUrl(readLinkAttribute(authorLink, 'href', readLink) ?? '')
 
   if (authorPage?.key !== 'user') {
     return
@@ -70,8 +74,8 @@ export const greasyForkHandler: PlatformHandler = {
     return parseGreasyForkUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getGreasyForkPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGreasyForkPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

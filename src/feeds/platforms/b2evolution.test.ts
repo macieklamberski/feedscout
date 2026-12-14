@@ -303,6 +303,23 @@ describe('b2evolutionHandler', () => {
       expect(entries).toEqual(expected)
     })
 
+    it('should return the post comments feed a post page links by a relative URL', () => {
+      const value = 'https://example.com/a-post'
+      const content = postHtml.replace(
+        'https://example.com/a-post?tempskin=_rss2&amp;disp=comments&amp;p=1278',
+        '/a-post?tempskin=_rss2&amp;disp=comments&amp;p=1278',
+      )
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/a-post?tempskin=_rss2&disp=comments&p=1278',
+          hint: { key: 'b2evolution:post-comments', label: 'Post comments' },
+        },
+        ...blogFeeds,
+      ]
+
+      expect(b2evolutionHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return empty array for a feed link with no query before its skin', () => {
       const value =
         '<link rel="alternate" type="application/rss+xml" href="https://example.com/blogs/index.php&amp;tempskin=_rss2" />'

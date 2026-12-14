@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriHint, FetchFn } from './types.js'
+import { resolveUrl } from 'trousse'
+import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
 import {
   composeHint,
+  createReadLink,
   type Element,
   findDescendant,
   findElement,
@@ -10,6 +12,8 @@ import {
   getCookieNames,
   getJsonLd,
   getMetaContent,
+  getMetaLink,
+  getReadLink,
   getScriptDirectory,
   getScriptText,
   hasAnyMeta,
@@ -23,6 +27,7 @@ import {
   normalizeMimeType,
   type PageMarkers,
   processConcurrently,
+  readLinkAttribute,
   releaseParsedPage,
   toPositiveInteger,
   withTextBody,
@@ -1288,5 +1293,79 @@ describe('withTextBody', () => {
     expect(await value('https://example.com/feed.xml')).toMatchObject({
       body: '<rss></rss>',
     })
+  })
+})
+
+describe('createReadLink', () => {
+  it('should resolve a relative link against the base', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+    const expected = 'https://example.com/blog/feed.xml'
+
+    expect(readLink('feed.xml')).toBe(expected)
+  })
+
+  it('should resolve through the caller resolveUrlFn', () => {
+    const resolveUrlFn: ResolveUrlFn = (url, base) => {
+      return `https://proxy.example.net/?url=${encodeURIComponent(resolveUrl(url, base) ?? url)}`
+    }
+    const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
+    const expected = 'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Ffeed.xml'
+
+    expect(readLink('/feed.xml')).toBe(expected)
+  })
+
+  it('should return undefined for a missing link', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+
+    expect(readLink(undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for an empty link', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+
+    expect(readLink('')).toBeUndefined()
+  })
+})
+
+describe('getReadLink', () => {
+  it('should return the reader the context holds', () => {
+    const readLink = createReadLink('https://example.org/blog/', undefined)
+    const value = getReadLink('https://example.com/alice', { readLink })
+    const expected = 'https://example.org/blog/feed.xml'
+
+    expect(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against the page url when the context holds no reader', () => {
+    const value = getReadLink('https://example.com/alice/', undefined)
+    const expected = 'https://example.com/alice/feed.xml'
+
+    expect(value('feed.xml')).toBe(expected)
+  })
+})
+
+describe('readLinkAttribute', () => {
+  it('should read an attribute as a link of the page', () => {
+    const value = findElement('<img src="/avatars/alice.png">', (element) => element.name === 'img')
+    const readLink = createReadLink('https://example.com/alice', undefined)
+    const expected = 'https://example.com/avatars/alice.png'
+
+    expect(readLinkAttribute(value, 'src', readLink)).toBe(expected)
+  })
+
+  it('should return undefined for a missing element', () => {
+    const readLink = createReadLink('https://example.com/alice', undefined)
+
+    expect(readLinkAttribute(undefined, 'src', readLink)).toBeUndefined()
+  })
+})
+
+describe('getMetaLink', () => {
+  it('should read a meta content as a link of the page', () => {
+    const value = '<meta property="og:image" content="/avatars/alice.png">'
+    const readLink = createReadLink('https://example.com/alice', undefined)
+    const expected = 'https://example.com/avatars/alice.png'
+
+    expect(getMetaLink(value, 'og:image', readLink)).toBe(expected)
   })
 })

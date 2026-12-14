@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { edlioHandler, isEdlioHtml } from './edlio.js'
 
@@ -59,7 +60,7 @@ const generatorOnlyHtml = `
 
 describe('isEdlioHtml', () => {
   it('should return true for the list-pack script', () => {
-    expect(isEdlioHtml(homeHtml, 'https://example.com/')).toBe(true)
+    expect(isEdlioHtml(homeHtml, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
   it('should return false for the generator meta alone', () => {

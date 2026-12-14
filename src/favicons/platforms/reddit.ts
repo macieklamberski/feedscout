@@ -3,7 +3,7 @@ import { reddit as redditFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { parseRedditUrl } from '../../feeds/platforms/reddit.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'reddit'
 
@@ -54,7 +54,8 @@ export const redditEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(api.uri)
-  const icon = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const icon = getResponseReadLink(response, context)(value)
 
   if (!icon) {
     return []

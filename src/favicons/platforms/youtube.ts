@@ -1,7 +1,6 @@
-import { isNonEmptyString } from 'trousse'
 import { youtube as youtubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
 
 const ownerThumbnailRegex = /"videoOwnerRenderer":\{"thumbnail":\{"thumbnails":\[\{"url":"([^"]+)"/
@@ -16,16 +15,19 @@ export const youtubeHandler: PlatformHandler = {
     return kind !== undefined && iconKinds.includes(kind)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const kind = parseYoutubeUrl(url)?.kind
 
     if (!content) {
       return []
     }
 
+    const readLink = getReadLink(url, context)
+
     // A watch page's og:image is the video thumbnail, not the channel avatar.
     if (kind === 'watch') {
-      const thumbnail = ownerThumbnailRegex.exec(content)?.[1]
+      const src = ownerThumbnailRegex.exec(content)?.[1]
+      const thumbnail = readLink(src)
 
       if (!thumbnail) {
         return []
@@ -38,9 +40,9 @@ export const youtubeHandler: PlatformHandler = {
       return []
     }
 
-    const avatar = getMetaContent(content, 'og:image')
+    const avatar = getMetaLink(content, 'og:image', readLink)
 
-    if (!isNonEmptyString(avatar)) {
+    if (!avatar) {
       return []
     }
 

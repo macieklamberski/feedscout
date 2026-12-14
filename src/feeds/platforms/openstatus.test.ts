@@ -53,6 +53,13 @@ describe('isOpenstatusPage', () => {
     expect(isOpenstatusPage(url, previewImageHtml)).toBe(true)
   })
 
+  it('should return true for a protocol-relative generated preview image', () => {
+    const value =
+      '<meta property="og:image" content="//www.openstatus.dev/api/og/page?slug=example">'
+
+    expect(isOpenstatusPage(url, value)).toBe(true)
+  })
+
   it('should return false for the summary endpoint in prose', () => {
     const value = '<p>Poll <code>/api/status/summary.json</code> for the current state.</p>'
 

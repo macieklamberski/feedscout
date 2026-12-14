@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { getTypechoPage, isTypechoHtml, type TypechoPage, typechoHandler } from './typecho.js'
 
 const themeHtml = `
@@ -45,7 +46,9 @@ describe('isTypechoHtml', () => {
   })
 
   it('should return true for a theme asset linked by a relative path', () => {
-    expect(isTypechoHtml(relativeThemeHtml, 'https://example.com/archives/1/')).toBe(true)
+    const readLink = createReadLink('https://example.com/archives/1/', undefined)
+
+    expect(isTypechoHtml(relativeThemeHtml, readLink)).toBe(true)
   })
 
   it('should return true for a plugin script', () => {

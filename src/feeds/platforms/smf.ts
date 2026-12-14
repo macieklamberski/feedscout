@@ -1,9 +1,14 @@
 import { execOn } from 'trousse'
 import { smf } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board.
@@ -34,11 +39,7 @@ const readBoardId = (url: string | undefined): string | undefined => {
 }
 
 // A board page and a topic page both link their board as `rel="index"`.
-const getBoardId = (
-  url: string,
-  content: string,
-  resolveUrlFn?: ResolveUrlFn,
-): string | undefined => {
+const getBoardId = (url: string, content: string, readLink: ReadLinkFn): string | undefined => {
   const urlBoardId = readBoardId(url)
 
   if (urlBoardId) {
@@ -49,19 +50,19 @@ const getBoardId = (
     return element.name === 'link' && element.attribs.rel === 'index'
   })
 
-  const href = indexLink?.attribs.href
+  const href = readLinkAttribute(indexLink, 'href', readLink)
 
   if (!href) {
     return
   }
 
-  return readBoardId(repairAndResolveUrl(href, url, resolveUrlFn))
+  return readBoardId(href)
 }
 
 const getSmfPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): SmfPage | undefined => {
   const scriptUrl = execOn(scriptUrlRegex, content)?.[1]
 
@@ -70,7 +71,7 @@ const getSmfPage = (
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const script = smf.pages.readUrl(repairAndResolveUrl(scriptUrl, url, resolveUrlFn) ?? '', {
+  const script = smf.pages.readUrl(readLink(scriptUrl) ?? '', {
     isAnyHost: true,
   })
 
@@ -80,16 +81,18 @@ const getSmfPage = (
 
   const { scheme, host, base } = script.values
 
-  return { scheme, host, base, boardId: getBoardId(url, content, resolveUrlFn) }
+  return { scheme, host, base, boardId: getBoardId(url, content, readLink) }
 }
 
 export const smfHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isSmfHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isSmfHtml })
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getSmfPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getSmfPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

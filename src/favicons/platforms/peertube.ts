@@ -1,11 +1,11 @@
-import { isNonEmptyString, parseUrl } from 'trousse'
+import { isNonEmptyString } from 'trousse'
 import { peertube } from 'urlatlas'
 import { peertube as peertubeFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent, hasMarker } from '../../common/utils.js'
+import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointerValue, parseResponseJson } from '../utils.js'
+import { getPointerValue, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 type Avatar = {
   width?: number
@@ -28,21 +28,22 @@ const getProfileId = (url: string): string | undefined => {
 
 export const peertubeHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
       return false
     }
 
     return Boolean(getProfileId(url))
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const id = getProfileId(url)
 
     if (!id) {
       return []
     }
 
-    const ogImage = content ? getMetaContent(content, 'og:image') : undefined
+    const readLink = getReadLink(url, context)
+    const ogImage = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     if (!ogImage) {
       return [{ platform, id, url }]
@@ -88,7 +89,7 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]
 
   // The avatar path is absolute on the instance.
-  const avatarUrl = parseUrl(largest?.path, ref.url)?.href
+  const avatarUrl = getResponseReadLink(response, context)(largest?.path)
 
   if (avatarUrl) {
     return [avatarUrl]

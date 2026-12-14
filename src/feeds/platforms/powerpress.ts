@@ -2,7 +2,7 @@ import { execOn, getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker } from '../../common/utils.js'
+import { getReadLink, hasMarker, type ReadLinkFn, readPageUrl } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -21,35 +21,47 @@ export type PowerpressPage = { kind: 'site'; base: Array<string> }
 
 // A play-in-new-window link names the site root only on the page's own host, under a root that
 // holds the page.
-const getPinwBase = (url: string, content: string | undefined): Array<string> | undefined => {
-  const playerUrl = execOn(pinwCallRegex, content)?.groups?.playerUrl ?? ''
+const getPinwBase = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): Array<string> | undefined => {
+  const playerHref = execOn(pinwCallRegex, content)?.groups?.playerUrl
+  const playerUrl = readLink(playerHref) ?? ''
   const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
+  const pageUrl = readPageUrl(url, readLink) ?? ''
 
-  if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(url)) {
+  if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(pageUrl)) {
     return
   }
 
   const rawBase = player.rawValues?.base
   const basePath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `${segment}/`).join('')
 
-  if (!`${getPathSegments(url).join('/')}/`.startsWith(basePath)) {
+  if (!`${getPathSegments(pageUrl).join('/')}/`.startsWith(basePath)) {
     return
   }
 
   return player.values.base ?? []
 }
 
-export const getPowerpressPage = (url: string, content: string | undefined): PowerpressPage => {
-  return { kind: 'site', base: getPinwBase(url, content) ?? [] }
+export const getPowerpressPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): PowerpressPage => {
+  return { kind: 'site', base: getPinwBase(url, content, readLink) ?? [] }
 }
 
 export const powerpressHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isPowerpressHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isPowerpressHtml })
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPowerpressPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPowerpressPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

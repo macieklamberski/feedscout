@@ -5,7 +5,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 import { isMastodonHeaders, isMastodonHtml } from '../../feeds/platforms/mastodon.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'mastodon'
 
@@ -25,7 +25,7 @@ export const mastodonHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders }, url)
+    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders })
   },
 
   resolve: (url) => {
@@ -59,7 +59,8 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(api.uri)
-  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const avatar = getResponseReadLink(response, context)(value)
 
   if (!avatar) {
     return []

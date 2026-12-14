@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { civicplusHandler, isCivicplusHeaders, isCivicplusHtml } from './civicplus.js'
 
 const layoutScript = `
@@ -59,18 +60,20 @@ const otherHtml = `
 const civicplusHeaders = new Headers({ 'set-cookie': 'CP_IsMobile=false; path=/' })
 
 describe('isCivicplusHtml', () => {
+  const readLink = createReadLink('https://www.example.gov/', undefined)
+
   it('should return true for the layout scripts', () => {
-    expect(isCivicplusHtml(newsFlashHtml)).toBe(true)
+    expect(isCivicplusHtml(newsFlashHtml, readLink)).toBe(true)
   })
 
   it('should return false for other markup', () => {
-    expect(isCivicplusHtml(otherHtml)).toBe(false)
+    expect(isCivicplusHtml(otherHtml, readLink)).toBe(false)
   })
 
   it('should return false for the script path quoted in text', () => {
     const value = '<code>/Areas/Layout/Assets/Scripts/Search.js</code>'
 
-    expect(isCivicplusHtml(value)).toBe(false)
+    expect(isCivicplusHtml(value, readLink)).toBe(false)
   })
 })
 

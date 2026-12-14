@@ -1,18 +1,28 @@
 import { isAnyOf } from 'trousse'
 import { sourcehut } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasClass } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'sourcehut'
 
 // A user without an avatar gets no `img.avatar` on the page.
-const parseAvatar = (html: string): Array<string> => {
+const parseAvatar = (html: string, readLink: ReadLinkFn): Array<string> => {
   const avatar = findElement(html, (element) => {
-    return element.name === 'img' && hasClass(element, 'avatar') && Boolean(element.attribs.src)
+    return (
+      element.name === 'img' &&
+      hasClass(element, 'avatar') &&
+      readLinkAttribute(element, 'src', readLink) !== undefined
+    )
   })
-  const src = avatar?.attribs.src
+  const src = readLinkAttribute(avatar, 'src', readLink)
 
   if (!src) {
     return []
@@ -27,7 +37,7 @@ export const sourcehutHandler: PlatformHandler = {
     return isAnyOf(sourcehut.pages.readUrl(url)?.key, ['user', 'repo'])
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = sourcehut.pages.readUrl(url)
 
     if (!page || page.key === 'project') {
@@ -43,7 +53,7 @@ export const sourcehutHandler: PlatformHandler = {
       return []
     }
 
-    return parseAvatar(content).map((uri) => ({ uri }))
+    return parseAvatar(content, getReadLink(url, context)).map((uri) => ({ uri }))
   },
 }
 
@@ -61,5 +71,5 @@ export const sourcehutEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(userUrl)
 
-  return parseAvatar(getResponseText(response))
+  return parseAvatar(getResponseText(response), getResponseReadLink(response, context))
 }

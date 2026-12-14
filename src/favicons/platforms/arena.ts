@@ -2,9 +2,9 @@ import { isAnyOf } from 'trousse'
 import { arena } from 'urlatlas'
 import { arena as arenaFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'arena'
 
@@ -12,8 +12,10 @@ const platform = 'arena'
 const ownerKeys = ['profile', 'channel']
 
 // Accounts without an avatar get the site-wide og-image.png on the profile page.
-const getAvatarUrls = (image: string): Array<string> => {
-  if (arenaFavicons.readUrl(image)?.key === 'placeholder') {
+const getAvatarUrls = (value: string, readLink: ReadLinkFn): Array<string> => {
+  const image = readLink(value)
+
+  if (!image || arenaFavicons.readUrl(image)?.key === 'placeholder') {
     return []
   }
 
@@ -25,7 +27,7 @@ export const arenaHandler: PlatformHandler = {
     return isAnyOf(arena.pages.readUrl(url)?.key, ownerKeys)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = arena.pages.readUrl(url)
 
     // The og:image of a channel page is one of its blocks, not the owner's avatar.
@@ -37,13 +39,14 @@ export const arenaHandler: PlatformHandler = {
       return []
     }
 
-    const image = content ? getMetaContent(content, 'og:image') : undefined
+    const readLink = getReadLink(url, context)
+    const image = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     if (!image) {
       return []
     }
 
-    return getAvatarUrls(image).map((uri) => ({ uri }))
+    return getAvatarUrls(image, readLink).map((uri) => ({ uri }))
   },
 }
 
@@ -75,5 +78,5 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  return getAvatarUrls(display)
+  return getAvatarUrls(display, getResponseReadLink(response, context))
 }

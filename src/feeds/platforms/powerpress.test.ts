@@ -107,6 +107,19 @@ describe('powerpressHandler', () => {
       expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should return the podcast feed of a site under a sub-path from a relative player link', () => {
+      const value = 'https://example.com/blog/an-episode/'
+      const content = `<a onclick="return powerpress_pinw('/blog/?powerpress_pinw=123-podcast');">Play in new window</a>`
+      const expected = [
+        {
+          uri: 'https://example.com/blog/feed/podcast/',
+          hint: { key: 'powerpress:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should ignore a player link on another host', () => {
       const value = 'https://example.com/an-episode/'
       const content = "powerpress_pinw('https://example.org/blog/?powerpress_pinw=123-podcast')"

@@ -118,6 +118,16 @@ describe('discoverHubsFromHtml', () => {
     expect(value).toHaveLength(0)
   })
 
+  it('should drop the hubs when resolveUrlFn refuses the self link', () => {
+    const html = '<link rel="hub" href="/hub"><link rel="self" href="/feed.xml">'
+    const refuseSelfFn: ResolveUrlFn = (url, base) => {
+      return url === '/feed.xml' ? undefined : new URL(url, base).href
+    }
+    const value = discoverHubsFromHtml(html, 'https://example.com/', refuseSelfFn)
+
+    expect(value).toHaveLength(0)
+  })
+
   it('should use baseUrl as topic when self link has empty href', () => {
     const html = '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="">'
     const value = discoverHubsFromHtml(html, 'https://example.com/', defaultResolveUrlFn)

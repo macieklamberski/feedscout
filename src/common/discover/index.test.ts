@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { sleep } from 'trousse'
+import { normalizeUrl, sleep } from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import type { FeedResult } from '../../feeds/types.js'
 import locales from '../../locales.json' with { type: 'json' }
@@ -10,6 +10,8 @@ import type {
   DiscoverResult,
   DiscoverStep,
   FetchFn,
+  MatchUrlFn,
+  RepairUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
@@ -959,6 +961,82 @@ describe('discoverFeeds', () => {
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/popular/feed.xml'])
     })
+
+    it('should fetch the input URL as the caller repairUrlFn gives it', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const expected = 'https://example.com/blog'
+
+      await discoverFeeds('https://example.com/blog/legacy', {
+        methods: ['guess'],
+        fetchFn: recordingFetch,
+        repairUrlFn: (url) => url.replace('/legacy', ''),
+      })
+      const [inputUrl] = fetchedUrls
+
+      expect(inputUrl).toBe(expected)
+    })
+
+    it('should fetch an input URL with no scheme over https by default', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const expected = 'https://example.com/blog'
+
+      await discoverFeeds('example.com/blog', { methods: ['guess'], fetchFn: recordingFetch })
+      const [inputUrl] = fetchedUrls
+
+      expect(inputUrl).toBe(expected)
+    })
+
+    it('should repair a link under a <base href> once', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const html = `
+        <base href="https://example.com/blog/">
+        <link rel="alternate" type="application/rss+xml" href="feed?a=&amp;amp;lt;b">
+      `
+      const expected = ['https://example.com/blog/feed?a=&lt;b']
+
+      await discoverFeeds(
+        { url: 'https://example.com/', content: html },
+        { methods: ['html'], fetchFn: recordingFetch },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should repair a link a platform handler reads once', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const platformHandler: PlatformHandler = {
+        match: () => true,
+        resolve: (_url, context) => [{ uri: context?.readLink?.('/feed?a=&amp;lt;b') ?? '' }],
+      }
+      const expected = ['https://example.com/feed?a=&lt;b']
+
+      await discoverFeeds(
+        { url: 'https://example.com/', content: '<html></html>' },
+        { methods: { platform: { handlers: [platformHandler] } }, fetchFn: recordingFetch },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
   })
 
   describe('onError', () => {
@@ -1005,6 +1083,53 @@ describe('discoverFeeds', () => {
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
       expect(contexts).toEqual(expectedContexts)
+    })
+
+    it('should report a throwing matchUrlFn once per URL', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const html = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
+      const throwingMatchUrlFn: MatchUrlFn = () => {
+        throw new Error('Match failed')
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: html },
+        {
+          methods: ['platform', 'html'],
+          fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+          matchUrlFn: throwingMatchUrlFn,
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://example.com' },
+        { phase: 'platformHandler', url: 'https://example.com/feed.xml' },
+      ]
+
+      expect(contexts).toEqual(expected)
+    })
+
+    it('should report a throwing repairUrlFn on the input URL once', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const throwingRepairUrlFn: RepairUrlFn = () => {
+        throw new Error('Repair failed')
+      }
+
+      await discoverFeeds('https://example.com/', {
+        methods: ['guess'],
+        fetchFn: createMockFetch({}),
+        repairUrlFn: throwingRepairUrlFn,
+        onError: (_error, context) => {
+          contexts.push(context)
+        },
+      })
+      const expected: Array<DiscoverErrorContext> = [
+        { phase: 'resolveUrlFn', url: 'https://example.com/' },
+      ]
+
+      expect(contexts).toEqual(expected)
     })
 
     it('should drop the URL when resolveUrlFn is async', async () => {
@@ -1480,6 +1605,45 @@ describe('discoverFeeds', () => {
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
           url: 'https://example.com/feed.xml',
+          isValid: false,
+          method: 'html',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should deduplicate URIs that matchUrlFn gives as one', async () => {
+      const mockFetch = createMockFetch({})
+      const headers = new Headers({
+        Link: '</feed.xml>; rel="alternate"; type="application/rss+xml"',
+      })
+      const value = await discoverFeeds(
+        {
+          url: 'https://example.com',
+          content: '<link rel="alternate" type="application/rss+xml" href="/feed.xml/">',
+          headers,
+        },
+        {
+          methods: {
+            html: {
+              linkSelectors: [{ rel: 'alternate', types: ['application/rss+xml'] }],
+              anchorUris: [],
+              anchorIgnoredUris: [],
+              anchorLabels: [],
+            },
+            headers: {
+              linkSelectors: [{ rel: 'alternate', types: ['application/rss+xml'] }],
+            },
+          },
+          fetchFn: mockFetch,
+          matchUrlFn: (url) => normalizeUrl(url, { stripTrailingSlash: true }),
+          includeInvalid: true,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed.xml/',
           isValid: false,
           method: 'html',
         },

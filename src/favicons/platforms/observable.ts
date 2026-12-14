@@ -2,7 +2,7 @@ import { observable } from 'urlatlas'
 import { observable as observableFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'observable'
 
@@ -46,7 +46,8 @@ export const observableEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(api.uri)
-  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const avatar = getResponseReadLink(response, context)(value)
 
   if (!avatar) {
     return []

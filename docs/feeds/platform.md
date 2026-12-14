@@ -3905,6 +3905,12 @@ type PlatformMatchContext = {
   content?: string
   headers?: Headers
   resolveUrlFn?: ResolveUrlFn
+  readLink?: ReadLinkFn
+}
+
+type ReadLinkFn = {
+  (value: string | undefined): string | undefined
+  baseUrl?: string // The url relative links resolve against
 }
 
 type PlatformResolveContext = PlatformMatchContext & {
@@ -3927,9 +3933,11 @@ type PlatformHandler = {
 | `resolve(url, context?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `getFeedHint(url)` | Returns the [hint](/reference/types#discoverurihint) of the feed the URL is, when it is one of the feeds the handler builds. The Platform method returns such a URL as given with that hint, and the [Guess method](/feeds/guess) drops a guessed one |
 
-The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
+The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn`, `readLink` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
 
 `resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
+
+`readLink` reads a link from the page against the URL the page was fetched under, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses.
 
 ### Declaring Feeds
 

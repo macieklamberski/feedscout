@@ -162,6 +162,17 @@ describe('letterboxdHandler', () => {
       })
     })
 
+    describe('protocol-relative placeholder avatar', () => {
+      it('should return empty array', () => {
+        const value = placeholderAvatarHtml.replace('https://', '//')
+        const result = letterboxdHandler.resolve('https://letterboxd.com/alice/films/', {
+          content: value,
+        })
+
+        expect(result).toHaveLength(0)
+      })
+    })
+
     describe('avatar on a host urlatlas does not read', () => {
       it('should return the avatar as it is', () => {
         const value = `

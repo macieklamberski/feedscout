@@ -1,8 +1,15 @@
-import { parseUrl } from 'trousse'
 import { zenfolio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getCookieNames,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog, featured, recent.
@@ -11,9 +18,12 @@ export type ZenfolioUrl = { kind: 'site' }
 
 const feeds = withHintLabels(zenfolio.feeds)
 
-export const isZenfolioHtml = (content: string, url?: string): boolean => {
+export const isZenfolioHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
   const stylesheet = findElement(content, (element) => {
-    const href = parseUrl(element.attribs.href, url)?.href
+    const href = readLinkAttribute(element, 'href', readLink)
 
     return element.name === 'link' && zenfolio.pages.readUrl(href ?? '')?.key === 'asset'
   })
@@ -36,7 +46,9 @@ export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
 }
 
 export const zenfolioHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const hasZenfolioMarker = hasMarker(
       content,
       headers,
@@ -44,7 +56,7 @@ export const zenfolioHandler: PlatformHandler = {
         html: isZenfolioHtml,
         headers: isZenfolioHeaders,
       },
-      url,
+      getReadLink(url, context),
     )
 
     if (!zenfolio.isOwnHost(url) && !hasZenfolioMarker) {

@@ -2,10 +2,10 @@ import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
 import { pinterest } from 'urlatlas'
 import { pinterest as pinterestFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getScriptText } from '../../common/utils.js'
+import { getReadLink, getScriptText, type ReadLinkFn } from '../../common/utils.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'pinterest'
 
@@ -13,7 +13,11 @@ type PinterestProps = {
   initialReduxState?: { users?: Record<string, { username?: string; image_xlarge_url?: string }> }
 }
 
-const findProfileImage = (content: string, username: string): string | undefined => {
+const findProfileImage = (
+  content: string,
+  username: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const json = getScriptText(content, '__PWS_INITIAL_PROPS__')
 
   if (!json) {
@@ -27,9 +31,10 @@ const findProfileImage = (content: string, username: string): string | undefined
       continue
     }
 
-    const image = user.image_xlarge_url
+    const value = user.image_xlarge_url
+    const image = isNonEmptyString(value) ? readLink(value) : undefined
 
-    if (isNonEmptyString(image) && pinterestFavicons.readUrl(image)?.key !== 'placeholder') {
+    if (image && pinterestFavicons.readUrl(image)?.key !== 'placeholder') {
       return pinterestFavicons.getMainFaviconUrl(image) ?? image
     }
   }
@@ -40,7 +45,7 @@ export const pinterestHandler: PlatformHandler = {
     return parsePinterestUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const parsed = parsePinterestUrl(url)
 
     if (!parsed) {
@@ -52,7 +57,7 @@ export const pinterestHandler: PlatformHandler = {
       return [{ platform, id: parsed.username, url }]
     }
 
-    const image = findProfileImage(content, parsed.username)
+    const image = findProfileImage(content, parsed.username, getReadLink(url, context))
 
     if (!image) {
       return []
@@ -78,7 +83,7 @@ export const pinterestEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(profileUrl)
   const body = getResponseText(response)
-  const image = findProfileImage(body, ref.id)
+  const image = findProfileImage(body, ref.id, getResponseReadLink(response, context))
 
   if (image) {
     return [image]

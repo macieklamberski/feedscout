@@ -1,6 +1,5 @@
-import { isAnyOf, isHttpUrl, isString, parseUrl } from 'trousse'
+import { isAnyOf, isHttpUrl, isString } from 'trousse'
 import { dspace } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import {
   type PlatformSite,
   readPlatformSite,
@@ -9,13 +8,16 @@ import {
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
+  defaultReadLink,
   findElement,
   findElements,
   getMetaContent,
+  getReadLink,
   getScriptText,
   hasElementWithId,
   hasMarker,
-  repairAndResolveUrl,
+  type ReadLinkFn,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -85,15 +87,14 @@ export const isDspaceHtml = (content: string): boolean => {
 // carry are the second marker.
 export const isLegacyDspaceHtml = (
   content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
   const stylesheet = findElement(content, (element) => {
     if (element.name !== 'link') {
       return false
     }
 
-    const stylesheetUrl = repairAndResolveUrl(element.attribs.href ?? '', url, resolveUrlFn)
+    const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
 
     return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -112,7 +113,7 @@ export const isLegacyDspaceHeaders = (headers: Headers): boolean => {
 }
 
 // DSpace 6 and older links its feeds on the home, community and collection pages.
-const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
+const getLegacyLinks = (content: string, readLink: ReadLinkFn): Array<LegacyLink> => {
   const links = findElements(content, (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
@@ -121,7 +122,7 @@ const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
   for (const link of links) {
     // The table reads a printed link in any case, and its main URL is lowercase, the spelling
     // legacy installs serve.
-    const href = parseUrl(link.attribs.href, url)?.href ?? ''
+    const href = readLinkAttribute(link, 'href', readLink) ?? ''
     const feed = dspace.feeds.readUrl(href, { isAnyHost: true })
     const format = feed?.row.variant === 'legacy' ? feed.row.format : undefined
     const uri = format && dspace.feeds.getMainFeedUrl(href, { isAnyHost: true })
@@ -185,8 +186,12 @@ const getRestSite = (content: string | undefined): PlatformSite | undefined => {
   }
 }
 
-export const getDspacePage = (url: string, content: string | undefined): DspacePage | undefined => {
-  const legacyLinks = content && !isDspaceHtml(content) ? getLegacyLinks(url, content) : []
+export const getDspacePage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): DspacePage | undefined => {
+  const legacyLinks = content && !isDspaceHtml(content) ? getLegacyLinks(content, readLink) : []
 
   if (content && legacyLinks.length > 0) {
     return getLegacyPage(content, legacyLinks)
@@ -203,24 +208,24 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
 }
 
 export const dspaceHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (hasMarker(content, headers, { html: isDspaceHtml }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (hasMarker(content, headers, { html: isDspaceHtml })) {
       return true
     }
 
     const legacyMarkers = { html: isLegacyDspaceHtml, headers: isLegacyDspaceHeaders }
 
-    if (!content || !hasMarker(content, headers, legacyMarkers, url, resolveUrlFn)) {
+    if (!content || !hasMarker(content, headers, legacyMarkers, getReadLink(url, context))) {
       return false
     }
 
-    const page = getDspacePage(url, content)
+    const page = getDspacePage(url, content, getReadLink(url, context))
 
     return page !== undefined && 'feeds' in page
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getDspacePage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getDspacePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

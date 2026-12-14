@@ -1,9 +1,15 @@
 import { isString, parseJson, parseUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog.
@@ -21,29 +27,27 @@ const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR
 
 const feeds = withHintLabels(hubspot.feeds)
 
-const readFeedLink = (url: string, href: string | undefined, resolveUrlFn?: ResolveUrlFn) => {
-  return hubspot.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
-    isAnyHost: true,
-  })
+const readFeedLink = (feedUrl: string | undefined) => {
+  return hubspot.feeds.readUrl(feedUrl ?? '', { isAnyHost: true })
 }
 
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
 // sit at the host root or several segments deep.
 const getBlogBase = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): Array<string> | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
       element.attribs.rel === 'alternate' &&
-      readFeedLink(url, element.attribs.href, resolveUrlFn)?.key === 'blog'
+      readFeedLink(readLinkAttribute(element, 'href', readLink))?.key === 'blog'
     )
   })
-  const feed = readFeedLink(url, link?.attribs.href, resolveUrlFn)
-  const feedUrl = parseUrl(repairAndResolveUrl(link?.attribs.href ?? '', url, resolveUrlFn))
-  const pageUrl = parseUrl(url)
+  const linkUrl = readLinkAttribute(link, 'href', readLink)
+  const feed = readFeedLink(linkUrl)
+  const feedUrl = parseUrl(linkUrl)
+  const pageUrl = parseUrl(readLink('/'))
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return
@@ -67,9 +71,9 @@ export const getHubspotPage = (
   url: string,
   content: string | undefined,
   headers?: Headers,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): HubspotUrl | undefined => {
-  const blogBase = getBlogBase(url, content, resolveUrlFn)
+  const blogBase = getBlogBase(content, readLink)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
 
   // A page with no feed link is a site page, unless its page type names a blog.
@@ -126,8 +130,8 @@ const isNonBlogPage = (headers: Headers): boolean => {
 }
 
 export const hubspotHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders })) {
       return false
     }
 
@@ -135,11 +139,11 @@ export const hubspotHandler: PlatformHandler = {
       return false
     }
 
-    return getHubspotPage(url, content, headers, resolveUrlFn) !== undefined
+    return getHubspotPage(url, content, headers, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, headers, resolveUrlFn } = {}) => {
-    const parsed = getHubspotPage(url, content, headers, resolveUrlFn)
+  resolve: (url, { content, headers, ...context } = {}) => {
+    const parsed = getHubspotPage(url, content, headers, getReadLink(url, context))
     const page = feeds.forSite(url)
 
     if (!parsed || !page) {

@@ -6,7 +6,14 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker, hasMetaContent, isRootOfPage } from '../../common/utils.js'
+import {
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  isRootOfPage,
+  type ReadLinkFn,
+  readPageUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -28,10 +35,15 @@ export type PubliiPage = { kind: 'site'; site: PlatformSite }
 
 // A media link names the site root only when the page sits under it. One on another host is a CDN
 // or an image of another site.
-const getMediaSiteUrl = (url: string, content: string | undefined): string | undefined => {
-  const siteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
+const getMediaSiteUrl = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  const mediaSiteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
+  const siteUrl = readLink(mediaSiteUrl)
 
-  if (!siteUrl || !isRootOfPage(siteUrl, url)) {
+  if (!siteUrl || !isRootOfPage(siteUrl, readPageUrl(url, readLink) ?? '')) {
     return
   }
 
@@ -39,8 +51,12 @@ const getMediaSiteUrl = (url: string, content: string | undefined): string | und
 }
 
 // Without a media link that holds the page, the generator meta alone puts the site at the origin.
-export const getPubliiPage = (url: string, content: string | undefined): PubliiPage | undefined => {
-  const mediaSiteUrl = getMediaSiteUrl(url, content)
+export const getPubliiPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): PubliiPage | undefined => {
+  const mediaSiteUrl = getMediaSiteUrl(url, content, readLink)
   const mediaSite = mediaSiteUrl ? readPlatformSite(publii.pages, mediaSiteUrl) : undefined
 
   if (mediaSite) {
@@ -61,16 +77,20 @@ export const getPubliiPage = (url: string, content: string | undefined): PubliiP
 }
 
 export const publiiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    if (!content || !hasMarker(content, headers, { html: isPubliiHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!content || !hasMarker(content, headers, { html: isPubliiHtml })) {
       return false
     }
 
-    return getPubliiPage(url, content) !== undefined
+    return getPubliiPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPubliiPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPubliiPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

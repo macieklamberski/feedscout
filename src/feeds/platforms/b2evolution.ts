@@ -1,15 +1,16 @@
 import { execOn } from 'trousse'
 import { b2evolution } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
   findElement,
   getCookieNames,
+  getReadLink,
   hasMarker,
   hasMetaContent,
-  repairAndResolveUrl,
+  type ReadLinkFn,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -43,21 +44,26 @@ export const isB2evolutionHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).some((name) => sessionCookieRegex.test(name))
 }
 
-const findHref = (content: string | undefined, name: string, regex: RegExp): string | undefined => {
+// The first link of the element name whose url matches, resolved against the page.
+const findLinkUrl = (
+  content: string | undefined,
+  name: string,
+  regex: RegExp,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const found = findElement(content, (element) => {
-    return element.name === name && regex.test(element.attribs.href ?? '')
+    return element.name === name && regex.test(readLinkAttribute(element, 'href', readLink) ?? '')
   })
 
-  return found?.attribs.href
+  return readLinkAttribute(found, 'href', readLink)
 }
 
 // The blog comes from the page, since an unknown blog path answers with the default blog's feeds.
 // Newer skins drop the alternate links and keep only the feed widget, whose comments anchor names
 // the blog where a category anchor beside it names a category feed.
 const getB2evolutionPage = (
-  url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): B2evolutionPage | undefined => {
   // An unknown blog path answers 404 with the default blog's layout and feed links.
   const notFoundElement = findElement(content, (element) => {
@@ -68,31 +74,26 @@ const getB2evolutionPage = (
     return
   }
 
-  const alternateHref = findHref(content, 'link', blogFeedHrefRegex)
-  const commentsHref = findHref(content, 'a', blogCommentsHrefRegex)
+  const alternateUrl = findLinkUrl(content, 'link', blogFeedHrefRegex, readLink)
+  const commentsUrl = findLinkUrl(content, 'a', blogCommentsHrefRegex, readLink)
   const feedPrefix =
-    execOn(blogFeedHrefRegex, alternateHref)?.[1] ??
-    execOn(blogCommentsHrefRegex, commentsHref)?.[1]
+    execOn(blogFeedHrefRegex, alternateUrl)?.[1] ?? execOn(blogCommentsHrefRegex, commentsUrl)?.[1]
 
   if (feedPrefix === undefined) {
     return
   }
 
-  // A feed link up to its skin, as `/index.php?blog=2&`, names the blog. A skin repeated in front
-  // of it is no part of that, and a relative link is read against the page.
-  const feedUrl = repairAndResolveUrl(
-    `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`,
-    url,
-    resolveUrlFn,
-  )
-  const feedValues = feedUrl && b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
+  // A feed link up to its skin, as `…/index.php?blog=2&`, names the blog. A skin repeated in front
+  // of it is no part of that.
+  const feedUrl = `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`
+  const feedValues = b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
 
   if (!feedValues) {
     return
   }
 
   // Some installs build the post comments feed on the post url, others on the blog url.
-  const postCommentsUrl = findHref(content, 'a', postCommentsHrefRegex)
+  const postCommentsUrl = findLinkUrl(content, 'a', postCommentsHrefRegex, readLink)
 
   if (postCommentsUrl) {
     return { kind: 'post', feedValues, postCommentsUrl }
@@ -102,18 +103,16 @@ const getB2evolutionPage = (
 }
 
 export const b2evolutionHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (
-      !hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders }, url)
-    ) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { html: isB2evolutionHtml, headers: isB2evolutionHeaders })) {
       return false
     }
 
-    return getB2evolutionPage(url, content, resolveUrlFn) !== undefined
+    return getB2evolutionPage(content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getB2evolutionPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getB2evolutionPage(content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

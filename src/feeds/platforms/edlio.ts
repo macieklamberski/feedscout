@@ -1,8 +1,15 @@
 import { edlio } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  type Element,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news-category.
@@ -12,17 +19,13 @@ const feeds = withHintLabels(edlio.feeds)
 
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
-export const isEdlioHtml = (
-  content: string,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
-): boolean => {
+export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const script = findElement(content, (element) => {
     if (element.name !== 'script') {
       return false
     }
 
-    const scriptUrl = repairAndResolveUrl(element.attribs.src ?? '', url, resolveUrlFn)
+    const scriptUrl = readLinkAttribute(element, 'src', readLink)
 
     return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
   })
@@ -30,8 +33,8 @@ export const isEdlioHtml = (
   return script !== undefined
 }
 
-const readFeedUrl = (href: string | undefined, url: string, resolveUrlFn?: ResolveUrlFn) => {
-  return edlio.feeds.readUrl(repairAndResolveUrl(href ?? '', url, resolveUrlFn) ?? '', {
+const readFeedLink = (element: Element | undefined, readLink: ReadLinkFn) => {
+  return edlio.feeds.readUrl(readLinkAttribute(element, 'href', readLink) ?? '', {
     isAnyHost: true,
   })
 }
@@ -43,15 +46,12 @@ const readFeedUrl = (href: string | undefined, url: string, resolveUrlFn?: Resol
 const getEdlioPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): EdlioPage => {
   const classLink = findElement(content, (element) => {
-    return (
-      element.name === 'a' &&
-      readFeedUrl(element.attribs.href, url, resolveUrlFn)?.key === 'assignments'
-    )
+    return element.name === 'a' && readFeedLink(element, readLink)?.key === 'assignments'
   })
-  const classFeed = readFeedUrl(classLink?.attribs.href, url, resolveUrlFn)
+  const classFeed = readFeedLink(classLink, readLink)
   const classPage = edlio.pages.readUrl(url, { isAnyHost: true })
 
   if (
@@ -63,12 +63,9 @@ const getEdlioPage = (
   }
 
   const newsLink = findElement(content, (element) => {
-    return (
-      element.name === 'link' &&
-      readFeedUrl(element.attribs.href, url, resolveUrlFn)?.key === 'news-category'
-    )
+    return element.name === 'link' && readFeedLink(element, readLink)?.key === 'news-category'
   })
-  const newsFeed = readFeedUrl(newsLink?.attribs.href, url, resolveUrlFn)
+  const newsFeed = readFeedLink(newsLink, readLink)
 
   if (newsFeed?.key !== 'news-category') {
     return { kind: 'site' }
@@ -78,12 +75,12 @@ const getEdlioPage = (
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    return hasMarker(content, headers, { html: isEdlioHtml }, url, resolveUrlFn)
+  match: (url, { content, headers, ...context } = {}) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getEdlioPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getEdlioPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

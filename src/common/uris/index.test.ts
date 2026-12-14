@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { trimArray } from 'trousse'
+import { normalizeUrl, trimArray } from 'trousse'
 import type { DiscoverUriHint, FetchFn } from '../types.js'
 import { discoverUris } from './index.js'
 
@@ -368,6 +368,29 @@ describe('discoverUris', () => {
       const expected = {
         platform: [{ uri: 'https://example.com/alice.xml' }],
         guess: [{ uri: 'https://example.com/feed' }],
+      }
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should drop a guess a handler claims as matchUrlFn gives it', async () => {
+      const value = await discoverUris({
+        platform: {
+          options: {
+            baseUrl: 'https://example.com/alice',
+            handlers: [{ match: () => false, resolve: () => [], getFeedHint }],
+            matchUrlFn: (url: string) => normalizeUrl(url, { stripTrailingSlash: true }),
+          },
+        },
+        guess: {
+          options: {
+            baseUrl: 'https://example.com',
+            uris: ['/feed.xml/', '/rss'],
+          },
+        },
+      })
+      const expected = {
+        guess: [{ uri: 'https://example.com/rss' }],
       }
 
       expect(value).toEqual(expected)

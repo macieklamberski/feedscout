@@ -229,7 +229,9 @@ export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
   extractFn: DiscoverExtractFn<TValid>
-  resolveUrlFn: ResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
   acceptHeader: string

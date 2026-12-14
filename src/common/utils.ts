@@ -21,8 +21,14 @@ type ParsedPage = {
 }
 
 export type PageMarkers = {
-  html?: (content: string, url?: string, resolveUrlFn?: ResolveUrlFn) => boolean
+  html?: (content: string, readLink: ReadLinkFn) => boolean
   headers?: (headers: Headers) => boolean
+}
+
+// A link the page or a response writes, read against one base through the caller's url hooks.
+export type ReadLinkFn = {
+  (value: string | undefined): string | undefined
+  baseUrl?: string // The url relative links resolve against
 }
 
 type ProcessConcurrentlyOptions = {
@@ -48,6 +54,50 @@ export const repairAndResolveUrl = (
   resolveUrlFn: ResolveUrlFn | undefined,
 ): string | undefined => {
   return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+}
+
+// The one reader a handler takes every link of its page or response through, so no link skips the
+// caller's url hooks.
+export const createReadLink = (
+  baseUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn | undefined,
+): ReadLinkFn => {
+  const readLink: ReadLinkFn = (value) => {
+    if (!value) {
+      return
+    }
+
+    return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
+  }
+
+  readLink.baseUrl = baseUrl
+
+  return readLink
+}
+
+// A reader with no page to resolve against, for a marker called without one.
+export const defaultReadLink: ReadLinkFn = createReadLink(undefined, undefined)
+
+// The reader the Platform method built for the page, or one on the page url for a direct call.
+export const getReadLink = (
+  url: string,
+  context: { readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
+): ReadLinkFn => {
+  return context?.readLink ?? createReadLink(url, context?.resolveUrlFn)
+}
+
+// The page url on the reader's own base and through its hooks, so a check that compares a link
+// with the page sees both sides rewritten alike.
+export const readPageUrl = (url: string, readLink: ReadLinkFn): string | undefined => {
+  return readLink(readLink.baseUrl ?? url)
+}
+
+export const readLinkAttribute = (
+  element: Element | undefined,
+  name: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  return readLink(element?.attribs[name])
 }
 
 // An encoded slash belongs to its part, so the raw spelling splits before it decodes.
@@ -270,10 +320,9 @@ export const hasMarker = (
   content: string | undefined,
   headers: Headers | undefined,
   markers: PageMarkers,
-  url?: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  if (content && markers.html?.(content, url, resolveUrlFn)) {
+  if (content && markers.html?.(content, readLink)) {
     return true
   }
 
@@ -289,6 +338,14 @@ export const getMetaContent = (content: string, name: string): string | undefine
   return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }
 
+export const getMetaLink = (
+  content: string,
+  name: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  return readLink(getMetaContent(content, name))
+}
+
 // An http or https URL printed in raw text, as in an attribute, a script or a JSON value. It ends
 // at whitespace, a quote, an angle bracket or a backslash.
 const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
@@ -298,9 +355,11 @@ const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
 export const findTextUrlValue = <T>(
   content: string | undefined,
   read: (url: string) => T | undefined,
+  readLink: ReadLinkFn = defaultReadLink,
 ): T | undefined => {
-  for (const [url] of content?.matchAll(textUrlRegex) ?? []) {
-    const value = read(url)
+  for (const [textUrl] of content?.matchAll(textUrlRegex) ?? []) {
+    const url = readLink(textUrl)
+    const value = url ? read(url) : undefined
 
     if (value !== undefined) {
       return value

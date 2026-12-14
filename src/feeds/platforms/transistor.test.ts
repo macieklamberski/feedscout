@@ -45,6 +45,19 @@ describe('transistorHandler', () => {
 
       expect(transistorHandler.resolve(value, { content })).toEqual(expected)
     })
+
+    it('should return the feed slug a protocol-relative feed link names', () => {
+      const value = 'https://alice.transistor.fm'
+      const content = '<link rel="alternate" href="//feeds.transistor.fm/alice-podcast">'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://feeds.transistor.fm/alice-podcast',
+          hint: { key: 'transistor:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(transistorHandler.resolve(value, { content })).toEqual(expected)
+    })
   })
 
   describe('getFeedHint', () => {

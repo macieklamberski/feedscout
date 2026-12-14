@@ -42,7 +42,7 @@ const getDiasporaPage = (url: string, content: string | undefined): DiasporaPage
 
 export const diasporaHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isDiasporaHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isDiasporaHtml })) {
       return false
     }
 

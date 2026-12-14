@@ -1,19 +1,37 @@
-import { getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
+import { getOrigin, getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
 import { civicplus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getCookieNames,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: agenda-center, alert-center, blog, calendar, jobs, media-center, news-flash, pages, photo-gallery, real-estate.
 
 const feeds = withHintLabels(civicplus.feeds)
 
-export const isCivicplusHtml = (content: string): boolean => {
+// The layout scripts sit on the site's own host.
+export const isCivicplusHtml = (content: string, readLink: ReadLinkFn): boolean => {
+  // The page's own origin, read through the same url hooks as the script.
+  const pageOrigin = getOrigin(readLink('/'))
   const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' && startsWithAnyOf(element.attribs.src, '/Areas/Layout/Assets/')
-    )
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = parseUrl(readLinkAttribute(element, 'src', readLink))
+
+    if (!scriptUrl || scriptUrl.origin !== pageOrigin) {
+      return false
+    }
+
+    return startsWithAnyOf(scriptUrl.pathname, '/Areas/Layout/Assets/')
   })
 
   return script !== undefined
@@ -34,8 +52,13 @@ const getModuleId = (content: string | undefined): string | undefined => {
 }
 
 export const civicplusHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isCivicplusHtml, headers: isCivicplusHeaders }, url)
+  match: (url, { content, headers, ...context } = {}) => {
+    return hasMarker(
+      content,
+      headers,
+      { html: isCivicplusHtml, headers: isCivicplusHeaders },
+      getReadLink(url, context),
+    )
   },
 
   resolve: (url, { content } = {}) => {

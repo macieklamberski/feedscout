@@ -16,7 +16,7 @@ export const isMobilizonHtml = (content: string): boolean => {
 
 export const mobilizonHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isMobilizonHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isMobilizonHtml })) {
       return false
     }
 

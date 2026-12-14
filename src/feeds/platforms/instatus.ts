@@ -27,7 +27,7 @@ export const instatusHandler: PlatformHandler = {
       return page.key === 'status'
     }
 
-    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders }, url)
+    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders })
   },
 
   resolve: (url) => {

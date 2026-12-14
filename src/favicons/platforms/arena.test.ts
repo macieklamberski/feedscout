@@ -99,6 +99,15 @@ describe('arenaHandler', () => {
         expect(result).toHaveLength(0)
       })
 
+      it('should return empty array for a root-relative placeholder og:image', async () => {
+        const value = '<meta property="og:image" content="/og-image.png">'
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: value,
+        })
+
+        expect(result).toHaveLength(0)
+      })
+
       it('should return empty array when og:image is missing', async () => {
         const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
           content: '<html><head></head></html>',

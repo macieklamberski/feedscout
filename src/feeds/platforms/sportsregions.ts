@@ -25,7 +25,7 @@ export const sportsregionsHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isSportsregionsHtml }, url)
+    return hasMarker(content, headers, { html: isSportsregionsHtml })
   },
 
   resolve: (url) => {

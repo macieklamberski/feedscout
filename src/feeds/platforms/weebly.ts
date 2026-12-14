@@ -2,7 +2,12 @@ import { isHostOf, parseUrl } from 'trousse'
 import { weebly } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElements } from '../../common/utils.js'
+import {
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,8 +15,12 @@ export type WeeblyPage = { kind: 'home'; pages: Array<string> } | { kind: 'blog'
 
 const feeds = withHintLabels(weebly.feeds)
 
-export const getWeeblyPage = (url: string, content: string | undefined): WeeblyPage | undefined => {
-  const parsedUrl = parseUrl(url)
+export const getWeeblyPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): WeeblyPage | undefined => {
+  const parsedUrl = parseUrl(readLink('/'))
 
   if (!parsedUrl) {
     return
@@ -38,7 +47,7 @@ export const getWeeblyPage = (url: string, content: string | undefined): WeeblyP
 
   // A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`.
   for (const anchor of anchors) {
-    const target = parseUrl(anchor.attribs.href, url)
+    const target = parseUrl(readLinkAttribute(anchor, 'href', readLink))
 
     if (!target || !isHostOf(target, parsedUrl.hostname)) {
       continue
@@ -59,8 +68,10 @@ export const weeblyHandler: PlatformHandler = {
     return weebly.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getWeeblyPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getWeeblyPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

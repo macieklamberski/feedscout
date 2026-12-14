@@ -5,8 +5,8 @@ import type { CreateEnrichFaviconFnOptions, FaviconEnricherContext } from './typ
 
 // An enrich function that answers a ref with the first enricher that returns URIs for it.
 export const createEnrichFaviconFn = (options: CreateEnrichFaviconFnOptions): DiscoverEnrichFn => {
-  const { enrichers = defaultFaviconEnrichers, fetchFn } = options
-  const context: FaviconEnricherContext = { fetchFn: withTextBody(fetchFn) }
+  const { enrichers = defaultFaviconEnrichers, fetchFn, resolveUrlFn } = options
+  const context: FaviconEnricherContext = { fetchFn: withTextBody(fetchFn), resolveUrlFn }
 
   return async (ref) => {
     for (const enricher of enrichers) {

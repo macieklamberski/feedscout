@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { gravHandler, isGravHtml } from './grav.js'
 
 const gravHtml = '<meta name="generator" content="GravCMS" />'
@@ -14,13 +15,13 @@ describe('isGravHtml', () => {
   it('should return true for a theme asset path', () => {
     const value = '<link href="/user/themes/quark/css/theme.css">'
 
-    expect(isGravHtml(value, pageUrl)).toBe(true)
+    expect(isGravHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for a plugin script under a sub-path', () => {
     const value = '<script src="/site/user/plugins/search/js/search.js"></script>'
 
-    expect(isGravHtml(value, pageUrl)).toBe(true)
+    expect(isGravHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for the theme path in prose', () => {

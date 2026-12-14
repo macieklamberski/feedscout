@@ -111,12 +111,27 @@ const createUrlSteps = (hooks: DiscoverUrlHooks, fallbackResolveUrlFn: ResolveUr
   return { repair, resolve }
 }
 
+// The repair step alone, for the URL a caller passes in, which has no base to resolve against.
+export const composeRepairUrlFn = (hooks: DiscoverUrlHooks): RepairUrlFn => {
+  return createUrlSteps(hooks, defaultResolveUrlFn).repair
+}
+
 // Repairs, then resolves, then drops a result that is not an absolute http(s) URL.
 export const composeResolveUrlFn: ComposeResolveUrlFn = (hooks) => {
   const { repair, resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
 
   return (url, baseUrl) => {
     return resolve(url, repair(url, baseUrl), baseUrl)
+  }
+}
+
+// The resolve step alone, for a URL a method already repaired, so no URL is repaired twice: the
+// default repairUrl decodes an entity, and a second pass decodes `&amp;lt;` on to `<`.
+export const composeResolveOnlyUrlFn: ComposeResolveUrlFn = (hooks) => {
+  const { resolve } = createUrlSteps(hooks, defaultResolveUrlFn)
+
+  return (url, baseUrl) => {
+    return resolve(url, url, baseUrl)
   }
 }
 

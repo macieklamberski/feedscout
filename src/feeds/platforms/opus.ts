@@ -1,14 +1,16 @@
 import { execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
   findElements,
+  getReadLink,
   hasMarker,
   isRootOfPage,
-  repairAndResolveUrl,
+  type ReadLinkFn,
+  readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -28,16 +30,16 @@ const getLinkedFeedUrl = (
   parsedUrl: URL,
   content: string | undefined,
   rootPath: string,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): string | undefined => {
-  const { host, href } = parsedUrl
+  const { host } = parsedUrl
   const feedPath = `${rootPath}/rss/index/index/`
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
   for (const link of links) {
-    const feedUrl = parseUrl(repairAndResolveUrl(link.attribs.href ?? '', href, resolveUrlFn))
+    const feedUrl = parseUrl(readLinkAttribute(link, 'href', readLink))
 
     if (!feedUrl) {
       continue
@@ -58,9 +60,9 @@ export const isOpusHtml = (content: string): boolean => {
 export const getOpusPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpusPage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const parsedUrl = parseUrl(readPageUrl(url, readLink))
   const origin = getOrigin(parsedUrl)
 
   if (!parsedUrl || !origin) {
@@ -68,15 +70,15 @@ export const getOpusPage = (
   }
 
   const assetRoot = execOn(assetRootRegex, content)?.[1]
-  const assetRootUrl = assetRoot === undefined ? undefined : parseUrl(`${assetRoot}/`, url)
+  const assetRootUrl = parseUrl(readLink(assetRoot === undefined ? undefined : `${assetRoot}/`))
 
-  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
+  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, parsedUrl.href)) {
     return
   }
 
   const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
   const base = rootPath.split('/').filter(Boolean)
-  const linkedFeedUrl = getLinkedFeedUrl(parsedUrl, content, rootPath, resolveUrlFn)
+  const linkedFeedUrl = getLinkedFeedUrl(parsedUrl, content, rootPath, readLink)
 
   if (linkedFeedUrl) {
     // The table refuses an empty facet, as `yearfq//`, and only a search carries facets.
@@ -99,16 +101,18 @@ export const getOpusPage = (
 }
 
 export const opusHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
-    if (!hasMarker(content, headers, { html: isOpusHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isOpusHtml })) {
       return false
     }
 
-    return getOpusPage(url, content, resolveUrlFn) !== undefined
+    return getOpusPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getOpusPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    const page = getOpusPage(url, context.content, getReadLink(url, context))
 
     if (!page) {
       return []

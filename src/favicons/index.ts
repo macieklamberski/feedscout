@@ -11,7 +11,6 @@ import {
 } from 'trousse'
 import {
   composeLinkResolveUrlFn,
-  composeResolveUrlFn,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
@@ -49,6 +48,7 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const { enrichFn, ...discoverOptions } = options
   const fetchFn = options.fetchFn ?? defaultFetchFn
+  const linkResolveUrlFn = composeLinkResolveUrlFn(options)
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
   const getEnrichFn = (): DiscoverEnrichFn | undefined => {
@@ -56,7 +56,7 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       return
     }
 
-    return enrichFn ?? createEnrichFaviconFn({ fetchFn })
+    return enrichFn ?? createEnrichFaviconFn({ fetchFn, resolveUrlFn: linkResolveUrlFn })
   }
 
   return discover<TValid>(
@@ -66,7 +66,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       methods: options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess'],
       fetchFn,
       extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: composeResolveUrlFn(options),
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,
       acceptHeader,
@@ -75,8 +74,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       platform: {
         ...defaultPlatformOptions,
         enrichFn: getEnrichFn(),
-        matchUrlFn: options.matchUrlFn,
-        resolveUrlFn: composeLinkResolveUrlFn(options),
       },
       feed: defaultFeedOptions,
       html: defaultHtmlOptions,

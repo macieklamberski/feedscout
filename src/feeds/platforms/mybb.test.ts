@@ -103,6 +103,13 @@ describe('mybbHandler', () => {
       expect(mybbHandler.resolve(value, { content })).toEqual(boardFeeds)
     })
 
+    it('should build the board feeds from a protocol-relative root path', () => {
+      const value = 'https://example.com/community/archive/index.php/thread-345.html'
+      const content = '<script>var rootpath = "//example.com/community";</script>'
+
+      expect(mybbHandler.resolve(value, { content })).toEqual(boardFeeds)
+    })
+
     it('should build the board feeds from the page directory without a root path', () => {
       const value = 'https://example.com/community/index.php'
 

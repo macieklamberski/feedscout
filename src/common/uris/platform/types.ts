@@ -8,12 +8,15 @@ import type {
   MatchUrlFn,
   ResolveUrlFn,
 } from '../../types.js'
+import type { ReadLinkFn } from '../../utils.js'
 
 // What the Platform method passes a handler beside the page URL.
 export type PlatformMatchContext = {
   content?: string
   headers?: Headers
   resolveUrlFn?: ResolveUrlFn
+  // The page's links, read against the page url through the caller's url hooks.
+  readLink?: ReadLinkFn
 }
 
 export type PlatformResolveContext = PlatformMatchContext & {

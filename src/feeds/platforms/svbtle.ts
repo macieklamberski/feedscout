@@ -22,7 +22,7 @@ export const svbtleHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isSvbtleHtml }, url)
+    return hasMarker(content, headers, { html: isSvbtleHtml })
   },
 
   resolve: (url) => {

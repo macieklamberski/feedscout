@@ -1,8 +1,8 @@
-import { isHttpUrl, isNonEmptyString } from 'trousse'
+import { isNonEmptyString } from 'trousse'
 import { odysee } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
-import { parseResponseJson } from '../utils.js'
+import { getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'odysee'
 
@@ -47,11 +47,14 @@ export const odyseeEnricher: FaviconEnricher = async (ref, context) => {
     body,
   })
   const data = parseResponseJson(response)
-  const thumbnail = data?.result?.[lbryUrl]?.value?.thumbnail?.url
+  const value = data?.result?.[lbryUrl]?.value?.thumbnail?.url
+  const thumbnail = isNonEmptyString(value)
+    ? getResponseReadLink(response, context)(value)
+    : undefined
 
   // The thumbnail is the channel's raw upload. The upload form crops it to square, but other
   // clients may not, so a few avatars are not square.
-  if (isNonEmptyString(thumbnail) && isHttpUrl(thumbnail)) {
+  if (thumbnail) {
     return [thumbnail]
   }
 

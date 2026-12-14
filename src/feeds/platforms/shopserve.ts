@@ -2,34 +2,53 @@ import { getOrigin, parseUrl } from 'trousse'
 import { shopserve } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 const feeds = withHintLabels(shopserve.feeds)
 
-const isGeneratedPath = (value: string | undefined, url: string | undefined): boolean => {
-  const assetUrl = parseUrl(value, url)
+const isGeneratedPath = (value: string | undefined, pageOrigin: string | undefined): boolean => {
+  const assetUrl = parseUrl(value)
 
   return (
-    getOrigin(assetUrl) === getOrigin(url) &&
+    getOrigin(assetUrl) === pageOrigin &&
     shopserve.pages.readUrl(assetUrl?.href ?? '', { isAnyHost: true })?.key === 'asset'
   )
 }
 
 // Every desktop page Shopserve generates links its news entries, categories and theme images
 // under /hpgen/HPB/ by root-relative paths, on a shop's own domain too. The /smp/ pages do not.
-export const isShopserveHtml = (content: string, url?: string): boolean => {
+export const isShopserveHtml = (
+  content: string,
+  url: string,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): boolean => {
+  const pageOrigin = getOrigin(readLink('/'))
   const element = findElement(content, (element) => {
-    return isGeneratedPath(element.attribs.href, url) || isGeneratedPath(element.attribs.src, url)
+    return (
+      isGeneratedPath(readLinkAttribute(element, 'href', readLink), pageOrigin) ||
+      isGeneratedPath(readLinkAttribute(element, 'src', readLink), pageOrigin)
+    )
   })
 
   return element !== undefined
 }
 
 export const shopserveHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isShopserveHtml }, url)
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    const readLink = getReadLink(url, context)
+    const markers = { html: (page: string) => isShopserveHtml(page, url, readLink) }
+
+    return hasMarker(content, headers, markers)
   },
 
   resolve: (url) => {

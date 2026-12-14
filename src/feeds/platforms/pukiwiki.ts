@@ -1,8 +1,17 @@
-import { endsWithAnyOf, parseUrl } from 'trousse'
+import { endsWithAnyOf, getOrigin, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { type Element, findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  type Element,
+  findElement,
+  getCookieNames,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -18,14 +27,20 @@ const skinKeys = ['skin-stylesheet', 'skin']
 
 const feeds = withHintLabels(pukiwiki.feeds)
 
-const findStylesheet = (content: string | undefined): Element | undefined => {
+const findStylesheet = (content: string | undefined, readLink: ReadLinkFn): Element | undefined => {
   return findElement(content, (element) => {
-    return element.name === 'link' && stylesheetRegex.test(element.attribs.href ?? '')
+    return (
+      element.name === 'link' &&
+      stylesheetRegex.test(readLinkAttribute(element, 'href', readLink) ?? '')
+    )
   })
 }
 
-export const isPukiwikiHtml = (content: string): boolean => {
-  return findStylesheet(content) !== undefined
+export const isPukiwikiHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  return findStylesheet(content, readLink) !== undefined
 }
 
 export const isPukiwikiHeaders = (headers: Headers): boolean => {
@@ -34,11 +49,15 @@ export const isPukiwikiHeaders = (headers: Headers): boolean => {
 
 // The default stylesheet names the root only when it sits in a `skin/` directory on the page's
 // origin: wiki farms share a `skin/` elsewhere, and some sites move it.
-const getSkinBase = (url: URL, content: string | undefined): Array<string> | undefined => {
-  const href = findStylesheet(content)?.attribs.href
-  const stylesheetUrl = href ? parseUrl(href, url) : undefined
+const getSkinBase = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): Array<string> | undefined => {
+  const stylesheetUrl = parseUrl(
+    readLinkAttribute(findStylesheet(content, readLink), 'href', readLink),
+  )
 
-  if (stylesheetUrl?.origin !== url.origin) {
+  if (!stylesheetUrl || stylesheetUrl.origin !== getOrigin(readLink('/'))) {
     return
   }
 
@@ -57,6 +76,7 @@ const getSkinBase = (url: URL, content: string | undefined): Array<string> | und
 export const getPukiwikiPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PukiwikiPage | undefined => {
   const parsedUrl = parseUrl(url)
 
@@ -65,7 +85,7 @@ export const getPukiwikiPage = (
   }
 
   const { pathname } = parsedUrl
-  const skinBase = endsWithAnyOf(pathname, '.php') ? undefined : getSkinBase(parsedUrl, content)
+  const skinBase = endsWithAnyOf(pathname, '.php') ? undefined : getSkinBase(content, readLink)
 
   if (skinBase && pukiwiki.pages.readUrl(url, { isAnyHost: true, base: skinBase })) {
     return { kind: 'wiki', base: skinBase }
@@ -82,12 +102,14 @@ export const getPukiwikiPage = (
 }
 
 export const pukiwikiHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isPukiwikiHtml, headers: isPukiwikiHeaders }, url)
+  match: (url, context = {}) => {
+    const markers = { html: isPukiwikiHtml, headers: isPukiwikiHeaders }
+
+    return hasMarker(context.content, context.headers, markers, getReadLink(url, context))
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getPukiwikiPage(url, content)
+  resolve: (url, context = {}) => {
+    const page = getPukiwikiPage(url, context.content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

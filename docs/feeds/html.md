@@ -172,9 +172,9 @@ const uris = discoverUrisFromHtml(htmlContent, {
 })
 
 // [
-//   '/feed.xml',
-//   '/rss',
+//   'https://example.com/feed.xml',
+//   'https://example.com/rss',
 // ]
 ```
 
-URIs come back as written in the HTML, so they can be relative. They are resolved against `<base href>` when the page has one. `discoverFeeds` resolves the rest against the page URL.
+Each URI is repaired and resolved through `resolveUrlFn` against the page's `<base href>`, or against `baseUrl` when the page has none, and a URI it refuses is dropped. Without either, URIs come back as written in the HTML, so they can be relative.

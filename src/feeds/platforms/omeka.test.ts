@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { getOmekaPage, isOmekaHtml, type OmekaPage, omekaHandler } from './omeka.js'
 
@@ -59,15 +60,15 @@ const otherHtml = `
 
 describe('isOmekaHtml', () => {
   it('should return true for a plugin public view asset', () => {
-    expect(isOmekaHtml(omekaHtml, pageUrl)).toBe(true)
+    expect(isOmekaHtml(omekaHtml, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for a plugin shared view asset', () => {
-    expect(isOmekaHtml(omekaAbsoluteHtml, pageUrl)).toBe(true)
+    expect(isOmekaHtml(omekaAbsoluteHtml, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for a core script asset', () => {
-    expect(isOmekaHtml(omekaCoreHtml, pageUrl)).toBe(true)
+    expect(isOmekaHtml(omekaCoreHtml, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for the core globals script', () => {
@@ -75,31 +76,31 @@ describe('isOmekaHtml', () => {
       <script src="/application/views/scripts/javascripts/globals.js?v=3.1.2"></script>
     `
 
-    expect(isOmekaHtml(value, pageUrl)).toBe(true)
+    expect(isOmekaHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for another file under the core views path', () => {
     const value = '<link href="/application/views/scripts/css/layout.css" rel="stylesheet">'
 
-    expect(isOmekaHtml(value, pageUrl)).toBe(false)
+    expect(isOmekaHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a plugin view path outside an asset element', () => {
     const value = '<p>Copy it to "/plugins/MyPlugin/views/public/css/style.css".</p>'
 
-    expect(isOmekaHtml(value, pageUrl)).toBe(false)
+    expect(isOmekaHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a WordPress plugin view asset', () => {
-    expect(isOmekaHtml(wordpressPluginHtml, pageUrl)).toBe(false)
+    expect(isOmekaHtml(wordpressPluginHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for other software', () => {
-    expect(isOmekaHtml(otherHtml, pageUrl)).toBe(false)
+    expect(isOmekaHtml(otherHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for empty content', () => {
-    expect(isOmekaHtml('', pageUrl)).toBe(false)
+    expect(isOmekaHtml('', createReadLink(pageUrl, undefined))).toBe(false)
   })
 })
 

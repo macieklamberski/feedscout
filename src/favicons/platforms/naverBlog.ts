@@ -1,14 +1,14 @@
 import { naverBlog } from 'urlatlas'
 import { naverBlog as naverBlogFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'naverBlog'
 
-const getProfileImage = (content: string): string | undefined => {
-  const image = getMetaContent(content, 'og:image')
+const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefined => {
+  const image = getMetaLink(content, 'og:image', readLink)
 
   // A blog that does not exist carries a generic image.
   if (!image || naverBlogFavicons.readUrl(image)?.key === 'placeholder') {
@@ -23,7 +23,7 @@ export const naverBlogHandler: PlatformHandler = {
     return naverBlog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = naverBlog.pages.readUrl(url)
 
     if (!page) {
@@ -40,7 +40,7 @@ export const naverBlogHandler: PlatformHandler = {
       return []
     }
 
-    const image = getProfileImage(content)
+    const image = getProfileImage(content, getReadLink(url, context))
 
     if (!image) {
       return []
@@ -62,7 +62,7 @@ export const naverBlogEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const response = await context.fetchFn(mobileUrl)
-  const image = getProfileImage(getResponseText(response))
+  const image = getProfileImage(getResponseText(response), getResponseReadLink(response, context))
 
   if (image) {
     return [image]

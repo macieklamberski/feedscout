@@ -1,9 +1,8 @@
 import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, repairAndResolveUrl } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -11,8 +10,7 @@ export type CastopodPage = { scheme: string; host: string; base?: Array<string>;
 
 const feeds = withHintLabels(castopod.feeds)
 
-const readColorsLink = (href: string | undefined, url: string, resolveUrlFn?: ResolveUrlFn) => {
-  const linkUrl = href && repairAndResolveUrl(href, url, resolveUrlFn)
+const readColorsLink = (linkUrl: string | undefined) => {
   const link = linkUrl ? castopod.pages.readUrl(linkUrl, { isAnyHost: true }) : undefined
 
   if (link?.key !== 'colors') {
@@ -27,15 +25,15 @@ const readColorsLink = (href: string | undefined, url: string, resolveUrlFn?: Re
 const getCastopodPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn,
 ): CastopodPage | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      readColorsLink(element.attribs.href, url, resolveUrlFn) !== undefined
+      readColorsLink(readLinkAttribute(element, 'href', readLink)) !== undefined
     )
   })
-  const colors = readColorsLink(link?.attribs.href, url, resolveUrlFn)
+  const colors = readColorsLink(readLinkAttribute(link, 'href', readLink))
 
   if (!colors) {
     return
@@ -51,12 +49,12 @@ const getCastopodPage = (
 }
 
 export const castopodHandler: PlatformHandler = {
-  match: (url, { content, resolveUrlFn } = {}) => {
-    return getCastopodPage(url, content, resolveUrlFn) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getCastopodPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getCastopodPage(url, content, resolveUrlFn)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getCastopodPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

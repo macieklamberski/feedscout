@@ -134,6 +134,14 @@ describe('velogHandler', () => {
         expect(await velogHandler.resolve(value, { content: placeholderHtml })).toEqual(expected)
       })
 
+      it('should return a ref instead of a protocol-relative placeholder image', async () => {
+        const value = 'https://velog.io/@alice'
+        const content = placeholderHtml.replace('https://', '//')
+        const expected = [{ platform: 'velog', id: 'alice', url: value }]
+
+        expect(await velogHandler.resolve(value, { content })).toEqual(expected)
+      })
+
       it('should keep an image on another host as it is', async () => {
         const value = 'https://velog.io/@alice'
         const expected = [{ uri: 'https://example.com/images/alice/profile/0f3c/avatar.png' }]

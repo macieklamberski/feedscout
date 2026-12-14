@@ -25,6 +25,7 @@ import type {
   DiscoverOnErrorFn,
   DiscoverUriEntry,
   FetchFn,
+  RepairUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
@@ -33,8 +34,8 @@ export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...generic
 
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
 // main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
-export const resolveInputUrl = (input: string): string => {
-  const url = resolveFeedScheme(input)
+export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
+  const url = resolveFeedScheme(repairUrlFn ? repairUrlFn(input) : input)
 
   for (const platform of defaultPlatforms) {
     const mainUrl = platform.pages.getMainUrl(url)
@@ -52,6 +53,7 @@ export const normalizeInput = async (
   fetchFn: FetchFn,
   onError?: DiscoverOnErrorFn,
   acceptHeader = htmlAcceptHeader,
+  repairUrlFn?: RepairUrlFn,
 ): Promise<DiscoverInputObject> => {
   if (isObject(input)) {
     return input
@@ -59,7 +61,7 @@ export const normalizeInput = async (
 
   // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
   // can still pass null or an array here, which goes to the fetch as it is.
-  const url = isString(input) ? resolveInputUrl(input) : input
+  const url = isString(input) ? resolveInputUrl(input, repairUrlFn) : input
 
   try {
     const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
@@ -234,9 +236,10 @@ export const stripHash = (url: string): string => {
 export const omitReadPages = (
   entry: DiscoverUriEntry,
   readPageUrls: Set<string>,
+  readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
-  const unread = uris.filter((uri) => !readPageUrls.has(stripHash(uri)))
+  const unread = uris.filter((uri) => !readPageUrls.has(stripHash(readMatchUrl(uri))))
 
   if (unread.length === 0) {
     return

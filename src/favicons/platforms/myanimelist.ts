@@ -2,9 +2,15 @@ import { isAnyOf } from 'trousse'
 import { myanimelist } from 'urlatlas'
 import { myanimelist as myanimelistFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasClass } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'myanimelist'
 
@@ -12,15 +18,15 @@ const platform = 'myanimelist'
 const userKeys = ['profile', 'user']
 
 // A user without an avatar gets a "No Picture" block and no image.
-const parseAvatar = (html: string): Array<string> => {
+const parseAvatar = (html: string, readLink: ReadLinkFn): Array<string> => {
   const avatar = findElement(html, (element) => {
     return (
       element.name === 'img' &&
-      Boolean(element.attribs['data-src']) &&
+      readLinkAttribute(element, 'data-src', readLink) !== undefined &&
       hasClass(element.parent, 'user-image')
     )
   })
-  const src = avatar?.attribs['data-src']
+  const src = readLinkAttribute(avatar, 'data-src', readLink)
 
   if (!src || myanimelistFavicons.readUrl(src)?.key === 'placeholder') {
     return []
@@ -34,7 +40,7 @@ export const myanimelistHandler: PlatformHandler = {
     return isAnyOf(myanimelist.pages.readUrl(url)?.key, userKeys)
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = myanimelist.pages.readUrl(url)
 
     if (page?.key !== 'profile' && page?.key !== 'user') {
@@ -46,7 +52,7 @@ export const myanimelistHandler: PlatformHandler = {
       return [{ platform, id: page.values.username, url }]
     }
 
-    return parseAvatar(content).map((uri) => ({ uri }))
+    return parseAvatar(content, getReadLink(url, context)).map((uri) => ({ uri }))
   },
 }
 
@@ -64,5 +70,5 @@ export const myanimelistEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(profileUrl)
 
-  return parseAvatar(getResponseText(response))
+  return parseAvatar(getResponseText(response), getResponseReadLink(response, context))
 }

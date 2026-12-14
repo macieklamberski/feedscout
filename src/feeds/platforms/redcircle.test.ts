@@ -43,6 +43,13 @@ describe('redcircleHandler', () => {
       expect(redcircleHandler.resolve(value, { content: episodeContent })).toEqual(expected)
     })
 
+    it('should return show feed from a relative og:url on slug episode page', () => {
+      const value = 'https://redcircle.com/shows/japanese-with-alice/ep/0af0d3c2'
+      const episodeContent = `<meta property="og:url" content="/shows/${showUuid}/ep/0af0d3c2"/>`
+
+      expect(redcircleHandler.resolve(value, { content: episodeContent })).toEqual(expected)
+    })
+
     it('should return empty array for slug page without content', () => {
       const value = 'https://redcircle.com/shows/japanese-with-alice'
 

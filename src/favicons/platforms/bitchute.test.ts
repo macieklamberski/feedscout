@@ -47,6 +47,16 @@ describe('bitchuteHandler', () => {
       expect(result).toHaveLength(0)
     })
 
+    it('should return empty array for a protocol-relative generic sharing image', async () => {
+      const value =
+        '<meta property="og:image" content="//bcfiles.bitchute.com/img/share/bc-sharing.webp">'
+      const result = await bitchuteHandler.resolve('https://www.bitchute.com/channel/unknown/', {
+        content: value,
+      })
+
+      expect(result).toHaveLength(0)
+    })
+
     it('should return an og:image outside the channel images as it is', async () => {
       const value =
         '<meta property="og:image" content="https://static-3.bitchute.com/live/cover_images/abc.jpg">'

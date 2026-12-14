@@ -23,7 +23,7 @@ export const getNodebbBase = (content: string | undefined): string => {
 
 export const nodebbHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
+    if (!hasMarker(content, headers, { headers: isNodebbHeaders })) {
       return false
     }
 

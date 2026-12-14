@@ -12,19 +12,32 @@ const htmlOptions = {
   anchorLabels: [],
 }
 
+const hasSelfLink = (content: string): boolean => {
+  return discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: selfSelector }).length > 0
+}
+
+// The HTML method repairs and resolves every link it returns, so its URLs go through no hook again.
+const keepUrlFn: ResolveUrlFn = (url) => url
+
 export const discoverHubsFromHtml = (
   content: string,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
   onError?: DiscoverOnErrorFn,
 ): Array<HubResult> => {
-  const hubUris = discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: hubSelector })
+  const options = { ...htmlOptions, baseUrl, resolveUrlFn }
+  const hubUris = discoverUrisFromHtml(content, { ...options, linkSelectors: hubSelector })
 
   if (hubUris.length === 0) {
     return []
   }
 
-  const selfUris = discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: selfSelector })
+  const selfUris = discoverUrisFromHtml(content, { ...options, linkSelectors: selfSelector })
 
-  return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn, onError)
+  // A self link the caller's hooks refuse leaves the hubs with no known topic.
+  if (selfUris.length === 0 && hasSelfLink(content)) {
+    return []
+  }
+
+  return toHubResults(hubUris, selfUris[0], baseUrl, keepUrlFn, onError)
 }

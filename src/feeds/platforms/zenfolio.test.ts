@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import {
   isZenfolioHeaders,
@@ -29,7 +30,7 @@ describe('isZenfolioHtml', () => {
   it('should return true for a protocol-relative stylesheet', () => {
     const value = '<link rel="stylesheet" href="//cdn.zenfolio.com/zf/css/layout.css">'
 
-    expect(isZenfolioHtml(value, 'https://example.com/')).toBe(true)
+    expect(isZenfolioHtml(value, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
   it('should return false for the asset path in text', () => {

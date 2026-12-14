@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import type { FetchFnResponse } from '../common/types.js'
 import {
   createStatusError,
   getPointedUrl,
   getPointerValue,
+  getResponseReadLink,
   getResponseText,
   parseResponseJson,
 } from './utils.js'
@@ -133,5 +135,37 @@ describe('getPointedUrl', () => {
     const value = { assets: {} }
 
     expect(getPointedUrl(value, ['/assets/avatar'])).toBeUndefined()
+  })
+})
+
+describe('getResponseReadLink', () => {
+  it('should resolve a relative URL against the URL the response came from', () => {
+    const response = createResponse('', 200, 'https://cdn.example.org/api/v1/accounts/alice')
+    const expected = 'https://cdn.example.org/avatars/alice.png'
+
+    const readLink = getResponseReadLink(response, {})
+
+    expect(readLink('/avatars/alice.png')).toBe(expected)
+  })
+
+  it('should resolve through the caller resolveUrlFn', () => {
+    const response = createResponse('', 200, 'https://example.com/api/v1/accounts/alice')
+    const resolveUrlFn = (url: string, base?: string) => {
+      return `https://proxy.example.net/?url=${encodeURIComponent(resolveUrl(url, base) ?? url)}`
+    }
+    const expected =
+      'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Favatars%2Falice.png'
+
+    const readLink = getResponseReadLink(response, { resolveUrlFn })
+
+    expect(readLink('/avatars/alice.png')).toBe(expected)
+  })
+
+  it('should return undefined for a missing value', () => {
+    const response = createResponse('')
+
+    const readLink = getResponseReadLink(response, {})
+
+    expect(readLink(undefined)).toBeUndefined()
   })
 })

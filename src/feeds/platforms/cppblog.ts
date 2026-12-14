@@ -1,7 +1,7 @@
 import { cppblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, favorites, posts.
@@ -10,11 +10,11 @@ import { findElement } from '../../common/utils.js'
 const feeds = withHintLabels(cppblog.feeds)
 
 // The site answers a blog in any case and under aliases, and its pages link the blog's own feed.
-const getFeedUsername = (content: string | undefined): string | undefined => {
+const getFeedUsername = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
     return element.name === 'link' && element.attribs.id === 'RSSLink'
   })
-  const feed = cppblog.feeds.readUrl(link?.attribs.href ?? '')
+  const feed = cppblog.feeds.readUrl(readLinkAttribute(link, 'href', readLink) ?? '')
 
   if (feed?.key !== 'posts') {
     return
@@ -28,7 +28,7 @@ export const cppblogHandler: PlatformHandler = {
     return cppblog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = cppblog.pages.readUrl(url)
 
     if (!page) {
@@ -36,7 +36,9 @@ export const cppblogHandler: PlatformHandler = {
     }
 
     const { rawValues } = page
-    const params = { username: getFeedUsername(content) ?? page.values.username }
+    const params = {
+      username: getFeedUsername(content, getReadLink(url, context)) ?? page.values.username,
+    }
 
     if (page.key === 'category') {
       return [

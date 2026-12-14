@@ -15,7 +15,7 @@ export const discoverUrisFromGuess = (options: GuessMethodOptions): Array<UriEnt
   if (!isHttpUrl(baseUrl)) {
     return []
   }
-  const { content, sectionNames } = options
+  const { content, sectionNames, resolveUrlFn } = options
   const baseUrls = [baseUrl, ...additionalBaseUrls]
 
   // Origin-level combinations come first: root-level feeds are the most common case, and the
@@ -28,7 +28,12 @@ export const discoverUrisFromGuess = (options: GuessMethodOptions): Array<UriEnt
   }
 
   if (content && sectionNames && sectionNames.length > 0) {
-    for (const sectionBase of extractSectionBaseUrls(content, baseUrl, sectionNames)) {
+    for (const sectionBase of extractSectionBaseUrls(
+      content,
+      baseUrl,
+      sectionNames,
+      resolveUrlFn,
+    )) {
       if (!pathBases.includes(sectionBase)) {
         pathBases.push(sectionBase)
       }

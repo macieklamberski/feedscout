@@ -1,8 +1,14 @@
 import { goope } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  createReadLink,
+  defaultReadLink,
+  findElement,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,29 +21,18 @@ export type GoopeUrl = {
 
 const feeds = withHintLabels(goope.feeds)
 
-const isQrCode = (src: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
-  return (
-    goope.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key === 'qr'
-  )
-}
-
-const isGoopeAsset = (href: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
-  return (
-    goope.pages.readUrl(repairAndResolveUrl(href ?? '', undefined, resolveUrlFn) ?? '')?.key ===
-    'asset'
-  )
-}
-
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon
 // uploaded to the site loads from cdn.goope.jp.
-export const isGoopeHtml = (content: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+export const isGoopeHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   const element = findElement(content, (element) => {
     if (element.name === 'img') {
-      return isQrCode(element.attribs.src, resolveUrlFn)
+      return goope.pages.readUrl(readLinkAttribute(element, 'src', readLink) ?? '')?.key === 'qr'
     }
 
     if (element.name === 'link') {
-      return isGoopeAsset(element.attribs.href, resolveUrlFn)
+      return (
+        goope.pages.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')?.key === 'asset'
+      )
     }
 
     return false
@@ -78,13 +73,14 @@ export const parseGoopeUrl = (url: string): GoopeUrl | undefined => {
 }
 
 export const goopeHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     const parsed = parseGoopeUrl(url)
 
     if (parsed?.kind === 'site') {
-      const markers = { html: (page: string) => isGoopeHtml(page, resolveUrlFn) }
+      // The asset links are absolute, so they are read with no page to resolve against.
+      const readLink = createReadLink(undefined, context.resolveUrlFn)
 
-      return hasMarker(content, headers, markers, url)
+      return hasMarker(content, headers, { html: isGoopeHtml }, readLink)
     }
 
     return parsed !== undefined

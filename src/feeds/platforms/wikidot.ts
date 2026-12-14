@@ -13,8 +13,8 @@ export const isWikidotHtml = (content: string): boolean => {
 }
 
 export const wikidotHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isWikidotHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isWikidotHtml })
   },
 
   resolve: (url) => {

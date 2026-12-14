@@ -2,7 +2,16 @@ import { getOrigin, parseUrl } from 'trousse'
 import { writefreely } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findDescendant,
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog, tag.
@@ -13,17 +22,17 @@ export type WritefreelyPage = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 const feeds = withHintLabels(writefreely.feeds)
 
 // A blog title links the blog's root, which on a single-user instance is the instance root.
-const readBlogLink = (url: string, content: string | undefined) => {
+const readBlogLink = (content: string | undefined, readLink: ReadLinkFn) => {
   const title = findElement(content, (element) => element.attribs.id === 'blog-title')
 
   if (!title) {
     return
   }
 
-  const href = findDescendant(title, (element) => element.name === 'a')?.attribs.href
-  const link = parseUrl(href, url)
+  const anchor = findDescendant(title, (element) => element.name === 'a')
+  const link = parseUrl(readLinkAttribute(anchor, 'href', readLink))
 
-  if (!link || link.origin !== getOrigin(url)) {
+  if (!link || link.origin !== getOrigin(readLink('/'))) {
     return
   }
 
@@ -34,9 +43,12 @@ const readBlogLink = (url: string, content: string | undefined) => {
   }
 }
 
-export const isWritefreelyHtml = (content: string, url?: string): boolean => {
+export const isWritefreelyHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
   const stylesheet = findElement(content, (element) => {
-    const href = parseUrl(element.attribs.href, url)?.href
+    const href = readLinkAttribute(element, 'href', readLink)
 
     return writefreely.pages.readUrl(href ?? '', { isAnyHost: true })?.key === 'stylesheet'
   })
@@ -52,9 +64,10 @@ export const isWritefreelyHtml = (content: string, url?: string): boolean => {
 const getWritefreelyPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn,
 ): WritefreelyPage | undefined => {
   const page = writefreely.pages.readUrl(url, { isAnyHost: true })
-  const blogLink = readBlogLink(url, content)
+  const blogLink = readBlogLink(content, readLink)
 
   // The root of a single-user instance is its blog, and a multi-user root redirects to /signup or
   // /read, so only a blog title linking the root names a blog there.
@@ -79,16 +92,20 @@ const getWritefreelyPage = (
 }
 
 export const writefreelyHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isWritefreelyHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isWritefreelyHtml }, getReadLink(url, context))) {
       return false
     }
 
-    return getWritefreelyPage(url, content) !== undefined
+    return getWritefreelyPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getWritefreelyPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getWritefreelyPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

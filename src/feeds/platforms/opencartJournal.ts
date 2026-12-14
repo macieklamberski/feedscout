@@ -6,7 +6,13 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
@@ -41,6 +47,7 @@ export const isOpencartJournalHtml = (content: string): boolean => {
 export const getOpencartJournalPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpencartJournalPage | undefined => {
   if (!content) {
     return
@@ -54,7 +61,12 @@ export const getOpencartJournalPage = (
 
   const base = findElement(content, (element) => element.name === 'base')
   // The store is the base's directory: an empty base would otherwise keep the page's own query.
-  const baseUrl = parseUrl(base?.attribs.href ?? '/', url) ?? parseUrl('/', url)
+  let baseUrl = parseUrl(url)
+
+  // The url hooks drop an empty base as no link, so it keeps the page url.
+  if (base?.attribs.href !== '') {
+    baseUrl = parseUrl(readLinkAttribute(base, 'href', readLink) ?? readLink('/'))
+  }
 
   if (!baseUrl) {
     return
@@ -70,12 +82,14 @@ export const getOpencartJournalPage = (
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
-    return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isOpencartJournalHtml })
   },
 
-  resolve: (url, { content } = {}) => {
-    const page = getOpencartJournalPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getOpencartJournalPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

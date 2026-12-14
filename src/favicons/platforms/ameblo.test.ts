@@ -65,13 +65,15 @@ describe('amebloHandler', () => {
       expect(result).toHaveLength(0)
     })
 
-    it('should return empty array when image_filepath is not a URL', async () => {
+    it('should resolve an image_filepath that is not an absolute URL against the page', async () => {
       const value = createPage(
         '{"bloggerState":{"bloggerMap":{"alice":{"profile":{"image_filepath":"profile_images/a.jpg"}}}}}',
       )
-      const result = await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })
+      const expected = [{ uri: 'https://ameblo.jp/alice/profile_images/a.jpg' }]
 
-      expect(result).toHaveLength(0)
+      expect(await amebloHandler.resolve('https://ameblo.jp/alice/', { content: value })).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array when INIT_DATA is invalid JSON', async () => {

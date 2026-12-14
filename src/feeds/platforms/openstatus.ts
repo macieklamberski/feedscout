@@ -2,7 +2,15 @@ import { parseUrl } from 'trousse'
 import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getMetaContent, isRootOfPage } from '../../common/utils.js'
+import {
+  findElement,
+  getMetaLink,
+  getReadLink,
+  isRootOfPage,
+  type ReadLinkFn,
+  readLinkAttribute,
+  readPageUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.
@@ -10,38 +18,44 @@ import { findElement, getMetaContent, isRootOfPage } from '../../common/utils.js
 const feeds = withHintLabels(openstatus.feeds)
 
 // A status page links its summary endpoint and takes its preview image from the hosted service.
-export const isOpenstatusPage = (url: string, content: string | undefined): boolean => {
+export const isOpenstatusPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): boolean => {
   if (!content) {
     return false
   }
 
-  const previewImage = getMetaContent(content, 'og:image')
+  const previewImage = getMetaLink(content, 'og:image', readLink)
 
   if (previewImage && openstatus.pages.readUrl(previewImage)?.key === 'preview') {
     return true
   }
 
   const summaryLink = findElement(content, (element) => {
-    if (element.name !== 'link' || !element.attribs.href) {
+    if (element.name !== 'link') {
       return false
     }
 
-    const href = parseUrl(element.attribs.href, url)?.href ?? ''
+    const href = readLinkAttribute(element, 'href', readLink) ?? ''
 
     return openstatus.pages.readUrl(href, { isAnyHost: true })?.key === 'summary'
   })
-  const summaryUrl = summaryLink?.attribs.href ? parseUrl(summaryLink.attribs.href, url) : undefined
+  const summaryUrl = parseUrl(readLinkAttribute(summaryLink, 'href', readLink))
 
   if (!summaryUrl) {
     return false
   }
 
-  return isRootOfPage(summaryUrl.origin, url)
+  return isRootOfPage(summaryUrl.origin, readPageUrl(url, readLink) ?? '')
 }
 
 export const openstatusHandler: PlatformHandler = {
-  match: (url, { content } = {}) => {
-    return isOpenstatusPage(url, content)
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return isOpenstatusPage(url, content, getReadLink(url, context))
   },
 
   resolve: (url) => {

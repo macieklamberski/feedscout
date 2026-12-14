@@ -62,7 +62,7 @@ export const drupalHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isDrupalHtml, headers: isDrupalHeaders }, url)
+    return hasMarker(content, headers, { html: isDrupalHtml, headers: isDrupalHeaders })
   },
 
   resolve: (url, { content } = {}) => {

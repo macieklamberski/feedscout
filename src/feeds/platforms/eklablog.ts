@@ -1,8 +1,14 @@
 import { eklablog } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, repairAndResolveUrl } from '../../common/utils.js'
+import {
+  createReadLink,
+  defaultReadLink,
+  findElement,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -12,17 +18,19 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 
 const feeds = withHintLabels(eklablog.feeds)
 
-const isConnectScript = (src: string | undefined, resolveUrlFn?: ResolveUrlFn): boolean => {
-  return (
-    eklablog.pages.readUrl(repairAndResolveUrl(src ?? '', undefined, resolveUrlFn) ?? '')?.key ===
-    'connect'
-  )
-}
-
 // Every blog page loads the login ping script from connect.eklablog.com, on a custom domain too.
-export const isEklablogHtml = (content: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+export const isEklablogHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
   const script = findElement(content, (element) => {
-    return element.name === 'script' && isConnectScript(element.attribs.src, resolveUrlFn)
+    if (element.name !== 'script') {
+      return false
+    }
+
+    return (
+      eklablog.pages.readUrl(readLinkAttribute(element, 'src', readLink) ?? '')?.key === 'connect'
+    )
   })
 
   return script !== undefined
@@ -45,13 +53,14 @@ export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {
 }
 
 export const eklablogHandler: PlatformHandler = {
-  match: (url, { content, headers, resolveUrlFn } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     const parsed = parseEklablogUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      const markers = { html: (page: string) => isEklablogHtml(page, resolveUrlFn) }
+      // The asset links are absolute, so they are read with no page to resolve against.
+      const readLink = createReadLink(undefined, context.resolveUrlFn)
 
-      return hasMarker(content, headers, markers, url)
+      return hasMarker(content, headers, { html: isEklablogHtml }, readLink)
     }
 
     return parsed !== undefined

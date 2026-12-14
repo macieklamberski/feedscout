@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { createReadLink } from '../../common/utils.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { estrankyHandler, isEstrankyHtml } from './estranky.js'
 
@@ -59,7 +60,7 @@ describe('isEstrankyHtml', () => {
       ></script>
     `
 
-    expect(isEstrankyHtml(value, url)).toBe(false)
+    expect(isEstrankyHtml(value, createReadLink(url, undefined))).toBe(false)
   })
 
   it('should return false for a page linking the Estranky home page', () => {

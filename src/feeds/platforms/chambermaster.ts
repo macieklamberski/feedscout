@@ -15,7 +15,7 @@ export const isChambermasterHeaders = (headers: Headers): boolean => {
 
 export const chambermasterHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isChambermasterHeaders }, url)) {
+    if (!hasMarker(content, headers, { headers: isChambermasterHeaders })) {
       return false
     }
 

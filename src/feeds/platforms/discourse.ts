@@ -1,8 +1,16 @@
-import { getAnyOf } from 'trousse'
+import { getAnyOf, parseUrl } from 'trousse'
 import { discourse } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasElementWithId,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, top, topic.
@@ -22,24 +30,26 @@ export const isDiscourseHeaders = (headers: Headers): boolean => {
 }
 
 // An install under a sub-path such as `/forum` names it in the setup meta's `data-base-uri`.
-const getBasePath = (content: string | undefined): string => {
+const getBasePath = (content: string | undefined, readLink: ReadLinkFn): string => {
   const setup = findElement(content, (element) => element.attribs.id === 'data-discourse-setup')
+  const baseUrl = readLinkAttribute(setup, 'data-base-uri', readLink)
 
-  return setup?.attribs['data-base-uri'] ?? ''
+  return parseUrl(baseUrl)?.pathname ?? ''
 }
 
 export const discourseHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders }, url)) {
+    if (!hasMarker(content, headers, { html: isDiscourseHtml, headers: isDiscourseHeaders })) {
       return false
     }
 
     return discourse.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, { content } = {}) => {
+  resolve: (url, { content, ...context } = {}) => {
     // A path the table does not name falls back to the latest topics, on the root and elsewhere.
-    const page = discourse.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
+    const base = getBasePath(content, getReadLink(url, context))
+    const page = discourse.pages.readUrl(url, { isAnyHost: true, base })
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
