@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'pixelfed'
 
@@ -58,7 +58,7 @@ export const pixelfedEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const avatar = getAvatar(resolveResponseUrl(value, response, context))
+  const avatar = getAvatar(getResponseReadLink(response, context)(value))
 
   if (avatar) {
     return [avatar]

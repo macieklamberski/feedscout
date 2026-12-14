@@ -244,14 +244,7 @@ export const redmineHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (
-      !hasMarker(
-        content,
-        headers,
-        { html: isRedmineHtml, headers: isRedmineHeaders },
-        getReadLink(url, context),
-      )
-    ) {
+    if (!hasMarker(content, headers, { html: isRedmineHtml, headers: isRedmineHeaders })) {
       return false
     }
 

@@ -10,8 +10,7 @@ export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; list
 const feeds = withHintLabels(mailchimp.feeds)
 
 const readListLink = (href: string | undefined): string | undefined => {
-  const linkUrl = href ?? ''
-  const linked = mailchimp.feeds.readUrl(linkUrl) ?? mailchimp.pages.readUrl(linkUrl)
+  const linked = mailchimp.feeds.readUrl(href ?? '') ?? mailchimp.pages.readUrl(href ?? '')
 
   if (linked?.key !== 'archive') {
     return

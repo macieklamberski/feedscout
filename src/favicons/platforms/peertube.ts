@@ -5,7 +5,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointerValue, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointerValue, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 type Avatar = {
   width?: number
@@ -89,7 +89,7 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]
 
   // The avatar path is absolute on the instance.
-  const avatarUrl = resolveResponseUrl(largest?.path, response, context)
+  const avatarUrl = getResponseReadLink(response, context)(largest?.path)
 
   if (avatarUrl) {
     return [avatarUrl]

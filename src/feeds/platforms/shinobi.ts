@@ -20,12 +20,13 @@ export const isShinobiHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  const pageOrigin = getOrigin(readLink(url))
   const logo = findElement(content, (element) => {
     const src = parseUrl(readLinkAttribute(element, 'src', readLink))
 
     return (
       element.name === 'img' &&
-      getOrigin(src) === getOrigin(url) &&
+      getOrigin(src) === pageOrigin &&
       shinobi.pages.readUrl(src?.href ?? '', { isAnyHost: true })?.key === 'banner'
     )
   })

@@ -66,14 +66,7 @@ export const ojsHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (
-      !hasMarker(
-        content,
-        headers,
-        { html: isOjsHtml, headers: isOjsHeaders },
-        getReadLink(url, context),
-      )
-    ) {
+    if (!hasMarker(content, headers, { html: isOjsHtml, headers: isOjsHeaders })) {
       return false
     }
 

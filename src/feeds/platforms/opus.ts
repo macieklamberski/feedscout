@@ -61,7 +61,7 @@ export const getOpusPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpusPage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const parsedUrl = parseUrl(readLink(url))
   const origin = getOrigin(parsedUrl)
 
   if (!parsedUrl || !origin) {
@@ -71,7 +71,7 @@ export const getOpusPage = (
   const assetRoot = execOn(assetRootRegex, content)?.[1]
   const assetRootUrl = parseUrl(readLink(assetRoot === undefined ? undefined : `${assetRoot}/`))
 
-  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, url)) {
+  if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, parsedUrl.href)) {
     return
   }
 

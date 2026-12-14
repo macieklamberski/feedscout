@@ -342,10 +342,10 @@ const textUrlRegex = /https?:\/\/[^\s"'<>\\]+/gi
 export const findTextUrlValue = <T>(
   content: string | undefined,
   read: (url: string) => T | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): T | undefined => {
   for (const [textUrl] of content?.matchAll(textUrlRegex) ?? []) {
-    const url = repairAndResolveUrl(textUrl, undefined, resolveUrlFn)
+    const url = readLink(textUrl)
     const value = url ? read(url) : undefined
 
     if (value !== undefined) {

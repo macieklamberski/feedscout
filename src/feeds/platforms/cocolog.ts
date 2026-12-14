@@ -15,7 +15,7 @@ const getCocologPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): CocologPage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const parsedUrl = parseUrl(readLink(url))
   // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
   const urlPage = cocolog.pages.readUrl(url)
 

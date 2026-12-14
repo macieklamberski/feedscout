@@ -2,7 +2,7 @@ import { devto } from 'urlatlas'
 import { devto as devtoFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'devto'
 
@@ -45,7 +45,7 @@ export const devtoEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const profileImage = resolveResponseUrl(value, response, context)
+  const profileImage = getResponseReadLink(response, context)(value)
 
   if (!profileImage) {
     return []

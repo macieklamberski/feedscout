@@ -1,4 +1,4 @@
-import { includesAnyOf, parseUrl } from 'trousse'
+import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
 import { peertube } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,10 +20,13 @@ export const isPeertubeHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'peertube')
 }
 
-const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | undefined => {
+const readPodcastFeedId = (
+  href: string | undefined,
+  pageOrigin: string | undefined,
+): string | undefined => {
   const feedUrl = parseUrl(href)
 
-  if (feedUrl?.origin !== parsedUrl.origin) {
+  if (!feedUrl || feedUrl.origin !== pageOrigin) {
     return
   }
 
@@ -39,18 +42,19 @@ const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | u
 // The podcast feed takes only the numeric channel id, which the channel page carries in its link
 // to that feed. An instance too old to serve the feed links none.
 const getPodcastChannelId = (
-  parsedUrl: URL,
+  url: string,
   content: string | undefined,
   readLink: ReadLinkFn,
 ): string | undefined => {
+  const pageOrigin = getOrigin(readLink(url))
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      readPodcastFeedId(readLinkAttribute(element, 'href', readLink), parsedUrl) !== undefined
+      readPodcastFeedId(readLinkAttribute(element, 'href', readLink), pageOrigin) !== undefined
     )
   })
 
-  return readPodcastFeedId(readLinkAttribute(link, 'href', readLink), parsedUrl)
+  return readPodcastFeedId(readLinkAttribute(link, 'href', readLink), pageOrigin)
 }
 
 export const peertubeHandler: PlatformHandler = {
@@ -63,11 +67,10 @@ export const peertubeHandler: PlatformHandler = {
   },
 
   resolve: (url, context = {}) => {
-    const parsedUrl = parseUrl(url)
     const page = peertube.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl || !page || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
@@ -76,7 +79,7 @@ export const peertubeHandler: PlatformHandler = {
     if (page.key === 'channel') {
       const params = {
         name: page.values.name,
-        channelId: getPodcastChannelId(parsedUrl, context.content, getReadLink(url, context)),
+        channelId: getPodcastChannelId(url, context.content, getReadLink(url, context)),
       }
 
       if (!params.channelId) {

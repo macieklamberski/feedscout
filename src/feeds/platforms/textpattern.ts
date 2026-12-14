@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { getOrigin, parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -47,7 +47,7 @@ const getBase = (
 
   const feedUrl = parseUrl(readLinkAttribute(feedLink, 'href', readLink))
 
-  if (!feedUrl || feedUrl.origin !== parsedUrl.origin) {
+  if (!feedUrl || feedUrl.origin !== getOrigin(readLink(parsedUrl.href))) {
     return
   }
 

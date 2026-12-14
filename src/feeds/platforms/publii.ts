@@ -42,7 +42,7 @@ const getMediaSiteUrl = (
   const mediaSiteUrl = execOn(mediaUrlRegex, content)?.groups?.siteUrl
   const siteUrl = readLink(mediaSiteUrl)
 
-  if (!siteUrl || !isRootOfPage(siteUrl, url)) {
+  if (!siteUrl || !isRootOfPage(siteUrl, readLink(url) ?? '')) {
     return
   }
 
@@ -79,10 +79,7 @@ export const publiiHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (
-      !content ||
-      !hasMarker(content, headers, { html: isPubliiHtml }, getReadLink(url, context))
-    ) {
+    if (!content || !hasMarker(content, headers, { html: isPubliiHtml })) {
       return false
     }
 

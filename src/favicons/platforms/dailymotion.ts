@@ -2,7 +2,7 @@ import { dailymotion } from 'urlatlas'
 import { dailymotion as dailymotionFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'dailymotion'
 
@@ -54,7 +54,7 @@ export const dailymotionEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const avatar = resolveResponseUrl(value, response, context)
+  const avatar = getResponseReadLink(response, context)(value)
 
   // An account without an avatar gets the generic silhouette.
   if (!avatar || dailymotionFavicons.readUrl(avatar)?.key === 'placeholder') {

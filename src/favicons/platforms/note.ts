@@ -4,7 +4,7 @@ import { note as noteFavicons } from 'urlatlas/favicons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'note'
 
@@ -74,7 +74,7 @@ export const noteEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const profileImageUrl = resolveResponseUrl(value, response, context)
+  const profileImageUrl = getResponseReadLink(response, context)(value)
 
   if (!profileImageUrl) {
     return []

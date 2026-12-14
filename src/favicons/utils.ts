@@ -81,11 +81,3 @@ export const getResponseReadLink = (
 ): ReadLinkFn => {
   return createReadLink(response.url, context.resolveUrlFn)
 }
-
-export const resolveResponseUrl = (
-  value: string | undefined,
-  response: FetchFnResponse,
-  context: Pick<FaviconEnricherContext, 'resolveUrlFn'>,
-): string | undefined => {
-  return getResponseReadLink(response, context)(value)
-}

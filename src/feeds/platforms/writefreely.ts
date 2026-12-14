@@ -32,7 +32,7 @@ const readBlogLink = (url: string, content: string | undefined, readLink: ReadLi
   const anchor = findDescendant(title, (element) => element.name === 'a')
   const link = parseUrl(readLinkAttribute(anchor, 'href', readLink))
 
-  if (!link || link.origin !== getOrigin(url)) {
+  if (!link || link.origin !== getOrigin(readLink(url))) {
     return
   }
 

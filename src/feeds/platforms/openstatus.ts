@@ -47,7 +47,7 @@ export const isOpenstatusPage = (
     return false
   }
 
-  return isRootOfPage(summaryUrl.origin, url)
+  return isRootOfPage(summaryUrl.origin, readLink(url) ?? '')
 }
 
 export const openstatusHandler: PlatformHandler = {

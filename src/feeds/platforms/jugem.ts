@@ -23,14 +23,12 @@ const domains = jugem.hosts.tenant
 const feeds = withHintLabels(jugem.feeds)
 
 const isJugemAsset = (assetUrl: string | undefined): boolean => {
-  const resolvedUrl = assetUrl ?? ''
-
-  if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
+  if (jugem.pages.readUrl(assetUrl ?? '')?.key === 'asset') {
     return true
   }
 
   // A custom domain serves the cookie script from its own host, which the table does not list.
-  return jugem.pages.readUrl(resolvedUrl, { isAnyHost: true })?.key === 'asset'
+  return jugem.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
 }
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by

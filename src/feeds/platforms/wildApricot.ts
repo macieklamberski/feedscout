@@ -109,9 +109,7 @@ export const wildApricotHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (
-      !hasMarker(content, headers, { headers: isWildApricotHeaders }, getReadLink(url, context))
-    ) {
+    if (!hasMarker(content, headers, { headers: isWildApricotHeaders })) {
       return false
     }
 

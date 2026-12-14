@@ -92,7 +92,7 @@ export const spipHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (!hasMarker(content, headers, { headers: isSpipHeaders }, getReadLink(url, context))) {
+    if (!hasMarker(content, headers, { headers: isSpipHeaders })) {
       return false
     }
 

@@ -69,7 +69,7 @@ export const getTypechoPage = (
   // the page as Typecho.
   if (
     !hasMetaContent(content, 'generator', 'Typecho') &&
-    !isRootOfPage(getOrigin(assetUrl) ?? '', url)
+    !isRootOfPage(getOrigin(assetUrl) ?? '', readLink(url) ?? '')
   ) {
     return
   }

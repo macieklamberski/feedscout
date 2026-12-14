@@ -14,11 +14,11 @@ import {
 
 const feeds = withHintLabels(shopserve.feeds)
 
-const isGeneratedPath = (value: string | undefined, url: string | undefined): boolean => {
+const isGeneratedPath = (value: string | undefined, pageOrigin: string | undefined): boolean => {
   const assetUrl = parseUrl(value)
 
   return (
-    getOrigin(assetUrl) === getOrigin(url) &&
+    getOrigin(assetUrl) === pageOrigin &&
     shopserve.pages.readUrl(assetUrl?.href ?? '', { isAnyHost: true })?.key === 'asset'
   )
 }
@@ -30,10 +30,11 @@ export const isShopserveHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  const pageOrigin = getOrigin(readLink(url))
   const element = findElement(content, (element) => {
     return (
-      isGeneratedPath(readLinkAttribute(element, 'href', readLink), url) ||
-      isGeneratedPath(readLinkAttribute(element, 'src', readLink), url)
+      isGeneratedPath(readLinkAttribute(element, 'href', readLink), pageOrigin) ||
+      isGeneratedPath(readLinkAttribute(element, 'src', readLink), pageOrigin)
     )
   })
 

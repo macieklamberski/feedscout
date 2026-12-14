@@ -25,7 +25,7 @@ export const getTischtennislivePage = (
     return
   }
 
-  const hostname = parseUrl(url)?.hostname ?? ''
+  const hostname = parseUrl(readLink(url))?.hostname ?? ''
   const readFeedLink = (href: string | undefined) => {
     const linkUrl = parseUrl(href)
 

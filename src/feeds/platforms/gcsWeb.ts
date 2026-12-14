@@ -38,7 +38,7 @@ export const isGcsWebPage = (
     return false
   }
 
-  return isRootOfPage(assetUrl.origin, url)
+  return isRootOfPage(assetUrl.origin, readLink(url) ?? '')
 }
 
 export const gcsWebHandler: PlatformHandler = {

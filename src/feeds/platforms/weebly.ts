@@ -20,7 +20,7 @@ export const getWeeblyPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): WeeblyPage | undefined => {
-  const parsedUrl = parseUrl(url)
+  const parsedUrl = parseUrl(readLink(url))
 
   if (!parsedUrl) {
     return

@@ -82,10 +82,7 @@ export const tenderHandler: PlatformHandler = {
 
     const markers = { html: isTenderHtml, headers: isTenderHeaders }
 
-    if (
-      !tender.isOwnHost(url) &&
-      !hasMarker(content, headers, markers, getReadLink(url, context))
-    ) {
+    if (!tender.isOwnHost(url) && !hasMarker(content, headers, markers)) {
       return false
     }
 

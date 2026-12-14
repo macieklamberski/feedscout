@@ -40,7 +40,7 @@ const getGancioPage = (
 
   const linkUrl = readLinkAttribute(link, 'href', readLink)
 
-  if (!link || !script || getOrigin(linkUrl) !== getOrigin(url)) {
+  if (!link || !script || getOrigin(linkUrl) !== getOrigin(readLink(url))) {
     return
   }
 

@@ -135,7 +135,7 @@ export const ploneHandler: PlatformHandler = {
   match: (url, context = {}) => {
     const { content, headers } = context
 
-    if (!hasMarker(content, headers, { html: isPloneHtml }, getReadLink(url, context))) {
+    if (!hasMarker(content, headers, { html: isPloneHtml })) {
       return false
     }
 

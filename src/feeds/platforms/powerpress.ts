@@ -29,15 +29,16 @@ const getPinwBase = (
   const playerHref = execOn(pinwCallRegex, content)?.groups?.playerUrl
   const playerUrl = readLink(playerHref) ?? ''
   const player = powerpress.pages.readUrl(playerUrl, { isAnyHost: true })
+  const pageUrl = readLink(url) ?? ''
 
-  if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(url)) {
+  if (player?.key !== 'player' || getOrigin(playerUrl) !== getOrigin(pageUrl)) {
     return
   }
 
   const rawBase = player.rawValues?.base
   const basePath = (Array.isArray(rawBase) ? rawBase : []).map((segment) => `${segment}/`).join('')
 
-  if (!`${getPathSegments(url).join('/')}/`.startsWith(basePath)) {
+  if (!`${getPathSegments(pageUrl).join('/')}/`.startsWith(basePath)) {
     return
   }
 

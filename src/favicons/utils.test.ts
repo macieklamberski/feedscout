@@ -5,9 +5,9 @@ import {
   createStatusError,
   getPointedUrl,
   getPointerValue,
+  getResponseReadLink,
   getResponseText,
   parseResponseJson,
-  resolveResponseUrl,
 } from './utils.js'
 
 const createResponse = (
@@ -138,12 +138,14 @@ describe('getPointedUrl', () => {
   })
 })
 
-describe('resolveResponseUrl', () => {
+describe('getResponseReadLink', () => {
   it('should resolve a relative URL against the URL the response came from', () => {
     const response = createResponse('', 200, 'https://cdn.example.org/api/v1/accounts/alice')
     const expected = 'https://cdn.example.org/avatars/alice.png'
 
-    expect(resolveResponseUrl('/avatars/alice.png', response, {})).toBe(expected)
+    const readLink = getResponseReadLink(response, {})
+
+    expect(readLink('/avatars/alice.png')).toBe(expected)
   })
 
   it('should resolve through the caller resolveUrlFn', () => {
@@ -154,12 +156,16 @@ describe('resolveResponseUrl', () => {
     const expected =
       'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Favatars%2Falice.png'
 
-    expect(resolveResponseUrl('/avatars/alice.png', response, { resolveUrlFn })).toBe(expected)
+    const readLink = getResponseReadLink(response, { resolveUrlFn })
+
+    expect(readLink('/avatars/alice.png')).toBe(expected)
   })
 
   it('should return undefined for a missing value', () => {
     const response = createResponse('')
 
-    expect(resolveResponseUrl(undefined, response, {})).toBeUndefined()
+    const readLink = getResponseReadLink(response, {})
+
+    expect(readLink(undefined)).toBeUndefined()
   })
 })

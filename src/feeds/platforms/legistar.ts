@@ -54,10 +54,13 @@ const getFeedUrl = (content: string | undefined, feedUrl: string, readLink: Read
     return element.name === 'link' && element.attribs.rel === 'alternate'
   })
 
+  // The built feed goes through the same url hooks as the links it is compared with.
+  const readFeedUrl = readLink(feedUrl) ?? feedUrl
+
   for (const link of links) {
     const href = readLinkAttribute(link, 'href', readLink)
 
-    if (href && isSameFeed(href, feedUrl)) {
+    if (href && isSameFeed(href, readFeedUrl)) {
       return href
     }
   }

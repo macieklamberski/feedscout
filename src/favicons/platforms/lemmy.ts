@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'lemmy'
 
@@ -59,7 +59,7 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const icon = resolveResponseUrl(value, response, context)
+  const icon = getResponseReadLink(response, context)(value)
 
   if (!icon) {
     return []

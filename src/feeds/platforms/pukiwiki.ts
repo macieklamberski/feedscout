@@ -1,4 +1,4 @@
-import { endsWithAnyOf, parseUrl } from 'trousse'
+import { endsWithAnyOf, getOrigin, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -58,7 +58,7 @@ const getSkinBase = (
     readLinkAttribute(findStylesheet(content, readLink), 'href', readLink),
   )
 
-  if (stylesheetUrl?.origin !== url.origin) {
+  if (!stylesheetUrl || stylesheetUrl.origin !== getOrigin(readLink(url.href))) {
     return
   }
 

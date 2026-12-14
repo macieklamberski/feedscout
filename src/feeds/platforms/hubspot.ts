@@ -48,7 +48,7 @@ const getBlogBase = (
   const linkUrl = readLinkAttribute(link, 'href', readLink)
   const feed = readFeedLink(linkUrl)
   const feedUrl = parseUrl(linkUrl)
-  const pageUrl = parseUrl(url)
+  const pageUrl = parseUrl(readLink(url))
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return

@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 import { parseVelogUrl } from '../../feeds/platforms/velog.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson, resolveResponseUrl } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'velog'
 
@@ -68,7 +68,7 @@ export const velogEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const avatar = getSquareAvatar(resolveResponseUrl(value, response, context))
+  const avatar = getSquareAvatar(getResponseReadLink(response, context)(value))
 
   if (avatar) {
     return [avatar]

@@ -1,8 +1,12 @@
 import { castos } from 'urlatlas'
-import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findTextUrlValue } from '../../common/utils.js'
+import {
+  createReadLink,
+  defaultReadLink,
+  findTextUrlValue,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -13,7 +17,7 @@ const feeds = withHintLabels(castos.feeds)
 export const getCastosPage = (
   url: string,
   content: string | undefined,
-  resolveUrlFn?: ResolveUrlFn,
+  readLink: ReadLinkFn = defaultReadLink,
 ): CastosPage | undefined => {
   const page = castos.pages.readUrl(url)
 
@@ -26,7 +30,7 @@ export const getCastosPage = (
   const feedId = findTextUrlValue(
     content,
     (href) => castos.feeds.readUrl(href)?.values.feedId,
-    resolveUrlFn,
+    readLink,
   )
 
   return { kind: 'show', slug: page.values.slug, feedId }
@@ -37,8 +41,10 @@ export const castosHandler: PlatformHandler = {
     return castos.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, { content, resolveUrlFn } = {}) => {
-    const page = getCastosPage(url, content, resolveUrlFn)
+  resolve: (url, context = {}) => {
+    // The feed links are absolute, so they are read with no page to resolve against.
+    const readLink = createReadLink(undefined, context.resolveUrlFn)
+    const page = getCastosPage(url, context.content, readLink)
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
