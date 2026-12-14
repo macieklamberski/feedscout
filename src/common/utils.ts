@@ -5,7 +5,6 @@ import {
   decodePercent,
   isAnyOf,
   isInteger,
-  isNonEmptyString,
   isString,
   parseJson,
   parseUrl,
@@ -96,6 +95,15 @@ export const resolveBaseHref = (
   return repairAndResolveUrl(baseHref, pageUrl, resolveUrlFn) ?? pageUrl
 }
 
+// A page's first <base> with an href, the one its relative links resolve against. An empty href
+// names the page itself, and a later <base> never counts.
+// See: https://html.spec.whatwg.org/multipage/urls-and-fetching.html#document-base-url.
+export const findBaseElement = (content: string | undefined): Element | undefined => {
+  return findElement(content, (element) => {
+    return element.name === 'base' && element.attribs.href !== undefined
+  })
+}
+
 // The url a page's relative links resolve against: its first <base href>, else the page url.
 export const getPageBaseUrl = (
   content: string | undefined,
@@ -106,9 +114,7 @@ export const getPageBaseUrl = (
     return pageUrl
   }
 
-  const base = findElement(content, (element) => {
-    return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
-  })
+  const base = findBaseElement(content)
 
   return resolveBaseHref(base?.attribs.href?.trim(), pageUrl, resolveUrlFn)
 }

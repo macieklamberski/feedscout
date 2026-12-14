@@ -58,6 +58,11 @@ const emptyBaseHtml = `
     <head><base href="" /></head>
   </html>
 `
+const targetBaseHtml = `
+  <html data-j2v="2.7.6">
+    <head><base target="_blank" /></head>
+  </html>
+`
 const unparsableBaseHtml = `
   <html
     lang="en"
@@ -124,6 +129,17 @@ describe('getOpencartJournalPage', () => {
     }
 
     expect(getOpencartJournalPage(value, emptyBaseHtml)).toEqual(expected)
+  })
+
+  it('should return the origin for a base without an href', () => {
+    const value = 'https://example.com/shop/index.php?route=product/product&product_id=1'
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+      version: 'journal2',
+    }
+
+    expect(getOpencartJournalPage(value, targetBaseHtml)).toEqual(expected)
   })
 
   it('should return the store of a Journal 3 page', () => {

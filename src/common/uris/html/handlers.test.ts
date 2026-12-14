@@ -240,12 +240,22 @@ describe('handleOpenTag', () => {
     expect(value.baseHref).toBe('https://example.com/sub/')
   })
 
-  it('should ignore an empty <base href>', () => {
+  it('should keep an empty <base href> as the base', () => {
     const value = createMockContext()
 
     handleOpenTag(value, 'base', { href: '' })
+    handleOpenTag(value, 'base', { href: '/second/' })
 
-    expect(value.baseHref).toBeUndefined()
+    expect(value.baseHref).toBe('')
+  })
+
+  it('should skip a <base> without an href', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { target: '_blank' })
+    handleOpenTag(value, 'base', { href: '/second/' })
+
+    expect(value.baseHref).toBe('/second/')
   })
 
   it('should keep the first <base href> when multiple are present', () => {
