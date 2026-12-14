@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, isAnyOf, isHttpUrl, isString } from 'trousse'
+import { anyWordMatchesAnyOf, isAnyOf, isString } from 'trousse'
 import { dspace } from 'urlatlas'
 import {
   type PlatformSite,
@@ -161,7 +161,10 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 
 // The REST API, which serves the feeds, can sit on another host than the UI, so the page's
 // config names it. A page rendered without its config takes the table's default `/server`.
-const getRestSite = (content: string | undefined): PlatformSite | undefined => {
+const getRestSite = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): PlatformSite | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
   if (text) {
@@ -170,9 +173,10 @@ const getRestSite = (content: string | undefined): PlatformSite | undefined => {
         return transferStateEntities[code] ?? entity
       })
       const state: TransferState = JSON.parse(json)
-      const baseUrl = state.APP_CONFIG_STATE?.rest?.baseUrl
+      const value = state.APP_CONFIG_STATE?.rest?.baseUrl
+      const baseUrl = isString(value) ? readLink(value) : undefined
 
-      if (isString(baseUrl) && isHttpUrl(baseUrl)) {
+      if (baseUrl) {
         let end = baseUrl.length
 
         // A regex for the trailing slashes rescans every slash run in a page-supplied value.
@@ -197,7 +201,7 @@ export const getDspacePage = (
     return getLegacyPage(content, legacyLinks)
   }
 
-  const rest = getRestSite(content)
+  const rest = getRestSite(content, readLink)
   const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
   if (!urlPage || urlPage.key === 'home' || urlPage.key === 'asset' || isNotFoundHtml(content)) {
