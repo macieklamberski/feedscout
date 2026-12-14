@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, isAnyOf, isHttpUrl, isString } from 'trousse'
+import { anyWordMatchesAnyOf, isAnyOf, isHttpUrl, isString, parseJson } from 'trousse'
 import { dspace } from 'urlatlas'
 import {
   type PlatformSite,
@@ -164,26 +164,27 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 const getRestSite = (content: string | undefined): PlatformSite | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
-  if (text) {
-    try {
-      const json = text.replace(transferStateEntityRegex, (entity, code) => {
-        return transferStateEntities[code] ?? entity
-      })
-      const state: TransferState = JSON.parse(json)
-      const baseUrl = state.APP_CONFIG_STATE?.rest?.baseUrl
-
-      if (isString(baseUrl) && isHttpUrl(baseUrl)) {
-        let end = baseUrl.length
-
-        // A regex for the trailing slashes rescans every slash run in a page-supplied value.
-        while (baseUrl.endsWith('/', end)) {
-          end--
-        }
-
-        return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
-      }
-    } catch {}
+  if (!text) {
+    return
   }
+
+  const json = text.replace(transferStateEntityRegex, (entity, code) => {
+    return transferStateEntities[code] ?? entity
+  })
+  const baseUrl = parseJson<TransferState>(json)?.APP_CONFIG_STATE?.rest?.baseUrl
+
+  if (!isString(baseUrl) || !isHttpUrl(baseUrl)) {
+    return
+  }
+
+  let end = baseUrl.length
+
+  // A regex for the trailing slashes rescans every slash run in a page-supplied value.
+  while (baseUrl.endsWith('/', end)) {
+    end--
+  }
+
+  return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
 }
 
 export const getDspacePage = (
