@@ -5,7 +5,13 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
+import {
+  findBaseElement,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
@@ -52,8 +58,8 @@ export const getOpencartJournalPage = (
     return
   }
 
-  // The store is the folder of the page's base, and the origin when the page has no <base>.
-  const hasBase = findElement(content, (element) => element.name === 'base') !== undefined
+  // The store is the folder of the page's base, and the origin when the page has no <base href>.
+  const hasBase = findBaseElement(content) !== undefined
   const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
 
   if (!site) {

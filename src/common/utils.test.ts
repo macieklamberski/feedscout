@@ -1110,12 +1110,12 @@ describe('findBaseElement', () => {
     expect(base?.attribs.href).toBe(expected)
   })
 
-  it('should skip a base whose href is only whitespace', () => {
+  it('should stop at a base whose href is empty', () => {
     const value = `
-      <base href="  ">
+      <base href="">
       <base href="https://example.com/blog/">
     `
-    const expected = 'https://example.com/blog/'
+    const expected = ''
 
     const base = findBaseElement(value)
 

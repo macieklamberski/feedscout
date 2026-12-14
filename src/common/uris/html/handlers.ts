@@ -9,13 +9,9 @@ export const handleOpenTag = (
   attribs: Record<string, string>,
   _isImplied?: boolean,
 ): void => {
-  // Capture the first <base href> to resolve relative URLs against (browser semantics).
-  if (name === 'base' && context.baseHref === undefined) {
-    const href = attribs.href?.trim()
-
-    if (href) {
-      context.baseHref = href
-    }
+  // The first <base> with an href is the base, an empty one naming the page itself.
+  if (name === 'base' && context.baseHref === undefined && attribs.href !== undefined) {
+    context.baseHref = attribs.href.trim()
   }
 
   if (name === 'link' && attribs.href) {
