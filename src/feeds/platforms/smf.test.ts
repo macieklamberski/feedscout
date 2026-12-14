@@ -121,6 +121,19 @@ describe('smfHandler', () => {
       expect(smfHandler.resolve(value, { content })).toEqual([...boardFeeds, ...siteFeeds])
     })
 
+    it('should match the index rel in another case', () => {
+      const value = 'https://example.com/forum/index.php?topic=345.0'
+      const content = `
+        <link
+          rel="Index"
+          href="https://example.com/forum/index.php?PHPSESSID=abc123&amp;board=11.0"
+        >
+        ${smfHtml}
+      `
+
+      expect(smfHandler.resolve(value, { content })).toEqual([...boardFeeds, ...siteFeeds])
+    })
+
     it('should give the site feeds on a topic page without an index link', () => {
       const value = 'https://example.com/forum/index.php?topic=345.0'
 

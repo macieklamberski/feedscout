@@ -1,4 +1,4 @@
-import { execOn, isString, parseJson } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, isString, parseJson } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,7 +25,7 @@ const feeds = withHintLabels(mediawiki.feeds)
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
 const getRsdUrl = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
-    if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
+    if (element.name !== 'link' || !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['EditURI'])) {
       return false
     }
 

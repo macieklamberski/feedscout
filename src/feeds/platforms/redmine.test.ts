@@ -460,6 +460,29 @@ describe('getRedminePage', () => {
     expect(getRedminePage(value, content)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const value = 'https://example.com/projects/acme-tools/boards/3'
+    const content = `
+      <head>
+        <link
+          rel="Alternate"
+          type="application/atom+xml"
+          href="http://example.com/projects/acme-tools/boards/3.atom"
+        />
+      </head>
+      ${projectHtml}
+    `
+    const expected: RedminePage = {
+      kind: 'board',
+      base: [],
+      alternateHrefs: ['http://example.com/projects/acme-tools/boards/3.atom'],
+      project: 'acme-tools',
+      boardId: '3',
+    }
+
+    expect(getRedminePage(value, content)).toEqual(expected)
+  })
+
   it('should return undefined for an error page', () => {
     expect(getRedminePage('https://example.com/users/999999999', notFoundHtml)).toBeUndefined()
   })

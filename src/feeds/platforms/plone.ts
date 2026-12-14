@@ -62,7 +62,7 @@ const getPortalUrl = (
   }
 
   const searchLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'search'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['search'])
   })
   const searchHref = readLinkAttribute(searchLink, 'href', readLink)
   const searchPage = plone.pages.readUrl(searchHref ?? '', { isAnyHost: true })

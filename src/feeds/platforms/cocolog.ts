@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, isHostOf, parseUrl } from 'trousse'
 import { cocolog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -46,7 +46,7 @@ const getCocologPage = (
   }
 
   const link = findElement(content, (element) => {
-    if (element.name !== 'link' || element.attribs.rel !== 'alternate') {
+    if (element.name !== 'link' || !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])) {
       return false
     }
 

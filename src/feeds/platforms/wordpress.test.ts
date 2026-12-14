@@ -33,6 +33,16 @@ describe('wordpressHandler', () => {
 
       expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(false)
     })
+
+    it('should match the alternate rel in another case', () => {
+      const value = `
+        <link rel="Alternate" type="application/rss+xml" title="Home.blog &raquo; Feed" href="https://home.blog/feed/" />
+        <link rel="Alternate" type="application/rss+xml" title="Home.blog &raquo; Comments Feed" href="https://home.blog/comments/feed/" />
+        <link rel="canonical" href="https://home.blog/" />
+      `
+
+      expect(wordpressHandler.match('https://example.home.blog/', { content: value })).toBe(false)
+    })
   })
 
   describe('resolve', () => {

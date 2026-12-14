@@ -48,6 +48,13 @@ describe('cocologHandler', () => {
       expect(isMatch).toBe(true)
     })
 
+    it('should match the alternate rel in another case', () => {
+      const content = homeContent.replaceAll('rel="alternate"', 'rel="Alternate"')
+      const isMatch = cocologHandler.match('https://example.cocolog-nifty.com/', { content })
+
+      expect(isMatch).toBe(true)
+    })
+
     it('should return false for the home page linking feeds on another host', () => {
       const value = `
         <link

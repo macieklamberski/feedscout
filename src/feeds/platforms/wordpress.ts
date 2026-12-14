@@ -1,4 +1,4 @@
-import { getAnyOf, isPresent } from 'trousse'
+import { anyWordMatchesAnyOf, getAnyOf, isPresent } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
@@ -153,7 +153,7 @@ export const wordpressHandler: PlatformHandler = {
 
       return (
         element.name === 'link' &&
-        element.attribs.rel === 'alternate' &&
+        anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
         wordpress.pages.readUrl(href ?? '')?.key === 'platform-feed'
       )
     })

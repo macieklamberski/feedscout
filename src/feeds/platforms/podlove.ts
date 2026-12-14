@@ -1,3 +1,4 @@
+import { anyWordMatchesAnyOf } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
@@ -28,7 +29,7 @@ export const getPodlovePage = (
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       readLinkAttribute(element, 'href', readLink) !== undefined &&
       (element.attribs.title ?? '').startsWith(feedTitlePrefix)
     )

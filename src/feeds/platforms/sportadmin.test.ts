@@ -75,6 +75,14 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
   })
 
+  it('should match the canonical rel in another case', () => {
+    const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
+    const content = newTemplateContent.replace('rel="canonical"', 'rel="Canonical"')
+    const expected: SportadminPage = { kind: 'team', sectionId: '1002' }
+
+    expect(getSportadminPage(value, content)).toEqual(expected)
+  })
+
   it('should return the club for a url whose section the new template does not know', () => {
     const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
     const content = '<link rel="canonical" href="https://exampleclub.web.sportadmin.se/" />'

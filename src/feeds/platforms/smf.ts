@@ -1,4 +1,4 @@
-import { execOn } from 'trousse'
+import { anyWordMatchesAnyOf, execOn } from 'trousse'
 import { smf } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -47,7 +47,7 @@ const getBoardId = (url: string, content: string, readLink: ReadLinkFn): string 
   }
 
   const indexLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'index'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['index'])
   })
 
   const href = readLinkAttribute(indexLink, 'href', readLink)

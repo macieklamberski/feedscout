@@ -160,6 +160,24 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, html)).toEqual(expected)
   })
 
+  it('should match the search rel in another case', () => {
+    const value = 'https://example.org/varietytrials/barley/search?SearchableText=barley'
+    const html = `
+      <head>
+        <base href="https://example.org/varietytrials/barley/" />
+        <link rel="Search" href="https://example.org/varietytrials/@@search" title="Search this site" />
+      </head>
+      <body class="template-search portaltype-topic site-variety-trials userrole-anonymous">
+    `
+    const expected: PlonePage = {
+      kind: 'search',
+      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
+      query: 'SearchableText=barley',
+    }
+
+    expect(getPlonePage(value, html)).toEqual(expected)
+  })
+
   it('should prefer the body portal url over the search link', () => {
     const value = 'https://example.org/agency/ca/search?SearchableText=water'
     const html = `

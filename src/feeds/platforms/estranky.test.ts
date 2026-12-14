@@ -219,6 +219,40 @@ describe('estrankyHandler', () => {
       expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should match the feedurl rel in another case', () => {
+      const value = 'https://www.example.com/'
+      const content = `
+        <a
+          rel="Feedurl"
+          href="https://example.estranky.sk/rss/slices/l/homepage/data.xml"
+        >
+      `
+      const expected = [
+        {
+          uri: 'https://www.example.com/rss/articles/data.xml',
+          hint: { key: 'estranky:posts', label: 'Posts' },
+        },
+        {
+          uri: 'https://www.example.com/rss/photos/data.xml',
+          hint: { key: 'estranky:photos', label: 'Photos' },
+        },
+        {
+          uri: 'https://www.example.com/rss/comments/data.xml',
+          hint: { key: 'estranky:comments', label: 'Comments' },
+        },
+        {
+          uri: 'https://example.estranky.sk/rss/slices/l/homepage/data.xml',
+          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
+        },
+        {
+          uri: 'https://example.estranky.sk/rss/slices/l/photos/data.xml',
+          hint: { key: 'estranky:photos-slice', label: 'Photo album (Web Slice)' },
+        },
+      ]
+
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should ignore a slice link outside the Estranky domains', () => {
       const value = 'https://www.example.com/'
       const content = `

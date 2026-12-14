@@ -1,4 +1,4 @@
-import { isLooseMatch } from 'trousse'
+import { anyWordMatchesAnyOf, isLooseMatch } from 'trousse'
 import { prlog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -37,7 +37,7 @@ export const getPrlogPage = (
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
       element.attribs.type === 'application/rss+xml'
     )
   })

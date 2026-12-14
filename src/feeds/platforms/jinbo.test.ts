@@ -185,6 +185,58 @@ describe('jinboHandler', () => {
       expect(jinboHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should match the alternate rel in another case', () => {
+      const value = 'https://blog.jinbo.net/aliceblog'
+      const content = `
+        <link rel="Alternate" type="application/rss+xml" title="Alice" href="https://blog.jinbo.net/AliceBlog/rss" />
+        <link rel="Alternate" type="application/rss+xml" title="Alice : responses" href="https://blog.jinbo.net/AliceBlog/rss/response" />
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/rss',
+          hint: { key: 'jinbo:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/atom',
+          hint: { key: 'jinbo:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/rss/response',
+          hint: { key: 'jinbo:responses', label: 'Comments and trackbacks', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/atom/response',
+          hint: { key: 'jinbo:responses', label: 'Comments and trackbacks', format: 'atom' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/rss/comment',
+          hint: { key: 'jinbo:comments', label: 'Comments', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/atom/comment',
+          hint: { key: 'jinbo:comments', label: 'Comments', format: 'atom' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/rss/trackback',
+          hint: { key: 'jinbo:trackbacks', label: 'Trackbacks', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/atom/trackback',
+          hint: { key: 'jinbo:trackbacks', label: 'Trackbacks', format: 'atom' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/rss/line',
+          hint: { key: 'jinbo:lines', label: 'Lines', format: 'rss' },
+        },
+        {
+          uri: 'https://blog.jinbo.net/AliceBlog/atom/line',
+          hint: { key: 'jinbo:lines', label: 'Lines', format: 'atom' },
+        },
+      ]
+
+      expect(jinboHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return the category feed first for a category page', () => {
       const value = 'https://blog.jinbo.net/alice/category/9'
       const content = '<p class="info"><span class="count">12</span>개의 게시물을 찾았습니다.</p>'

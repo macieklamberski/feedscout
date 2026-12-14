@@ -1,4 +1,4 @@
-import { execOn, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, parseUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -53,7 +53,7 @@ const getUrlSectionId = (
 ): string | undefined => {
   const page = sportadmin.pages.readUrl(url)
   const canonicalLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'canonical'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['canonical'])
   })
   const canonical = readLinkAttribute(canonicalLink, 'href', readLink)
 

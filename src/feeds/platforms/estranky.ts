@@ -1,3 +1,4 @@
+import { anyWordMatchesAnyOf } from 'trousse'
 import { estranky } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -43,7 +44,7 @@ export const isEstrankyHtml = (
 // slices stay on the page's origin.
 const getSliceUrl = (url: string, content: string | undefined, readLink: ReadLinkFn): string => {
   const anchor = findElement(content, (element) => {
-    if (element.name !== 'a' || element.attribs.rel !== 'feedurl') {
+    if (element.name !== 'a' || !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['feedurl'])) {
       return false
     }
 

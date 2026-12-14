@@ -1,4 +1,4 @@
-import { getOrigin } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin } from 'trousse'
 import { legistar } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -51,7 +51,7 @@ const getFeedUrl = (content: string | undefined, feedUrl: string, readLink: Read
   }
 
   const links = findElements(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
 
   // The built feed goes through the same url hooks as the links it is compared with.

@@ -17,6 +17,12 @@ describe('isMediawikiHtml', () => {
     expect(isMediawikiHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
+  it('should match the EditURI rel in another case', () => {
+    const value = '<link rel="edituri" type="application/rsd+xml" href="/w/API.php?ACTION=RSD">'
+
+    expect(isMediawikiHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
+  })
+
   it('should return false for the WordPress RSD link', () => {
     const value = `
       <link

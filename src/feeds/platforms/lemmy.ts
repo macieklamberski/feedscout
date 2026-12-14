@@ -1,4 +1,4 @@
-import { getAnyOf, includesAnyOf } from 'trousse'
+import { anyWordMatchesAnyOf, getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -61,7 +61,7 @@ export const getLemmyPage = (
   // The page advertises its feeds with the instance's default sort, which a feed URL without a sort
   // does not follow.
   const link = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
   const feedUrl = readLinkAttribute(link, 'href', readLink)
   const linkSort = feedUrl

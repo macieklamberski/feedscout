@@ -383,6 +383,12 @@ describe('dspaceHandler', () => {
       expect(dspaceHandler.match('https://example.com/', { content: jspuiHomeHtml })).toBe(true)
     })
 
+    it('should match the alternate rel in another case', () => {
+      const content = jspuiHomeHtml.replaceAll('rel="alternate"', 'rel="Alternate"')
+
+      expect(dspaceHandler.match('https://example.com/', { content })).toBe(true)
+    })
+
     it('should match an XMLUI page that links a feed', () => {
       const value = 'https://example.com/handle/10183/1'
 
