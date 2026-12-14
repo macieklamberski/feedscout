@@ -408,6 +408,27 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should resolve a relative Plone 4 base against the page once', async () => {
+      const value = 'https://example.org/news/region-news/view'
+      const content = plone4FolderHtml.replace('https://example.org/impact/events/', 'events/')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/news/region-news/events/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/news/region-news/events/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/news/region-news/events/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
+
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
