@@ -93,10 +93,11 @@ export const getPlonePage = (
     return element.name === 'base' && isNonEmptyString(element.attribs.href?.trim())
   })
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
-  // The reader already resolves links against the `<base>`, so its base url is the context.
+  // The reader already resolves links against the `<base>`, so its base url is the context. A base
+  // the hooks refuse leaves the reader on the page url, which names no context.
+  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
   const contextUrl = (
-    readLinkAttribute(body, 'data-base-url', readLink) ??
-    (baseElement ? readLink.baseUrl : undefined)
+    readLinkAttribute(body, 'data-base-url', readLink) ?? (baseHref ? readLink.baseUrl : undefined)
   )?.replace(trailingSlashRegex, '')
 
   // An error page prints the portal type of the nearest existing context.

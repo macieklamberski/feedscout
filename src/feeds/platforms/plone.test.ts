@@ -429,6 +429,16 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should return nothing for a Plone 4 folder whose base the hooks refuse', async () => {
+      const value = 'https://example.org/news/region-news/view'
+      const content = plone4FolderHtml.replace(
+        'https://example.org/impact/events/',
+        'mailto:editor@example.org',
+      )
+
+      expect(await ploneHandler.resolve(value, { content })).toHaveLength(0)
+    })
+
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
