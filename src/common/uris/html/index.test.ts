@@ -611,6 +611,20 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
+    it('should deduplicate two spellings that resolve to one URL', () => {
+      const value = `
+        <link rel="alternate" type="application/rss+xml" href="/feed.xml">
+        <a href="https://example.com/feed.xml">RSS</a>
+      `
+      const options: HtmlMethodOptions = {
+        ...defaultOptions,
+        baseUrl: 'https://example.com/page',
+      }
+      const expected = ['https://example.com/feed.xml']
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+    })
+
     it('should deduplicate URI discovered via all three methods', () => {
       const value = `
         <link rel="alternate" type="application/rss+xml" href="/feed">

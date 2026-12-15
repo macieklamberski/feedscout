@@ -21,19 +21,19 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   const { baseUrl, resolveUrlFn } = options
   const base = resolveBaseHref(context.baseHref, baseUrl, resolveUrlFn)
 
-  // With no base and no page URL a relative link has nothing to resolve against, so it stays as
-  // written, while an absolute link still goes through the caller's url hooks.
-  if (!base || !parseUrl(base)) {
-    return uris
-      .map((uri) => {
-        if (!parseUrl(uri)) {
-          return uri
-        }
+  const resolvableBase = base && parseUrl(base) ? base : undefined
+  const resolvedUris = uris
+    .map((uri) => {
+      // With no base and no page URL a relative link has nothing to resolve against, so it stays
+      // as written, while an absolute link still goes through the caller's url hooks.
+      if (!resolvableBase && !parseUrl(uri)) {
+        return uri
+      }
 
-        return repairAndResolveUrl(uri, undefined, resolveUrlFn)
-      })
-      .filter(isPresent)
-  }
+      return repairAndResolveUrl(uri, resolvableBase, resolveUrlFn)
+    })
+    .filter(isPresent)
 
-  return uris.map((uri) => repairAndResolveUrl(uri, base, resolveUrlFn)).filter(isPresent)
+  // Two spellings the url hooks answer with one url count once.
+  return [...new Set(resolvedUris)]
 }
