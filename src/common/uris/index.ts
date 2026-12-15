@@ -17,8 +17,8 @@ import type { PlatformHandler } from './platform/types.js'
 
 // A guess is kept when no handler claims it as one of its feeds or the platform emitted it: a
 // guessed `/feed.xml` on a platform host can be the feed of a user named feed. A handler reads a
-// guess as the caller's matchUrlFn gives it. An entry with alternatives keeps the ones that pass
-// and is dropped when none do.
+// guess, and the guess compares with the platform's urls, as the caller's matchUrlFn gives it. An
+// entry with alternatives keeps the ones that pass and is dropped when none do.
 const excludeGuesses = (
   guesses: Array<UriEntry>,
   handlers: Array<PlatformHandler>,
@@ -27,12 +27,15 @@ const excludeGuesses = (
   onError: DiscoverOnErrorFn | undefined,
 ): Array<UriEntry> => {
   const { matchUrl } = composeDiscoverUrlHooks({ matchUrlFn, onError })
+  const matchedPlatformUris = platformUris.map((uri) => matchUrl(uri))
   const isKept = (uri: string) => {
-    if (platformUris.includes(uri)) {
+    const matchedUri = matchUrl(uri)
+
+    if (matchedPlatformUris.includes(matchedUri)) {
       return true
     }
 
-    return !getFeedHint(handlers, matchUrl(uri))
+    return !getFeedHint(handlers, matchedUri)
   }
 
   return guesses.flatMap((guess): Array<UriEntry> => {

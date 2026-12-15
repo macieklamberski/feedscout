@@ -425,6 +425,36 @@ describe('discoverUris', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should keep a guess the platform method emitted as matchUrlFn gives it', async () => {
+      const value = await discoverUris({
+        platform: {
+          options: {
+            baseUrl: 'https://example.com/feed',
+            handlers: [
+              {
+                match: () => true,
+                resolve: () => [{ uri: 'https://example.com/feed.xml' }],
+                getFeedHint,
+              },
+            ],
+            matchUrlFn: (url: string) => normalizeUrl(url, { stripTrailingSlash: true }),
+          },
+        },
+        guess: {
+          options: {
+            baseUrl: 'https://example.com',
+            uris: ['/feed.xml/', '/rss.xml'],
+          },
+        },
+      })
+      const expected = {
+        platform: [{ uri: 'https://example.com/feed.xml' }],
+        guess: [{ uri: 'https://example.com/feed.xml/' }],
+      }
+
+      expect(value).toEqual(expected)
+    })
+
     it('should drop claimed guesses when the matched handler resolves nothing', async () => {
       const value = await discoverUris({
         platform: {
