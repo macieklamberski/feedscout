@@ -108,6 +108,22 @@ describe('arenaHandler', () => {
         expect(result).toHaveLength(0)
       })
 
+      it('should repair the og:image url once', async () => {
+        const value =
+          '<meta property="og:image" content="https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?q=&amp;amp;lt;b">'
+        const expected = [
+          {
+            uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?q=&lt;b',
+          },
+        ]
+
+        const avatars = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: value,
+        })
+
+        expect(avatars).toEqual(expected)
+      })
+
       it('should return empty array when og:image is missing', async () => {
         const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
           content: '<html><head></head></html>',

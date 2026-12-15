@@ -253,6 +253,18 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, plainStateHtml)).toEqual(expected)
   })
 
+  it('should read a protocol-relative REST URL through the url hooks', () => {
+    const value = 'https://example.com/'
+    const content =
+      '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"//api.example.org/server"}}}</script>'
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'api.example.org', base: ['server'] },
+    }
+
+    expect(getDspacePage(value, content)).toEqual(expected)
+  })
+
   it('should drop a trailing slash from the REST URL', () => {
     const value = 'https://example.com/'
     const content =
