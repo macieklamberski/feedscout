@@ -8,10 +8,10 @@ import {
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   type Element,
-  findBaseElement,
   findElement,
   getReadLink,
   hasMarker,
+  hasReadBase,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -90,14 +90,14 @@ export const getPlonePage = (
   }
 
   const body = findBody(content)
-  const baseElement = findBaseElement(content)
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
-  // The reader already resolves links against the `<base>`, so its base url is the context. A base
-  // the hooks refuse leaves the reader on the page url, which names no context.
-  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
-  const contextUrl = (
-    readLinkAttribute(body, 'data-base-url', readLink) ?? (baseHref ? readLink.baseUrl : undefined)
-  )?.replace(trailingSlashRegex, '')
+  // The reader resolves links against the `<base>` it accepted, so its base url is the context. A
+  // base the hooks refuse leaves the reader on the page url, which names no context.
+  const baseUrl = hasReadBase(readLink) ? readLink.baseUrl : undefined
+  const contextUrl = (readLinkAttribute(body, 'data-base-url', readLink) ?? baseUrl)?.replace(
+    trailingSlashRegex,
+    '',
+  )
 
   // An error page prints the portal type of the nearest existing context.
   if (anyWordMatchesAnyOf(body?.attribs.class ?? '', [errorTemplateRegex])) {

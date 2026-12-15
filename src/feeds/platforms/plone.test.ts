@@ -447,6 +447,27 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should read an empty Plone 4 base as the page itself', async () => {
+      const value = 'https://example.org/impact/events'
+      const content = plone4FolderHtml.replace('https://example.org/impact/events/', '')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/impact/events/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/impact/events/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/impact/events/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
+
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return nothing for a Plone 4 folder whose base the hooks refuse', async () => {
       const value = 'https://example.org/news/region-news/view'
       const content = plone4FolderHtml.replace(
