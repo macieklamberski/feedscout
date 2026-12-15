@@ -1377,6 +1377,13 @@ describe('createReadLink', () => {
     expect<string | undefined>(readLink('/feed.xml')).toBe(expected)
   })
 
+  it('should return undefined for a relative link the caller resolveUrlFn leaves relative', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => url
+    const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
+
+    expect(readLink('/feed.xml')).toBeUndefined()
+  })
+
   it('should return undefined for a missing link', () => {
     const readLink = createReadLink('https://example.com/blog/post', undefined)
 

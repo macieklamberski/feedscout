@@ -4,6 +4,7 @@ import {
   composeUrlHooks,
   decodePercent,
   isAnyOf,
+  isHttpUrl,
   isInteger,
   isString,
   parseJson,
@@ -57,8 +58,16 @@ export const repairAndResolveUrl = (
   baseUrl: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ResolvedUrl | undefined => {
-  // biome-ignore lint/plugin/noResolvedUrlCast: The hook module mints the brand, and resolveUrlFn is the caller's composed repair and resolve.
-  return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl) as ResolvedUrl | undefined
+  const resolvedUrl = (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+
+  // A caller's resolveUrlFn can answer with anything, such as a path it left relative.
+  // biome-ignore lint/plugin/noUrlHookBypass: The check reads the answer of the caller's composed repair and resolve.
+  if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
+    return
+  }
+
+  // biome-ignore lint/plugin/noResolvedUrlCast: The url is an absolute http url the caller's composed repair and resolve answered.
+  return resolvedUrl as ResolvedUrl
 }
 
 // The one reader a handler takes every link of its page or response through, so no link skips the
