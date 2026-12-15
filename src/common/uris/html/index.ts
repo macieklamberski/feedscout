@@ -22,6 +22,7 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   const base = resolveBaseHref(context.baseHref, baseUrl, resolveUrlFn)
 
   // With no base and no page URL a relative link has nothing to resolve against.
+  // biome-ignore lint/plugin/noUrlHookBypass: The base is the caller's page url or a base href the hooks resolved, typed as a plain string.
   if (!base || !parseUrl(base)) {
     return uris
   }

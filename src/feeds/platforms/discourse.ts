@@ -1,4 +1,4 @@
-import { getAnyOf, parseUrl } from 'trousse'
+import { getAnyOf, parseResolvedUrl } from 'trousse'
 import { discourse } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -34,7 +34,7 @@ const getBasePath = (content: string | undefined, readLink: ReadLinkFn): string 
   const setup = findElement(content, (element) => element.attribs.id === 'data-discourse-setup')
   const baseUrl = readLinkAttribute(setup, 'data-base-uri', readLink)
 
-  return parseUrl(baseUrl)?.pathname ?? ''
+  return parseResolvedUrl(baseUrl)?.pathname ?? ''
 }
 
 export const discourseHandler: PlatformHandler = {

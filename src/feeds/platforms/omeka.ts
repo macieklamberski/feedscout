@@ -72,6 +72,7 @@ export const getOmekaPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OmekaPage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
   const asset = findAsset(content, readLink)
 

@@ -26,6 +26,7 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url the handler matched after matchUrlFn.
   const parsedUrl = parseUrl(ref.url)
 
   if (!parsedUrl) {

@@ -14,9 +14,9 @@
         "@types/bun": "^1.4.5",
         "@types/http-link-header": "^1.0.7",
         "feedsmith": "^3.1.0",
-        "kvalita": "^1.50.0",
+        "kvalita": "^1.53.0",
         "ogier": "^1.8.1",
-        "trousse": "^4.5.0",
+        "trousse": "^4.6.0",
         "tsdown": "0.23.10",
         "vitepress": "^2.0.0-alpha.21",
       },
@@ -660,7 +660,7 @@
 
     "jsonfile": ["jsonfile@6.2.1", "", { "dependencies": { "universalify": "^2.0.0" }, "optionalDependencies": { "graceful-fs": "^4.1.6" } }, "sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q=="],
 
-    "kvalita": ["kvalita@1.50.0", "", { "peerDependencies": { "@biomejs/biome": "^2.6.10", "@commitlint/cli": "^20.0.0 || ^21.0.0", "@commitlint/config-conventional": "^20.0.0 || ^21.0.0", "conventional-changelog-conventionalcommits": "^10.4.1", "lefthook": "^2.3.2", "semantic-release": "^26.0.2", "typescript": "^6.0.0 || ^7.0.0" } }, "sha512-Vboq/A+mYkdDsIRXMTIk7MX8VvAEwwN6xCqVfPypQnoxASkWOyf3y/4QpgtbMEei44mQ2dvclzPvzCldfPSEiA=="],
+    "kvalita": ["kvalita@1.53.0", "", { "peerDependencies": { "@biomejs/biome": "^2.6.10", "@commitlint/cli": "^20.0.0 || ^21.0.0", "@commitlint/config-conventional": "^20.0.0 || ^21.0.0", "conventional-changelog-conventionalcommits": "^10.4.1", "lefthook": "^2.3.2", "semantic-release": "^26.0.2", "typescript": "^6.0.0 || ^7.0.0" } }, "sha512-mi7C6Q1qfZI9PNzefULSEseVqSK5uP/f0La1D9JbgnWFsllmLdHUUiej6zuYYyNHspdHtkGHiCRGTRP6uQTG8w=="],
 
     "lefthook": ["lefthook@2.3.2", "", { "optionalDependencies": { "lefthook-android-arm64": "2.3.2", "lefthook-darwin-arm64": "2.3.2", "lefthook-darwin-x64": "2.3.2", "lefthook-freebsd-arm64": "2.3.2", "lefthook-freebsd-x64": "2.3.2", "lefthook-linux-arm64": "2.3.2", "lefthook-linux-x64": "2.3.2", "lefthook-openbsd-arm64": "2.3.2", "lefthook-openbsd-x64": "2.3.2", "lefthook-windows-arm64": "2.3.2", "lefthook-windows-x64": "2.3.2" }, "hasInstallScript": true, "bin": { "lefthook": "bin/index.js" } }, "sha512-AuzHEvry4yfRfEndx8TnDaBjfpj9yB1ebmEuM3OPWs/oxrxbUfchcxHsIJyLedvXqnnPQecTW9JMxKOhnjLq1g=="],
 
@@ -990,7 +990,7 @@
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 
-    "trousse": ["trousse@4.5.0", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-IiOb+xQX5RP0kPeVkJsniQzT9qPlrBinvLj0Uz6x7QipbJg6aURtCg6l2+GZ2w0yY9TIwQmpAneBG10wygxT4Q=="],
+    "trousse": ["trousse@4.6.0", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-J6cAVFvTS+gPNt+ShVYmpdv+bKI3VS9iRHGgIRzsvHIfIZu6thu7122Icnlrt9AYVZ87J/xmfseGz3L5rXhSsg=="],
 
     "tsdown": ["tsdown@0.23.10", "", { "dependencies": { "cac": "^7.1.1", "defu": "^6.1.7", "empathic": "^2.1.0", "hookable": "^6.1.2", "import-without-cache": "^0.4.1", "obug": "^3.0.0", "picomatch": "^4.0.7", "rolldown": "~1.5.0", "rolldown-plugin-dts": "^0.31.0", "tinyexec": "^1.5.1", "tinyglobby": "^0.2.17", "tinyps": "^0.5.2", "unconfig-core": "^7.5.0", "verkit": "^0.5.0" }, "peerDependencies": { "@arethetypeswrong/core": "^0.18.1", "@tsdown/css": "0.23.10", "@tsdown/exe": "0.23.10", "@vitejs/devtools": "*", "publint": "^0.3.8", "tsx": "*", "typescript": "^5.0.0 || ^6.0.0 || ^7.0.0", "unplugin-unused": ">=0.5.0", "unrun": "*" }, "optionalPeers": ["@arethetypeswrong/core", "@tsdown/css", "@tsdown/exe", "@vitejs/devtools", "publint", "tsx", "typescript", "unplugin-unused", "unrun"], "bin": { "tsdown": "./dist/run.mjs" } }, "sha512-xNdB3cr1deeYZl6if1b4GUcRN+3wO6bJSUj04Fd0Qtm6jWjQX29oybtPGSgDSqjt8qCOW6/qSwweK0qovOJnCw=="],
 
