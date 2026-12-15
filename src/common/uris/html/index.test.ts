@@ -55,6 +55,13 @@ const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
 
 const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 
+const nonHttpLinks = [
+  'javascript:void(0)',
+  'mailto:feed@example.com',
+  'tel:+1234567890',
+  'data:text/plain,feed',
+]
+
 const defaultOptions: HtmlMethodOptions = {
   linkSelectors: [{ rel: 'alternate', types: linkMimeTypes }, { rel: 'feed' }],
   anchorUris,
@@ -556,6 +563,32 @@ describe('discoverUrisFromHtml', () => {
     })
   })
 
+  describe('no base url', () => {
+    it.each(nonHttpLinks)('should drop a %s link matched by text', (href) => {
+      const value = `<a href="${href}">RSS Feed</a>`
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toHaveLength(0)
+    })
+
+    it('should repair an absolute link through the url hooks', () => {
+      const value =
+        '<link rel="alternate" type="application/rss+xml" href="htps://example.com/feed">'
+      const expected = ['https://example.com/feed']
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should drop an absolute link resolveUrlFn refuses', () => {
+      const value = '<a href="https://example.com/feed.xml">RSS</a>'
+      const options: HtmlMethodOptions = {
+        ...defaultOptions,
+        resolveUrlFn: () => {},
+      }
+
+      expect(discoverUrisFromHtml(value, options)).toHaveLength(0)
+    })
+  })
+
   describe('combined scenarios', () => {
     it('should find both link and anchor elements', () => {
       const value = `
@@ -775,34 +808,6 @@ describe('discoverUrisFromHtml', () => {
     it('should return hash-only href when matched by text', () => {
       const value = '<a href="#">RSS Feed</a>'
       const expected = ['#']
-
-      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
-    })
-
-    it('should return javascript protocol when matched by text', () => {
-      const value = '<a href="javascript:void(0)">RSS Feed</a>'
-      const expected = ['javascript:void(0)']
-
-      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
-    })
-
-    it('should return mailto protocol when matched by text', () => {
-      const value = '<a href="mailto:feed@example.com">Subscribe via email</a>'
-      const expected = ['mailto:feed@example.com']
-
-      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
-    })
-
-    it('should return tel protocol when matched by text', () => {
-      const value = '<a href="tel:+1234567890">RSS Hotline</a>'
-      const expected = ['tel:+1234567890']
-
-      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
-    })
-
-    it('should return data protocol when matched by text', () => {
-      const value = '<a href="data:text/plain,feed">RSS Feed</a>'
-      const expected = ['data:text/plain,feed']
 
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
