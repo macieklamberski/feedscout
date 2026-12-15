@@ -1,4 +1,4 @@
-import { coerceArray, isHttpUrl, isString, normalizeUrl } from 'trousse'
+import { coerceArray, isHttpUrl, isObject, isString, normalizeUrl } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -134,11 +134,16 @@ const runDiscover = async <TValid>(
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
+  // An object input brings its own page, so only its url goes through the caller's repair.
+  const inputObject =
+    isObject(input) && isString(input.url)
+      ? { ...input, url: urlHooks.repairUrl(input.url) }
+      : input
   const onInputError: DiscoverOnErrorFn = (error, context) => {
     hasInputFetchFailed = true
     reportError(onError, error, context)
   }
-  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, onInputError)
+  const sourceInput = await normalizeInput(requestedUrl ?? inputObject, fetchFn, onInputError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })

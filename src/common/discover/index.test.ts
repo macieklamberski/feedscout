@@ -981,6 +981,28 @@ describe('discoverFeeds', () => {
       expect(inputUrl).toBe(expected)
     })
 
+    it('should resolve links against the input object URL as the caller repairUrlFn gives it', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const value = {
+        url: 'https://old.example.com/blog',
+        content: '<link rel="alternate" type="application/rss+xml" href="/feed.xml">',
+      }
+      const expected = ['https://example.com/feed.xml']
+
+      await discoverFeeds(value, {
+        methods: ['html'],
+        fetchFn: recordingFetch,
+        repairUrlFn: (url) => url.replace('old.example.com', 'example.com'),
+      })
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
     it('should fetch an input URL with no scheme over https by default', async () => {
       const fetchedUrls: Array<string> = []
       const recordingFetch: FetchFn = (url) => {
