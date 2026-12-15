@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { isHostOf, resolveUrl } from 'trousse'
 import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
+import { getReadLink } from '../../common/utils.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,
@@ -214,6 +215,28 @@ describe('getOpencartJournalPage', () => {
     }
 
     expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
+  it('should return the base of a relative base href whose own folder the url hooks refuse', () => {
+    const value = 'https://example.com/index.php?route=common/home'
+    const content = journal3Html.replace('https://example.com/', 'shop/')
+    const resolveUrlFn: ResolveUrlFn = (link, baseUrl) => {
+      const resolved = resolveUrl(link, baseUrl)
+
+      if (resolved?.startsWith('https://example.com/shop/shop/')) {
+        return
+      }
+
+      return resolved
+    }
+    const readLink = getReadLink(value, { content, resolveUrlFn })
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, content, readLink)).toEqual(expected)
   })
 })
 

@@ -59,7 +59,7 @@ export const getOpencartJournalPage = (
   }
 
   // The store is the folder of the page's base, and the origin when the reader has no base.
-  const hasBase = hasReadBase(content, readLink)
+  const hasBase = hasReadBase(readLink)
   const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
 
   if (!site) {

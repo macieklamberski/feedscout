@@ -10,6 +10,7 @@ import {
   parseUrl,
   startsWithAnyOf,
   stripWww,
+  trimString,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
 import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
@@ -31,6 +32,7 @@ export type ReadLinkFn = {
   (value: string | undefined): string | undefined
   baseUrl?: string // The url relative links resolve against
   pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
+  hasBase?: boolean // Whether baseUrl is the page's <base href>, which the caller's hooks accepted
 }
 
 type ProcessConcurrentlyOptions = {
@@ -104,31 +106,35 @@ export const findBaseElement = (content: string | undefined): Element | undefine
   })
 }
 
-// Whether the reader resolves against the page's <base href>. An empty href names the page itself,
-// and a base the caller's hooks refuse leaves the reader on the page url.
-export const hasReadBase = (content: string | undefined, readLink: ReadLinkFn): boolean => {
-  const href = findBaseElement(content)?.attribs.href?.trim()
-
-  if (href === undefined) {
-    return false
-  }
-
-  return !href || readLink(href) !== undefined
+// Whether the reader resolves against the page's <base href>, not the page url.
+export const hasReadBase = (readLink: ReadLinkFn): boolean => {
+  return readLink.hasBase === true
 }
 
-// The url a page's relative links resolve against: its first <base href>, else the page url.
-export const getPageBaseUrl = (
+// A page's first <base href> through the caller's hooks. An empty href names the page itself, and
+// a base the hooks refuse counts as no base, as in a browser.
+const readPageBaseHref = (
   content: string | undefined,
   pageUrl: string,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): string | undefined => {
   if (!content || !baseTagRegex.test(content)) {
+    return
+  }
+
+  const href = findBaseElement(content)?.attribs.href
+
+  if (href === undefined) {
+    return
+  }
+
+  const trimmed = trimString(href)
+
+  if (!trimmed) {
     return pageUrl
   }
 
-  const base = findBaseElement(content)
-
-  return resolveBaseHref(base?.attribs.href?.trim(), pageUrl, resolveUrlFn)
+  return repairAndResolveUrl(trimmed, pageUrl, resolveUrlFn)
 }
 
 // A page's reader, on its <base href> when it has one.
@@ -137,9 +143,11 @@ export const createPageReadLink = (
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ReadLinkFn => {
-  const readLink = createReadLink(getPageBaseUrl(content, pageUrl, resolveUrlFn), resolveUrlFn)
+  const baseUrl = readPageBaseHref(content, pageUrl, resolveUrlFn)
+  const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
   readLink.pageUrl = pageUrl
+  readLink.hasBase = baseUrl !== undefined
 
   return readLink
 }
