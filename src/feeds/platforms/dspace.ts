@@ -44,6 +44,7 @@ export type DspacePage =
 
 const transferStateEntityRegex = /&([aglqs]);/g
 const generatorRegex = /^DSpace\b/
+const hostUrlRegex = /^(?:[a-z][\d+.a-z-]*:|\/\/)/i
 
 // Angular before 16 escapes the transfer state with these entities, and later versions print JSON.
 const transferStateEntities: Record<string, string> = {
@@ -175,7 +176,13 @@ const getRestSite = (
     return transferStateEntities[code] ?? entity
   })
   const value = parseJson<TransferState>(json)?.APP_CONFIG_STATE?.rest?.baseUrl
-  const baseUrl = isString(value) ? readLink(value) : undefined
+
+  // A REST url with no scheme and no host names no API host, so the page takes the default.
+  if (!isString(value) || !hostUrlRegex.test(value)) {
+    return
+  }
+
+  const baseUrl = readLink(value)
 
   if (!baseUrl) {
     return
