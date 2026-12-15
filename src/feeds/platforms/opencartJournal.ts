@@ -6,10 +6,10 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  findBaseElement,
   findElement,
   getReadLink,
   hasMarker,
+  hasReadBase,
   type ReadLinkFn,
 } from '../../common/utils.js'
 
@@ -58,8 +58,8 @@ export const getOpencartJournalPage = (
     return
   }
 
-  // The store is the folder of the page's base, and the origin when the page has no <base href>.
-  const hasBase = findBaseElement(content) !== undefined
+  // The store is the folder of the page's base, and the origin when the reader has no base.
+  const hasBase = hasReadBase(content, readLink)
   const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
 
   if (!site) {

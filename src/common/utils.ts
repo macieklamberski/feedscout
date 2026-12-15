@@ -104,6 +104,18 @@ export const findBaseElement = (content: string | undefined): Element | undefine
   })
 }
 
+// Whether the reader resolves against the page's <base href>. An empty href names the page itself,
+// and a base the caller's hooks refuse leaves the reader on the page url.
+export const hasReadBase = (content: string | undefined, readLink: ReadLinkFn): boolean => {
+  const href = findBaseElement(content)?.attribs.href?.trim()
+
+  if (href === undefined) {
+    return false
+  }
+
+  return !href || readLink(href) !== undefined
+}
+
 // The url a page's relative links resolve against: its first <base href>, else the page url.
 export const getPageBaseUrl = (
   content: string | undefined,

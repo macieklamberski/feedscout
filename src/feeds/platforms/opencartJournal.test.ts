@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isHostOf, resolveUrl } from 'trousse'
+import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,
@@ -262,6 +263,32 @@ describe('opencartJournalHandler', () => {
 
       const entries = opencartJournalHandler.resolve('https://example.com/', {
         content: journal2Html,
+      })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return the blog feed at the origin for a base resolveUrlFn refuses', () => {
+      const value = journal2Html.replace('https://example.com/', 'https://static.example.net/')
+      const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+        const resolved = resolveUrl(url, baseUrl)
+
+        if (resolved && isHostOf(resolved, ['static.example.net'])) {
+          return
+        }
+
+        return resolved
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?route=journal2/blog/feed',
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/category/shoes/', {
+        content: value,
+        resolveUrlFn,
       })
 
       expect(entries).toEqual(expected)
