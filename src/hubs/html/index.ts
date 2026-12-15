@@ -12,12 +12,15 @@ const htmlOptions = {
   anchorLabels: [],
 }
 
-const hasSelfLink = (content: string): boolean => {
-  return discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: selfSelector }).length > 0
-}
-
 // The HTML method repairs and resolves every link it returns, so its URLs go through no hook again.
 const keepUrlFn: ResolveUrlFn = (url) => url
+
+// Any self link counts, read past every hook, so one the caller's hooks refuse is still seen.
+const hasSelfLink = (content: string): boolean => {
+  const options = { ...htmlOptions, resolveUrlFn: keepUrlFn, linkSelectors: selfSelector }
+
+  return discoverUrisFromHtml(content, options).length > 0
+}
 
 export const discoverHubsFromHtml = (
   content: string,
