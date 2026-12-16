@@ -1003,15 +1003,16 @@ describe('discoverFeeds', () => {
 
         return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
       }
+      const markingRepairUrlFn: RepairUrlFn = (url) => url.replace('feed', 'feed-repaired')
       const html = `
         <base href="https://example.com/blog/">
-        <link rel="alternate" type="application/rss+xml" href="feed?a=&amp;amp;lt;b">
+        <link rel="alternate" type="application/rss+xml" href="feed">
       `
-      const expected = ['https://example.com/blog/feed?a=&lt;b']
+      const expected = ['https://example.com/blog/feed-repaired']
 
       await discoverFeeds(
         { url: 'https://example.com/', content: html },
-        { methods: ['html'], fetchFn: recordingFetch },
+        { methods: ['html'], fetchFn: recordingFetch, repairUrlFn: markingRepairUrlFn },
       )
 
       expect(fetchedUrls).toEqual(expected)
@@ -1024,15 +1025,20 @@ describe('discoverFeeds', () => {
 
         return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
       }
+      const markingRepairUrlFn: RepairUrlFn = (url) => url.replace('feed', 'feed-repaired')
       const platformHandler: PlatformHandler = {
         match: () => true,
-        resolve: (_url, context) => [{ uri: context?.readLink?.('/feed?a=&amp;lt;b') ?? '' }],
+        resolve: (_url, context) => [{ uri: context?.readLink?.('/feed') ?? '' }],
       }
-      const expected = ['https://example.com/feed?a=&lt;b']
+      const expected = ['https://example.com/feed-repaired']
 
       await discoverFeeds(
         { url: 'https://example.com/', content: '<html></html>' },
-        { methods: { platform: { handlers: [platformHandler] } }, fetchFn: recordingFetch },
+        {
+          methods: { platform: { handlers: [platformHandler] } },
+          fetchFn: recordingFetch,
+          repairUrlFn: markingRepairUrlFn,
+        },
       )
 
       expect(fetchedUrls).toEqual(expected)

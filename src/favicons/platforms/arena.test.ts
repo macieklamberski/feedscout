@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverRef, FetchFn } from '../../common/types.js'
+import { composeUrlHooks } from 'trousse'
+import type { DiscoverRef, FetchFn, RepairUrlFn } from '../../common/types.js'
 import type { FaviconEnricherContext } from '../types.js'
 import { arenaEnricher, arenaHandler } from './arena.js'
 
@@ -110,15 +111,17 @@ describe('arenaHandler', () => {
 
       it('should repair the og:image url once', async () => {
         const value =
-          '<meta property="og:image" content="https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?q=&amp;amp;lt;b">'
+          '<meta property="og:image" content="https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg">'
+        const appendingRepairUrlFn: RepairUrlFn = (url) => `${url}/repaired`
         const expected = [
           {
-            uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?q=&lt;b',
+            uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg/repaired',
           },
         ]
 
         const avatars = await arenaHandler.resolve('https://www.are.na/alice-smith', {
           content: value,
+          resolveUrlFn: composeUrlHooks({ repairUrlFn: appendingRepairUrlFn }).repairAndResolveUrl,
         })
 
         expect(avatars).toEqual(expected)
