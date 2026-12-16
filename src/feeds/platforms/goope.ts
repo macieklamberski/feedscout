@@ -6,6 +6,7 @@ import {
   defaultReadLink,
   findElement,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -24,6 +25,13 @@ const feeds = withHintLabels(goope.feeds)
 // Every theme prints the site's QR code from r.goope.jp unless the owner hides it, and a favicon
 // uploaded to the site loads from cdn.goope.jp.
 export const isGoopeHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (
+    !hasRowText(content, readLink, goope.pages, 'qr') &&
+    !hasRowText(content, readLink, goope.pages, 'asset')
+  ) {
+    return false
+  }
+
   const element = findElement(content, (element) => {
     if (element.name === 'img') {
       return goope.pages.readUrl(readLinkAttribute(element, 'src', readLink) ?? '')?.key === 'qr'

@@ -9,6 +9,7 @@ import {
   getReadLink,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -47,18 +48,24 @@ export const isWritefreelyHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const stylesheet = findElement(content, (element) => {
-    const href = readLinkAttribute(element, 'href', readLink)
+  if (hasMetaContent(content, 'generator', 'WriteFreely')) {
+    return true
+  }
 
-    return writefreely.pages.readUrl(href ?? '', { isAnyHost: true })?.key === 'stylesheet'
-  })
+  if (hasRowText(content, readLink, writefreely.pages, 'stylesheet')) {
+    const stylesheet = findElement(content, (element) => {
+      const href = readLinkAttribute(element, 'href', readLink)
 
-  return (
-    hasMetaContent(content, 'generator', 'WriteFreely') ||
-    stylesheet !== undefined ||
-    // A Write.as blog on its own domain runs the same routes under the `Write.as` generator.
-    hasMetaContent(content, 'generator', 'Write.as')
-  )
+      return writefreely.pages.readUrl(href ?? '', { isAnyHost: true })?.key === 'stylesheet'
+    })
+
+    if (stylesheet) {
+      return true
+    }
+  }
+
+  // A Write.as blog on its own domain runs the same routes under the `Write.as` generator.
+  return hasMetaContent(content, 'generator', 'Write.as')
 }
 
 const getWritefreelyPage = (

@@ -6,6 +6,7 @@ import {
   findElement,
   getMetaLink,
   getReadLink,
+  hasRowText,
   isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
@@ -31,6 +32,10 @@ export const isOpenstatusPage = (
 
   if (previewImage && openstatus.pages.readUrl(previewImage)?.key === 'preview') {
     return true
+  }
+
+  if (!hasRowText(content, readLink, openstatus.pages, 'summary')) {
+    return false
   }
 
   const summaryLink = findElement(content, (element) => {

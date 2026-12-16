@@ -3,6 +3,7 @@ import {
   anyWordMatchesAnyOf,
   composeUrlHooks,
   decodePercent,
+  escapeRegex,
   isAnyOf,
   isInteger,
   isString,
@@ -31,6 +32,11 @@ export type ReadLinkFn = {
   (value: string | undefined): string | undefined
   baseUrl?: string // The url relative links resolve against
   pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
+}
+
+// The rows of a urlatlas table, of which a precheck reads the templates.
+type RowTable = {
+  rows: ReadonlyArray<{ key: string; main: string; aliases?: Array<string> | undefined }>
 }
 
 type ProcessConcurrentlyOptions = {
@@ -132,12 +138,38 @@ export const createPageReadLink = (
   return readLink
 }
 
+// The reader last made for a direct call, so the markers a caller runs on one page share its reads.
+let lastReadLink:
+  | {
+      url: string
+      content: string | undefined
+      resolveUrlFn: ResolveUrlFn | undefined
+      readLink: ReadLinkFn
+    }
+  | undefined
+
 // The reader the Platform method built for the page, or one on the page for a direct call.
 export const getReadLink = (
   url: string,
   context: { content?: string; readLink?: ReadLinkFn; resolveUrlFn?: ResolveUrlFn } | undefined,
 ): ReadLinkFn => {
-  return context?.readLink ?? createPageReadLink(url, context?.content, context?.resolveUrlFn)
+  if (context?.readLink) {
+    return context.readLink
+  }
+
+  const content = context?.content
+  const resolveUrlFn = context?.resolveUrlFn
+
+  if (
+    lastReadLink?.url !== url ||
+    lastReadLink.content !== content ||
+    lastReadLink.resolveUrlFn !== resolveUrlFn
+  ) {
+    const readLink = createPageReadLink(url, content, resolveUrlFn)
+    lastReadLink = { url, content, resolveUrlFn, readLink }
+  }
+
+  return lastReadLink.readLink
 }
 
 // The page url the reader was built for, through its hooks, so a check that compares a link with
@@ -241,6 +273,129 @@ const getParsedPage = (content: string): ParsedPage => {
 export const releaseParsedPage = (): void => {
   lastParsedContent = undefined
   lastParsedPage = undefined
+}
+
+// The scheme of a template, and its query and fragment.
+const templateSchemeRegex = /^[^:]*:\/\//
+const templateQueryRegex = /[?#].*$/
+const templatePlaceholderRegex = /\{[^}]*\}/
+const edgeSlashesRegex = /^\/+|\/+$/g
+
+// The longest fixed text of a template's host and path between its placeholders, without the
+// slashes at its edges, which a trailing slash mark may drop.
+const toTemplateText = (template: string): string | undefined => {
+  const hostPath = template.replace(templateSchemeRegex, '').replace(templateQueryRegex, '')
+  let longest = ''
+
+  for (const text of hostPath.split(templatePlaceholderRegex)) {
+    const trimmed = text.replace(edgeSlashesRegex, '')
+
+    if (trimmed.length > longest.length) {
+      longest = trimmed
+    }
+  }
+
+  if (!longest || longest.includes('%')) {
+    return
+  }
+
+  return longest
+}
+
+// A slash of the text as a run of slashes or backslashes, which a URL parser reads as one path
+// separator under the slash run mark.
+const toTextSource = (text: string): string => {
+  return text
+    .split('/')
+    .map((part) => escapeRegex(part))
+    .join('[/\\\\]+')
+}
+
+const rowTextRegexes = new WeakMap<RowTable, Record<string, RegExp | undefined>>()
+
+// The fixed text of every template of the key's rows, in any letter case. None where a
+// template writes no fixed text, so any page may hold a URL it reads.
+const getRowTextRegex = (table: RowTable, key: string): RegExp | undefined => {
+  let regexes = rowTextRegexes.get(table)
+
+  if (!regexes) {
+    regexes = {}
+    rowTextRegexes.set(table, regexes)
+  }
+
+  if (Object.hasOwn(regexes, key)) {
+    return regexes[key]
+  }
+
+  const templates = table.rows
+    .filter((row) => row.key === key)
+    .flatMap((row) => [row.main, ...(row.aliases ?? [])])
+  const texts = templates.map(toTemplateText)
+  const regex = texts.every(isString)
+    ? new RegExp(texts.map(toTextSource).join('|'), 'i')
+    : undefined
+
+  regexes[key] = regex
+
+  return regex
+}
+
+// The page's href and src values as the reader returns them, the last page each reader read. A
+// value holding a percent escape is also kept decoded, as a table read decodes it.
+const pageLinkTexts = new WeakMap<ReadLinkFn, { content: string; text: string }>()
+const linkAttributes = ['href', 'src']
+
+const getPageLinkText = (content: string, readLink: ReadLinkFn): string => {
+  const cached = pageLinkTexts.get(readLink)
+
+  if (cached?.content === content) {
+    return cached.text
+  }
+
+  const links: Array<string> = []
+  const elements = DomUtils.findAll(() => true, getParsedPage(content).document.children)
+
+  for (const element of elements) {
+    for (const attribute of linkAttributes) {
+      const link = readLinkAttribute(element, attribute, readLink)
+
+      if (!link) {
+        continue
+      }
+
+      links.push(link)
+
+      if (link.includes('%')) {
+        links.push(decodePercent(link))
+      }
+    }
+  }
+
+  const text = links.join('\n')
+  pageLinkTexts.set(readLink, { content, text })
+
+  return text
+}
+
+// Whether a link of the page, read through the caller's hooks, may be one the key's rows read,
+// tested before a handler reads every link of the page through a table.
+export const hasRowText = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+  table: RowTable,
+  key: string,
+): boolean => {
+  if (!content) {
+    return false
+  }
+
+  const regex = getRowTextRegex(table, key)
+
+  if (!regex) {
+    return true
+  }
+
+  return regex.test(getPageLinkText(content, readLink))
 }
 
 export const findElement = (

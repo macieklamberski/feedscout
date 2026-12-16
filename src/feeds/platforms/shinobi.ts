@@ -6,6 +6,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -20,6 +21,10 @@ export const isShinobiHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  if (!hasRowText(content, readLink, shinobi.pages, 'banner')) {
+    return false
+  }
+
   const pageOrigin = getOrigin(readLink('/'))
   const logo = findElement(content, (element) => {
     const src = parseUrl(readLinkAttribute(element, 'src', readLink))

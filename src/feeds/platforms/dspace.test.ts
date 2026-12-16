@@ -199,6 +199,13 @@ describe('isLegacyDspaceHtml', () => {
     expect(isLegacyDspaceHtml(value)).toBe(false)
   })
 
+  it('should return false for the stylesheet path outside a link', () => {
+    const value = '<a href="/static/css/bootstrap/dspace-theme.css">Theme</a>'
+    const readLink = createReadLink('https://example.com/jspui/handle/123456789/2', undefined)
+
+    expect(isLegacyDspaceHtml(value, readLink)).toBe(false)
+  })
+
   it('should return false for an XMLUI page', () => {
     expect(isLegacyDspaceHtml(xmluiCommunityHtml)).toBe(false)
   })
