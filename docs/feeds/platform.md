@@ -1441,22 +1441,6 @@ Discovers RSS 2.0 and RDF feeds for Sakura blog.
 |-------------|-----------------|
 | `{blog}.sblo.jp` | Posts (RSS 2.0 + RDF), with `rss.xml` tried after `index20.rdf` for a blog made since the redesign |
 
-### SAPO Blogs
-
-Discovers the posts, comments and tag feeds of a blog on `*.blogs.sapo.pt`. Comment feeds are served from `blogs.sapo.pt`.
-
-| URL Pattern | Feeds Generated |
-|-------------|-----------------|
-| `{blog}.blogs.sapo.pt` | Posts (RSS + Atom) · comments<sup>†</sup> |
-| `{blog}.blogs.sapo.pt/{slug}-{id}` | Post comments<sup>†</sup>*, plus the blog feeds |
-| `{blog}.blogs.sapo.pt/{id}.html` | Post comments<sup>†</sup>*, plus the blog feeds |
-| `{blog}.blogs.sapo.pt/tag/{tag}` | Tag<sup>†</sup>, plus the blog feeds |
-| `{blog}.blogs.sapo.pt/?tag={tag}` | Tag<sup>†</sup>, plus the blog feeds |
-
-\* *Requires HTML content to confirm the page links the post.*
-
-<sup>†</sup> *Found only by the Platform method.*
-
 ### Seesaa Blog
 
 Discovers RSS 2.0 and RDF feeds for Seesaa Blog on `*.seesaa.net` and its other blog domains.
@@ -3760,7 +3744,6 @@ import {
   rssComHandler,
   rubygemsHandler,
   sakuraBlogHandler,
-  sapoBlogsHandler,
   seesaaHandler,
   sermonNetHandler,
   shaarliHandler,
