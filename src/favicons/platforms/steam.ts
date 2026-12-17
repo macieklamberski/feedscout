@@ -1,6 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { steam } from 'urlatlas'
-import { steam as steamFavicons } from 'urlatlas/favicons'
+import { steam as steamIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findElement,
@@ -28,7 +28,7 @@ const findAppIcon = (content: string | undefined, readLink: ReadLinkFn): string 
 }
 
 const getIconUrl = (image: string): string => {
-  return steamFavicons.getMainFaviconUrl(image) ?? image
+  return steamIcons.getMainUrl(image) ?? image
 }
 
 export const steamHandler: PlatformHandler = {
@@ -72,7 +72,7 @@ export const steamEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = steamFavicons.getFaviconEntry('api', { values: { appId: ref.id } })
+  const api = steamIcons.getIconEntry('app', { appId: ref.id })
 
   if (!api) {
     return []
@@ -80,7 +80,11 @@ export const steamEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(api.uri)
   const icon = getPointedUrl(parseResponseJson(response), api.pointers)
-  const iconUrl = steamFavicons.getFaviconUrl('icon', { values: { appId: ref.id, icon } })
+  const iconUrl = steamIcons.buildUrl(
+    'app',
+    { appId: ref.id, icon },
+    { select: (row) => !row.isBuildOnly },
+  )
 
   if (!iconUrl) {
     return []

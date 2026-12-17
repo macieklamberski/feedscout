@@ -1,3 +1,4 @@
+import { resolveUrl } from 'trousse'
 import { opencartJournal } from 'urlatlas'
 import {
   type PlatformSite,
@@ -9,8 +10,8 @@ import {
   findElement,
   getReadLink,
   hasMarker,
-  hasReadBase,
   type ReadLinkFn,
+  readBaseUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -59,8 +60,9 @@ export const getOpencartJournalPage = (
   }
 
   // The store is the folder of the page's base, and the origin when the reader has no base.
-  const hasBase = hasReadBase(readLink)
-  const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
+  const baseUrl = readBaseUrl(readLink, content)
+  const storeUrl = readLink(baseUrl ? resolveUrl('.', baseUrl) : '/')
+  const site = readPlatformSite(opencartJournal.pages, storeUrl ?? '')
 
   if (!site) {
     return

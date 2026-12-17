@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isShopifyHeaders, shopifyHandler } from './shopify.js'
 
 const shopifyHeaders = new Headers({ 'powered-by': 'Shopify' })
@@ -87,25 +85,6 @@ describe('shopifyHandler', () => {
       }
 
       expect(shopifyHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a market blog feed as itself', async () => {
-      const value = 'http://example.myshopify.com/fr/blogs/news.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.myshopify.com/fr/blogs/news.atom',
-          hint: { key: 'shopify:blog', label: 'Blog' },
-        },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [shopifyHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

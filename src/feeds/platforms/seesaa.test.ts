@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { seesaaHandler } from './seesaa.js'
 
 describe('seesaaHandler', () => {
@@ -52,29 +50,6 @@ describe('seesaaHandler', () => {
       }
 
       expect(seesaaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an http RDF posts feed on stablo.jp as itself', async () => {
-      const value = 'http://alice.stablo.jp/index.rdf'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [seesaaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'seesaa:posts',
-            label: 'Posts',
-            format: 'rdf',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

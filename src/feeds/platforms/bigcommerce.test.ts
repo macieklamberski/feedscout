@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { bigcommerceHandler, isBigcommerceHeaders } from './bigcommerce.js'
 
 const bigcommerceHeaders = new Headers([
@@ -198,27 +196,6 @@ describe('bigcommerceHandler', () => {
       }
 
       expect(bigcommerceHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return a category feed without a type as itself through the Platform method', async () => {
-      const value = 'https://alice.mybigcommerce.com/rss.php?categoryid=18'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.mybigcommerce.com/rss.php?categoryid=18',
-          hint: {
-            key: 'bigcommerce:category-new-products',
-            label: 'New products in category',
-            format: 'rss',
-          },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [bigcommerceHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

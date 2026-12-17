@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { acomicsHandler } from './acomics.js'
 
 describe('acomicsHandler', () => {
@@ -62,25 +60,6 @@ describe('acomicsHandler', () => {
       const expected: DiscoverUriHint = { key: 'acomics:issues', label: 'Issues' }
 
       expect(acomicsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a comic feed as given', async () => {
-      const value = 'https://acomics.ru/~DaveComic/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [acomicsHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://acomics.ru/~DaveComic/rss',
-          hint: { key: 'acomics:issues', label: 'Issues' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

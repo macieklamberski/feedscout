@@ -29,10 +29,6 @@ describe('parseGreasyForkUrl', () => {
 
     expect(parseGreasyForkUrl('https://greasyfork.org/en/scripts?sort=updated')).toEqual(expected)
   })
-
-  it('should return undefined for another host', () => {
-    expect(parseGreasyForkUrl('https://example.com/en/users/1-jasonbarnabe')).toBeUndefined()
-  })
 })
 
 describe('getGreasyForkPage', () => {

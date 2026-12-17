@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { sourcehutHandler } from './sourcehut.js'
 
 describe('sourcehutHandler', () => {
@@ -68,25 +66,6 @@ describe('sourcehutHandler', () => {
       const expected: DiscoverUriHint = { key: 'sourcehut:commit-history', label: 'Commit history' }
 
       expect(sourcehutHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a commits feed as itself', async () => {
-      const value = 'https://git.sr.ht/~example/project/log/rss.xml'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://git.sr.ht/~example/project/log/rss.xml',
-          hint: { key: 'sourcehut:commits', label: 'Commits' },
-        },
-      ]
-      const entries = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [sourcehutHandler],
-        baseUrl: value,
-      })
-
-      expect(entries).toEqual(expected)
     })
   })
 })

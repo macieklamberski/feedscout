@@ -42,7 +42,7 @@ describe('hatenaAntennaHandler', () => {
   `
   const antennaFeed: Array<DiscoverUriEntry> = [
     {
-      uri: 'http://a.hatena.ne.jp/alice/rss',
+      uri: 'https://a.hatena.ne.jp/alice/rss',
       hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
     },
   ]
@@ -63,14 +63,14 @@ describe('hatenaAntennaHandler', () => {
       expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
-    it('should return the antenna feed over http for an antenna page', () => {
+    it('should return the antenna feed for an antenna page', () => {
       expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/')).toEqual(antennaFeed)
     })
 
     it('should return the group feed for a group page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://a.hatena.ne.jp/alice/rss?gid=390986',
+          uri: 'https://a.hatena.ne.jp/alice/rss?gid=390986',
           hint: { key: 'hatena-antenna:group', label: 'Group' },
         },
       ]
@@ -84,7 +84,7 @@ describe('hatenaAntennaHandler', () => {
       const value = 'https://a.hatena.ne.jp/alice/?gid=441420'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://a.hatena.ne.jp/alice/rss?gid=441420',
+          uri: 'https://a.hatena.ne.jp/alice/rss?gid=441420',
           hint: { key: 'hatena-antenna:group', label: 'Group' },
         },
       ]

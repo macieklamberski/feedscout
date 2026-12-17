@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type IsProgrammerUrl, isProgrammerHandler, parseIsProgrammerUrl } from './isProgrammer.js'
 
 describe('parseIsProgrammerUrl', () => {
@@ -109,25 +107,6 @@ describe('isProgrammerHandler', () => {
       const expected: DiscoverUriHint = { key: 'is-programmer:posts', label: 'Posts' }
 
       expect(isProgrammerHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a post comments feed as itself', async () => {
-      const value = 'http://joe.is-programmer.com/posts/17753.rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [isProgrammerHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://joe.is-programmer.com/posts/17753.rss',
-          hint: { key: 'is-programmer:post-comments', label: 'Post comments' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

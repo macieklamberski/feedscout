@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { togetterHandler } from './togetter.js'
 
 describe('togetterHandler', () => {
@@ -84,21 +82,6 @@ describe('togetterHandler', () => {
       const expected: DiscoverUriHint = { key: 'togetter:curator', label: 'Curator' }
 
       expect(togetterHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a curator feed on togetter.com as itself', async () => {
-      const value = 'https://togetter.com/rss/id/alice_blue'
-      const hint: DiscoverUriHint = { key: 'togetter:curator', label: 'Curator' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [togetterHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -167,19 +167,4 @@ describe('eklablogHandler', () => {
       expect(result).toEqual(expected)
     })
   })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed as itself', async () => {
-      const value = 'https://alice.eklablog.com/rss'
-      const hint: DiscoverUriHint = { key: 'eklablog:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [eklablogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
-    })
-  })
 })

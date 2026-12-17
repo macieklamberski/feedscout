@@ -11,7 +11,6 @@ import {
   findElement,
   getReadLink,
   hasMarker,
-  hasReadBase,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -93,7 +92,7 @@ export const getPlonePage = (
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
   // The reader resolves links against the `<base>` it accepted, so its base url is the context. A
   // base the hooks refuse leaves the reader on the page url, which names no context.
-  const baseUrl = hasReadBase(readLink) ? readLink.baseUrl : undefined
+  const baseUrl = readLink.hasBase ? readLink.baseUrl : undefined
   const contextUrl = (readLinkAttribute(body, 'data-base-url', readLink) ?? baseUrl)?.replace(
     trailingSlashRegex,
     '',

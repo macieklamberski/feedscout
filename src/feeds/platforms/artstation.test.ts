@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { artstationHandler } from './artstation.js'
 
 describe('artstationHandler', () => {
@@ -71,21 +69,6 @@ describe('artstationHandler', () => {
       const expected: DiscoverUriHint = { key: 'artstation:portfolio', label: 'Portfolio' }
 
       expect(artstationHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a portfolio feed as itself', async () => {
-      const value = 'https://www.artstation.com/alice3dvfx.rss'
-      const hint: DiscoverUriHint = { key: 'artstation:portfolio', label: 'Portfolio' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [artstationHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

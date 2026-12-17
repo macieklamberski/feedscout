@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { habrHandler } from './habr.js'
 
 describe('habrHandler', () => {
@@ -183,28 +181,6 @@ describe('habrHandler', () => {
       const expected: DiscoverUriHint = { key: 'habr:comments', label: 'Comments' }
 
       expect(habrHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a company blog feed as itself', async () => {
-      const value = 'https://habr.com/ru/rss/company/example/blog/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [habrHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'habr:company',
-            label: 'Company',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

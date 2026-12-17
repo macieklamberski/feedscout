@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { isHostOf, resolveUrl } from 'trousse'
 import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
-import { getReadLink } from '../../common/utils.js'
+import { createReadLink, getReadLink } from '../../common/utils.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,
@@ -237,6 +237,18 @@ describe('getOpencartJournalPage', () => {
     }
 
     expect(getOpencartJournalPage(value, content, readLink)).toEqual(expected)
+  })
+
+  it('should return the base of a store under a sub-path for a reader without the base flag', () => {
+    const value = 'https://example.com/shop/index.php?route=product/category'
+    const readLink = createReadLink(value, undefined)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, subPathHtml, readLink)).toEqual(expected)
   })
 })
 

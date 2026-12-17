@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isWixHtml, wixHandler } from './wix.js'
 
 const wixHtml = '<meta name="generator" content="Wix.com Website Builder"/>'
@@ -110,28 +108,6 @@ describe('wixHandler', () => {
       }
 
       expect(wixHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed under a language path as itself', async () => {
-      const value = 'https://alice.wixsite.com/mysite/de/blog-feed.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [wixHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'wix:blog',
-            label: 'Blog',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

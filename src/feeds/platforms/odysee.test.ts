@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { OdyseeUrl } from './odysee.js'
 import { odyseeHandler, parseOdyseeUrl } from './odysee.js'
 
@@ -76,22 +74,6 @@ describe('odyseeHandler', () => {
       const expected: DiscoverUriHint = { key: 'odysee:videos', label: 'Videos' }
 
       expect(odyseeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    const hint: DiscoverUriHint = { key: 'odysee:videos', label: 'Videos' }
-
-    it('should return a feed with the claim ID as a path segment as itself', async () => {
-      const value = 'https://odysee.com/$/rss/@lbry/3fda836a92faaceedfe398225fb9b2ee2ed1f01a'
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [odyseeHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

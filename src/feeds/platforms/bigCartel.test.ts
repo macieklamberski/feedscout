@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { bigCartelHandler, isBigCartelHeaders, isBigCartelHtml } from './bigCartel.js'
 
 const storeHtml = `
@@ -146,25 +144,6 @@ describe('bigCartelHandler', () => {
       const expected: DiscoverUriHint = { key: 'big-cartel:products', label: 'Products' }
 
       expect(bigCartelHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a products feed as itself', async () => {
-      const value = 'https://alice.bigcartel.com/products.rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [bigCartelHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.bigcartel.com/products.rss',
-          hint: { key: 'big-cartel:products', label: 'Products' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

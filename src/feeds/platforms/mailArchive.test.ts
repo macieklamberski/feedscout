@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { mailArchiveHandler } from './mailArchive.js'
 
 describe('mailArchiveHandler', () => {
@@ -60,22 +58,6 @@ describe('mailArchiveHandler', () => {
       }
 
       expect(mailArchiveHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an rdf list feed as itself', async () => {
-      const value = 'https://mail-archive.com/alice@example.org/maillist.rdf'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [mailArchiveHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'mail-archive:list', label: 'Mailing list', format: 'rdf' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

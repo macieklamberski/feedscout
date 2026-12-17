@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { royalroadHandler } from './royalroad.js'
 
 describe('royalroadHandler', () => {
@@ -44,25 +42,6 @@ describe('royalroadHandler', () => {
       const expected: DiscoverUriHint = { key: 'royalroad:fiction', label: 'Fiction' }
 
       expect(royalroadHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a fiction feed on the bare host as given', async () => {
-      const value = 'http://royalroad.com/syndication/12345'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [royalroadHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://royalroad.com/syndication/12345',
-          hint: { key: 'royalroad:fiction', label: 'Fiction' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

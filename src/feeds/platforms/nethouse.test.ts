@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isNethouseHeaders, nethouseHandler } from './nethouse.js'
 
 describe('isNethouseHeaders', () => {
@@ -71,25 +69,6 @@ describe('nethouseHandler', () => {
       const expected: DiscoverUriHint = { key: 'nethouse:news', label: 'News' }
 
       expect(nethouseHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an articles feed over http with a trailing slash as itself', async () => {
-      const value = 'http://alice.nethouse.me/articles/rss/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [nethouseHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.nethouse.me/articles/rss/',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

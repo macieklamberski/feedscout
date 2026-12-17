@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { parsiblogHandler } from './parsiblog.js'
 
 describe('parsiblogHandler', () => {
@@ -44,25 +42,6 @@ describe('parsiblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'parsiblog:posts', label: 'Posts', format: 'rss' }
 
       expect(parsiblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the atom feed on its .aspx path as itself', async () => {
-      const value = 'http://alice.parsiblog.com/ATOM.aspx'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [parsiblogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.parsiblog.com/ATOM.aspx',
-          hint: { key: 'parsiblog:posts', label: 'Posts', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

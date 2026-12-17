@@ -1,5 +1,5 @@
 import { observable } from 'urlatlas'
-import { observable as observableFavicons } from 'urlatlas/favicons'
+import { observable as observableIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
@@ -36,10 +36,11 @@ export const observableEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = observableFavicons.getFaviconEntry('api', {
-    values: { owner: ref.id },
-    rawValues: observable.pages.readUrl(ref.url)?.rawValues,
-  })
+  const api = observableIcons.getIconEntry(
+    'user',
+    { owner: ref.id },
+    { rawValues: observable.pages.readUrl(ref.url)?.rawValues },
+  )
 
   if (!api) {
     return []

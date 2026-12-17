@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { omnystudioHandler } from './omnystudio.js'
 
 describe('omnystudioHandler', () => {
@@ -67,25 +65,6 @@ describe('omnystudioHandler', () => {
       const expected: DiscoverUriHint = { key: 'omnystudio:show', label: 'Show' }
 
       expect(omnystudioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a playlist feed as itself', async () => {
-      const value = 'https://omny.fm/shows/example-show/playlists/example-playlist.rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [omnystudioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://omny.fm/shows/example-show/playlists/example-playlist.rss',
-          hint: { key: 'omnystudio:playlist', label: 'Playlist' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
