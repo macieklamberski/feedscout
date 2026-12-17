@@ -11,8 +11,7 @@ import {
   readLinkAttribute,
 } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Handler needed for: trip.
+// Discoverability: Unmeasured, bot wall.
 
 export type GeoblogPage = { kind: 'trip' | 'entry'; tripId: string }
 

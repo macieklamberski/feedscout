@@ -3,8 +3,8 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: faves, group-discuss, group-geo, group-pool, photos.
-// Handler needed for: forum, group-photos, recent, recent-geo, tag.
+// Generic finds: faves, group-discuss, group-pool, photos.
+// Handler needed for: forum, group-geo, group-photos, recent, recent-geo, tag.
 
 const feeds = withHintLabels(flickr.feeds)
 
