@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { getPlonePage, isPloneHtml, type PlonePage, ploneHandler } from './plone.js'
 
 const collectionHtml = `
@@ -265,6 +266,14 @@ describe('getPlonePage', () => {
     const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
 
     expect(getPlonePage(value, plone4FolderHtml)).toEqual(expected)
+  })
+
+  it('should return the context of a Plone 4 folder for a reader without the base flag', () => {
+    const value = 'https://example.org/impact/events/folder_listing'
+    const readLink = createReadLink(value, undefined)
+    const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
+
+    expect(getPlonePage(value, plone4FolderHtml, readLink)).toEqual(expected)
   })
 
   it('should return the site for a Plone 4 root', () => {
