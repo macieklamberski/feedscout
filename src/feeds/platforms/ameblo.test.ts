@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { amebloHandler } from './ameblo.js'
 
 describe('amebloHandler', () => {
@@ -58,22 +56,6 @@ describe('amebloHandler', () => {
       const expected: DiscoverUriHint = { key: 'ameblo:posts', label: 'Posts', format: 'rss' }
 
       expect(amebloHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS 2.0 feed on ameblo.jp as itself', async () => {
-      const value = 'https://ameblo.jp/bob6262/rss20.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [amebloHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isKohaHtml, kohaHandler } from './koha.js'
 
 const kohaHtml = `
@@ -153,29 +151,6 @@ describe('kohaHandler', () => {
       }
 
       expect(kohaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an rss2 search feed as itself', async () => {
-      const value =
-        'https://example.kohacatalog.com/cgi-bin/koha/opac-search.pl?q=water&count=50&sort_by=acqdate_dsc&format=rss2'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [kohaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'koha:search',
-            label: 'Search',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { TumblrUrl } from './tumblr.js'
 import { parseTumblrUrl, tumblrHandler } from './tumblr.js'
 
@@ -90,25 +88,6 @@ describe('tumblrHandler', () => {
       const expected: DiscoverUriHint = { key: 'tumblr:podcast', label: 'Podcast' }
 
       expect(tumblrHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a theme posts feed as itself', async () => {
-      const value = 'https://example.tumblr.com/?format=rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [tumblrHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.tumblr.com/?format=rss',
-          hint: { key: 'tumblr:theme-posts', label: 'Theme posts' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

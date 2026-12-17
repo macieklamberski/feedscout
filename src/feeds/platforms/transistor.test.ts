@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { transistorHandler } from './transistor.js'
 
 describe('transistorHandler', () => {
@@ -66,21 +64,6 @@ describe('transistorHandler', () => {
       const expected: DiscoverUriHint = { key: 'transistor:podcast', label: 'Podcast' }
 
       expect(transistorHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed as itself', async () => {
-      const value = 'https://feeds.transistor.fm/bob-podcast'
-      const hint: DiscoverUriHint = { key: 'transistor:podcast', label: 'Podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [transistorHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

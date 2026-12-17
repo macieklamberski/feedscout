@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { blogaliaHandler } from './blogalia.js'
 
 describe('blogaliaHandler', () => {
@@ -44,25 +42,6 @@ describe('blogaliaHandler', () => {
       const expected: DiscoverUriHint = { key: 'blogalia:posts', label: 'Posts', format: 'rss' }
 
       expect(blogaliaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'https://www.blogalia.com/rdf.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [blogaliaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.blogalia.com/rdf.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

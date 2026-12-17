@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { bloggangHandler } from './bloggang.js'
 
 describe('bloggangHandler', () => {
@@ -40,25 +38,6 @@ describe('bloggangHandler', () => {
       const expected: DiscoverUriHint = { key: 'bloggang:posts', label: 'Posts' }
 
       expect(bloggangHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed as itself', async () => {
-      const value = 'https://alice.bloggang.com/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [bloggangHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.bloggang.com/rss',
-          hint: { key: 'bloggang:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

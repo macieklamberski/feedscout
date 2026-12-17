@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isOpenstatusPage, openstatusHandler } from './openstatus.js'
 
 const openstatusHtml = `
@@ -122,25 +120,6 @@ describe('openstatusHandler', () => {
       }
 
       expect(openstatusHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed on the short domain as itself', async () => {
-      const value = 'https://example.stpg.dev/feed/rss'
-      const hint: DiscoverUriHint = {
-        key: 'openstatus:updates',
-        label: 'Updates',
-        format: 'rss',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [openstatusHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

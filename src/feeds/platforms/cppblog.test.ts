@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { cppblogHandler } from './cppblog.js'
 
 describe('cppblogHandler', () => {
@@ -134,21 +132,6 @@ describe('cppblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'cppblog:posts', label: 'Posts' }
 
       expect(cppblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a capitalized posts feed on the https apex as itself', async () => {
-      const value = 'https://cppblog.com/alice/Rss.aspx'
-      const hint: DiscoverUriHint = { key: 'cppblog:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [cppblogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

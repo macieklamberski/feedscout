@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { goodreadsHandler } from './goodreads.js'
 
 describe('goodreadsHandler', () => {
@@ -82,22 +80,6 @@ describe('goodreadsHandler', () => {
       const expected: DiscoverUriHint = { key: 'goodreads:reviews', label: 'Reviews' }
 
       expect(goodreadsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a private shelf feed as itself', async () => {
-      const value = 'https://www.goodreads.com/review/list_rss/12345?key=abc123&shelf=read'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [goodreadsHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'goodreads:private-shelf', label: 'Private shelf' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

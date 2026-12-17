@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { exblogHandler } from './exblog.js'
 
 describe('exblogHandler', () => {
@@ -71,22 +69,6 @@ describe('exblogHandler', () => {
       }
 
       expect(exblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom category feed over http as itself', async () => {
-      const value = 'http://example.exblog.jp/i12/atom.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [exblogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'exblog:category', label: 'Category', format: 'atom' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

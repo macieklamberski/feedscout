@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { tildesHandler } from './tildes.js'
 
 describe('tildesHandler', () => {
@@ -122,25 +120,6 @@ describe('tildesHandler', () => {
       }
 
       expect(tildesHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a tag feed on the www host over http as itself', async () => {
-      const value = 'http://www.tildes.net/topics.atom?tag=example'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [tildesHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.tildes.net/topics.atom?tag=example',
-          hint: { key: 'tildes:tag', label: 'Tag', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

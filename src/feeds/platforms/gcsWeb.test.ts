@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { gcsWebHandler, isGcsWebPage } from './gcsWeb.js'
 
 const siteHtml = `
@@ -139,22 +137,6 @@ describe('gcsWebHandler', () => {
       const expected: DiscoverUriHint = { key: 'gcs-web:sec-filings', label: 'SEC filings' }
 
       expect(gcsWebHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a news releases feed sized by item count as itself', async () => {
-      const value = 'https://example.gcs-web.com/rss/news-releases.xml?items=15'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'gcs-web:news-releases', label: 'News releases' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [gcsWebHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

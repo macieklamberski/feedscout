@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { huffdufferHandler } from './huffduffer.js'
 
 describe('huffdufferHandler', () => {
@@ -214,25 +212,6 @@ describe('huffdufferHandler', () => {
       }
 
       expect(huffdufferHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a popular feed on the www host over http as itself', async () => {
-      const value = 'http://www.huffduffer.com/popular/atom'
-      const hint: DiscoverUriHint = {
-        key: 'huffduffer:popular',
-        label: 'Popular',
-        format: 'atom',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [huffdufferHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

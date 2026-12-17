@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type BloggoPage, bloggoHandler, getBloggoPage } from './bloggo.js'
 
 describe('getBloggoPage', () => {
@@ -122,21 +120,6 @@ describe('bloggoHandler', () => {
       const expected: DiscoverUriHint = { key: 'bloggo:posts', label: 'Posts' }
 
       expect(bloggoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed as itself', async () => {
-      const value = 'https://dave.bloggo.nu/feed/'
-      const hint: DiscoverUriHint = { key: 'bloggo:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [bloggoHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

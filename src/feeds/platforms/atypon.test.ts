@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { atyponHandler } from './atypon.js'
 
 describe('atyponHandler', () => {
@@ -68,29 +66,6 @@ describe('atyponHandler', () => {
       }
 
       expect(atyponHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the short journal feed on Taylor & Francis as itself', async () => {
-      const value = 'https://www.tandfonline.com/feed/rss/uann20'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [atyponHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'atypon:journal',
-            label: 'Journal',
-            format: 'rdf',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

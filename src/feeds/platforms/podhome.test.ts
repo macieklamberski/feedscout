@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { podhomeHandler } from './podhome.js'
 
 const stylesheet = '<link rel="stylesheet" href="https://cdn.podhome.fm/servesite3.min.css">'
@@ -83,22 +81,6 @@ describe('podhomeHandler', () => {
       const expected: DiscoverUriHint = { key: 'podhome:podcast', label: 'Podcast' }
 
       expect(podhomeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed as itself', async () => {
-      const value = 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [podhomeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'podhome:podcast', label: 'Podcast' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

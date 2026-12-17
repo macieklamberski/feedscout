@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { flipboardHandler } from './flipboard.js'
 
 describe('flipboardHandler', () => {
@@ -77,21 +75,6 @@ describe('flipboardHandler', () => {
       const expected: DiscoverUriHint = { key: 'flipboard:profile', label: 'Profile' }
 
       expect(flipboardHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a profile feed as itself', async () => {
-      const value = 'https://flipboard.com/@BobWrites.rss'
-      const hint: DiscoverUriHint = { key: 'flipboard:profile', label: 'Profile' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [flipboardHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

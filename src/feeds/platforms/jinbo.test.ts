@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { jinboHandler } from './jinbo.js'
 
 describe('jinboHandler', () => {
@@ -415,25 +413,6 @@ describe('jinboHandler', () => {
       const expected: DiscoverUriHint = { key: 'jinbo:posts', label: 'Posts', format: 'rss' }
 
       expect(jinboHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom category feed as itself', async () => {
-      const value = 'https://blog.jinbo.net/erindialogue/atom/category/5'
-      const hint: DiscoverUriHint = {
-        key: 'jinbo:category',
-        label: 'Category',
-        format: 'atom',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [jinboHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

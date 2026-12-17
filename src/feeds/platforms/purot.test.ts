@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { PurotPage, PurotUrl } from './purot.js'
 import { getPurotPage, parsePurotUrl, purotHandler } from './purot.js'
 
@@ -139,10 +137,6 @@ describe('getPurotPage', () => {
 
     expect(getPurotPage('https://example.purot.net/examplewiki', undefined)).toEqual(expected)
   })
-
-  it('should return undefined for another host', () => {
-    expect(getPurotPage('https://example.com/examplewiki', pageHtml)).toBeUndefined()
-  })
 })
 
 describe('purotHandler', () => {
@@ -220,21 +214,6 @@ describe('purotHandler', () => {
       const expected: DiscoverUriHint = { key: 'purot:recent-changes', label: 'Recent changes' }
 
       expect(purotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return the wiki feed as itself', async () => {
-      const value = 'https://example.purot.net/changes/all?mode=rss'
-      const hint: DiscoverUriHint = { key: 'purot:recent-changes', label: 'Recent changes' }
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [purotHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

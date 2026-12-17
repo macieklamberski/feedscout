@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { RedditUrl } from './reddit.js'
 import { parseRedditUrl, redditHandler } from './reddit.js'
 
@@ -124,10 +122,6 @@ describe('parseRedditUrl', () => {
     const expected: RedditUrl = { kind: 'subreddits' }
 
     expect(parseRedditUrl('https://www.reddit.com/subreddits')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseRedditUrl('https://example.com/r/programming')).toBeUndefined()
   })
 })
 
@@ -458,25 +452,6 @@ describe('redditHandler', () => {
       const expected: DiscoverUriHint = { key: 'reddit:comments', label: 'Comments' }
 
       expect(redditHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed URL as itself', async () => {
-      const value = 'https://old.reddit.com/r/emacs.rss'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [redditHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

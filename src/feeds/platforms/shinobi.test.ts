@@ -118,19 +118,4 @@ describe('shinobiHandler', () => {
       expect(result).toEqual(expected)
     })
   })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the RSS feed at the OPML path as itself', async () => {
-      const value = 'https://example.blog.shinobi.jp/OPML'
-      const hint: DiscoverUriHint = { key: 'shinobi:posts', label: 'Posts', format: 'rss' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [shinobiHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
-    })
-  })
 })

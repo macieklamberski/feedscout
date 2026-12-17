@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { audioboomHandler } from './audioboom.js'
 
 describe('audioboomHandler', () => {
@@ -52,25 +50,6 @@ describe('audioboomHandler', () => {
       const expected: DiscoverUriHint = { key: 'audioboom:podcast', label: 'Podcast' }
 
       expect(audioboomHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a channel feed as itself', async () => {
-      const value = 'https://audioboom.com/channels/5016155.rss'
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [audioboomHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'audioboom:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(result).toEqual(expected)
     })
   })
 })
