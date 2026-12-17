@@ -9,6 +9,7 @@ import {
   isInteger,
   isString,
   parseJson,
+  parseResolvedUrl,
   parseUrl,
   type ResolvedUrl,
   startsWithAnyOf,
@@ -384,7 +385,7 @@ const getPageLinkText = (content: string, readLink: ReadLinkFn): string => {
         continue
       }
 
-      const link = parseUrl(value)?.href ?? value
+      const link = parseResolvedUrl(value)?.href ?? value
 
       links.push(link)
 

@@ -1535,7 +1535,7 @@ describe('getReadLink', () => {
     const value = getReadLink('https://example.com/alice/', { resolveUrlFn: rewriteLink })
     const expected = 'https://example.org/mirror/feed.xml'
 
-    expect(value('feed.xml')).toBe(expected)
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
 
   it('should read against a page url that differs from the last call', () => {
@@ -1543,7 +1543,7 @@ describe('getReadLink', () => {
     const value = getReadLink('https://example.com/bob/', undefined)
     const expected = 'https://example.com/bob/feed.xml'
 
-    expect(value('feed.xml')).toBe(expected)
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
 
   it('should read against the base href of a page content that differs from the last call', () => {
@@ -1553,7 +1553,7 @@ describe('getReadLink', () => {
     })
     const expected = 'https://example.org/b/feed.xml'
 
-    expect(value('feed.xml')).toBe(expected)
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
 })
 
