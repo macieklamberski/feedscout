@@ -21,5 +21,12 @@ describe('githubHandler', () => {
 
       expect(githubHandler.resolve(value)).toEqual(expected)
     })
+
+    it('should resolve the organization avatar from an organization discussions page', () => {
+      const value = 'https://github.com/orgs/acme/discussions'
+      const expected = [{ uri: 'https://github.com/acme.png' }]
+
+      expect(githubHandler.resolve(value)).toEqual(expected)
+    })
   })
 })
