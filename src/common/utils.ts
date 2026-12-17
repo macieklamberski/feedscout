@@ -106,17 +106,11 @@ export const findBaseElement = (content: string | undefined): Element | undefine
   })
 }
 
-// Whether the reader resolves against the page's <base href>, not the page url.
-export const hasReadBase = (readLink: ReadLinkFn): boolean => {
-  return readLink.hasBase === true
-}
-
-// A page's first <base href> through the caller's hooks. An empty href names the page itself, and
-// a base the hooks refuse counts as no base, as in a browser.
+// A page's first <base href> through the reader. An empty href names the page itself, and a base
+// the hooks refuse counts as no base, as in a browser.
 const readPageBaseHref = (
   content: string | undefined,
-  pageUrl: string,
-  resolveUrlFn: ResolveUrlFn | undefined,
+  readLink: ReadLinkFn,
 ): string | undefined => {
   if (!content || !baseTagRegex.test(content)) {
     return
@@ -131,10 +125,25 @@ const readPageBaseHref = (
   const trimmed = trimString(href)
 
   if (!trimmed) {
-    return pageUrl
+    return readLink.pageUrl ?? readLink.baseUrl
   }
 
-  return repairAndResolveUrl(trimmed, pageUrl, resolveUrlFn)
+  return readLink(trimmed)
+}
+
+// The page's <base href> the reader accepted, or undefined when it resolves against the page url.
+// A reader built without the page records no flag, so the page's markup decides.
+export const readBaseUrl = (
+  readLink: ReadLinkFn,
+  content: string | undefined,
+): string | undefined => {
+  if (readLink.hasBase === undefined) {
+    return readPageBaseHref(content, readLink)
+  }
+
+  if (readLink.hasBase) {
+    return readLink.baseUrl
+  }
 }
 
 // A page's reader, on its <base href> when it has one.
@@ -143,7 +152,7 @@ export const createPageReadLink = (
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ReadLinkFn => {
-  const baseUrl = readPageBaseHref(content, pageUrl, resolveUrlFn)
+  const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
   readLink.pageUrl = pageUrl
