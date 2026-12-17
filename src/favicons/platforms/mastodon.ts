@@ -1,6 +1,6 @@
 import { parseUrl } from 'trousse'
 import { mastodon } from 'urlatlas'
-import { mastodon as mastodonFavicons } from 'urlatlas/favicons'
+import { mastodon as mastodonIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 import { isMastodonHeaders, isMastodonHtml } from '../../feeds/platforms/mastodon.js'
@@ -52,7 +52,7 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
 
   // The API is asked on the hostname, without the port the page URL carries.
   const values = { scheme: 'https', host: hostname, username: ref.id }
-  const api = mastodonFavicons.getFaviconEntry('api', { values })
+  const api = mastodonIcons.getIconEntry('profile', values)
 
   if (!api) {
     return []
