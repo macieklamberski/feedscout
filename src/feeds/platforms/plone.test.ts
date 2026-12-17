@@ -276,6 +276,16 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, plone4FolderHtml, readLink)).toEqual(expected)
   })
 
+  it('should return undefined for a paginated listing under an empty Plone 4 base', () => {
+    const value = 'https://example.org/impact/events/?b_start=20'
+    const content = plone4FolderHtml.replace(
+      '<base href="https://example.org/impact/events/" />',
+      '<base href="" />',
+    )
+
+    expect(getPlonePage(value, content)).toBeUndefined()
+  })
+
   it('should return the site for a Plone 4 root', () => {
     const value = 'https://example.org/'
     const html = plone4SearchHtml.replace('/varietytrials/', '/')
@@ -456,25 +466,14 @@ describe('ploneHandler', () => {
       expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
     })
 
-    it('should read an empty Plone 4 base as the page itself', async () => {
-      const value = 'https://example.org/impact/events'
-      const content = plone4FolderHtml.replace('https://example.org/impact/events/', '')
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.org/impact/events/RSS',
-          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
-        },
-        {
-          uri: 'https://example.org/impact/events/rss.xml',
-          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
-        },
-        {
-          uri: 'https://example.org/impact/events/atom.xml',
-          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
-        },
-      ]
+    it('should return nothing for a view name under an empty Plone 4 base', async () => {
+      const value = 'https://example.org/impact/events/folder_listing'
+      const content = plone4FolderHtml.replace(
+        '<base href="https://example.org/impact/events/" />',
+        '<base href="" />',
+      )
 
-      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return nothing for a Plone 4 folder whose base the hooks refuse', async () => {
