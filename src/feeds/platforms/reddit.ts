@@ -103,6 +103,7 @@ export const parseRedditUrl = (url: string): RedditUrl | undefined => {
   return { kind: 'user', username: page.values.username }
 }
 
+/** @deprecated Reddit retired its feeds, every subreddit feed answers 404. Not a default handler. */
 export const redditHandler: PlatformHandler = {
   match: (url) => {
     return parseRedditUrl(url) !== undefined

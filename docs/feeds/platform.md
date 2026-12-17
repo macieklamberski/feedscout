@@ -75,31 +75,6 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 
 <sup>?</sup> *Not measured, the feed failed to load during the run.*
 
-### Reddit
-
-Discovers Atom feeds for subreddits, users, multireddits, wikis, searches, and domains.
-
-| URL Pattern | Feeds Generated |
-|-------------|-----------------|
-| `reddit.com` | Homepage<sup>†</sup> |
-| `reddit.com/{sort}` | Sorted posts (hot/new/rising/controversial/top/best) |
-| `reddit.com/search?q={query}` | Search results<sup>†</sup> |
-| `reddit.com/subreddits` | Subreddits |
-| `reddit.com/subreddits/{new\|popular}` | Sorted subreddits |
-| `reddit.com/r/{subreddit}` | Subreddit posts · comments<sup>†</sup> |
-| `reddit.com/r/{subreddit}/{sort}` | Sorted posts<sup>†</sup> (hot/new/rising/controversial/top/best) · comments<sup>†</sup> |
-| `reddit.com/r/{subreddit}/search?q={query}` | Subreddit search results |
-| `reddit.com/r/{subreddit}/wiki` | Wiki |
-| `reddit.com/r/{subreddit}/comments/{id}` | Post comments<sup>†</sup> |
-| `reddit.com/u/{username}` | User activity<sup>†</sup> |
-| `reddit.com/user/{username}/submitted` | Submitted posts<sup>†</sup>, plus the feeds above |
-| `reddit.com/user/{username}/comments` | User comments · user activity |
-| `reddit.com/user/{username}/comments/{id}` | Post comments |
-| `reddit.com/user/{username}/m/{multireddit}` | Multireddit<sup>†</sup> |
-| `reddit.com/domain/{domain}` | Domain submissions |
-
-<sup>†</sup> *Found only by the Platform method.*
-
 ### Medium
 
 Discovers RSS feeds for Medium user profiles, publications, tags, and subdomains.
@@ -219,18 +194,6 @@ Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
 > Every page above also gets the homepage, newest posts and site-wide comments feeds after its own.
 
 <sup>†</sup> *Found only by the Platform method.*
-
-### Goodreads
-
-Discovers RSS feeds for Goodreads user activity and bookshelves.
-
-| URL Pattern | Feeds Generated |
-|-------------|-----------------|
-| `goodreads.com/user/show/{id}` | User updates<sup>?</sup> · reviews<sup>?</sup> |
-| `goodreads.com/review/list/{id}` | Reviews<sup>?</sup> · user updates<sup>?</sup> |
-| `goodreads.com/review/list/{id}?shelf={shelf}` | Shelf<sup>?</sup> · reviews<sup>?</sup> · user updates<sup>?</sup> |
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### GitHub
 
@@ -1482,18 +1445,6 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 |-------------|-----------------|
 | `{blog}.blog.shinobi.jp` | Posts (RSS + Atom + RDF) |
 | `{host}` | Posts (RSS + Atom + RDF) |
-
-### Spotify for Creators
-
-Discovers RSS feeds for Spotify for Creators (formerly Anchor) podcasts by extracting the station ID from the page content.
-
-| URL Pattern | Feeds Generated |
-|-------------|-----------------|
-| `creators.spotify.com/pod/profile/{name}` | Podcast* |
-| `creators.spotify.com/pod/show/{name}` | Podcast* |
-| `creators.spotify.com/pod/profile/{name}/episodes/{slug}` | Podcast* |
-
-\* *Requires HTML content to extract the station ID.*
 
 ### Spreaker
 
@@ -3512,12 +3463,12 @@ const feeds = await discoverFeeds('https://github.com/macieklamberski/feedsmith'
 Handlers are checked in order, the ones that match by the URL alone first. The first matching handler that generates feeds wins:
 
 ```typescript
-import { githubHandler, redditHandler, youtubeHandler } from 'feedscout/platform'
+import { githubHandler, mastodonHandler, youtubeHandler } from 'feedscout/platform'
 
 const feeds = await discoverFeeds(url, {
   methods: {
     platform: {
-      handlers: [youtubeHandler, githubHandler, redditHandler],
+      handlers: [youtubeHandler, githubHandler, mastodonHandler],
     },
   },
 })
@@ -3618,7 +3569,6 @@ import {
   githubGistHandler,
   gitlabHandler,
   gnuboardHandler,
-  goodreadsHandler,
   goopeHandler,
   gravHandler,
   greasyForkHandler,
@@ -3737,7 +3687,6 @@ import {
   qiitaHandler,
   rakutenBlogHandler,
   redcircleHandler,
-  redditHandler,
   redmineHandler,
   reformalHandler,
   royalroadHandler,
@@ -3761,7 +3710,6 @@ import {
   spipHandler,
   sportadminHandler,
   sportsregionsHandler,
-  spotifyForCreatorsHandler,
   spreakerHandler,
   squarespaceHandler,
   stackExchangeHandler,

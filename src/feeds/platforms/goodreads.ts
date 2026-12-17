@@ -7,6 +7,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 const feeds = withHintLabels(goodreads.feeds)
 
 // A user page is /user/show/{id}-{slug} and their review list /review/list/{id}-{slug}.
+/** @deprecated Goodreads retired its feeds, every list_rss url answers 404. Not a default handler. */
 export const goodreadsHandler: PlatformHandler = {
   match: (url) => {
     return goodreads.pages.readUrl(url) !== undefined
