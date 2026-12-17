@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, getOrigin, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin, parseResolvedUrl, parseUrl } from 'trousse'
 import { textpattern } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -45,7 +45,7 @@ const getBase = (
     return
   }
 
-  const feedUrl = parseUrl(readLinkAttribute(feedLink, 'href', readLink))
+  const feedUrl = parseResolvedUrl(readLinkAttribute(feedLink, 'href', readLink))
 
   if (!feedUrl || feedUrl.origin !== getOrigin(readLink('/'))) {
     return
@@ -68,6 +68,7 @@ export const getTextpatternPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TextpatternPage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {

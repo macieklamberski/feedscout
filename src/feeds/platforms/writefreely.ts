@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { getOrigin, parseResolvedUrl } from 'trousse'
 import { writefreely } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -30,7 +30,7 @@ const readBlogLink = (content: string | undefined, readLink: ReadLinkFn) => {
   }
 
   const anchor = findDescendant(title, (element) => element.name === 'a')
-  const link = parseUrl(readLinkAttribute(anchor, 'href', readLink))
+  const link = parseResolvedUrl(readLinkAttribute(anchor, 'href', readLink))
 
   if (!link || link.origin !== getOrigin(readLink('/'))) {
     return

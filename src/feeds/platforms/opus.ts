@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, execOn, getOrigin, parseUrl, startsWithAnyOf } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, getOrigin, parseResolvedUrl, startsWithAnyOf } from 'trousse'
 import { opus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -39,7 +39,7 @@ const getLinkedFeedUrl = (
   })
 
   for (const link of links) {
-    const feedUrl = parseUrl(readLinkAttribute(link, 'href', readLink))
+    const feedUrl = parseResolvedUrl(readLinkAttribute(link, 'href', readLink))
 
     if (!feedUrl) {
       continue
@@ -62,7 +62,7 @@ export const getOpusPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): OpusPage | undefined => {
-  const parsedUrl = parseUrl(readPageUrl(url, readLink))
+  const parsedUrl = parseResolvedUrl(readPageUrl(url, readLink))
   const origin = getOrigin(parsedUrl)
 
   if (!parsedUrl || !origin) {
@@ -70,7 +70,9 @@ export const getOpusPage = (
   }
 
   const assetRoot = execOn(assetRootRegex, content)?.[1]
-  const assetRootUrl = parseUrl(readLink(assetRoot === undefined ? undefined : `${assetRoot}/`))
+  const assetRootUrl = parseResolvedUrl(
+    readLink(assetRoot === undefined ? undefined : `${assetRoot}/`),
+  )
 
   if (!assetRootUrl || !isRootOfPage(assetRootUrl.href, parsedUrl.href)) {
     return

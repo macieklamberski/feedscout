@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, isHostOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, isHostOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { cocolog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -15,7 +15,7 @@ const getCocologPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): CocologPage | undefined => {
-  const parsedUrl = parseUrl(readLink('/'))
+  const parsedUrl = parseResolvedUrl(readLink('/'))
   // A nested label such as app.f.cocolog-nifty.com is a service host, never a blog.
   const urlPage = cocolog.pages.readUrl(url)
 
@@ -29,8 +29,8 @@ const getCocologPage = (
 
   // One account hosts several blogs, each under its own path, and the home page names only one
   // of them, in its feed links.
-  const readFeedBlog = (link: string | undefined): string | undefined => {
-    const feedUrl = parseUrl(link)
+  const readFeedBlog = (link: ResolvedUrl | undefined): string | undefined => {
+    const feedUrl = parseResolvedUrl(link)
 
     if (!feedUrl || !isHostOf(feedUrl, parsedUrl.hostname)) {
       return

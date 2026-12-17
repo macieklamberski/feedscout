@@ -84,6 +84,7 @@ export const getPlonePage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, { content }),
 ): PlonePage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
@@ -175,6 +176,7 @@ export const ploneHandler: PlatformHandler = {
     // The whole context path is the folder, so it is read as the site base and built as its path.
     const folder = plone.pages.readUrl(page.folderUrl, {
       isAnyHost: true,
+      // biome-ignore lint/plugin/noUrlHookBypass: The folder url is a link read through the url hooks with its trailing slash trimmed.
       base: parseUrl(page.folderUrl)?.pathname,
     })
 

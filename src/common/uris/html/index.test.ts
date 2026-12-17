@@ -698,6 +698,17 @@ describe('discoverUrisFromHtml', () => {
 
       expect(discoverUrisFromHtml(value, options)).toEqual(expected)
     })
+
+    it('should drop a link resolveUrlFn leaves relative', () => {
+      const value = '<a href="/feed.xml">RSS</a>'
+      const options: HtmlMethodOptions = {
+        ...defaultOptions,
+        baseUrl: 'https://example.com/page',
+        resolveUrlFn: (url) => url,
+      }
+
+      expect(discoverUrisFromHtml(value, options)).toHaveLength(0)
+    })
   })
 
   describe('edge cases', () => {

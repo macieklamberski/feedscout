@@ -1,4 +1,4 @@
-import { execOn, parseUrl } from 'trousse'
+import { execOn, parseResolvedUrl, parseUrl, type ResolvedUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -35,7 +35,7 @@ const getScriptSrc = (
   content: string | undefined,
   srcRegex: RegExp,
   readLink: ReadLinkFn,
-): string | undefined => {
+): ResolvedUrl | undefined => {
   const script = findElement(content, (element) => {
     return (
       element.name === 'script' && srcRegex.test(readLinkAttribute(element, 'src', readLink) ?? '')
@@ -89,7 +89,7 @@ const getVbulletin5Page = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): VbulletinPage | undefined => {
-  const rollupScriptUrl = parseUrl(getScriptSrc(content, rollupScriptRegex, readLink))
+  const rollupScriptUrl = parseResolvedUrl(getScriptSrc(content, rollupScriptRegex, readLink))
 
   if (!rollupScriptUrl) {
     return
@@ -117,7 +117,7 @@ const getVbulletin4Root = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): VbulletinRoot => {
-  const coreScriptUrl = parseUrl(getScriptSrc(content, coreScriptRegex, readLink))
+  const coreScriptUrl = parseResolvedUrl(getScriptSrc(content, coreScriptRegex, readLink))
   const coreScriptRoot = coreScriptUrl ? getRoot(coreScriptUrl, 'asset') : undefined
 
   if (coreScriptRoot) {
@@ -135,6 +135,7 @@ const getVbulletinPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): VbulletinPage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {

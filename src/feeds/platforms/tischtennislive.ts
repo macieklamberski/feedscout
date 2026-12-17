@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { tischtennislive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,9 +25,9 @@ export const getTischtennislivePage = (
     return
   }
 
-  const hostname = parseUrl(readLink('/'))?.hostname ?? ''
-  const readFeedLink = (href: string | undefined) => {
-    const linkUrl = parseUrl(href)
+  const hostname = parseResolvedUrl(readLink('/'))?.hostname ?? ''
+  const readFeedLink = (href: ResolvedUrl | undefined) => {
+    const linkUrl = parseResolvedUrl(href)
 
     if (!linkUrl || !isHostOf(linkUrl, hostname)) {
       return

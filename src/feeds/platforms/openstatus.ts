@@ -1,4 +1,4 @@
-import { parseUrl } from 'trousse'
+import { parseResolvedUrl } from 'trousse'
 import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -42,7 +42,7 @@ export const isOpenstatusPage = (
 
     return openstatus.pages.readUrl(href, { isAnyHost: true })?.key === 'summary'
   })
-  const summaryUrl = parseUrl(readLinkAttribute(summaryLink, 'href', readLink))
+  const summaryUrl = parseResolvedUrl(readLinkAttribute(summaryLink, 'href', readLink))
 
   if (!summaryUrl) {
     return false
