@@ -1,7 +1,7 @@
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString } from 'trousse'
 import { medium } from 'urlatlas'
-import { medium as mediumFavicons } from 'urlatlas/favicons'
+import { medium as mediumIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
 import { getResponseReadLink, getResponseText } from '../utils.js'
@@ -76,9 +76,9 @@ export const mediumEnricher: FaviconEnricher = async (ref, context) => {
     : undefined
 
   // Publications without a logo carry Medium's wordmark.
-  if (!imageUrl || mediumFavicons.readUrl(imageUrl)?.key === 'placeholder') {
+  if (!imageUrl || mediumIcons.readUrl(imageUrl)?.row.isPlaceholder) {
     return []
   }
 
-  return [mediumFavicons.getMainFaviconUrl(imageUrl) ?? imageUrl]
+  return [mediumIcons.getMainUrl(imageUrl) ?? imageUrl]
 }

@@ -1,5 +1,5 @@
 import { lemmy } from 'urlatlas'
-import { lemmy as lemmyFavicons } from 'urlatlas/favicons'
+import { lemmy as lemmyIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
@@ -51,7 +51,8 @@ export const lemmyEnricher: FaviconEnricher = async (ref, context) => {
 
   // The ref URL names the community or user, and the API answers on the page's own host.
   const values = lemmy.pages.readUrl(ref.url, { isAnyHost: true })?.values
-  const api = lemmyFavicons.getFaviconEntry('api', { values })
+  const api =
+    lemmyIcons.getIconEntry('community', values) ?? lemmyIcons.getIconEntry('user', values)
 
   if (!api) {
     return []

@@ -1,5 +1,5 @@
 import { reddit } from 'urlatlas'
-import { reddit as redditFavicons } from 'urlatlas/favicons'
+import { reddit as redditIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { parseRedditUrl } from '../../feeds/platforms/reddit.js'
 import type { FaviconEnricher } from '../types.js'
@@ -44,10 +44,10 @@ export const redditEnricher: FaviconEnricher = async (ref, context) => {
 
   const page = reddit.pages.readUrl(ref.url)
 
-  const api = redditFavicons.getFaviconEntry('api', {
-    values: page?.values,
-    rawValues: page?.rawValues,
-  })
+  const options = { rawValues: page?.rawValues }
+  const api =
+    redditIcons.getIconEntry('subreddit', page?.values, options) ??
+    redditIcons.getIconEntry('user', page?.values, options)
 
   if (!api) {
     return []
@@ -61,5 +61,5 @@ export const redditEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  return [redditFavicons.getMainFaviconUrl(icon) ?? icon]
+  return [redditIcons.getMainUrl(icon) ?? icon]
 }
