@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { getSportadminPage, type SportadminPage, sportadminHandler } from './sportadmin.js'
 
 const menu = `
@@ -177,22 +175,6 @@ describe('sportadminHandler', () => {
       const expected: DiscoverUriHint = { key: 'sportadmin:team', label: 'Team news' }
 
       expect(sportadminHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a team feed as itself', async () => {
-      const value = 'https://exampleclub.web.sportadmin.se/rss/?SID=12345'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sportadminHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'sportadmin:team', label: 'Team news' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

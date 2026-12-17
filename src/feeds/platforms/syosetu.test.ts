@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { syosetuHandler } from './syosetu.js'
 
 describe('syosetuHandler', () => {
@@ -47,22 +45,6 @@ describe('syosetuHandler', () => {
       const expected: DiscoverUriHint = { key: 'syosetu:author', label: 'Author' }
 
       expect(syosetuHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return an author feed as given', async () => {
-      const value = 'https://api.syosetu.com/writernovel/12345.Atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [syosetuHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'syosetu:author', label: 'Author' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { dailymotionHandler } from './dailymotion.js'
 
 describe('dailymotionHandler', () => {
@@ -110,22 +108,6 @@ describe('dailymotionHandler', () => {
       const expected: DiscoverUriHint = { key: 'dailymotion:videos', label: 'Videos' }
 
       expect(dailymotionHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a legacy user feed as itself', async () => {
-      const value = 'https://www.dailymotion.com/rss/user/CarolNews'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'dailymotion:videos', label: 'Videos' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [dailymotionHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

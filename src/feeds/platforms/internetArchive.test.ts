@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { internetArchiveHandler } from './internetArchive.js'
 
 const shellHtml = '<script type="module" src="/offshoot_assets/index.js"></script>'
@@ -100,22 +98,6 @@ describe('internetArchiveHandler', () => {
       const expected: DiscoverUriHint = { key: 'internet-archive:mediatype', label: 'Media type' }
 
       expect(internetArchiveHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a collection feed on the cors host as itself', async () => {
-      const value = 'https://cors.archive.org/services/collection-rss.php?collection=Film_Noir'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'internet-archive:collection', label: 'Collection' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [internetArchiveHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

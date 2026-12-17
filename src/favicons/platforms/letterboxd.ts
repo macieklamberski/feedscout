@@ -1,6 +1,6 @@
 import { isLooseMatch } from 'trousse'
 import { letterboxd } from 'urlatlas'
-import { gravatar as gravatarFavicons, letterboxd as letterboxdFavicons } from 'urlatlas/favicons'
+import { gravatar as gravatarIcons, letterboxd as letterboxdIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findDescendant,
@@ -43,11 +43,11 @@ const getAvatarSrc = (
 
 // A Gravatar is upsized with a `default` that answers 404 when it is missing.
 const getLargeAvatarUri = (src: string): string | undefined => {
-  if (letterboxdFavicons.readUrl(src)?.key === 'placeholder') {
+  if (letterboxdIcons.readUrl(src)?.row.isPlaceholder) {
     return
   }
 
-  return letterboxdFavicons.getMainFaviconUrl(src) ?? gravatarFavicons.getMainFaviconUrl(src) ?? src
+  return letterboxdIcons.getMainUrl(src) ?? gravatarIcons.getMainUrl(src) ?? src
 }
 
 export const letterboxdHandler: PlatformHandler = {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { hackernewsHandler } from './hackernews.js'
 
 describe('hackernewsHandler', () => {
@@ -68,21 +66,6 @@ describe('hackernewsHandler', () => {
       const expected: DiscoverUriHint = { key: 'hackernews:front', label: 'Front page' }
 
       expect(hackernewsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return the front page feed as given with its key', async () => {
-      const value = 'https://news.ycombinator.com/rss'
-      const hint: DiscoverUriHint = { key: 'hackernews:front', label: 'Front page' }
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [hackernewsHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

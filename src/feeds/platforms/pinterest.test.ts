@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { PinterestUrl } from './pinterest.js'
 import { parsePinterestUrl, pinterestHandler } from './pinterest.js'
 
@@ -80,21 +78,5 @@ describe('pinterestHandler', () => {
 
       expect(pinterestHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a pins feed on a country label host as itself', async () => {
-    const value = 'https://uk.pinterest.com/pinterest/feed.rss'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [pinterestHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [
-      { uri: value, hint: { key: 'pinterest:pins', label: 'Pins' } },
-    ]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

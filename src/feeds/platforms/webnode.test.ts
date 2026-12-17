@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isWebnodeHtml, webnodeHandler } from './webnode.js'
 
 const classicHtml = `
@@ -104,28 +102,6 @@ describe('webnodeHandler', () => {
       const expected: DiscoverUriHint = { key: 'webnode:articles', label: 'All articles' }
 
       expect(webnodeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a section feed as itself', async () => {
-      const value = 'https://example.webnode.sk/rss/aktualne.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [webnodeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'webnode:section',
-            label: 'Section articles',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

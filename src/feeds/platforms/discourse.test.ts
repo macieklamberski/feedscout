@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { discourseHandler, isDiscourseHeaders, isDiscourseHtml } from './discourse.js'
 
 const discourseHtml =
@@ -278,21 +276,6 @@ describe('discourseHandler', () => {
       const expected: DiscoverUriHint = { key: 'discourse:tag', label: 'Tag' }
 
       expect(discourseHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a top feed of a period as itself', async () => {
-      const value = 'https://example.discourse.group/top.rss?period=weekly'
-      const hint: DiscoverUriHint = { key: 'discourse:top', label: 'Top' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [discourseHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,10 +1,8 @@
 import { isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { omeka } from 'urlatlas'
-import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  composeHint,
   defaultReadLink,
   type Element,
   findElement,
@@ -25,8 +23,6 @@ export type OmekaPage =
 
 type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
 type OmekaBrowseQuery = NonNullable<Extract<OmekaUrlPage, { key: 'browse' }>['values']['query']>
-
-const browseFormats = ['rss', 'atom'] as const
 
 const feeds = withHintLabels(omeka.feeds)
 
@@ -134,20 +130,13 @@ export const omekaHandler: PlatformHandler = {
 
     if (page.kind === 'browse') {
       const values = { base, query: page.query }
-      const entries: Array<DiscoverUriEntry> = []
 
-      for (const format of browseFormats) {
-        const uri = pageFeeds.getFeedUrl('items', { values, format })
-        // The table builds every browse feed as `items` and reads one with a filter as
-        // `filtered-items`.
-        const feedKey = omeka.feeds.readUrl(uri ?? '', { isAnyHost: true, base })?.key ?? 'items'
-
-        if (uri) {
-          entries.push({ uri, hint: composeHint(`omeka:${feedKey}`, format) })
-        }
-      }
-
-      return entries
+      return [
+        pageFeeds.getFeedEntry('filtered-items', { values, format: 'rss' }) ??
+          pageFeeds.getFeedEntry('items', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('filtered-items', { values, format: 'atom' }) ??
+          pageFeeds.getFeedEntry('items', { values, format: 'atom' }),
+      ]
     }
 
     if (page.kind === 'tag') {

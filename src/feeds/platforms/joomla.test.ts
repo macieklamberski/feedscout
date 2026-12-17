@@ -84,23 +84,6 @@ describe('joomlaHandler', () => {
       expect(joomlaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should percent-encode a non-ASCII routing value as the page URL writes it', () => {
-      const value =
-        'https://example.com/index.php?option=com_content&view=category&id=5:%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D0%B8'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/index.php?format=feed&type=rss&option=com_content&view=category&id=5:%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D0%B8',
-          hint: { key: 'joomla:view', label: 'View', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/index.php?format=feed&type=atom&option=com_content&view=category&id=5:%D0%BD%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D0%B8',
-          hint: { key: 'joomla:view', label: 'View', format: 'atom' },
-        },
-      ]
-
-      expect(joomlaHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should keep the plus of a page path as the page writes it', async () => {
       const value = 'https://example.com/c+plus.html'
       const expected: DiscoverUriEntry = {

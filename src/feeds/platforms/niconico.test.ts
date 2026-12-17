@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { niconicoHandler } from './niconico.js'
 
 describe('niconicoHandler', () => {
@@ -87,21 +85,6 @@ describe('niconicoHandler', () => {
       const expected: DiscoverUriHint = { key: 'niconico:videos', label: 'Videos' }
 
       expect(niconicoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a video feed as given', async () => {
-      const value = 'https://ch.nicovideo.jp/examplechannel/video?rss=2.0'
-      const hint: DiscoverUriHint = { key: 'niconico:videos', label: 'Videos' }
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [niconicoHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

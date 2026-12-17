@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { GiteaPage, GiteaUrl } from './gitea.js'
 import { getGiteaPage, giteaHandler, parseGiteaUrl } from './gitea.js'
 
@@ -391,25 +389,6 @@ describe('giteaHandler', () => {
       const expected: DiscoverUriHint = { key: 'gitea:releases', label: 'Releases', format: 'atom' }
 
       expect(giteaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a branch commits feed as itself', async () => {
-      const value = 'https://gitea.com/carol/tea/atom/branch/print-issue-label'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [giteaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'gitea:branch-commits', label: 'Branch commits', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

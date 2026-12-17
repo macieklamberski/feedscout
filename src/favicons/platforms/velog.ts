@@ -1,5 +1,5 @@
 import { isAnyOf } from 'trousse'
-import { velog as velogFavicons } from 'urlatlas/favicons'
+import { velog as velogIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 import { parseVelogUrl } from '../../feeds/platforms/velog.js'
@@ -11,11 +11,11 @@ const platform = 'velog'
 // Velog serves the raw upload, which is not always square, and shows a placeholder for every user
 // who has not uploaded an avatar.
 const getSquareAvatar = (image: string | undefined): string | undefined => {
-  if (!image || velogFavicons.readUrl(image)?.key === 'placeholder') {
+  if (!image || velogIcons.readUrl(image)?.row.isPlaceholder) {
     return
   }
 
-  return velogFavicons.getMainFaviconUrl(image) ?? image
+  return velogIcons.getMainUrl(image) ?? image
 }
 
 const findProfileImageUrl = (
@@ -60,7 +60,7 @@ export const velogEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = velogFavicons.getFaviconEntry('api', { values: { username: ref.id } })
+  const api = velogIcons.getIconEntry('user', { username: ref.id })
 
   if (!api) {
     return []

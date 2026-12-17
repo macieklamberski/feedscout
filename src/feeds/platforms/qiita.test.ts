@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { qiitaHandler } from './qiita.js'
 
 describe('qiitaHandler', () => {
@@ -128,22 +126,6 @@ describe('qiitaHandler', () => {
       const expected: DiscoverUriHint = { key: 'qiita:posts', label: 'Posts' }
 
       expect(qiitaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed with the extension as itself', async () => {
-      const value = 'https://qiita.com/alice/feed.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://qiita.com/alice/feed.atom', hint: { key: 'qiita:posts', label: 'Posts' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [qiitaHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

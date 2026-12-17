@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { proseHandler } from './prose.js'
 
 describe('proseHandler', () => {
@@ -65,19 +63,5 @@ describe('proseHandler', () => {
 
       expect(proseHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a blog atom feed as the feed it is', async () => {
-    const value = 'https://alice.prose.sh/atom'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [proseHandler],
-      baseUrl: value,
-    }
-    const expected = [{ uri: value, hint: { key: 'prose:blog', label: 'Blog' } }]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

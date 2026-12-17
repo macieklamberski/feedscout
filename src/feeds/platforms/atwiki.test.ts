@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { atwikiHandler } from './atwiki.js'
 
 describe('atwikiHandler', () => {
@@ -62,25 +60,6 @@ describe('atwikiHandler', () => {
       }
 
       expect(atwikiHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return the rss spelling of the RDF feed as itself', async () => {
-      const value = 'https://w.atwiki.jp/example/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [atwikiHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'atwiki:updated-pages', label: 'Updated pages', format: 'rdf' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

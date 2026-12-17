@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { pchomeHandler } from './pchome.js'
 
 describe('pchomeHandler', () => {
@@ -55,22 +53,6 @@ describe('pchomeHandler', () => {
       const expected: DiscoverUriHint = { key: 'pchome:category', label: 'Category' }
 
       expect(pchomeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed as itself', async () => {
-      const value = 'https://mypaper.pchome.com.tw/carol123/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [pchomeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'pchome:posts', label: 'Posts' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

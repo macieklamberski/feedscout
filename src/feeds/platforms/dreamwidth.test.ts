@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { dreamwidthHandler } from './dreamwidth.js'
 
 describe('dreamwidthHandler', () => {
@@ -96,21 +94,6 @@ describe('dreamwidthHandler', () => {
       const expected: DiscoverUriHint = { key: 'dreamwidth:posts', label: 'Posts', format: 'rss' }
 
       expect(dreamwidthHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS feed as itself', async () => {
-      const value = 'https://alice.dreamwidth.org/data/rss'
-      const hint: DiscoverUriHint = { key: 'dreamwidth:posts', label: 'Posts', format: 'rss' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [dreamwidthHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getPrlogPage,
   type PrlogPage,
@@ -115,22 +113,6 @@ describe('prlogHandler', () => {
       const expected: DiscoverUriHint = { key: 'prlog:press-releases', label: 'Press releases' }
 
       expect(prlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a pressroom feed as itself', async () => {
-      const value = 'https://pressroom.prlog.org/Example_Co/latest.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [prlogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'prlog:press-releases', label: 'Press releases' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

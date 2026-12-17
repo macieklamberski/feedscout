@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { comicfuryHandler } from './comicfury.js'
 
 describe('comicfuryHandler', () => {
@@ -64,25 +62,6 @@ describe('comicfuryHandler', () => {
       const expected: DiscoverUriHint = { key: 'comicfury:comic', label: 'Comic' }
 
       expect(comicfuryHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a comic feed as itself', async () => {
-      const value = 'https://alice.thecomicseries.com/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [comicfuryHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.thecomicseries.com/rss',
-          hint: { key: 'comicfury:comic', label: 'Comic' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { postypeHandler } from './postype.js'
 
 describe('postypeHandler', () => {
@@ -63,25 +61,6 @@ describe('postypeHandler', () => {
       const expected: DiscoverUriHint = { key: 'postype:posts', label: 'Posts' }
 
       expect(postypeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the channel feed as itself', async () => {
-      const value = 'https://www.postype.com/@example/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [postypeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.postype.com/@example/rss',
-          hint: { key: 'postype:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

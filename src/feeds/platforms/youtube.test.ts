@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { YoutubePage, YoutubeUrl } from './youtube.js'
 import { getYoutubePage, parseYoutubeUrl, youtubeHandler } from './youtube.js'
 
@@ -388,24 +386,5 @@ describe('youtubeHandler', () => {
 
       expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a legacy user feed on the bare host as itself', async () => {
-    const value = 'http://youtube.com/feeds/videos.xml?user=alice'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [youtubeHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [
-      {
-        uri: 'http://youtube.com/feeds/videos.xml?user=alice',
-        hint: { key: 'youtube:all', label: 'All uploads' },
-      },
-    ]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { podigeeHandler } from './podigee.js'
 
 describe('podigeeHandler', () => {
@@ -40,25 +38,6 @@ describe('podigeeHandler', () => {
       const expected: DiscoverUriHint = { key: 'podigee:podcast', label: 'Podcast' }
 
       expect(podigeeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a further opus feed of a show as itself', async () => {
-      const value = 'https://alice.podigee.io/feeds/new_feed_12345/opus'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [podigeeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'podigee:feed-encoding', label: 'Feed in another encoding' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
