@@ -346,8 +346,9 @@ const getRowTextRegex = (table: RowTable, key: string): RegExp | undefined => {
   return regex
 }
 
-// The page's href and src values as the reader returns them, the last page each reader read. A
-// value holding a percent escape is also kept decoded, as a table read decodes it.
+// The page's href and src values as the reader returns them and a URL parser spells them, the last
+// page each reader read. A value holding a percent escape is also kept decoded, as a table read
+// decodes it.
 const pageLinkTexts = new WeakMap<ReadLinkFn, { content: string; text: string }>()
 const linkAttributes = ['href', 'src']
 
@@ -363,11 +364,13 @@ const getPageLinkText = (content: string, readLink: ReadLinkFn): string => {
 
   for (const element of elements) {
     for (const attribute of linkAttributes) {
-      const link = readLinkAttribute(element, attribute, readLink)
+      const value = readLinkAttribute(element, attribute, readLink)
 
-      if (!link) {
+      if (!value) {
         continue
       }
+
+      const link = parseUrl(value)?.href ?? value
 
       links.push(link)
 
