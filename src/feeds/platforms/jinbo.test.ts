@@ -19,8 +19,8 @@ describe('jinboHandler', () => {
       expect(jinboHandler.resolve('https://example.com/alice')).toHaveLength(0)
     })
 
-    it('should return https posts and responses feeds for a blog', () => {
-      const value = 'http://blog.jinbo.net/alice'
+    it('should return the posts and responses feeds for a blog', () => {
+      const value = 'https://blog.jinbo.net/alice'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://blog.jinbo.net/alice/rss',
@@ -68,7 +68,7 @@ describe('jinboHandler', () => {
     })
 
     it('should return the responses feeds of a post first for a post page', () => {
-      const value = 'http://blog.jinbo.net/alice/123'
+      const value = 'https://blog.jinbo.net/alice/123'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://blog.jinbo.net/alice/rss/response/123',
