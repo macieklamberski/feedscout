@@ -300,6 +300,15 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, content)).toEqual(expected)
   })
 
+  it('should fall back to the default REST path for a relative REST URL', () => {
+    const value = 'https://example.com/'
+    const content =
+      '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"/api/server"}}}</script>'
+    const expected: DspacePage = { kind: 'home' }
+
+    expect(getDspacePage(value, content)).toEqual(expected)
+  })
+
   it('should fall back to the default REST path for a malformed transfer state', () => {
     const value = 'https://example.com/'
     const content = '<script id="dspace-angular-state">{"APP_CONFIG_STATE":</script>'
