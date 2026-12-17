@@ -1,5 +1,5 @@
 import { naverBlog } from 'urlatlas'
-import { naverBlog as naverBlogFavicons } from 'urlatlas/favicons'
+import { naverBlog as naverBlogIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -11,11 +11,11 @@ const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefi
   const image = getMetaLink(content, 'og:image', readLink)
 
   // A blog that does not exist carries a generic image.
-  if (!image || naverBlogFavicons.readUrl(image)?.key === 'placeholder') {
+  if (!image || naverBlogIcons.readUrl(image)?.row.isPlaceholder) {
     return
   }
 
-  return naverBlogFavicons.getMainFaviconUrl(image) ?? image
+  return naverBlogIcons.getMainUrl(image) ?? image
 }
 
 export const naverBlogHandler: PlatformHandler = {

@@ -1,6 +1,6 @@
-import { coerceArray, isAnyOf } from 'trousse'
+import { isAnyOf } from 'trousse'
 import { deviantart } from 'urlatlas'
-import { deviantart as deviantartFavicons } from 'urlatlas/favicons'
+import { deviantart as deviantartIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // The tag and daily deviation pages have no owner.
@@ -19,8 +19,6 @@ export const deviantartHandler: PlatformHandler = {
     }
 
     const values = { username: page.values.username }
-    const icons = deviantartFavicons.getFaviconSpellings('icon', { values })
-
-    return coerceArray(icons?.uri).map((uri) => ({ uri }))
+    return deviantartIcons.buildUrls('profile', values).map((uri) => ({ uri }))
   },
 }

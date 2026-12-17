@@ -1,4 +1,4 @@
-import { youtube as youtubeFavicons } from 'urlatlas/favicons'
+import { youtube as youtubeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
@@ -33,7 +33,7 @@ export const youtubeHandler: PlatformHandler = {
         return []
       }
 
-      return [{ uri: youtubeFavicons.getMainFaviconUrl(thumbnail) ?? thumbnail }]
+      return [{ uri: youtubeIcons.getMainUrl(thumbnail) ?? thumbnail }]
     }
 
     if (kind !== 'channel') {
@@ -46,6 +46,6 @@ export const youtubeHandler: PlatformHandler = {
       return []
     }
 
-    return [{ uri: youtubeFavicons.getMainFaviconUrl(avatar) ?? avatar }]
+    return [{ uri: youtubeIcons.getMainUrl(avatar) ?? avatar }]
   },
 }
