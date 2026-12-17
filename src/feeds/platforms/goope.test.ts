@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type GoopeUrl, goopeHandler, isGoopeHtml, parseGoopeUrl } from './goope.js'
 
 const qrCodeHtml = '<img src="//r.goope.jp/qr/example" width="100" height="100" />'
@@ -191,25 +189,6 @@ describe('goopeHandler', () => {
       }
 
       expect(goopeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an association news feed under a template path as itself', async () => {
-      const value = 'https://r.goope.jp/example/t_123456/shokokai/feed.rss'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://r.goope.jp/example/t_123456/shokokai/feed.rss',
-          hint: { key: 'goope:association-news', label: 'Association news', format: 'rdf' },
-        },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [goopeHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

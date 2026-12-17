@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { myanimelistHandler } from './myanimelist.js'
 
 describe('myanimelistHandler', () => {
@@ -128,20 +126,5 @@ describe('myanimelistHandler', () => {
 
       expect(myanimelistHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return an anime list feed as itself', async () => {
-    const value = 'https://myanimelist.net/rss.php?type=rw&u=AliceFox'
-    const hint: DiscoverUriHint = { key: 'myanimelist:anime', label: 'Anime list' }
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [myanimelistHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

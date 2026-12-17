@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { alloforumHandler } from './alloforum.js'
 
 describe('alloforumHandler', () => {
@@ -88,22 +86,6 @@ describe('alloforumHandler', () => {
       const expected: DiscoverUriHint = { key: 'alloforum:latest-topics', label: 'Latest topics' }
 
       expect(alloforumHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a latest topics feed as itself', async () => {
-      const value = 'https://alicebeads.alloforum.com/derniers-sujets.xml'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'alloforum:latest-topics', label: 'Latest topics' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [alloforumHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

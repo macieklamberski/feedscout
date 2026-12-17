@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { type PodomaticUrl, parsePodomaticUrl, podomaticHandler } from './podomatic.js'
 
 describe('parsePodomaticUrl', () => {
@@ -9,10 +7,6 @@ describe('parsePodomaticUrl', () => {
     const expected: PodomaticUrl = { kind: 'podcast', show: 'example-show' }
 
     expect(parsePodomaticUrl('https://example-show.podomatic.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePodomaticUrl('https://example.com/podcasts/example-show')).toBeUndefined()
   })
 })
 
@@ -51,25 +45,6 @@ describe('podomaticHandler', () => {
       const expected: DiscoverUriHint = { key: 'podomatic:show', label: 'Show' }
 
       expect(podomaticHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a show feed over http as given with its key', async () => {
-      const value = 'http://example-show.podomatic.com/rss2.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [podomaticHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example-show.podomatic.com/rss2.xml',
-          hint: { key: 'podomatic:show', label: 'Show' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

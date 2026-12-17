@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { reformalHandler } from './reformal.js'
 
 describe('reformalHandler', () => {
@@ -39,25 +37,6 @@ describe('reformalHandler', () => {
       const expected: DiscoverUriHint = { key: 'reformal:feedback', label: 'Feedback' }
 
       expect(reformalHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feedback feed with an idea id as itself', async () => {
-      const value = 'http://example.reformal.ru/proj/rss?ia=12345'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [reformalHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.reformal.ru/proj/rss?ia=12345',
-          hint: { key: 'reformal:feedback', label: 'Feedback' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

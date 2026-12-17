@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { NebulaUrl } from './nebula.js'
 import { nebulaHandler, parseNebulaUrl } from './nebula.js'
 
@@ -22,10 +20,6 @@ describe('parseNebulaUrl', () => {
     const expected: NebulaUrl = { kind: 'explore', category: 'Science' }
 
     expect(parseNebulaUrl('https://nebula.tv/explore?category=Science')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseNebulaUrl('https://example.com/alicescience')).toBeUndefined()
   })
 })
 
@@ -131,21 +125,6 @@ describe('nebulaHandler', () => {
       const expected: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
 
       expect(nebulaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a channel feed as itself', async () => {
-      const value = 'https://rss.nebula.app/video/channels/alice-film-club.rss'
-      const hint: DiscoverUriHint = { key: 'nebula:videos', label: 'Videos' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [nebulaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

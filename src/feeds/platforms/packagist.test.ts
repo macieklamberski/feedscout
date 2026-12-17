@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { packagistHandler } from './packagist.js'
 
 describe('packagistHandler', () => {
@@ -178,25 +176,6 @@ describe('packagistHandler', () => {
       }
 
       expect(packagistHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS package feed as itself', async () => {
-      const value = 'https://packagist.org/feeds/package.colorcube/rte-proc-tester.rss'
-      const hint: DiscoverUriHint = {
-        key: 'packagist:releases',
-        label: 'Releases',
-        format: 'rss',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [packagistHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

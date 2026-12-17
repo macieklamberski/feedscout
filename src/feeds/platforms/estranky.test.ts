@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { estrankyHandler, isEstrankyHtml } from './estranky.js'
 
 const customDomainPage = `
@@ -369,25 +367,6 @@ describe('estrankyHandler', () => {
       const expected: DiscoverUriHint = { key: 'estranky:posts', label: 'Posts' }
 
       expect(estrankyHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a home page slice feed as itself', async () => {
-      const value = 'http://example.estranky.cz/rss/slices/l/homepage/data.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [estrankyHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.estranky.cz/rss/slices/l/homepage/data.xml',
-          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

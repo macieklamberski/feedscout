@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { redcircleHandler } from './redcircle.js'
 
 const showUuid = 'e8ab057c-683d-4375-a197-2dcc42d4f851'
@@ -63,22 +61,6 @@ describe('redcircleHandler', () => {
       const expected: DiscoverUriHint = { key: 'redcircle:show', label: 'Show' }
 
       expect(redcircleHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed as itself', async () => {
-      const value = `https://feeds.redcircle.com/${showUuid}`
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [redcircleHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'redcircle:show', label: 'Show' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

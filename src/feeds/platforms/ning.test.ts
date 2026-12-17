@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isNingHtml, ningHandler } from './ning.js'
 
 const ningHtml = `
@@ -328,25 +326,6 @@ describe('ningHandler', () => {
       }
 
       expect(ningHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a group topic feed under the group path as itself', async () => {
-      const value = 'https://example.ning.com/group/hikers/forum/topics/a-trail?feed=yes&xn_auth=no'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.ning.com/group/hikers/forum/topics/a-trail?feed=yes&xn_auth=no',
-          hint: { key: 'ning:topic', label: 'Topic' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ningHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

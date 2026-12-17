@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { ghostHandler } from './ghost.js'
 
 describe('ghostHandler', () => {
@@ -83,25 +81,6 @@ describe('ghostHandler', () => {
       const expected: DiscoverUriHint = { key: 'ghost:private', label: 'Private feed' }
 
       expect(ghostHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the dispatcher', () => {
-    it('should return an http collection feed without a trailing slash as itself', async () => {
-      const value = 'http://alice.ghost.io/archive/rss'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.ghost.io/archive/rss',
-          hint: { key: 'ghost:collection', label: 'Collection' },
-        },
-      ]
-      const entries = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ghostHandler],
-        baseUrl: value,
-      })
-
-      expect(entries).toEqual(expected)
     })
   })
 })

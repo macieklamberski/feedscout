@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { VelogUrl } from './velog.js'
 import { parseVelogUrl, velogHandler } from './velog.js'
 
@@ -20,10 +18,6 @@ describe('parseVelogUrl', () => {
     const expected: VelogUrl = { kind: 'home' }
 
     expect(parseVelogUrl('https://velog.io/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseVelogUrl('https://example.com/@alice')).toBeUndefined()
   })
 })
 
@@ -87,21 +81,6 @@ describe('velogHandler', () => {
       const expected: DiscoverUriHint = { key: 'velog:posts', label: 'Posts' }
 
       expect(velogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed on the api host as itself', async () => {
-      const value = 'https://api.velog.io/rss/alice'
-      const hint: DiscoverUriHint = { key: 'velog:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [velogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

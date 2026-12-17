@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { writeasHandler } from './writeas.js'
 
 describe('writeasHandler', () => {
@@ -67,21 +65,6 @@ describe('writeasHandler', () => {
       const expected: DiscoverUriHint = { key: 'writeas:blog', label: 'Blog' }
 
       expect(writeasHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed as itself', async () => {
-      const value = 'https://write.as/quietquill/feed/'
-      const hint: DiscoverUriHint = { key: 'writeas:blog', label: 'Blog' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [writeasHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

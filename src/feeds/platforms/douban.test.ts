@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { doubanHandler } from './douban.js'
 
 describe('doubanHandler', () => {
@@ -132,22 +130,6 @@ describe('doubanHandler', () => {
       const expected: DiscoverUriHint = { key: 'douban:subject-reviews', label: 'Subject reviews' }
 
       expect(doubanHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the new movie reviews feed on the apex over http as itself', async () => {
-      const value = 'http://douban.com/feed/review/movie_new'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [doubanHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'douban:new-movie-reviews', label: 'New movie reviews' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

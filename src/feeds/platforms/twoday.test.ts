@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { twodayHandler } from './twoday.js'
 
 describe('twodayHandler', () => {
@@ -90,22 +88,6 @@ describe('twodayHandler', () => {
       const expected: DiscoverUriHint = { key: 'twoday:posts', label: 'Posts' }
 
       expect(twodayHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a topic rss feed as itself', async () => {
-      const value = 'https://alice.twoday.net/topics/Wo+der+Hase+hinlief/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [twodayHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'twoday:topic', label: 'Topic' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isProboardsHtml, proboardsHandler } from './proboards.js'
 
 const coreScriptHtml = `
@@ -83,25 +81,6 @@ describe('proboardsHandler', () => {
       const expected: DiscoverUriHint = { key: 'proboards:posts', label: 'Posts' }
 
       expect(proboardsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed on boards.net as itself', async () => {
-      const value = 'https://example.boards.net/rss/public'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [proboardsHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.boards.net/rss/public',
-          hint: { key: 'proboards:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

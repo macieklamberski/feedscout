@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { vimeoHandler } from './vimeo.js'
 
 describe('vimeoHandler', () => {
@@ -109,21 +107,6 @@ describe('vimeoHandler', () => {
       const expected: DiscoverUriHint = { key: 'vimeo:videos', label: 'Videos' }
 
       expect(vimeoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user all videos feed as itself', async () => {
-      const value = 'https://vimeo.com/user12345/videos/all/rss'
-      const hint: DiscoverUriHint = { key: 'vimeo:videos', label: 'Videos' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [vimeoHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

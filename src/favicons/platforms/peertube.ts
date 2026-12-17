@@ -1,6 +1,6 @@
 import { isNonEmptyString } from 'trousse'
 import { peertube } from 'urlatlas'
-import { peertube as peertubeFavicons } from 'urlatlas/favicons'
+import { peertube as peertubeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
@@ -49,7 +49,7 @@ export const peertubeHandler: PlatformHandler = {
       return [{ platform, id, url }]
     }
 
-    return [{ uri: peertubeFavicons.getMainFaviconUrl(ogImage, { isAnyHost: true }) ?? ogImage }]
+    return [{ uri: peertubeIcons.getMainUrl(ogImage, { isAnyHost: true }) ?? ogImage }]
   },
 }
 
@@ -69,11 +69,7 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const api = peertubeFavicons.getFaviconEntry('api', {
-    values: page.values,
-    rawValues: page.rawValues,
-    variant: page.key,
-  })
+  const api = peertubeIcons.getIconEntry(page.key, page.values, { rawValues: page.rawValues })
   const [pointer] = api?.pointers ?? []
 
   if (!api || !pointer) {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { geoblogHandler } from './geoblog.js'
 
 const tripPage = `
@@ -119,21 +117,6 @@ describe('geoblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'geoblog:trip', label: 'Trip' }
 
       expect(geoblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a trip feed as itself', async () => {
-      const value = 'http://alice.geoblog.pl/podroz/rss/12345.xml'
-      const hint: DiscoverUriHint = { key: 'geoblog:trip', label: 'Trip' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [geoblogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

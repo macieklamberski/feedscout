@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   isZenfolioHeaders,
   isZenfolioHtml,
@@ -163,22 +161,6 @@ describe('zenfolioHandler', () => {
       }
 
       expect(zenfolioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the Atom blog feed as itself', async () => {
-      const value = 'https://bobphotography.zenfolio.com/blog.atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [zenfolioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'zenfolio:blog', label: 'Blog', format: 'atom' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

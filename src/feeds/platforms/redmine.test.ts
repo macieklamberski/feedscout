@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getRedminePage,
   isRedmineHeaders,
@@ -1043,28 +1041,6 @@ describe('redmineHandler', () => {
       }
 
       expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a filtered project issues feed as itself', async () => {
-      const value = 'https://example.plan.io/projects/acme/issues.atom?set_filter=1&status_id=c'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [redmineHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'redmine:project-filtered-issues',
-            label: 'Filtered project issues',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

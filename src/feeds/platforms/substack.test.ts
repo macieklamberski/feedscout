@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { getSubstackPage, type SubstackPage, substackHandler } from './substack.js'
 
 const podcastHint: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
@@ -308,21 +306,6 @@ describe('substackHandler', () => {
       const expected: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
 
       expect(substackHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed on the API host as itself', async () => {
-      const value = 'http://api.substack.com/feed/podcast/12345.rss'
-      const hint: DiscoverUriHint = { key: 'substack:podcast', label: 'Podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [substackHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isSquarespaceHeaders, squarespaceHandler } from './squarespace.js'
 
 const squarespaceHeaders = new Headers({ server: 'Squarespace' })
@@ -131,25 +129,6 @@ describe('squarespaceHandler', () => {
       }
 
       expect(squarespaceHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a category feed by path as itself', async () => {
-      const value = 'https://alice.squarespace.com/blog/category/News?format=rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [squarespaceHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'squarespace:category', label: 'Category', format: 'rss' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

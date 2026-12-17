@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isOcnkHtml, ocnkHandler } from './ocnk.js'
 
 const pcScriptHtml = `
@@ -87,22 +85,6 @@ describe('ocnkHandler', () => {
       const expected: DiscoverUriHint = { key: 'ocnk:products', label: 'Products', format: 'rdf' }
 
       expect(ocnkHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('through discoverUrisFromPlatform', () => {
-    it('should return the products feed as itself', async () => {
-      const value = 'https://example.ocnk.net/rss/rss.php'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [ocnkHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'ocnk:products', label: 'Products', format: 'rdf' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

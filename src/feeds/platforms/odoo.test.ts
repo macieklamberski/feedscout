@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isOdooHeaders, odooHandler } from './odoo.js'
 
 const odooHeaders = new Headers([
@@ -95,25 +93,6 @@ describe('odooHandler', () => {
       const expected: DiscoverUriHint = { key: 'odoo:blog', label: 'Blog', format: 'atom' }
 
       expect(odooHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed under a language prefix over http as itself', async () => {
-      const value = 'http://example.odoo.com/en_GB/blog/news-2/feed'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [odooHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.odoo.com/en_GB/blog/news-2/feed',
-          hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

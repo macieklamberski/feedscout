@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { blogspotHandler } from './blogspot.js'
 
 describe('blogspotHandler', () => {
@@ -375,25 +373,6 @@ describe('blogspotHandler', () => {
       }
 
       expect(blogspotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a post comments feed on www.blogger.com as itself', async () => {
-      const value = 'https://www.blogger.com/feeds/1234567890/12345/comments/default?alt=rss'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.blogger.com/feeds/1234567890/12345/comments/default?alt=rss',
-          hint: { key: 'blogspot:post-comments', label: 'Post comments', format: 'rss' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [blogspotHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

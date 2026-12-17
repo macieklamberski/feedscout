@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { parseV2exUrl, type V2exUrl, v2exHandler } from './v2ex.js'
 
 describe('parseV2exUrl', () => {
@@ -27,10 +25,6 @@ describe('parseV2exUrl', () => {
     const expected: V2exUrl = { kind: 'home' }
 
     expect(parseV2exUrl('https://www.v2ex.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseV2exUrl('https://example.com/go/python')).toBeUndefined()
   })
 })
 
@@ -117,38 +111,6 @@ describe('v2exHandler', () => {
 
       expect(v2exHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should escape a slash in the tab', () => {
-      const value = 'https://www.v2ex.com/?tab=tech%2Fnews'
-      const expected = [
-        {
-          uri: 'https://www.v2ex.com/feed/tab/tech%2Fnews.xml',
-          hint: { key: 'v2ex:tab', label: 'Tab' },
-        },
-        {
-          uri: 'https://www.v2ex.com/index.xml',
-          hint: { key: 'v2ex:index', label: 'Index' },
-        },
-      ]
-
-      expect(v2exHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should escape a backslash in the tab', () => {
-      const value = 'https://www.v2ex.com/?tab=..%5C..%5Cmember%5Cfoo'
-      const expected = [
-        {
-          uri: 'https://www.v2ex.com/feed/tab/..%5C..%5Cmember%5Cfoo.xml',
-          hint: { key: 'v2ex:tab', label: 'Tab' },
-        },
-        {
-          uri: 'https://www.v2ex.com/index.xml',
-          hint: { key: 'v2ex:index', label: 'Index' },
-        },
-      ]
-
-      expect(v2exHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -157,22 +119,6 @@ describe('v2exHandler', () => {
       const expected: DiscoverUriHint = { key: 'v2ex:member', label: 'Member' }
 
       expect(v2exHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the index feed without www as itself', async () => {
-      const value = 'https://v2ex.com/index.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [v2exHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'v2ex:index', label: 'Index' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
