@@ -1,5 +1,5 @@
 import { bluesky } from 'urlatlas'
-import { bluesky as blueskyFavicons } from 'urlatlas/favicons'
+import { bluesky as blueskyIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
@@ -27,7 +27,7 @@ export const blueskyEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = blueskyFavicons.getFaviconEntry('api', { values: { handle: ref.id } })
+  const api = blueskyIcons.getIconEntry('profile', { handle: ref.id })
 
   if (!api) {
     return []

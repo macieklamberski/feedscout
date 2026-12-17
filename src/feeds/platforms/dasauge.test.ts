@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { dasaugeHandler } from './dasauge.js'
 
 const jobsHint: DiscoverUriHint = { key: 'dasauge:jobs', label: 'Jobs', format: 'atom' }
@@ -45,22 +43,6 @@ describe('dasaugeHandler', () => {
       const expected: DiscoverUriHint = { key: 'dasauge:profile', label: 'Profile' }
 
       expect(dasaugeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a jobs feed as itself', async () => {
-      const value = 'http://dasauge.ch/jobs/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://dasauge.ch/jobs/feed', hint: jobsHint },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [dasaugeHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

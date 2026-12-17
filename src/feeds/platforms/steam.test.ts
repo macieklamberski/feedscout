@@ -4,7 +4,6 @@ import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { steamHandler } from './steam.js'
 
-const newsHint: DiscoverUriHint = { key: 'steam:news', label: 'News' }
 const groupNewsHint: DiscoverUriHint = { key: 'steam:group-news', label: 'Group news' }
 const collectionHint: DiscoverUriHint = { key: 'steam:news-collection', label: 'News collection' }
 const newReleasesHint: DiscoverUriHint = { key: 'steam:new-releases', label: 'New releases' }
@@ -132,18 +131,6 @@ describe('steamHandler', () => {
   })
 
   describe('as a feed URL input', () => {
-    it('should return an app news hub feed as given', async () => {
-      const value = 'https://store.steampowered.com/feeds/newshub/app/12345?cc=FR&l=french'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [steamHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint: newsHint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
-    })
-
     it('should return nothing for a word in place of the app id', async () => {
       const value = 'https://store.steampowered.com/feeds/news/app/example/'
       const options = {

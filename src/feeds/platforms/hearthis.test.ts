@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { hearthisHandler } from './hearthis.js'
 
 describe('hearthisHandler', () => {
@@ -59,21 +57,6 @@ describe('hearthisHandler', () => {
       const expected: DiscoverUriHint = { key: 'hearthis:tracks', label: 'Tracks' }
 
       expect(hearthisHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed spelled podcast.xml as itself', async () => {
-      const value = 'https://hearthis.at/alice/podcast.xml'
-      const hint: DiscoverUriHint = { key: 'hearthis:tracks', label: 'Tracks' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [hearthisHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

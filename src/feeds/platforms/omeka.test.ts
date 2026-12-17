@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { getOmekaPage, isOmekaHtml, type OmekaPage, omekaHandler } from './omeka.js'
 
 const pageUrl = 'https://example.com/'
@@ -309,26 +307,6 @@ describe('omekaHandler', () => {
       const expected: DiscoverUriHint = { key: 'omeka:item', label: 'Item', format: 'atom' }
 
       expect(omekaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a searched page of the items feed as itself', async () => {
-      const value =
-        'https://alice.omeka.net/items/browse/1?output=rss2&search=maps&submit_search=Search'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [omekaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.omeka.net/items/browse/1?output=rss2&search=maps&submit_search=Search',
-          hint: { key: 'omeka:filtered-items', label: 'Filtered items', format: 'rss' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

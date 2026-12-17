@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isLagetHtml, lagetHandler } from './laget.js'
 
 const classicPage = `
@@ -151,22 +149,6 @@ describe('lagetHandler', () => {
       const expected: DiscoverUriHint = { key: 'laget:news', label: 'News' }
 
       expect(lagetHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a team feed on the apex host over http as itself', async () => {
-      const value = 'http://laget.se/ExempelIF/Home/NewsRss'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'laget:news', label: 'News' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [lagetHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

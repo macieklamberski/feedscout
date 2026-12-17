@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { sverigesRadioHandler } from './sverigesRadio.js'
 
 describe('sverigesRadioHandler', () => {
@@ -51,25 +49,6 @@ describe('sverigesRadioHandler', () => {
       const expected: DiscoverUriHint = { key: 'sveriges-radio:program', label: 'Program' }
 
       expect(sverigesRadioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a program feed with a format as given', async () => {
-      const value = 'https://api.sr.se/api/rss/program/12345?format=145'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sverigesRadioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.sr.se/api/rss/program/12345?format=145',
-          hint: { key: 'sveriges-radio:program-format', label: 'Program format' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

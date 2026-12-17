@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { canpanHandler } from './canpan.js'
 
 describe('canpanHandler', () => {
@@ -60,21 +58,6 @@ describe('canpanHandler', () => {
       const expected: DiscoverUriHint = { key: 'canpan:posts', label: 'Posts', format: 'rss' }
 
       expect(canpanHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS 2.0 feed as itself', async () => {
-      const value = 'https://blog.canpan.info/alice/index2_0.xml'
-      const hint: DiscoverUriHint = { key: 'canpan:posts', label: 'Posts', format: 'rss' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [canpanHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

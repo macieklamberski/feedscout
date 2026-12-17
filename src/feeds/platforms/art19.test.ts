@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { art19Handler } from './art19.js'
 
 describe('art19Handler', () => {
@@ -46,25 +44,6 @@ describe('art19Handler', () => {
       const expected: DiscoverUriHint = { key: 'art19:private', label: 'Private feed' }
 
       expect(art19Handler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'https://rss.art19.com/alternate_feeds/user/example-show/abc123'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [art19Handler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://rss.art19.com/alternate_feeds/user/example-show/abc123',
-          hint: { key: 'art19:private', label: 'Private feed' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

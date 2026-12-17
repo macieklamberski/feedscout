@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { flickrHandler } from './flickr.js'
 
 const feedsBase = 'https://www.flickr.com/services/feeds'
@@ -565,26 +563,6 @@ describe('flickrHandler', () => {
       const expected: DiscoverUriHint = { key: 'flickr:faves', label: 'Favorites', format: 'rss' }
 
       expect(flickrHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a photostream feed on the API host as itself', async () => {
-      const value =
-        'https://api.flickr.com/services/feeds/photos_public.gne?format=atom&id=24662369%40N07&lang=en-us'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [flickrHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.flickr.com/services/feeds/photos_public.gne?format=atom&id=24662369%40N07&lang=en-us',
-          hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

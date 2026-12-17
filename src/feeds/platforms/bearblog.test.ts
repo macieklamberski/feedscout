@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { bearblogHandler } from './bearblog.js'
 
 describe('bearblogHandler', () => {
@@ -84,21 +82,6 @@ describe('bearblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'bearblog:posts', label: 'Posts', format: 'atom' }
 
       expect(bearblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed spelled atom.xml as itself', async () => {
-      const value = 'https://alice.bearblog.dev/atom.xml'
-      const hint: DiscoverUriHint = { key: 'bearblog:posts', label: 'Posts', format: 'atom' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [bearblogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

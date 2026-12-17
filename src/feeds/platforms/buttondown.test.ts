@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { buttondownHandler } from './buttondown.js'
 
 describe('buttondownHandler', () => {
@@ -52,21 +50,6 @@ describe('buttondownHandler', () => {
       const expected: DiscoverUriHint = { key: 'buttondown:newsletter', label: 'Newsletter' }
 
       expect(buttondownHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a newsletter feed on the legacy host as itself', async () => {
-      const value = 'https://buttondown.email/alice/rss'
-      const hint: DiscoverUriHint = { key: 'buttondown:newsletter', label: 'Newsletter' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [buttondownHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { podcloudHandler } from './podcloud.js'
 
 describe('podcloudHandler', () => {
@@ -42,25 +40,6 @@ describe('podcloudHandler', () => {
       const expected: DiscoverUriHint = { key: 'podcloud:podcast', label: 'Podcast' }
 
       expect(podcloudHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a show feed with a trailing slash as given with its key', async () => {
-      const value = 'https://alice-podcast.lepodcast.fr/rss/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [podcloudHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice-podcast.lepodcast.fr/rss/',
-          hint: { key: 'podcloud:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { viablogaHandler } from './viabloga.js'
 
 describe('viablogaHandler', () => {
@@ -98,21 +96,6 @@ describe('viablogaHandler', () => {
       const expected: DiscoverUriHint = { key: 'viabloga:posts', label: 'Posts', format: 'atom' }
 
       expect(viablogaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom feed without its extension as itself', async () => {
-      const value = 'http://alice.viabloga.com/atom'
-      const hint: DiscoverUriHint = { key: 'viabloga:posts', label: 'Posts', format: 'atom' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [viablogaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

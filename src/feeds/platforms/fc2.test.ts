@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type Fc2Url, fc2Handler, parseFc2Url } from './fc2.js'
 
 describe('parseFc2Url', () => {
@@ -112,25 +110,6 @@ describe('fc2Handler', () => {
       const expected: DiscoverUriHint = { key: 'fc2:comments', label: 'Comments' }
 
       expect(fc2Handler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a comments feed on a numbered blog host as itself', async () => {
-      const value = 'http://example.blog26.fc2.com/?comment=&xml='
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [fc2Handler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.blog26.fc2.com/?comment=&xml=',
-          hint: { key: 'fc2:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

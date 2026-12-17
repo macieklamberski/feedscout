@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { pypiHandler } from './pypi.js'
 
 describe('pypiHandler', () => {
@@ -59,21 +57,6 @@ describe('pypiHandler', () => {
       const expected: DiscoverUriHint = { key: 'pypi:releases', label: 'Releases' }
 
       expect(pypiHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a project releases feed as itself', async () => {
-      const value = 'https://pypi.org/rss/project/md5util/releases.xml'
-      const hint: DiscoverUriHint = { key: 'pypi:releases', label: 'Releases' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [pypiHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

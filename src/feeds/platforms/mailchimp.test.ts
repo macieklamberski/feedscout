@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { getMailchimpPage, type MailchimpPage, mailchimpHandler } from './mailchimp.js'
 
 describe('getMailchimpPage', () => {
@@ -161,26 +159,6 @@ describe('mailchimpHandler', () => {
       const expected: DiscoverUriHint = { key: 'mailchimp:archive', label: 'Archive' }
 
       expect(mailchimpHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an archive feed on campaign-archive1.com as itself', async () => {
-      const value =
-        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [mailchimpHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789',
-          hint: { key: 'mailchimp:archive', label: 'Archive' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

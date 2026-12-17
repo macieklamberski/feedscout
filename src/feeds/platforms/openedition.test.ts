@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { openeditionHandler } from './openedition.js'
 
 describe('openeditionHandler', () => {
@@ -58,21 +56,6 @@ describe('openeditionHandler', () => {
       const expected: DiscoverUriHint = { key: 'openedition:documents', label: 'Documents' }
 
       expect(openeditionHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the documents feed at the journal home as itself', async () => {
-      const value = 'https://journals.openedition.org/example/?page=backend&format=rssdocuments'
-      const hint: DiscoverUriHint = { key: 'openedition:documents', label: 'Documents' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [openeditionHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

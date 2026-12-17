@@ -1,6 +1,6 @@
 import { isNonEmptyString, parseJson } from 'trousse'
 import { note } from 'urlatlas'
-import { note as noteFavicons } from 'urlatlas/favicons'
+import { note as noteIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -63,10 +63,11 @@ export const noteEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = noteFavicons.getFaviconEntry('api', {
-    values: { username: ref.id },
-    rawValues: note.pages.readUrl(ref.url)?.rawValues,
-  })
+  const api = noteIcons.getIconEntry(
+    'user',
+    { username: ref.id },
+    { rawValues: note.pages.readUrl(ref.url)?.rawValues },
+  )
 
   if (!api) {
     return []

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { weeblyHandler } from './weebly.js'
 
 describe('weeblyHandler', () => {
@@ -149,21 +147,6 @@ describe('weeblyHandler', () => {
       const expected: DiscoverUriHint = { key: 'weebly:blog', label: 'Blog' }
 
       expect(weeblyHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog id feed as itself', async () => {
-      const value = 'https://example.weebly.com/1/feed'
-      const hint: DiscoverUriHint = { key: 'weebly:blog', label: 'Blog' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [weeblyHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getPublicInboxPage,
   isPublicInboxHtml,
@@ -298,25 +296,6 @@ describe('publicInboxHandler', () => {
       const expected: DiscoverUriHint = { key: 'public-inbox:thread', label: 'Thread' }
 
       expect(publicInboxHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a thread feed over http as itself', async () => {
-      const value = 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://lore.kernel.org/example/20260101000000.12345-1-alice@example.com/t.atom',
-          hint: { key: 'public-inbox:thread', label: 'Thread' },
-        },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [publicInboxHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

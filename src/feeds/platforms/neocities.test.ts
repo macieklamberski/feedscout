@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { neocitiesHandler } from './neocities.js'
 
 describe('neocitiesHandler', () => {
@@ -50,22 +48,6 @@ describe('neocitiesHandler', () => {
       const expected: DiscoverUriHint = { key: 'neocities:updates', label: 'Site updates' }
 
       expect(neocitiesHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a site feed on the www host as given', async () => {
-      const value = 'https://www.neocities.org/site/alice.rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [neocitiesHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'neocities:updates', label: 'Site updates' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

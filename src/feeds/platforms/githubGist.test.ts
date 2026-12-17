@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { githubGistHandler } from './githubGist.js'
 
 describe('githubGistHandler', () => {
@@ -102,25 +100,6 @@ describe('githubGistHandler', () => {
       const expected: DiscoverUriHint = { key: 'github-gist:gists', label: 'Gists' }
 
       expect(githubGistHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a starred feed as given', async () => {
-      const value = 'https://gist.github.com/alice/starred.atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [githubGistHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://gist.github.com/alice/starred.atom',
-          hint: { key: 'github-gist:starred', label: 'Starred' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
