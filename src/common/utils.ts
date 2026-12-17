@@ -269,10 +269,13 @@ const getParsedPage = (content: string): ParsedPage => {
   return lastParsedPage
 }
 
-// The single-slot cache would otherwise hold the last page's DOM until another page is parsed.
+// The page caches would otherwise hold the last page's DOM, reader and links until another page
+// is read.
 export const releaseParsedPage = (): void => {
   lastParsedContent = undefined
   lastParsedPage = undefined
+  lastReadLink = undefined
+  pageLinkTexts = new WeakMap()
 }
 
 // The scheme of a template, and its query and fragment.
@@ -349,7 +352,7 @@ const getRowTextRegex = (table: RowTable, key: string): RegExp | undefined => {
 // The page's href and src values as the reader returns them and a URL parser spells them, the last
 // page each reader read. A value holding a percent escape is also kept decoded, as a table read
 // decodes it.
-const pageLinkTexts = new WeakMap<ReadLinkFn, { content: string; text: string }>()
+let pageLinkTexts = new WeakMap<ReadLinkFn, { content: string; text: string }>()
 const linkAttributes = ['href', 'src']
 
 const getPageLinkText = (content: string, readLink: ReadLinkFn): string => {
