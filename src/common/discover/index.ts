@@ -34,6 +34,7 @@ import {
 } from './utils.js'
 
 const keepHttpUrl: ResolveUrlFn = (url) => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The HTML method's resolve step keeps an http link its own hooks already answered.
   if (!isHttpUrl(url)) {
     return
   }
@@ -175,6 +176,7 @@ const runDiscover = async <TValid>(
     )
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
+    // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the caller's resolveSiteUrlFn, which may name any scheme.
     if (siteUrl && isHttpUrl(siteUrl)) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
 

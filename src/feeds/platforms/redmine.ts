@@ -6,7 +6,7 @@ import {
   isAnyOf,
   isPresent,
   isString,
-  parseUrl,
+  parseResolvedUrl,
 } from 'trousse'
 import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
@@ -78,7 +78,7 @@ const getBase = (content: string | undefined, readLink: ReadLinkFn): Array<strin
 
   const homeUrl = readLinkAttribute(homeLink, 'href', readLink) ?? readLink('/')
 
-  return getPathSegments(parseUrl(homeUrl) ?? '')
+  return getPathSegments(parseResolvedUrl(homeUrl) ?? '')
 }
 
 const readRevisionsRepository = (

@@ -1,4 +1,4 @@
-import { isHostOf, parseUrl } from 'trousse'
+import { isHostOf, parseResolvedUrl } from 'trousse'
 import { weebly } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,7 +20,7 @@ export const getWeeblyPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): WeeblyPage | undefined => {
-  const parsedUrl = parseUrl(readLink('/'))
+  const parsedUrl = parseResolvedUrl(readLink('/'))
 
   if (!parsedUrl) {
     return
@@ -47,7 +47,7 @@ export const getWeeblyPage = (
 
   // A page link is one segment with an optional .html, as `/newsletter.html` or `/newsletter`.
   for (const anchor of anchors) {
-    const target = parseUrl(readLinkAttribute(anchor, 'href', readLink))
+    const target = parseResolvedUrl(readLinkAttribute(anchor, 'href', readLink))
 
     if (!target || !isHostOf(target, parsedUrl.hostname)) {
       continue

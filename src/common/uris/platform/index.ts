@@ -3,7 +3,7 @@ import {
   isPresent,
   type NormalizeOptions,
   normalizeUrl,
-  parseUrl,
+  parseMatchedUrl,
   stripWww,
 } from 'trousse'
 import { composeDiscoverUrlHooks } from '../../discover/defaults.js'
@@ -81,6 +81,7 @@ export const discoverUrisFromPlatform = async (
   const refs: Array<DiscoverRef> = []
 
   // Host checks pass a `foo://` URL on a platform host, whose empty pathname no handler expects.
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url, checked before any handler reads it.
   if (!isHttpUrl(baseUrl)) {
     return entries
   }
@@ -102,12 +103,13 @@ export const discoverUrisFromPlatform = async (
 
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
+  // biome-ignore lint/plugin/noUrlHookBypass: The requested url is the caller's own url, checked before the hooks read it.
   if (requestedUrl && isHttpUrl(requestedUrl)) {
     const requestedPageUrl = readPageUrl(requestedUrl)
     const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
     const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
-    const requestedHost = parseUrl(requestedPageUrl)?.hostname
-    const fetchedHost = parseUrl(fetchedPageUrl)?.hostname
+    const requestedHost = parseMatchedUrl(requestedPageUrl)?.hostname
+    const fetchedHost = parseMatchedUrl(fetchedPageUrl)?.hostname
 
     // A site that moved to another host still answers its old feed URLs with entries that
     // stopped the day it moved.
