@@ -18,7 +18,7 @@ import {
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: author, category, comments, post-comments, posts, tag.
-// Handler adds formats for: author (rdf), category (atom, rdf), comments (atom), post-comments (atom), posts (atom, rdf), tag (atom, rdf).
+// Handler adds formats for: author (atom, rdf), category (atom, rdf), comments (atom), post-comments (atom), posts (atom, rdf), tag (atom, rdf).
 
 export type WordpressFeedKey = Parameters<typeof wordpress.feeds.getFeedEntry>[0]
 

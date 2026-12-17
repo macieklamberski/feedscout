@@ -13,7 +13,9 @@ import {
 } from '../../common/utils.js'
 import { isForumotionHtml } from './forumotion.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: active-topics, forum, forums, news, site, topic.
+// Handler needed for: new-topics.
 
 export type PhpbbPage = {
   scheme: string

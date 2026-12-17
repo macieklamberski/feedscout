@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: comments, search.
+// Generic finds: comments.
 // Handler needed for: list, news.
 
 const ownFeeds = withHintLabels(koha.feeds)
