@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, parseUrl, trimString } from 'trousse'
+import { anyWordMatchesAnyOf, parseUrl } from 'trousse'
 import { plone } from 'urlatlas'
 import {
   type PlatformSite,
@@ -94,7 +94,7 @@ export const getPlonePage = (
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
   // The `<base>` the reader accepted is the context. A refused or empty base names the page url,
   // view name and query included, which is no context.
-  const hasBaseHref = trimString(findBaseElement(content)?.attribs.href) !== undefined
+  const hasBaseHref = readLinkAttribute(findBaseElement(content), 'href', readLink) !== undefined
   const baseUrl = hasBaseHref ? readBaseUrl(readLink, content) : undefined
   const contextUrl = (readLinkAttribute(body, 'data-base-url', readLink) ?? baseUrl)?.replace(
     trailingSlashRegex,
