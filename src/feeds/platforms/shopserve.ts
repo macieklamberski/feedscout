@@ -6,6 +6,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -33,6 +34,10 @@ export const isShopserveHtml = (
   url: string,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): boolean => {
+  if (!hasRowText(content, readLink, shopserve.pages, 'asset')) {
+    return false
+  }
+
   const pageOrigin = getOrigin(readLink('/'))
   const element = findElement(content, (element) => {
     return (

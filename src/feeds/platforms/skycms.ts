@@ -7,6 +7,7 @@ import {
   getCookieNames,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -28,6 +29,10 @@ export const isSkycmsHeaders = (headers: Headers): boolean => {
 // The bulletin template loads its icons from `/cms/public/image/default/bip_v{n}/`, or from
 // `/clients/cms_{client}/image/default/bip/` when branded, so the marker holds without headers.
 export const isSkycmsHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, skycms.pages, 'template')) {
+    return false
+  }
+
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&

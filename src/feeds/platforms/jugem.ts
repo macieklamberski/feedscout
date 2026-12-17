@@ -7,6 +7,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -34,6 +35,10 @@ const isJugemAsset = (assetUrl: string | undefined): boolean => {
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
 // its relative path, on a custom domain too. A blog page sits at the host root.
 export const isJugemHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, jugem.pages, 'asset')) {
+    return false
+  }
+
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
       return isJugemAsset(readLinkAttribute(element, 'href', readLink))

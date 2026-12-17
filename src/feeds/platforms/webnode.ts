@@ -6,6 +6,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -19,6 +20,10 @@ const feeds = withHintLabels(webnode.feeds)
 // The classic editor loads its client script from this host on every page. Webnode 2 pages load
 // none of it and serve no feeds.
 export const isWebnodeHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, webnode.pages, 'client')) {
+    return false
+  }
+
   const script = findElement(content, (element) => {
     const src = readLinkAttribute(element, 'src', readLink)
 

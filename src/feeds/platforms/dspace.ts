@@ -16,6 +16,7 @@ import {
   getScriptText,
   hasElementWithId,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -90,18 +91,20 @@ export const isLegacyDspaceHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const stylesheet = findElement(content, (element) => {
-    if (element.name !== 'link') {
-      return false
+  if (hasRowText(content, readLink, dspace.pages, 'asset')) {
+    const stylesheet = findElement(content, (element) => {
+      if (element.name !== 'link') {
+        return false
+      }
+
+      const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
+
+      return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
+    })
+
+    if (stylesheet) {
+      return true
     }
-
-    const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
-
-    return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
-  })
-
-  if (stylesheet) {
-    return true
   }
 
   return generatorRegex.test(getMetaContent(content, 'generator') ?? '')

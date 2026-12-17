@@ -8,6 +8,7 @@ import {
   findElement,
   getReadLink,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -48,6 +49,10 @@ const readAsset = (element: Element, readLink: ReadLinkFn): OmekaUrlPage | undef
 }
 
 const findAsset = (content: string | undefined, readLink: ReadLinkFn): OmekaUrlPage | undefined => {
+  if (!hasRowText(content, readLink, omeka.pages, 'asset')) {
+    return
+  }
+
   const element = findElement(content, (element) => {
     return readAsset(element, readLink) !== undefined
   })

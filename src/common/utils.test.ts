@@ -23,6 +23,7 @@ import {
   hasElementWithId,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   isOfAllowedMimeType,
   isRootOfPage,
   matchesAnyOfLinkSelectors,
@@ -1024,6 +1025,112 @@ describe('releaseParsedPage', () => {
   })
 })
 
+describe('hasRowText', () => {
+  const table = {
+    rows: [
+      { key: 'asset', main: '{scheme}://{host}{/base*}/user/themes{/tail*}' },
+      {
+        key: 'asset',
+        main: '{scheme}://{host}/app/main.js',
+        aliases: ['https://cdn.example.net/{file}'],
+      },
+      { key: 'site', main: '{scheme}://{host}{/tail*}' },
+    ],
+  }
+  const readLink = createReadLink('https://example.com/blog/', undefined)
+
+  it('should return true for a page that holds the fixed text of a row of the key', () => {
+    const value = '<link href="/user/themes/quark/css/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written in another case', () => {
+    const value = '<link href="/USER/THEMES/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written with a run of slashes', () => {
+    const value = '<link href="/user//themes/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds the words of the fixed text apart', () => {
+    const value = '<link href="/user/plugins/themes/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for the fixed host of an alias', () => {
+    const value = '<script src="https://CDN.example.net/app.js"></script>'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds none of the fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for a key whose row writes no fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'site')).toBe(true)
+  })
+
+  it('should return true for a key with no rows', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'missing')).toBe(true)
+  })
+
+  it('should return true for a link a url hook rewrites into a url of the key', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+    const rewriteLink: ResolveUrlFn = () => {
+      return 'https://example.com/user/themes/quark/site.css'
+    }
+
+    const rewritingReadLink = createReadLink('https://example.com/', rewriteLink)
+
+    expect(hasRowText(value, rewritingReadLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for fixed text outside a link', () => {
+    const value = '<p>Files live in /user/themes/quark.</p><link href="/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for fixed text written with a percent escape', () => {
+    const value = '<link href="/user/%74hemes/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should read each link of a page once for every key tested', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet"><script src="/app.js"></script>'
+    const values: Array<string> = []
+    const recordLink: ResolveUrlFn = (url, base) => {
+      values.push(url)
+
+      return resolveUrl(url, base)
+    }
+    const recordingReadLink = createReadLink('https://example.com/', recordLink)
+
+    hasRowText(value, recordingReadLink, table, 'asset')
+    hasRowText(value, recordingReadLink, table, 'asset')
+
+    expect(values).toEqual(['/assets/site.css', '/app.js'])
+  })
+
+  it('should return false for no content', () => {
+    expect(hasRowText(undefined, readLink, table, 'asset')).toBe(false)
+  })
+})
+
 describe('findElement', () => {
   it('should return the first element passing the test', () => {
     const value = `
@@ -1409,6 +1516,42 @@ describe('getReadLink', () => {
   it('should read against the page url when the context holds no reader', () => {
     const value = getReadLink('https://example.com/alice/', undefined)
     const expected = 'https://example.com/alice/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should return one reader for every call on the same page and hook', () => {
+    const first = getReadLink('https://example.com/alice/', undefined)
+    const second = getReadLink('https://example.com/alice/', undefined)
+
+    expect(second).toBe(first)
+  })
+
+  it('should read through a hook passed after a call on the same page without one', () => {
+    const rewriteLink: ResolveUrlFn = () => {
+      return 'https://example.org/mirror/feed.xml'
+    }
+    getReadLink('https://example.com/alice/', undefined)
+    const value = getReadLink('https://example.com/alice/', { resolveUrlFn: rewriteLink })
+    const expected = 'https://example.org/mirror/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against a page url that differs from the last call', () => {
+    getReadLink('https://example.com/alice/', undefined)
+    const value = getReadLink('https://example.com/bob/', undefined)
+    const expected = 'https://example.com/bob/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against the base href of a page content that differs from the last call', () => {
+    getReadLink('https://example.com/alice/', { content: '<base href="https://example.org/a/">' })
+    const value = getReadLink('https://example.com/alice/', {
+      content: '<base href="https://example.org/b/">',
+    })
+    const expected = 'https://example.org/b/feed.xml'
 
     expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
