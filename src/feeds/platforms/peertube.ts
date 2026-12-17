@@ -1,4 +1,4 @@
-import { getOrigin, includesAnyOf, parseUrl } from 'trousse'
+import { getOrigin, includesAnyOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { peertube } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -21,10 +21,10 @@ export const isPeertubeHeaders = (headers: Headers): boolean => {
 }
 
 const readPodcastFeedId = (
-  href: string | undefined,
+  href: ResolvedUrl | undefined,
   pageOrigin: string | undefined,
 ): string | undefined => {
-  const feedUrl = parseUrl(href)
+  const feedUrl = parseResolvedUrl(href)
 
   if (!feedUrl || feedUrl.origin !== pageOrigin) {
     return

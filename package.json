@@ -83,7 +83,7 @@
     "@types/bun": "^1.4.5",
     "@types/http-link-header": "^1.0.7",
     "feedsmith": "^3.1.0",
-    "kvalita": "^1.50.0",
+    "kvalita": "^1.53.0",
     "ogier": "^1.8.1",
     "trousse": "^4.6.1",
     "tsdown": "0.23.10",

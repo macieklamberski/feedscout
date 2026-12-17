@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, isString, parseJson, parseUrl, stripWww } from 'trousse'
+import { anyWordMatchesAnyOf, isString, parseJson, parseResolvedUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -46,8 +46,8 @@ const getBlogBase = (
   })
   const linkUrl = readLinkAttribute(link, 'href', readLink)
   const feed = readFeedLink(linkUrl)
-  const feedUrl = parseUrl(linkUrl)
-  const pageUrl = parseUrl(readLink('/'))
+  const feedUrl = parseResolvedUrl(linkUrl)
+  const pageUrl = parseResolvedUrl(readLink('/'))
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return

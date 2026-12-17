@@ -69,6 +69,7 @@ type SitePages = {
 // The install root a page names, read by the platform's own pages table with its whole path as
 // the base.
 export const readPlatformSite = (pages: SitePages, url: string): PlatformSite | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const site = pages.readUrl(url, { isAnyHost: true, base: parseUrl(url)?.pathname })
 
   if (!site) {

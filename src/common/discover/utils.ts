@@ -150,6 +150,7 @@ const fileExtensionRegex = /\.([^./]+)$/
 
 // A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The uri is the answer of the method's resolve step, typed as a plain string.
   const pathname = parseUrl(uri)?.pathname ?? ''
   const extension = fileExtensionRegex.exec(pathname)?.[1]
 
