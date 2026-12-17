@@ -142,6 +142,13 @@ const readPageBaseHref = (
   return readLink(trimmed)
 }
 
+// Whether the page's first <base> has an empty href, which names the page itself.
+export const hasEmptyBaseHref = (content: string | undefined): boolean => {
+  const href = findBaseElement(content)?.attribs.href
+
+  return href !== undefined && !trimString(href)
+}
+
 // The page's <base href> the reader accepted, or undefined when it resolves against the page url.
 // A reader built without the page records no flag, so the page's markup decides.
 export const readBaseUrl = (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createPageReadLink, createReadLink } from '../../common/utils.js'
 import { getPlonePage, isPloneHtml, type PlonePage, ploneHandler } from './plone.js'
 
 const collectionHtml = `
@@ -274,6 +274,23 @@ describe('getPlonePage', () => {
     const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
 
     expect(getPlonePage(value, plone4FolderHtml, readLink)).toEqual(expected)
+  })
+
+  it('should return the context of a relative Plone 4 base whose doubled read the hooks refuse', () => {
+    const value = 'https://example.org/impact/view'
+    const content = plone4FolderHtml.replace(
+      '<base href="https://example.org/impact/events/" />',
+      '<base href="events/" />',
+    )
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      const resolvedUrl = new URL(url, baseUrl).href
+
+      return resolvedUrl.includes('/events/events/') ? undefined : resolvedUrl
+    }
+    const readLink = createPageReadLink(value, content, resolveUrlFn)
+    const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
+
+    expect(getPlonePage(value, content, readLink)).toEqual(expected)
   })
 
   it('should return undefined for a paginated listing under an empty Plone 4 base', () => {
