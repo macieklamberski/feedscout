@@ -311,6 +311,25 @@ describe('discoverHubs', () => {
   })
 
   describe('input normalization', () => {
+    it('should read an input object URL as the caller repairUrlFn gives it', async () => {
+      const value = {
+        url: 'https://old.example.com/feed',
+        content: '<link rel="hub" href="/hub"><link rel="self" href="/feed">',
+      }
+      const expected = [
+        {
+          hub: 'https://example.com/hub',
+          topic: 'https://example.com/feed',
+        },
+      ]
+      const hubs = await discoverHubs(value, {
+        methods: ['html'],
+        repairUrlFn: (url) => url.replace('old.example.com', 'example.com'),
+      })
+
+      expect(hubs).toEqual(expected)
+    })
+
     it('should work with input object containing headers', async () => {
       const headers = new Headers({
         link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed.xml>; rel="self"',

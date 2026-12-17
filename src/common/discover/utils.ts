@@ -6,6 +6,7 @@ import {
   genericHtmlMimeTypes,
   htmlMimeTypes,
   isAnyOf,
+  isNonEmptyString,
   isObject,
   isPresent,
   isRelation,
@@ -35,8 +36,23 @@ export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...generic
 
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
 // main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
+// A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
+const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
+  if (!repairUrlFn) {
+    return url
+  }
+
+  const repaired = repairUrlFn(url)
+
+  if (!isNonEmptyString(repaired)) {
+    return url
+  }
+
+  return repaired
+}
+
 export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
-  const url = resolveFeedScheme(repairUrlFn ? repairUrlFn(input) : input)
+  const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
 
   for (const platform of defaultPlatforms) {
     const mainUrl = platform.pages.getMainUrl(url)
@@ -56,8 +72,16 @@ export const normalizeInput = async (
   acceptHeader = htmlAcceptHeader,
   repairUrlFn?: RepairUrlFn,
 ): Promise<DiscoverInputObject> => {
+  // An object input brings its own page, so only its url goes through the caller's repair.
   if (isObject(input)) {
-    return input
+    if (!isString(input.url)) {
+      return input
+    }
+
+    return {
+      ...input,
+      url: repairInputUrl(input.url, repairUrlFn),
+    }
   }
 
   // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller

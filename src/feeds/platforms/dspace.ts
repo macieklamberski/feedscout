@@ -16,6 +16,7 @@ import {
   getScriptText,
   hasElementWithId,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -44,6 +45,7 @@ export type DspacePage =
 
 const transferStateEntityRegex = /&([aglqs]);/g
 const generatorRegex = /^DSpace\b/
+const hostUrlRegex = /^(?:[a-z][\d+.a-z-]*:|\/\/)/i
 
 // Angular before 16 escapes the transfer state with these entities, and later versions print JSON.
 const transferStateEntities: Record<string, string> = {
@@ -89,18 +91,20 @@ export const isLegacyDspaceHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const stylesheet = findElement(content, (element) => {
-    if (element.name !== 'link') {
-      return false
+  if (hasRowText(content, readLink, dspace.pages, 'asset')) {
+    const stylesheet = findElement(content, (element) => {
+      if (element.name !== 'link') {
+        return false
+      }
+
+      const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
+
+      return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
+    })
+
+    if (stylesheet) {
+      return true
     }
-
-    const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
-
-    return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
-  })
-
-  if (stylesheet) {
-    return true
   }
 
   return generatorRegex.test(getMetaContent(content, 'generator') ?? '')
@@ -175,7 +179,13 @@ const getRestSite = (
     return transferStateEntities[code] ?? entity
   })
   const value = parseJson<TransferState>(json)?.APP_CONFIG_STATE?.rest?.baseUrl
-  const baseUrl = isString(value) ? readLink(value) : undefined
+
+  // A REST url with no scheme and no host names no API host, so the page takes the default.
+  if (!isString(value) || !hostUrlRegex.test(value)) {
+    return
+  }
+
+  const baseUrl = readLink(value)
 
   if (!baseUrl) {
     return

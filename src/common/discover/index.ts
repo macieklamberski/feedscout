@@ -139,7 +139,10 @@ const runDiscover = async <TValid>(
     hasInputFetchFailed = true
     reportError(onError, error, context)
   }
-  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, onInputError)
+  // A string input is already repaired into requestedUrl, so only an object input is repaired here.
+  const sourceInput = requestedUrl
+    ? await normalizeInput(requestedUrl, fetchFn, onInputError)
+    : await normalizeInput(input, fetchFn, onInputError, htmlAcceptHeader, urlHooks.repairUrl)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })

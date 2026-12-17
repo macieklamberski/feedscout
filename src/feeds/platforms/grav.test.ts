@@ -24,6 +24,24 @@ describe('isGravHtml', () => {
     expect(isGravHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
+  it('should return true for a theme asset path with a dot segment', () => {
+    const value = '<link href="https://example.com/user/./themes/quark/css/theme.css">'
+
+    expect(isGravHtml(value)).toBe(true)
+  })
+
+  it('should return true for a theme asset path with a parent segment', () => {
+    const value = '<link href="https://example.com/user/quark/../themes/quark/css/theme.css">'
+
+    expect(isGravHtml(value)).toBe(true)
+  })
+
+  it('should return true for a theme asset path with an encoded dot segment', () => {
+    const value = '<link href="https://example.com/user/%2e/themes/quark/css/theme.css">'
+
+    expect(isGravHtml(value)).toBe(true)
+  })
+
   it('should return false for the theme path in prose', () => {
     const value = '<p>Drop the folder into /user/themes/ and enable it.</p>'
 

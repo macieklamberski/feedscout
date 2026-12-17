@@ -2,7 +2,13 @@ import { anyWordMatchesAnyOf, getOrigin } from 'trousse'
 import { gancio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -22,6 +28,13 @@ const getGancioPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): GancioPage | undefined => {
+  if (
+    !hasRowText(content, readLink, gancio.pages, 'stylesheet') ||
+    !hasRowText(content, readLink, gancio.pages, 'script')
+  ) {
+    return
+  }
+
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&

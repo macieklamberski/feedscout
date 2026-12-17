@@ -2,7 +2,13 @@ import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -27,6 +33,10 @@ const getCastopodPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): CastopodPage | undefined => {
+  if (!hasRowText(content, readLink, castopod.pages, 'colors')) {
+    return
+  }
+
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&

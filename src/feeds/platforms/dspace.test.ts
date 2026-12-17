@@ -199,6 +199,13 @@ describe('isLegacyDspaceHtml', () => {
     expect(isLegacyDspaceHtml(value)).toBe(false)
   })
 
+  it('should return false for the stylesheet path outside a link', () => {
+    const value = '<a href="/static/css/bootstrap/dspace-theme.css">Theme</a>'
+    const readLink = createReadLink('https://example.com/jspui/handle/123456789/2', undefined)
+
+    expect(isLegacyDspaceHtml(value, readLink)).toBe(false)
+  })
+
   it('should return false for an XMLUI page', () => {
     expect(isLegacyDspaceHtml(xmluiCommunityHtml)).toBe(false)
   })
@@ -295,6 +302,15 @@ describe('getDspacePage', () => {
     const value = 'https://example.com/'
     const content =
       '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"javascript:alert(1)"}}}</script>'
+    const expected: DspacePage = { kind: 'home' }
+
+    expect(getDspacePage(value, content)).toEqual(expected)
+  })
+
+  it('should fall back to the default REST path for a relative REST URL', () => {
+    const value = 'https://example.com/'
+    const content =
+      '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"/api/server"}}}</script>'
     const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)

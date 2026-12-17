@@ -22,6 +22,13 @@ describe('isWebnodeHtml', () => {
     expect(isWebnodeHtml(classicHtml)).toBe(true)
   })
 
+  it('should return true for the client script on a host with a port', () => {
+    const value =
+      '<script src="https://d11bh4d8fhuq47.cloudfront.net:443/_system/client/js/frontend.js"></script>'
+
+    expect(isWebnodeHtml(value)).toBe(true)
+  })
+
   it('should return false for a Webnode 2 page', () => {
     expect(isWebnodeHtml(webnode2Html)).toBe(false)
   })

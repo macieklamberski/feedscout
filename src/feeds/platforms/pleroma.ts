@@ -7,6 +7,7 @@ import {
   getReadLink,
   getScriptText,
   hasMarker,
+  hasRowText,
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
@@ -24,16 +25,18 @@ const feeds = withHintLabels(pleroma.feeds)
 // The frontend preloads its config from the API, and older releases inline that response in the
 // `initial-results` script, keyed by its path.
 export const isPleromaHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
-  const preload = findElement(content, (element) => {
-    const href = readLinkAttribute(element, 'href', readLink) ?? ''
+  if (hasRowText(content, readLink, pleroma.pages, 'api')) {
+    const preload = findElement(content, (element) => {
+      const href = readLinkAttribute(element, 'href', readLink) ?? ''
 
-    return (
-      element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
-    )
-  })
+      return (
+        element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
+      )
+    })
 
-  if (preload) {
-    return true
+    if (preload) {
+      return true
+    }
   }
 
   return getScriptText(content, 'initial-results')?.includes(`"${apiPath}`) ?? false

@@ -31,6 +31,18 @@ describe('isZenfolioHtml', () => {
     expect(isZenfolioHtml(value, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
+  it('should return true for a stylesheet on a host with a port', () => {
+    const value = '<link rel="stylesheet" href="https://cdn.zenfolio.com:8443/zf/css/layout.css">'
+
+    expect(isZenfolioHtml(value)).toBe(true)
+  })
+
+  it('should return true for a stylesheet on a host with a trailing dot', () => {
+    const value = '<link rel="stylesheet" href="https://cdn.zenfolio.com./zf/css/layout.css">'
+
+    expect(isZenfolioHtml(value)).toBe(true)
+  })
+
   it('should return false for the asset path in text', () => {
     expect(isZenfolioHtml('<p>https://cdn.zenfolio.com/zf/css/layout.css</p>')).toBe(false)
   })
