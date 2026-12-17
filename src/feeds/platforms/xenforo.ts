@@ -31,6 +31,7 @@ export const isXenforoHtml = (content: string): boolean => {
 const getConfigBase = (url: string, content: string | undefined): Array<string> => {
   const basePath = execOn(basePathRegex, content)?.groups?.basePath
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const pathname = parseUrl(url)?.pathname
 
   // The path counts only when it holds the page.

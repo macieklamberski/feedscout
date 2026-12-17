@@ -5,10 +5,12 @@ import {
   decodePercent,
   escapeRegex,
   isAnyOf,
+  isHttpUrl,
   isInteger,
   isString,
   parseJson,
   parseUrl,
+  type ResolvedUrl,
   startsWithAnyOf,
   stripWww,
 } from 'trousse'
@@ -29,7 +31,7 @@ export type PageMarkers = {
 
 // A link the page or a response writes, read against one base through the caller's url hooks.
 export type ReadLinkFn = {
-  (value: string | undefined): string | undefined
+  (value: string | undefined): ResolvedUrl | undefined
   baseUrl?: string // The url relative links resolve against
   pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
 }
@@ -61,8 +63,17 @@ export const repairAndResolveUrl = (
   url: string,
   baseUrl: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
-): string | undefined => {
-  return (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+): ResolvedUrl | undefined => {
+  const resolvedUrl = (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
+
+  // A caller's resolveUrlFn can answer with anything, such as a path it left relative.
+  // biome-ignore lint/plugin/noUrlHookBypass: The check reads the answer of the caller's composed repair and resolve.
+  if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
+    return
+  }
+
+  // biome-ignore lint/plugin/noResolvedUrlCast: The url is an absolute http url the caller's composed repair and resolve answered.
+  return resolvedUrl as ResolvedUrl
 }
 
 // The one reader a handler takes every link of its page or response through, so no link skips the
@@ -174,7 +185,7 @@ export const getReadLink = (
 
 // The page url the reader was built for, through its hooks, so a check that compares a link with
 // the page sees both sides rewritten alike. A <base href> moves where links resolve, not the page.
-export const readPageUrl = (url: string, readLink: ReadLinkFn): string | undefined => {
+export const readPageUrl = (url: string, readLink: ReadLinkFn): ResolvedUrl | undefined => {
   return readLink(readLink.pageUrl ?? readLink.baseUrl ?? url)
 }
 
@@ -182,7 +193,7 @@ export const readLinkAttribute = (
   element: Element | undefined,
   name: string,
   readLink: ReadLinkFn,
-): string | undefined => {
+): ResolvedUrl | undefined => {
   return readLink(element?.attribs[name])
 }
 
@@ -514,7 +525,9 @@ const trailingSlashRegex = /\/$/
 // A URL used as a marker names the site only on the page's own host and under a root that holds
 // the page.
 export const isRootOfPage = (rootUrl: string, url: string): boolean => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The root url is an origin or a link the caller read through the url hooks.
   const parsedRootUrl = parseUrl(rootUrl)
+  // biome-ignore lint/plugin/noUrlHookBypass: The url is a page url read through the url hooks, typed as a plain string.
   const parsedUrl = parseUrl(url)
 
   if (!parsedRootUrl || !parsedUrl) {
@@ -565,7 +578,7 @@ export const getMetaLink = (
   content: string,
   name: string,
   readLink: ReadLinkFn,
-): string | undefined => {
+): ResolvedUrl | undefined => {
   return readLink(getMetaContent(content, name))
 }
 

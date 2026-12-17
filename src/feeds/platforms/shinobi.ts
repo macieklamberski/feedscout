@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { getOrigin, parseResolvedUrl } from 'trousse'
 import { shinobi } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -27,7 +27,7 @@ export const isShinobiHtml = (
 
   const pageOrigin = getOrigin(readLink('/'))
   const logo = findElement(content, (element) => {
-    const src = parseUrl(readLinkAttribute(element, 'src', readLink))
+    const src = parseResolvedUrl(readLinkAttribute(element, 'src', readLink))
 
     return (
       element.name === 'img' &&

@@ -145,7 +145,7 @@ describe('getResponseReadLink', () => {
 
     const readLink = getResponseReadLink(response, {})
 
-    expect(readLink('/avatars/alice.png')).toBe(expected)
+    expect<string | undefined>(readLink('/avatars/alice.png')).toBe(expected)
   })
 
   it('should resolve through the caller resolveUrlFn', () => {
@@ -158,7 +158,7 @@ describe('getResponseReadLink', () => {
 
     const readLink = getResponseReadLink(response, { resolveUrlFn })
 
-    expect(readLink('/avatars/alice.png')).toBe(expected)
+    expect<string | undefined>(readLink('/avatars/alice.png')).toBe(expected)
   })
 
   it('should return undefined for a missing value', () => {

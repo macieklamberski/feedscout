@@ -1,4 +1,4 @@
-import { isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { isHostOrSubdomainOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { gcsWeb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -20,7 +20,10 @@ const domains = gcsWeb.hosts.tenant
 
 const feeds = withHintLabels(gcsWeb.feeds)
 
-const getAssetUrl = (element: Element | undefined, readLink: ReadLinkFn): string | undefined => {
+const getAssetUrl = (
+  element: Element | undefined,
+  readLink: ReadLinkFn,
+): ResolvedUrl | undefined => {
   return readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 }
 
@@ -38,7 +41,7 @@ export const isGcsWebPage = (
 
     return gcsWeb.pages.readUrl(elementUrl, { isAnyHost: true })?.key === 'asset'
   })
-  const assetUrl = parseUrl(getAssetUrl(asset, readLink))
+  const assetUrl = parseResolvedUrl(getAssetUrl(asset, readLink))
 
   if (!assetUrl) {
     return false

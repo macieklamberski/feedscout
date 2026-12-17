@@ -12,6 +12,7 @@ export const discoverUrisFromGuess = (options: GuessMethodOptions): Array<UriEnt
   const { baseUrl, uris, additionalBaseUrls = [], maxAncestorDepth = 0 } = options
 
   // Guesses live under the page's own origin, which a `file:` or `data:` page does not have.
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url, checked before any url is built on it.
   if (!isHttpUrl(baseUrl)) {
     return []
   }

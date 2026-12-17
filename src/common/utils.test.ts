@@ -625,7 +625,7 @@ describe('readPageUrl', () => {
     const value = readPageUrl('https://example.com/blog/a-post', readLink)
     const expected = 'https://example.com/blog/a-post'
 
-    expect(value).toBe(expected)
+    expect<string | undefined>(value).toBe(expected)
   })
 })
 
@@ -1471,7 +1471,7 @@ describe('createReadLink', () => {
     const readLink = createReadLink('https://example.com/blog/post', undefined)
     const expected = 'https://example.com/blog/feed.xml'
 
-    expect(readLink('feed.xml')).toBe(expected)
+    expect<string | undefined>(readLink('feed.xml')).toBe(expected)
   })
 
   it('should resolve through the caller resolveUrlFn', () => {
@@ -1481,7 +1481,14 @@ describe('createReadLink', () => {
     const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
     const expected = 'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Ffeed.xml'
 
-    expect(readLink('/feed.xml')).toBe(expected)
+    expect<string | undefined>(readLink('/feed.xml')).toBe(expected)
+  })
+
+  it('should return undefined for a relative link the caller resolveUrlFn leaves relative', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => url
+    const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
+
+    expect(readLink('/feed.xml')).toBeUndefined()
   })
 
   it('should return undefined for a missing link', () => {
@@ -1503,14 +1510,14 @@ describe('getReadLink', () => {
     const value = getReadLink('https://example.com/alice', { readLink })
     const expected = 'https://example.org/blog/feed.xml'
 
-    expect(value('feed.xml')).toBe(expected)
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
 
   it('should read against the page url when the context holds no reader', () => {
     const value = getReadLink('https://example.com/alice/', undefined)
     const expected = 'https://example.com/alice/feed.xml'
 
-    expect(value('feed.xml')).toBe(expected)
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
   })
 
   it('should return one reader for every call on the same page and hook', () => {
@@ -1556,7 +1563,7 @@ describe('readLinkAttribute', () => {
     const readLink = createReadLink('https://example.com/alice', undefined)
     const expected = 'https://example.com/avatars/alice.png'
 
-    expect(readLinkAttribute(value, 'src', readLink)).toBe(expected)
+    expect<string | undefined>(readLinkAttribute(value, 'src', readLink)).toBe(expected)
   })
 
   it('should return undefined for a missing element', () => {
@@ -1572,6 +1579,6 @@ describe('getMetaLink', () => {
     const readLink = createReadLink('https://example.com/alice', undefined)
     const expected = 'https://example.com/avatars/alice.png'
 
-    expect(getMetaLink(value, 'og:image', readLink)).toBe(expected)
+    expect<string | undefined>(getMetaLink(value, 'og:image', readLink)).toBe(expected)
   })
 })
