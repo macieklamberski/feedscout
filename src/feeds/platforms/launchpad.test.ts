@@ -21,11 +21,11 @@ describe('launchpadHandler', () => {
     it('should return the site announcements for the home page', () => {
       const expected = [
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -36,11 +36,11 @@ describe('launchpadHandler', () => {
     it('should return the site latest bugs for the bugs home page', () => {
       const expected = [
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
       ]
@@ -52,27 +52,27 @@ describe('launchpadHandler', () => {
       const value = 'https://launchpad.net/example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/example/announcements.atom',
+          uri: 'https://feeds.launchpad.net/example/announcements.atom',
           hint: { key: 'launchpad:project-announcements', label: 'Project announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/example/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/example/latest-bugs.atom',
           hint: { key: 'launchpad:project-bugs', label: 'Project latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/example/branches.atom',
+          uri: 'https://feeds.launchpad.net/example/branches.atom',
           hint: { key: 'launchpad:project-branches', label: 'Project branches' },
         },
         {
-          uri: 'http://feeds.launchpad.net/example/revisions.atom',
+          uri: 'https://feeds.launchpad.net/example/revisions.atom',
           hint: { key: 'launchpad:project-revisions', label: 'Project revisions' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -83,7 +83,7 @@ describe('launchpadHandler', () => {
     it('should keep the plus of a project as the page writes it', async () => {
       const value = 'https://launchpad.net/libstdc++'
       const expected: DiscoverUriEntry = {
-        uri: 'http://feeds.launchpad.net/libstdc++/announcements.atom',
+        uri: 'https://feeds.launchpad.net/libstdc++/announcements.atom',
         hint: { key: 'launchpad:project-announcements', label: 'Project announcements' },
       }
       const [announcementsFeed] = await launchpadHandler.resolve(value)
@@ -95,15 +95,15 @@ describe('launchpadHandler', () => {
       const value = 'https://bugs.launchpad.net/example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/example/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/example/latest-bugs.atom',
           hint: { key: 'launchpad:project-bugs', label: 'Project latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -115,19 +115,19 @@ describe('launchpadHandler', () => {
       const value = 'https://code.launchpad.net/example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/example/branches.atom',
+          uri: 'https://feeds.launchpad.net/example/branches.atom',
           hint: { key: 'launchpad:project-branches', label: 'Project branches' },
         },
         {
-          uri: 'http://feeds.launchpad.net/example/revisions.atom',
+          uri: 'https://feeds.launchpad.net/example/revisions.atom',
           hint: { key: 'launchpad:project-revisions', label: 'Project revisions' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -139,23 +139,23 @@ describe('launchpadHandler', () => {
       const value = 'https://launchpad.net/~example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/~example/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/~example/latest-bugs.atom',
           hint: { key: 'launchpad:person-bugs', label: 'Person latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/~example/branches.atom',
+          uri: 'https://feeds.launchpad.net/~example/branches.atom',
           hint: { key: 'launchpad:person-branches', label: 'Person branches' },
         },
         {
-          uri: 'http://feeds.launchpad.net/~example/revisions.atom',
+          uri: 'https://feeds.launchpad.net/~example/revisions.atom',
           hint: { key: 'launchpad:person-revisions', label: 'Person revisions' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -167,15 +167,15 @@ describe('launchpadHandler', () => {
       const value = 'https://bugs.launchpad.net/~example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/~example/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/~example/latest-bugs.atom',
           hint: { key: 'launchpad:person-bugs', label: 'Person latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -187,19 +187,19 @@ describe('launchpadHandler', () => {
       const value = 'https://code.launchpad.net/~example'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://feeds.launchpad.net/~example/branches.atom',
+          uri: 'https://feeds.launchpad.net/~example/branches.atom',
           hint: { key: 'launchpad:person-branches', label: 'Person branches' },
         },
         {
-          uri: 'http://feeds.launchpad.net/~example/revisions.atom',
+          uri: 'https://feeds.launchpad.net/~example/revisions.atom',
           hint: { key: 'launchpad:person-revisions', label: 'Person revisions' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -210,15 +210,15 @@ describe('launchpadHandler', () => {
     it('should return the bug feed for a bug page', () => {
       const expected = [
         {
-          uri: 'http://feeds.launchpad.net/bugs/123/bug.atom',
+          uri: 'https://feeds.launchpad.net/bugs/123/bug.atom',
           hint: { key: 'launchpad:bug', label: 'Bug' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -232,15 +232,15 @@ describe('launchpadHandler', () => {
       const value = 'https://bugs.launchpad.net/example/+source/package'
       const expected = [
         {
-          uri: 'http://feeds.launchpad.net/example/+source/package/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/example/+source/package/latest-bugs.atom',
           hint: { key: 'launchpad:package-bugs', label: 'Package latest bugs' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]
@@ -251,15 +251,15 @@ describe('launchpadHandler', () => {
     it('should return the branch feed for a Bazaar branch page', () => {
       const expected = [
         {
-          uri: 'http://feeds.launchpad.net/~example/project/trunk/branch.atom',
+          uri: 'https://feeds.launchpad.net/~example/project/trunk/branch.atom',
           hint: { key: 'launchpad:branch', label: 'Branch' },
         },
         {
-          uri: 'http://feeds.launchpad.net/announcements.atom',
+          uri: 'https://feeds.launchpad.net/announcements.atom',
           hint: { key: 'launchpad:announcements', label: 'Announcements' },
         },
         {
-          uri: 'http://feeds.launchpad.net/bugs/latest-bugs.atom',
+          uri: 'https://feeds.launchpad.net/bugs/latest-bugs.atom',
           hint: { key: 'launchpad:bugs', label: 'Latest bugs' },
         },
       ]

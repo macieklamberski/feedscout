@@ -117,7 +117,7 @@ describe('jugemHandler', () => {
       const value = 'https://jugem.jp/theme/c12/3456/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://jugem.jp/theme/c12/3456/rss',
+          uri: 'https://jugem.jp/theme/c12/3456/rss',
           hint: { key: 'jugem:theme', label: 'Theme', format: 'rdf' },
         },
       ]
