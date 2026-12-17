@@ -8,11 +8,12 @@ import {
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   type Element,
-  findBaseElement,
   findElement,
   getReadLink,
+  hasEmptyBaseHref,
   hasMarker,
   type ReadLinkFn,
+  readBaseUrl,
   readLinkAttribute,
 } from '../../common/utils.js'
 
@@ -91,14 +92,14 @@ export const getPlonePage = (
   }
 
   const body = findBody(content)
-  const baseElement = findBaseElement(content)
   const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
-  // The reader already resolves links against the `<base>`, so its base url is the context. A base
-  // the hooks refuse leaves the reader on the page url, which names no context.
-  const baseHref = readLinkAttribute(baseElement, 'href', readLink)
-  const contextUrl = (
-    readLinkAttribute(body, 'data-base-url', readLink) ?? (baseHref ? readLink.baseUrl : undefined)
-  )?.replace(trailingSlashRegex, '')
+  // The `<base>` the reader accepted is the context. A refused or empty base names the page url,
+  // view name and query included, which is no context.
+  const baseUrl = hasEmptyBaseHref(content) ? undefined : readBaseUrl(readLink, content)
+  const contextUrl = (readLinkAttribute(body, 'data-base-url', readLink) ?? baseUrl)?.replace(
+    trailingSlashRegex,
+    '',
+  )
 
   // An error page prints the portal type of the nearest existing context.
   if (anyWordMatchesAnyOf(body?.attribs.class ?? '', [errorTemplateRegex])) {
