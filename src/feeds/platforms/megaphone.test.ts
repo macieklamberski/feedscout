@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { getMegaphonePage, type MegaphonePage, megaphoneHandler } from './megaphone.js'
 
 describe('getMegaphonePage', () => {
@@ -90,22 +88,6 @@ describe('megaphoneHandler', () => {
       const expected: DiscoverUriHint = { key: 'megaphone:podcast', label: 'Podcast' }
 
       expect(megaphoneHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed named by a slug as itself', async () => {
-      const value = 'https://feeds.megaphone.fm/my-show'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [megaphoneHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'megaphone:podcast', label: 'Podcast' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

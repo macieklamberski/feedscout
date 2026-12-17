@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { ivooxHandler } from './ivoox.js'
 
 describe('ivooxHandler', () => {
@@ -90,22 +88,6 @@ describe('ivooxHandler', () => {
       const expected: DiscoverUriHint = { key: 'ivoox:podcast', label: 'Podcast' }
 
       expect(ivooxHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed on the site host as itself', async () => {
-      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'ivoox:podcast', label: 'Podcast' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ivooxHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

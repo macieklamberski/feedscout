@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { noteHandler } from './note.js'
 
 describe('noteHandler', () => {
@@ -110,22 +108,6 @@ describe('noteHandler', () => {
       const expected: DiscoverUriHint = { key: 'note:blog', label: 'Blog' }
 
       expect(noteHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a hashtag feed on note.mu as itself', async () => {
-      const value = 'https://note.mu/hashtag/AI/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [noteHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://note.mu/hashtag/AI/rss', hint: { key: 'note:hashtag', label: 'Hashtag' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

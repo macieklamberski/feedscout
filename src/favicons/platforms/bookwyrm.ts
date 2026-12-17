@@ -1,5 +1,5 @@
 import { bookwyrm } from 'urlatlas'
-import { bookwyrm as bookwyrmFavicons } from 'urlatlas/favicons'
+import { bookwyrm as bookwyrmIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findElement,
@@ -28,7 +28,7 @@ const findAvatarUrl = (content: string | undefined, readLink: ReadLinkFn): strin
 
 // Users who never uploaded an avatar get the instance's default one.
 const isPlaceholder = (image: string): boolean => {
-  return bookwyrmFavicons.readUrl(image, { isAnyHost: true })?.key === 'placeholder'
+  return bookwyrmIcons.readUrl(image, { isAnyHost: true })?.row.isPlaceholder === true
 }
 
 export const bookwyrmHandler: PlatformHandler = {
@@ -64,7 +64,7 @@ export const bookwyrmEnricher: FaviconEnricher = async (ref, context) => {
 
   const values = { username: ref.id }
   const rawValues = bookwyrm.pages.readUrl(ref.url, { isAnyHost: true })?.rawValues
-  const api = bookwyrmFavicons.forSite(ref.url)?.getFaviconEntry('api', { values, rawValues })
+  const api = bookwyrmIcons.forSite(ref.url)?.getIconEntry('profile', values, { rawValues })
 
   if (!api) {
     return

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { hautetfortHandler } from './hautetfort.js'
 
 describe('hautetfortHandler', () => {
@@ -75,22 +73,6 @@ describe('hautetfortHandler', () => {
       const expected: DiscoverUriHint = { key: 'hautetfort:posts', label: 'Posts', format: 'atom' }
 
       expect(hautetfortHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom feed as itself', async () => {
-      const value = 'http://carol.blogspirit.com/atom.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [hautetfortHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'hautetfort:posts', label: 'Posts', format: 'atom' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

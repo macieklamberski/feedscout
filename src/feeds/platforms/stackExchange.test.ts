@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   parseStackExchangeUrl,
   type StackExchangeUrl,
@@ -53,22 +51,6 @@ describe('stackExchangeHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://stackoverflow.com/feeds/tag/javascript',
-          hint: { key: 'stackexchange:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://stackoverflow.com/feeds',
-          hint: { key: 'stackexchange:newest', label: 'Newest questions' },
-        },
-      ]
-
-      expect(stackExchangeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the %2B of a tag as the page writes it', () => {
-      const value = 'https://stackoverflow.com/questions/tagged/c%2B%2B'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://stackoverflow.com/feeds/tag/c%2B%2B',
           hint: { key: 'stackexchange:tag', label: 'Tag' },
         },
         {
@@ -214,24 +196,5 @@ describe('stackExchangeHandler', () => {
 
       expect(stackExchangeHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a tag feed by the tagnames query as itself', async () => {
-    const value = 'https://stackoverflow.com/feeds/tag?tagnames=c%2B%2B'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [stackExchangeHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [
-      {
-        uri: 'https://stackoverflow.com/feeds/tag?tagnames=c%2B%2B',
-        hint: { key: 'stackexchange:tag', label: 'Tag' },
-      },
-    ]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

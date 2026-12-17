@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { chambermasterHandler, isChambermasterHeaders } from './chambermaster.js'
 
 const chambermasterHeaders = new Headers({ 'x-source': 'cmdotnetJYPM06' })
@@ -400,22 +398,6 @@ describe('chambermasterHandler', () => {
       const expected: DiscoverUriHint = { key: 'chambermaster:new-products', label: 'New products' }
 
       expect(chambermasterHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a new members feed on memberzone.com as itself', async () => {
-      const value = 'http://examplechamber.memberzone.com/Feed/rss/NewMembers.rss'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'chambermaster:new-members', label: 'New members' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [chambermasterHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

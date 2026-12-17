@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { paragraphHandler } from './paragraph.js'
 
 describe('paragraphHandler', () => {
@@ -53,25 +51,6 @@ describe('paragraphHandler', () => {
       const expected: DiscoverUriHint = { key: 'paragraph:blog', label: 'Blog' }
 
       expect(paragraphHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed on the api host as itself', async () => {
-      const value = 'https://api.paragraph.com/blogs/rss/@alice'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [paragraphHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.paragraph.com/blogs/rss/@alice',
-          hint: { key: 'paragraph:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

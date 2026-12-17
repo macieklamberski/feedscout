@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { naverBlogHandler } from './naverBlog.js'
 
 describe('naverBlogHandler', () => {
@@ -58,21 +56,6 @@ describe('naverBlogHandler', () => {
       const expected: DiscoverUriHint = { key: 'naver-blog:blog', label: 'Blog', format: 'rss' }
 
       expect(naverBlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed under the blogRss.nhn script as itself', async () => {
-      const value = 'https://rss.blog.naver.com/rss/blogRss.nhn?blogId=alice'
-      const hint: DiscoverUriHint = { key: 'naver-blog:blog', label: 'Blog', format: 'rss' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [naverBlogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

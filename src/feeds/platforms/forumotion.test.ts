@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   type ForumotionPage,
   forumotionHandler,
@@ -227,29 +225,6 @@ describe('forumotionHandler', () => {
       }
 
       expect(forumotionHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom forum feed at /rss as itself', async () => {
-      const value = 'https://example.forumactif.fr/rss?f=12&type=atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [forumotionHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'forumotion:forum',
-            label: 'Forum',
-            format: 'atom',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

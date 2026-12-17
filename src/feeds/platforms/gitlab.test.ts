@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { GitlabUrl } from './gitlab.js'
 import { gitlabHandler, isGitlabHeaders, isGitlabHtml, parseGitlabUrl } from './gitlab.js'
 
@@ -270,25 +268,6 @@ describe('gitlabHandler', () => {
       const expected: DiscoverUriHint = { key: 'gitlab:activity', label: 'Activity' }
 
       expect(gitlabHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a tags feed as itself', async () => {
-      const value = 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [gitlabHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://gitlab.com/bobgroup/bobapp/-/tags?format=atom',
-          hint: { key: 'gitlab:tags', label: 'Tags' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

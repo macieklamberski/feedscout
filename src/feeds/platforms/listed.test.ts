@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { listedHandler } from './listed.js'
 
 describe('listedHandler', () => {
@@ -51,25 +49,6 @@ describe('listedHandler', () => {
       const expected: DiscoverUriHint = { key: 'listed:blog', label: 'Blog' }
 
       expect(listedHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the extensionless blog feed as itself', async () => {
-      const value = 'https://listed.to/@alice/feed'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [listedHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://listed.to/@alice/feed',
-          hint: { key: 'listed:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

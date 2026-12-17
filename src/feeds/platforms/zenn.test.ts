@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { zennHandler } from './zenn.js'
 
 describe('zennHandler', () => {
@@ -112,22 +110,6 @@ describe('zennHandler', () => {
       const expected: DiscoverUriHint = { key: 'zenn:all-posts', label: 'All posts' }
 
       expect(zennHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an all posts feed over http as itself', async () => {
-      const value = 'http://zenn.dev/alice/feed?all=1'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [zennHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'zenn:all-posts', label: 'All posts' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

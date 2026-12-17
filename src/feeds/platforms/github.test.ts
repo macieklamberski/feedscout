@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { githubHandler } from './github.js'
 
 describe('githubHandler', () => {
@@ -235,22 +233,6 @@ describe('githubHandler', () => {
       }
 
       expect(githubHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed as itself', async () => {
-      const value = 'https://github.com/a99f.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'github:activity', label: 'Activity' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [githubHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

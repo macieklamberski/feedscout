@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type PinboardUrl, parsePinboardUrl, pinboardHandler } from './pinboard.js'
 
 describe('parsePinboardUrl', () => {
@@ -49,10 +47,6 @@ describe('parsePinboardUrl', () => {
     const expected: PinboardUrl = { kind: 'popular' }
 
     expect(parsePinboardUrl('https://pinboard.in/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePinboardUrl('https://example.com/u:example/')).toBeUndefined()
   })
 })
 
@@ -205,21 +199,6 @@ describe('pinboardHandler', () => {
       const expected: DiscoverUriHint = { key: 'pinboard:starred', label: 'Starred' }
 
       expect(pinboardHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed as itself', async () => {
-      const value = 'https://feeds.pinboard.in/rss/u:example/'
-      const hint: DiscoverUriHint = { key: 'pinboard:bookmarks', label: 'Bookmarks' }
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [pinboardHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

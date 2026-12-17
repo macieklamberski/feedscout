@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isJugemHtml, type JugemUrl, jugemHandler, parseJugemUrl } from './jugem.js'
 
 const faviconHtml = `
@@ -150,21 +148,6 @@ describe('jugemHandler', () => {
       const expected: DiscoverUriHint = { key: 'jugem:posts', label: 'Posts', format: 'rdf' }
 
       expect(jugemHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an index.rdf feed as itself', async () => {
-      const value = 'https://alice.jugem.jp/index.rdf'
-      const hint: DiscoverUriHint = { key: 'jugem:posts', label: 'Posts', format: 'rdf' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [jugemHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

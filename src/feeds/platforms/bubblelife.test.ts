@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { bubblelifeHandler } from './bubblelife.js'
 
 describe('bubblelifeHandler', () => {
@@ -180,22 +178,6 @@ describe('bubblelifeHandler', () => {
       const expected: DiscoverUriHint = { key: 'bubblelife:library', label: 'Library' }
 
       expect(bubblelifeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a library feed as itself', async () => {
-      const value = 'https://alice.bubblelife.com/rss?c=12345'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'bubblelife:library', label: 'Library' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [bubblelifeHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

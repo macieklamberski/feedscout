@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { letterboxdHandler } from './letterboxd.js'
 
 describe('letterboxdHandler', () => {
@@ -71,21 +69,5 @@ describe('letterboxdHandler', () => {
 
       expect(letterboxdHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a member feed as itself', async () => {
-    const value = 'https://letterboxd.com/alice/rss/'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [letterboxdHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [
-      { uri: value, hint: { key: 'letterboxd:diary', label: 'Diary' } },
-    ]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

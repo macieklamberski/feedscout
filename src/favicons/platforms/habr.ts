@@ -1,5 +1,5 @@
 import { habr } from 'urlatlas'
-import { habr as habrFavicons } from 'urlatlas/favicons'
+import { habr as habrIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findDescendant,
@@ -57,7 +57,7 @@ export const habrHandler: PlatformHandler = {
 
     const avatar = findAvatarUrl(content, cardClass, getReadLink(url, context))
 
-    if (!avatar || habrFavicons.readUrl(avatar)?.key === 'placeholder') {
+    if (!avatar || habrIcons.readUrl(avatar)?.row.isPlaceholder) {
       return []
     }
 

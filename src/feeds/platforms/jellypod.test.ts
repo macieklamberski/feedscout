@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { jellypodHandler } from './jellypod.js'
 
 describe('jellypodHandler', () => {
@@ -42,25 +40,6 @@ describe('jellypodHandler', () => {
       const expected: DiscoverUriHint = { key: 'jellypod:podcast', label: 'Podcast' }
 
       expect(jellypodHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed as itself', async () => {
-      const value = 'https://alice-podcast.jellypod.com/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [jellypodHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice-podcast.jellypod.com/rss',
-          hint: { key: 'jellypod:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

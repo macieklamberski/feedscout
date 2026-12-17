@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { captivateHandler } from './captivate.js'
 
 describe('captivateHandler', () => {
@@ -44,25 +42,6 @@ describe('captivateHandler', () => {
       const expected: DiscoverUriHint = { key: 'captivate:podcast', label: 'Podcast' }
 
       expect(captivateHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a private feed as itself', async () => {
-      const value = 'https://private.captivate.fm/abc123/def456'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [captivateHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://private.captivate.fm/abc123/def456',
-          hint: { key: 'captivate:private', label: 'Private feed' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

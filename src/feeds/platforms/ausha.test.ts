@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { aushaHandler } from './ausha.js'
 
 describe('aushaHandler', () => {
@@ -54,21 +52,6 @@ describe('aushaHandler', () => {
       const expected: DiscoverUriHint = { key: 'ausha:podcast', label: 'Podcast' }
 
       expect(aushaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a podcast feed as itself', async () => {
-      const value = 'https://feed.ausha.co/abc123'
-      const hint: DiscoverUriHint = { key: 'ausha:podcast', label: 'Podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [aushaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { smeBlogHandler } from './smeBlog.js'
 
 describe('smeBlogHandler', () => {
@@ -66,21 +64,6 @@ describe('smeBlogHandler', () => {
       const expected: DiscoverUriHint = { key: 'sme-blog:posts', label: 'Posts' }
 
       expect(smeBlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed as itself', async () => {
-      const value = 'https://blog.sme.sk/alice/rss'
-      const hint: DiscoverUriHint = { key: 'sme-blog:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [smeBlogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

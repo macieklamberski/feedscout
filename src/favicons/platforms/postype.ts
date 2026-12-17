@@ -1,5 +1,5 @@
 import { postype } from 'urlatlas'
-import { postype as postypeFavicons } from 'urlatlas/favicons'
+import { postype as postypeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -11,11 +11,11 @@ const platform = 'postype'
 const parseAvatar = (html: string, readLink: ReadLinkFn): string | undefined => {
   const image = getMetaLink(html, 'og:image', readLink)
 
-  if (!image || postypeFavicons.readUrl(image)?.key === 'placeholder') {
+  if (!image || postypeIcons.readUrl(image)?.row.isPlaceholder) {
     return
   }
 
-  return postypeFavicons.getMainFaviconUrl(image) ?? image
+  return postypeIcons.getMainUrl(image) ?? image
 }
 
 export const postypeHandler: PlatformHandler = {

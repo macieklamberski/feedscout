@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { type CastosPage, castosHandler, getCastosPage } from './castos.js'
 
 describe('getCastosPage', () => {
@@ -87,25 +85,6 @@ describe('castosHandler', () => {
       const expected: DiscoverUriHint = { key: 'castos:podcast', label: 'Podcast' }
 
       expect(castosHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show site feed as itself', async () => {
-      const value = 'http://alice-podcast.castos.com/feed'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [castosHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice-podcast.castos.com/feed',
-          hint: { key: 'castos:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

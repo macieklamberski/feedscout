@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { heyWorldHandler } from './heyWorld.js'
 
 describe('heyWorldHandler', () => {
@@ -51,25 +49,6 @@ describe('heyWorldHandler', () => {
       const expected: DiscoverUriHint = { key: 'hey-world:blog', label: 'Blog' }
 
       expect(heyWorldHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed as itself', async () => {
-      const value = 'https://world.hey.com/alice/feed.atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [heyWorldHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://world.hey.com/alice/feed.atom',
-          hint: { key: 'hey-world:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

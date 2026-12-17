@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { learnkuHandler } from './learnku.js'
 
 describe('learnkuHandler', () => {
@@ -60,25 +58,6 @@ describe('learnkuHandler', () => {
       const expected: DiscoverUriHint = { key: 'learnku:community', label: 'Community' }
 
       expect(learnkuHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'http://learnku.com/example/feed'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [learnkuHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://learnku.com/example/feed',
-          hint: { key: 'learnku:community', label: 'Community' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,6 +1,6 @@
 import { isNonEmptyString, isPlainObject } from 'trousse'
 import { togetter } from 'urlatlas'
-import { x as xFavicons } from 'urlatlas/favicons'
+import { x as xIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getJsonLd, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
@@ -20,7 +20,7 @@ const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefi
     const image = readLink(entity.image)
 
     if (image) {
-      return xFavicons.getMainFaviconUrl(image) ?? image
+      return xIcons.getMainUrl(image) ?? image
     }
   }
 }

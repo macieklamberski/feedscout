@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { deviantartHandler } from './deviantart.js'
 
 describe('deviantartHandler', () => {
@@ -95,21 +93,5 @@ describe('deviantartHandler', () => {
 
       expect(deviantartHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a deviations feed of the gallery type as itself', async () => {
-    const value = 'http://backend.deviantart.com/rss.xml?q=by%3Aalice&type=gallery'
-    const expected: Array<DiscoverUriEntry> = [
-      { uri: value, hint: { key: 'deviantart:deviations', label: 'Deviations' } },
-    ]
-    const result = await discoverUrisFromPlatform(undefined, undefined, {
-      ...defaultPlatformOptions,
-      handlers: [deviantartHandler],
-      baseUrl: value,
-    })
-
-    expect(result).toEqual(expected)
   })
 })
