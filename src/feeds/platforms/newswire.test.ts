@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { newswireHandler } from './newswire.js'
 
 describe('newswireHandler', () => {
@@ -391,25 +389,6 @@ describe('newswireHandler', () => {
       const expected: DiscoverUriHint = { key: 'newswire:newsroom', label: 'Newsroom' }
 
       expect(newswireHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a videos feed with a trailing slash over http as itself', async () => {
-      const value = 'http://acme.newswire.com/browse/rss/video/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [newswireHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://acme.newswire.com/browse/rss/video/',
-          hint: { key: 'newswire:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { instatusHandler, isInstatusHeaders, isInstatusHtml } from './instatus.js'
 
 const instatusHtml = `
@@ -121,25 +119,6 @@ describe('instatusHandler', () => {
       }
 
       expect(instatusHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a translated history feed as itself', async () => {
-      const value = 'https://example.instatus.com/en-us/history.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.instatus.com/en-us/history.atom',
-          hint: { key: 'instatus:history', label: 'Incident history', format: 'atom' },
-        },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [instatusHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

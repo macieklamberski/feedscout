@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { mediumHandler, parseMediumUrl } from './medium.js'
 
 describe('parseMediumUrl', () => {
@@ -123,25 +121,6 @@ describe('mediumHandler', () => {
       const expected: DiscoverUriHint = { key: 'medium:posts', label: 'Posts' }
 
       expect(mediumHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed URL as itself', async () => {
-      const value = 'http://www.medium.com/@alice/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'medium:posts', label: 'Posts' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [mediumHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

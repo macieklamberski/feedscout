@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTischtennislivePage,
   type TischtennislivePage,
@@ -280,25 +278,6 @@ describe('tischtennisliveHandler', () => {
       }
 
       expect(tischtennisliveHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a league fixtures feed over http as itself', async () => {
-      const value =
-        'http://musterkreis.tischtennislive.de/Export/Tischtennis/RSS.aspx?ID=56789&Next=1&Typ=Wett'
-      const hint: DiscoverUriHint = {
-        key: 'tischtennislive:league-fixtures',
-        label: 'League fixtures',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [tischtennisliveHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

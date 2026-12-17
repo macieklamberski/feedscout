@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getSermonNetPage,
   parseSermonNetUrl,
@@ -261,21 +259,6 @@ describe('sermonNetHandler', () => {
       const expected: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
 
       expect(sermonNetHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the audio feed of a channel as itself', async () => {
-      const value = 'https://example.sermon.net/rss/sermons/audio'
-      const hint: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [sermonNetHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

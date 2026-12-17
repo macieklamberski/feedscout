@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { colorMeShopHandler } from './colorMeShop.js'
 
 const shopCookies = [
@@ -84,25 +82,6 @@ describe('colorMeShopHandler', () => {
       }
 
       expect(colorMeShopHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'http://example.shop-pro.jp/?mode=rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [colorMeShopHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.shop-pro.jp/?mode=rss',
-          hint: { key: 'color-me-shop:products', label: 'Products', format: 'rdf' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

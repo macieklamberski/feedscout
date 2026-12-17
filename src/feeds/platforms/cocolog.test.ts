@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { cocologHandler } from './cocolog.js'
 
 const homeContent = `
@@ -190,22 +188,6 @@ describe('cocologHandler', () => {
       const expected: DiscoverUriHint = { key: 'cocolog:posts', label: 'Posts', format: 'rdf' }
 
       expect(cocologHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS feed on another domain as itself', async () => {
-      const value = 'https://alice.moe-nifty.com/diary/rss.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [cocologHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

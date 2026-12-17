@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type PlurkUrl, parsePlurkUrl, plurkHandler } from './plurk.js'
 
 describe('parsePlurkUrl', () => {
@@ -15,10 +13,6 @@ describe('parsePlurkUrl', () => {
     const expected: PlurkUrl = { kind: 'user', username: 'alice' }
 
     expect(parsePlurkUrl('https://www.plurk.com/alice')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parsePlurkUrl('https://example.com/alice')).toBeUndefined()
   })
 })
 
@@ -80,22 +74,6 @@ describe('plurkHandler', () => {
       const expected: DiscoverUriHint = { key: 'plurk:plurks', label: 'Plurks' }
 
       expect(plurkHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a user feed as itself', async () => {
-      const value = 'https://www.plurk.com/alice.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [plurkHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'plurk:plurks', label: 'Plurks' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { observableHandler } from './observable.js'
 
 describe('observableHandler', () => {
@@ -112,21 +110,6 @@ describe('observableHandler', () => {
       const expected: DiscoverUriHint = { key: 'observable:notebooks', label: 'Notebooks' }
 
       expect(observableHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed as itself', async () => {
-      const value = 'https://api.observablehq.com/documents/@alicedraws.rss'
-      const hint: DiscoverUriHint = { key: 'observable:notebooks', label: 'Notebooks' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [observableHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

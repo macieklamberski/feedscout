@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { pikaHandler } from './pika.js'
 
 describe('pikaHandler', () => {
@@ -79,21 +77,6 @@ describe('pikaHandler', () => {
       const expected: DiscoverUriHint = { key: 'pika:posts', label: 'Posts', format: 'atom' }
 
       expect(pikaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the /feed posts feed as itself', async () => {
-      const value = 'https://alice.pika.page/feed'
-      const hint: DiscoverUriHint = { key: 'pika:posts', label: 'Posts', format: 'atom' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [pikaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

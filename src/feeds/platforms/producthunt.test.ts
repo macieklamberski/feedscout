@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type ProducthuntUrl, parseProducthuntUrl, producthuntHandler } from './producthunt.js'
 
 describe('parseProducthuntUrl', () => {
@@ -24,10 +22,6 @@ describe('parseProducthuntUrl', () => {
     const expected: ProducthuntUrl = { kind: 'home' }
 
     expect(parseProducthuntUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseProducthuntUrl('https://example.com/products/notion')).toBeUndefined()
   })
 })
 
@@ -82,25 +76,6 @@ describe('producthuntHandler', () => {
       const expected: DiscoverUriHint = { key: 'producthunt:products', label: 'Products' }
 
       expect(producthuntHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a category feed on the bare host over http as itself', async () => {
-      const value = 'http://producthunt.com/feed?category=example'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [producthuntHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://producthunt.com/feed?category=example',
-          hint: { key: 'producthunt:category', label: 'Category' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

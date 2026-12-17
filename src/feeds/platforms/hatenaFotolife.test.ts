@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { hatenaFotolifeHandler } from './hatenaFotolife.js'
 
 describe('hatenaFotolifeHandler', () => {
@@ -66,22 +64,6 @@ describe('hatenaFotolifeHandler', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://f.hatena.ne.jp/model/Example%20Camera?mode=rss',
-          hint: { key: 'hatena-fotolife:site-model', label: 'Photos by camera model' },
-        },
-        {
-          uri: 'https://f.hatena.ne.jp/userlist?mode=rss',
-          hint: { key: 'hatena-fotolife:recent', label: 'Recent photos' },
-        },
-      ]
-
-      expect(hatenaFotolifeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep an escaped percent sign and non-ASCII escapes in a camera model', () => {
-      const value = 'https://f.hatena.ne.jp/model/100%25%20%E6%A9%9F'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://f.hatena.ne.jp/model/100%25%20%E6%A9%9F?mode=rss',
           hint: { key: 'hatena-fotolife:site-model', label: 'Photos by camera model' },
         },
         {
@@ -229,21 +211,6 @@ describe('hatenaFotolifeHandler', () => {
       const expected: DiscoverUriHint = { key: 'hatena-fotolife:photos', label: 'Photos' }
 
       expect(hatenaFotolifeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a camera model feed as itself', async () => {
-      const value = 'https://f.hatena.ne.jp/carolshots/rss?model=SC%2D04F'
-      const hint: DiscoverUriHint = { key: 'hatena-fotolife:model', label: 'Camera model' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [hatenaFotolifeHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

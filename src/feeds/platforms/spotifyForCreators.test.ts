@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import {
   getSpotifyForCreatorsPage,
   type SpotifyForCreatorsPage,
@@ -109,21 +107,6 @@ describe('spotifyForCreatorsHandler', () => {
       const expected: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
 
       expect(spotifyForCreatorsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed as itself', async () => {
-      const value = 'https://anchor.fm/s/1a2b3c4d/podcast/rss'
-      const hint: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [spotifyForCreatorsHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

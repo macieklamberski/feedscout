@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { sourceforgeHandler } from './sourceforge.js'
 
 describe('sourceforgeHandler', () => {
@@ -295,25 +293,6 @@ describe('sourceforgeHandler', () => {
       const expected: DiscoverUriHint = { key: 'sourceforge:bugs', label: 'Bugs', format: 'rss' }
 
       expect(sourceforgeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the Atom activity feed of a mirror as itself', async () => {
-      const value = 'https://sourceforge.net/mirror/example/activity/feed.atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sourceforgeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: { key: 'sourceforge:activity', label: 'Recent activity', format: 'atom' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

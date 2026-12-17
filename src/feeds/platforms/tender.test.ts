@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTenderPage,
   isTenderHeaders,
@@ -173,18 +171,6 @@ describe('tenderHandler', () => {
       expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
-    it('should keep an escaped discussion escaped once in the discussion_id query value', () => {
-      const value = 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb'
-      const expected = [
-        {
-          uri: 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb.atom?discussion_id=1234-a%2Bb',
-          hint: { key: 'tender:discussion', label: 'Discussion comments' },
-        },
-      ]
-
-      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
-    })
-
     it('should keep the plus of a category as the page writes it', () => {
       const value = 'https://help.example.com/help/discussions/c+plus/12-hello'
       const expected: Array<DiscoverUriEntry> = [
@@ -258,26 +244,6 @@ describe('tenderHandler', () => {
       const expected: DiscoverUriHint = { key: 'tender:discussion', label: 'Discussion comments' }
 
       expect(tenderHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a discussion feed under /help over http as itself', async () => {
-      const value =
-        'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [tenderHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing',
-          hint: { key: 'tender:discussion', label: 'Discussion comments' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

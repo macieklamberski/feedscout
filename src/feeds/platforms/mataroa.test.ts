@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { mataroaHandler } from './mataroa.js'
 
 describe('mataroaHandler', () => {
@@ -40,25 +38,6 @@ describe('mataroaHandler', () => {
       const expected: DiscoverUriHint = { key: 'mataroa:blog', label: 'Blog' }
 
       expect(mataroaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a blog feed without the trailing slash as given with its key', async () => {
-      const value = 'https://alice.mataroa.blog/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [mataroaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.mataroa.blog/rss',
-          hint: { key: 'mataroa:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

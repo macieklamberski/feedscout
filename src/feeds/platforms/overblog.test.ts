@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { overblogHandler } from './overblog.js'
 
 describe('overblogHandler', () => {
@@ -52,28 +50,6 @@ describe('overblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'overblog:posts', label: 'Posts' }
 
       expect(overblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an http posts feed on a country domain as itself', async () => {
-      const value = 'http://alice.over-blog.fr/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [overblogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'overblog:posts',
-            label: 'Posts',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

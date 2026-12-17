@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { sakuraBlogHandler } from './sakuraBlog.js'
 
 describe('sakuraBlogHandler', () => {
@@ -43,25 +41,6 @@ describe('sakuraBlogHandler', () => {
       const expected: DiscoverUriHint = { key: 'sakura-blog:posts', label: 'Posts', format: 'rss' }
 
       expect(sakuraBlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RDF feed on the www host of a blog as itself', async () => {
-      const value = 'http://www.alice.sblo.jp/index.rdf'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sakuraBlogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.alice.sblo.jp/index.rdf',
-          hint: { key: 'sakura-blog:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

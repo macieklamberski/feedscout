@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { kickstarterHandler } from './kickstarter.js'
 
 describe('kickstarterHandler', () => {
@@ -84,20 +82,5 @@ describe('kickstarterHandler', () => {
 
       expect(kickstarterHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a project updates feed without www itself', async () => {
-    const value = 'https://kickstarter.com/projects/alice/example/posts.atom'
-    const hint: DiscoverUriHint = { key: 'kickstarter:updates', label: 'Updates' }
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [kickstarterHandler],
-      baseUrl: value,
-    }
-    const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

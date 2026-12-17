@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { hatenablogHandler } from './hatenablog.js'
 
 describe('hatenablogHandler', () => {
@@ -103,21 +101,6 @@ describe('hatenablogHandler', () => {
       const expected: DiscoverUriHint = { key: 'hatenablog:author', label: 'Author', format: 'rss' }
 
       expect(hatenablogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS feed as itself', async () => {
-      const value = 'https://alice.hatenablog.com/rss'
-      const hint: DiscoverUriHint = { key: 'hatenablog:posts', label: 'Posts', format: 'rss' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [hatenablogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

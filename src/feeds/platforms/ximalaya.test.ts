@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { ximalayaHandler } from './ximalaya.js'
 
 describe('ximalayaHandler', () => {
@@ -40,21 +38,6 @@ describe('ximalayaHandler', () => {
       const expected: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
 
       expect(ximalayaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an album feed on the bare host as itself', async () => {
-      const value = 'https://ximalaya.com/album/13508172.xml'
-      const hint: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ximalayaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

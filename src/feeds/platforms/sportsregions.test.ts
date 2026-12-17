@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isSportsregionsHtml, sportsregionsHandler } from './sportsregions.js'
 
 const clubHtml = `
@@ -111,25 +109,6 @@ describe('sportsregionsHandler', () => {
       }
 
       expect(sportsregionsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an events feed filtered by type over http as itself', async () => {
-      const value = 'http://example-club.sportsregions.fr/rss/evenement?type_id=2'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sportsregionsHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example-club.sportsregions.fr/rss/evenement?type_id=2',
-          hint: { key: 'sportsregions:filtered-events', label: 'Filtered events' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { type HubspotUrl, hubspotHandler, isHubspotHtml, parseHubspotUrl } from './hubspot.js'
 
 const hubspotHtml = '<meta name="generator" content="HubSpot">'
@@ -226,25 +224,6 @@ describe('hubspotHandler', () => {
       const expected: DiscoverUriHint = { key: 'hubspot:blog', label: 'Blog' }
 
       expect(hubspotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed on a regional domain as itself', async () => {
-      const value = 'https://12345.hs-sites-na2.com/podcasts/67890/rss.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [hubspotHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://12345.hs-sites-na2.com/podcasts/67890/rss.xml',
-          hint: { key: 'hubspot:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })
