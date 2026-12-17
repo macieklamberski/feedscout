@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isHostOf, resolveUrl } from 'trousse'
+import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
+import { createReadLink, getReadLink } from '../../common/utils.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,
@@ -214,6 +216,40 @@ describe('getOpencartJournalPage', () => {
 
     expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
   })
+
+  it('should return the base of a relative base href whose own folder the url hooks refuse', () => {
+    const value = 'https://example.com/index.php?route=common/home'
+    const content = journal3Html.replace('https://example.com/', 'shop/')
+    const resolveUrlFn: ResolveUrlFn = (link, baseUrl) => {
+      const resolved = resolveUrl(link, baseUrl)
+
+      if (resolved?.startsWith('https://example.com/shop/shop/')) {
+        return
+      }
+
+      return resolved
+    }
+    const readLink = getReadLink(value, { content, resolveUrlFn })
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, content, readLink)).toEqual(expected)
+  })
+
+  it('should return the base of a store under a sub-path for a reader without the base flag', () => {
+    const value = 'https://example.com/shop/index.php?route=product/category'
+    const readLink = createReadLink(value, undefined)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, subPathHtml, readLink)).toEqual(expected)
+  })
 })
 
 describe('opencartJournalHandler', () => {
@@ -262,6 +298,32 @@ describe('opencartJournalHandler', () => {
 
       const entries = opencartJournalHandler.resolve('https://example.com/', {
         content: journal2Html,
+      })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return the blog feed at the origin for a base resolveUrlFn refuses', () => {
+      const value = journal2Html.replace('https://example.com/', 'https://static.example.net/')
+      const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+        const resolved = resolveUrl(url, baseUrl)
+
+        if (resolved && isHostOf(resolved, ['static.example.net'])) {
+          return
+        }
+
+        return resolved
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?route=journal2/blog/feed',
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/category/shoes/', {
+        content: value,
+        resolveUrlFn,
       })
 
       expect(entries).toEqual(expected)
