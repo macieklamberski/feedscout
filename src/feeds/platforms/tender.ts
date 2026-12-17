@@ -1,4 +1,4 @@
-import { execOn, getPathSegments, parseUrl } from 'trousse'
+import { execOn, getPathSegments, parseResolvedUrl } from 'trousse'
 import { tender } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -39,7 +39,7 @@ const getBase = (url: string, content: string | undefined, readLink: ReadLinkFn)
   const root = getSettingsRoot(content)
 
   if (root) {
-    return getPathSegments(parseUrl(readLink(root)) ?? '')
+    return getPathSegments(parseResolvedUrl(readLink(root)) ?? '')
   }
 
   if (tender.pages.readUrl(url, { isAnyHost: true })?.key === 'help') {

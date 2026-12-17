@@ -1,4 +1,4 @@
-import { getOrigin, parseUrl } from 'trousse'
+import { getOrigin, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { shopserve } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -14,8 +14,11 @@ import {
 
 const feeds = withHintLabels(shopserve.feeds)
 
-const isGeneratedPath = (value: string | undefined, pageOrigin: string | undefined): boolean => {
-  const assetUrl = parseUrl(value)
+const isGeneratedPath = (
+  value: ResolvedUrl | undefined,
+  pageOrigin: string | undefined,
+): boolean => {
+  const assetUrl = parseResolvedUrl(value)
 
   return (
     getOrigin(assetUrl) === pageOrigin &&

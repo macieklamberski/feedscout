@@ -1,4 +1,4 @@
-import { endsWithAnyOf, getOrigin, parseUrl } from 'trousse'
+import { endsWithAnyOf, getOrigin, parseResolvedUrl, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -53,7 +53,7 @@ const getSkinBase = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): Array<string> | undefined => {
-  const stylesheetUrl = parseUrl(
+  const stylesheetUrl = parseResolvedUrl(
     readLinkAttribute(findStylesheet(content, readLink), 'href', readLink),
   )
 
@@ -78,6 +78,7 @@ export const getPukiwikiPage = (
   content: string | undefined,
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PukiwikiPage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {

@@ -21,11 +21,13 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   const { baseUrl, resolveUrlFn } = options
   const base = resolveBaseHref(context.baseHref, baseUrl, resolveUrlFn)
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The base is the caller's page url or a base href the hooks resolved, typed as a plain string.
   const resolvableBase = base && parseUrl(base) ? base : undefined
   const resolvedUris = uris
     .map((uri) => {
       // With no base and no page URL a relative link has nothing to resolve against, so it stays
       // as written, while an absolute link still goes through the caller's url hooks.
+      // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells an absolute link from a relative one before the hooks read it.
       if (!resolvableBase && !parseUrl(uri)) {
         return uri
       }

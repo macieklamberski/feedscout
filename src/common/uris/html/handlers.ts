@@ -47,6 +47,7 @@ export const handleOpenTag = (
     // Match feed path segments against the pathname only, so a feed path embedded in a wrapper's
     // query string (e.g. ?add=https://site/rss/x) does not count as a feed.
     if (context.options.anchorPathSegments?.length) {
+      // biome-ignore lint/plugin/noUrlHookBypass: Only the path of the href as written is matched, and repairing it first would change which links count.
       const pathname = parseUrl(attribs.href, placeholderBaseUrl)?.pathname
 
       if (pathname && includesAnyOf(pathname, context.options.anchorPathSegments)) {

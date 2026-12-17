@@ -1,4 +1,11 @@
-import { getOrigin, getQueryParam, parseUrl, startsWithAnyOf } from 'trousse'
+import {
+  getOrigin,
+  getQueryParam,
+  parseBuiltUrl,
+  parseResolvedUrl,
+  startsWithAnyOf,
+  toBuiltUrl,
+} from 'trousse'
 import { civicplus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -25,7 +32,7 @@ export const isCivicplusHtml = (content: string, readLink: ReadLinkFn): boolean 
       return false
     }
 
-    const scriptUrl = parseUrl(readLinkAttribute(element, 'src', readLink))
+    const scriptUrl = parseResolvedUrl(readLinkAttribute(element, 'src', readLink))
 
     if (!scriptUrl || scriptUrl.origin !== pageOrigin) {
       return false
@@ -72,7 +79,10 @@ export const civicplusHandler: PlatformHandler = {
     // an empty body, so a module the table lacks gets the site-wide Pages feed.
     const moduleId = getModuleId(content)
     const moduleRow = civicplus.feeds.rows.find((row) => {
-      return getQueryParam(parseUrl(pageFeeds.getFeedUrl(row.key)), 'ModID') === moduleId
+      return (
+        getQueryParam(parseBuiltUrl(toBuiltUrl(pageFeeds.getFeedUrl(row.key))), 'ModID') ===
+        moduleId
+      )
     })
 
     return [pageFeeds.getFeedEntry(moduleRow?.key ?? 'pages')]

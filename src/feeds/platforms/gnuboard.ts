@@ -1,4 +1,4 @@
-import { execOn, parseUrl } from 'trousse'
+import { execOn, parseResolvedUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -49,7 +49,7 @@ export const getGnuboardPage = (
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
-  const installPath = parseUrl(readLink(installUrl))?.pathname
+  const installPath = parseResolvedUrl(readLink(installUrl))?.pathname
 
   if (!installPath) {
     return
