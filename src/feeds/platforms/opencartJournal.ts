@@ -6,11 +6,11 @@ import {
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
-  findBaseElement,
   findElement,
   getReadLink,
   hasMarker,
   type ReadLinkFn,
+  readBaseUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -23,6 +23,9 @@ export type OpencartJournalPage = {
 }
 
 const feeds = withHintLabels(opencartJournal.feeds)
+
+// The last path segment of a url, with its query and fragment.
+const fileTailRegex = /[^/?#]*(?:[?#].*)?$/
 
 // Journal prints its version on the `<html>` element of every page: `data-j2v` on Journal 2,
 // `data-jv` on Journal 3. Other scripts put `data-jv` on form fields, never on `<html>`.
@@ -58,9 +61,10 @@ export const getOpencartJournalPage = (
     return
   }
 
-  // The store is the folder of the page's base, and the origin when the page has no <base href>.
-  const hasBase = findBaseElement(content) !== undefined
-  const site = readPlatformSite(opencartJournal.pages, readLink(hasBase ? '.' : '/') ?? '')
+  // The store is the folder of the page's base, and the origin when the reader has no base.
+  const baseUrl = readBaseUrl(readLink, content)
+  const storeUrl = readLink(baseUrl ? baseUrl.replace(fileTailRegex, '') : '/')
+  const site = readPlatformSite(opencartJournal.pages, storeUrl ?? '')
 
   if (!site) {
     return
