@@ -56,8 +56,16 @@ export const normalizeInput = async (
   acceptHeader = htmlAcceptHeader,
   repairUrlFn?: RepairUrlFn,
 ): Promise<DiscoverInputObject> => {
+  // An object input brings its own page, so only its url goes through the caller's repair.
   if (isObject(input)) {
-    return input
+    if (!repairUrlFn || !isString(input.url)) {
+      return input
+    }
+
+    return {
+      ...input,
+      url: repairUrlFn(input.url),
+    }
   }
 
   // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
