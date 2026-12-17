@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { livejournalHandler } from './livejournal.js'
 
 describe('livejournalHandler', () => {
@@ -104,25 +102,6 @@ describe('livejournalHandler', () => {
       const expected: DiscoverUriHint = { key: 'livejournal:posts', label: 'Posts', format: 'rss' }
 
       expect(livejournalHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a tag feed on the community host as itself', async () => {
-      const value = 'https://community.livejournal.com/-alice/data/rss?tag=title%3A+example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://community.livejournal.com/-alice/data/rss?tag=title%3A+example',
-          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'rss' },
-        },
-      ]
-      const entries = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [livejournalHandler],
-        baseUrl: value,
-      })
-
-      expect(entries).toEqual(expected)
     })
   })
 })

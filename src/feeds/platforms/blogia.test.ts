@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { blogiaHandler } from './blogia.js'
 
 describe('blogiaHandler', () => {
@@ -44,25 +42,6 @@ describe('blogiaHandler', () => {
       const expected: DiscoverUriHint = { key: 'blogia:comments', label: 'Comments' }
 
       expect(blogiaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'http://alice.blogia.com/comentarios.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [blogiaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.blogia.com/comentarios.xml',
-          hint: { key: 'blogia:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

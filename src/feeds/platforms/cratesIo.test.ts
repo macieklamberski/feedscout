@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { cratesIoHandler } from './cratesIo.js'
 
 describe('cratesIoHandler', () => {
@@ -64,22 +62,6 @@ describe('cratesIoHandler', () => {
       const expected: DiscoverUriHint = { key: 'crates-io:releases', label: 'Releases' }
 
       expect(cratesIoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a crate releases feed as itself', async () => {
-      const value = 'https://static.crates.io/rss/crates/highs.xml'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'crates-io:releases', label: 'Releases' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [cratesIoHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

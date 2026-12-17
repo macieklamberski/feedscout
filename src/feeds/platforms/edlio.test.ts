@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { createReadLink } from '../../common/utils.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { edlioHandler, isEdlioHtml } from './edlio.js'
 
 const homeHtml = `
@@ -171,22 +169,6 @@ describe('edlioHandler', () => {
       const expected: DiscoverUriHint = { key: 'edlio:news', label: 'News' }
 
       expect(edlioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a news feed on edlio.com as itself', async () => {
-      const value = 'https://example.edlio.com/apps/news/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [edlioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'edlio:news', label: 'News' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

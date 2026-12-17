@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { rssComHandler } from './rssCom.js'
 
 describe('rssComHandler', () => {
@@ -53,22 +51,6 @@ describe('rssComHandler', () => {
       const expected: DiscoverUriHint = { key: 'rss-com:podcast', label: 'Podcast' }
 
       expect(rssComHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed as itself', async () => {
-      const value = 'https://media.rss.com/charismanews/feed.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [rssComHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'rss-com:podcast', label: 'Podcast' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

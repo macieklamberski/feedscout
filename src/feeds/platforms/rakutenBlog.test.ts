@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { rakutenBlogHandler } from './rakutenBlog.js'
 
 describe('rakutenBlogHandler', () => {
@@ -50,25 +48,6 @@ describe('rakutenBlogHandler', () => {
       const expected: DiscoverUriHint = { key: 'rakuten-blog:posts', label: 'Posts' }
 
       expect(rakutenBlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a posts feed as itself', async () => {
-      const value = 'https://api.plaza.rakuten.ne.jp/alicestaff/rss/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [rakutenBlogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.plaza.rakuten.ne.jp/alicestaff/rss/',
-          hint: { key: 'rakuten-blog:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

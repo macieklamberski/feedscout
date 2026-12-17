@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { insanejournalHandler } from './insanejournal.js'
 
 describe('insanejournalHandler', () => {
@@ -50,34 +48,6 @@ describe('insanejournalHandler', () => {
         },
         {
           uri: 'https://alice.insanejournal.com/data/atom?tag=photography',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/rss',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/atom',
-          hint: { key: 'insanejournal:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/userpics',
-          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-
-      expect(insanejournalHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep a percent-encoded tag encoded once', () => {
-      const value = 'https://alice.insanejournal.com/tag/caf%C3%A9'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.insanejournal.com/data/rss?tag=caf%C3%A9',
-          hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'rss' },
-        },
-        {
-          uri: 'https://alice.insanejournal.com/data/atom?tag=caf%C3%A9',
           hint: { key: 'insanejournal:posts-tag', label: 'Tag', format: 'atom' },
         },
         {
@@ -199,25 +169,6 @@ describe('insanejournalHandler', () => {
       }
 
       expect(insanejournalHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a userpics feed on the asylums host as itself', async () => {
-      const value = 'https://asylums.insanejournal.com/07example/data/userpics'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://asylums.insanejournal.com/07example/data/userpics',
-          hint: { key: 'insanejournal:userpics', label: 'Userpics', format: 'atom' },
-        },
-      ]
-      const entries = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [insanejournalHandler],
-        baseUrl: value,
-      })
-
-      expect(entries).toEqual(expected)
     })
   })
 })

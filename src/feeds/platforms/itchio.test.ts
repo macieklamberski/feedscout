@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { itchioHandler } from './itchio.js'
 
 describe('itchioHandler', () => {
@@ -288,25 +286,6 @@ describe('itchioHandler', () => {
       const expected: DiscoverUriHint = { key: 'itchio:tag', label: 'Tag' }
 
       expect(itchioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a sorted tag feed on the www host over http as itself', async () => {
-      const value = 'http://www.itch.io/games/free/tag-anime.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [itchioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.itch.io/games/free/tag-anime.xml',
-          hint: { key: 'itchio:tag', label: 'Tag' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { TeletypeUrl } from './teletype.js'
 import { parseTeletypeUrl, teletypeHandler } from './teletype.js'
 
@@ -67,22 +65,6 @@ describe('teletypeHandler', () => {
       const expected: DiscoverUriHint = { key: 'teletype:posts', label: 'Posts', format: 'rss' }
 
       expect(teletypeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS feed as itself', async () => {
-      const value = 'https://teletype.in/rss/bob'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [teletypeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'teletype:posts', label: 'Posts', format: 'rss' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

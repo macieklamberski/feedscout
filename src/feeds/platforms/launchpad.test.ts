@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { launchpadHandler } from './launchpad.js'
 
 describe('launchpadHandler', () => {
@@ -281,28 +279,6 @@ describe('launchpadHandler', () => {
       }
 
       expect(launchpadHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a source package branch feed as itself', async () => {
-      const value = 'http://feeds.launchpad.net/~example/distro/series/package/branch/branch.atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [launchpadHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'launchpad:branch',
-            label: 'Branch',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

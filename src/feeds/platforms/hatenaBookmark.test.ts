@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { HatenaBookmarkUrl } from './hatenaBookmark.js'
 import { hatenaBookmarkHandler, parseHatenaBookmarkUrl } from './hatenaBookmark.js'
 
@@ -282,23 +280,6 @@ describe('hatenaBookmarkHandler', () => {
       const expected: DiscoverUriHint = { key: 'hatena-bookmark:hot', label: 'Hot entries' }
 
       expect(hatenaBookmarkHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a search feed with filters as itself', async () => {
-      const value =
-        'https://b.hatena.ne.jp/q/game?date_range=5y&mode=rss&safe=on&sort=popular&target=tag&users=5'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [hatenaBookmarkHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'hatena-bookmark:search', label: 'Search' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

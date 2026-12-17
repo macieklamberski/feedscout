@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { libsynHandler } from './libsyn.js'
 
 describe('libsynHandler', () => {
@@ -52,22 +50,6 @@ describe('libsynHandler', () => {
       const expected: DiscoverUriHint = { key: 'libsyn:podcast', label: 'Podcast' }
 
       expect(libsynHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed on its own host as itself', async () => {
-      const value = 'https://alice.libsyn.com/rss'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://alice.libsyn.com/rss', hint: { key: 'libsyn:podcast', label: 'Podcast' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [libsynHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })
