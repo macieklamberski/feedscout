@@ -15,6 +15,10 @@ describe('isGoopeHtml', () => {
     expect(isGoopeHtml(value)).toBe(true)
   })
 
+  it('should return true for the QR code image on a host with a port', () => {
+    expect(isGoopeHtml('<img src="https://r.goope.jp:444/qr/example" />')).toBe(true)
+  })
+
   it('should return false for an image from cdn.goope.jp', () => {
     expect(isGoopeHtml('<img src="//cdn.goope.jp/12345/240501132547qqrc_l.png" />')).toBe(false)
   })

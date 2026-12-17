@@ -279,15 +279,21 @@ export const releaseParsedPage = (): void => {
 const templateSchemeRegex = /^[^:]*:\/\//
 const templateQueryRegex = /[?#].*$/
 const templatePlaceholderRegex = /\{[^}]*\}/
+// A template's host: the text before its first slash or `{/…}` placeholder.
+const templateHostRegex = /^[^/{]*(?:\{[^/}][^}]*\}[^/{]*)*/
 const edgeSlashesRegex = /^\/+|\/+$/g
 
-// The longest fixed text of a template's host and path between its placeholders, without the
-// slashes at its edges, which a trailing slash mark may drop.
+// The longest fixed text of a template's host or path between its placeholders, without the
+// slashes at its edges, which a trailing slash mark may drop. A link may write a port or a
+// trailing dot between the host and the path.
 const toTemplateText = (template: string): string | undefined => {
   const hostPath = template.replace(templateSchemeRegex, '').replace(templateQueryRegex, '')
+  const host = templateHostRegex.exec(hostPath)?.[0] ?? ''
+  const path = hostPath.slice(host.length)
+  const texts = [...host.split(templatePlaceholderRegex), ...path.split(templatePlaceholderRegex)]
   let longest = ''
 
-  for (const text of hostPath.split(templatePlaceholderRegex)) {
+  for (const text of texts) {
     const trimmed = text.replace(edgeSlashesRegex, '')
 
     if (trimmed.length > longest.length) {
