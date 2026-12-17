@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, execOn, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, parseResolvedUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -61,7 +61,7 @@ const getUrlSectionId = (
     return
   }
 
-  if (parseUrl(canonical)?.pathname === '/') {
+  if (parseResolvedUrl(canonical)?.pathname === '/') {
     return
   }
 

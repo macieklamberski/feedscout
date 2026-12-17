@@ -1,4 +1,4 @@
-import { execOn, parseUrl } from 'trousse'
+import { execOn, parseResolvedUrl } from 'trousse'
 import { geoblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -34,7 +34,7 @@ const getGeoblogPage = (
   }
 
   const readTripPath = (element: Element | undefined): string | undefined => {
-    return parseUrl(readLinkAttribute(element, 'href', readLink))?.pathname
+    return parseResolvedUrl(readLinkAttribute(element, 'href', readLink))?.pathname
   }
 
   const breadcrumb = findElement(content, (element) => {

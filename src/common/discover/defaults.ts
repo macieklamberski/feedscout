@@ -72,6 +72,7 @@ export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
   // one that does not parse. URL resolves the first, which the guard drops, and throws on the
   // second, so a malformed URL reaches onError.
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
+  // biome-ignore lint/plugin/noUrlHookBypass: The default resolveUrlFn is a hook the composition wraps, so it calls the raw resolve.
   return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
 }
 
@@ -128,12 +129,14 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
     return
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The input url is the caller's own feed url, which the site url is compared with as given.
   const inputUrl = parseUrl(input.url)
   const feedSiteUrl = getFeedSiteUrl(parsed)
   // Resolve relative site URLs against the feed URL.
   const resolvedSiteUrl = feedSiteUrl
     ? attempt(() => resolveUrlFn(feedSiteUrl, input.url), undefined, 'resolveUrlFn', undefined)
     : undefined
+  // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the resolveUrlFn this public function takes, typed as a plain string.
   const siteUrl = resolvedSiteUrl ? parseUrl(resolvedSiteUrl) : undefined
 
   // Strip fragment - fragments are client-side only and irrelevant for fetching.
@@ -147,6 +150,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
 
   // Fall back to origin if no site URL found in feed metadata or if it resolves to the feed
   // URL itself, unless the origin is the input too, which would re-fetch the same URL.
+  // biome-ignore lint/plugin/noUrlHookBypass: The origin comes from the input url parsed above.
   const originUrl = inputUrl ? parseUrl(inputUrl.origin) : undefined
 
   if (!originUrl || originUrl.href === inputUrl?.href) {

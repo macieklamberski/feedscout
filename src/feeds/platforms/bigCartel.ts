@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, getOrigin, isHostOrSubdomainOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin, isHostOrSubdomainOf, parseResolvedUrl } from 'trousse'
 import { bigCartel } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -32,7 +32,7 @@ export const isBigCartelHtml = (content: string, readLink: ReadLinkFn): boolean 
       return false
     }
 
-    const stylesheetUrl = parseUrl(readLinkAttribute(element, 'href', readLink))
+    const stylesheetUrl = parseResolvedUrl(readLinkAttribute(element, 'href', readLink))
 
     if (!stylesheetUrl || stylesheetUrl.origin !== pageOrigin) {
       return false

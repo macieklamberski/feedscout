@@ -6,6 +6,7 @@ import {
   isIpAddress,
   isPresent,
   isString,
+  parseResolvedUrl,
   parseUrl,
 } from 'trousse'
 import type { ResolveUrlFn, UriEntry } from '../../types.js'
@@ -27,6 +28,7 @@ const resolveUri = (
     return `${origin}${pathname}${uri}`
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
   return parseUrl(uri, base)?.href
 }
 
@@ -60,6 +62,7 @@ export const generateUrlCombinations = (
   uris: Array<UriEntry>,
 ): Array<UriEntry> => {
   return baseUrls.flatMap((base) => {
+    // biome-ignore lint/plugin/noUrlHookBypass: The base is the caller's page url, or a section base built from it.
     const parsed = parseUrl(base)
 
     if (!parsed) {
@@ -76,9 +79,11 @@ export const generateUrlCombinations = (
 // /feed.xml + https://example.com/blog/ → https://example.com/blog/feed.xml.
 const resolvePathUri = (uri: string, base: string): string | undefined => {
   if (uri.startsWith('/')) {
+    // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
     return parseUrl(uri.slice(1), base)?.href
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
   return parseUrl(uri, base)?.href
 }
 
@@ -98,6 +103,7 @@ export const generatePathUrlCombinations = (
 // Returns the directory prefixes of the URL's pathname as absolute URLs, shallowest first,
 // excluding the root, capped at maxDepth segments from the root.
 export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<string> => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url.
   const url = parseUrl(baseUrl)
 
   if (!url) {
@@ -132,6 +138,7 @@ export const extractSectionBaseUrls = (
 ): Array<string> => {
   // The page origin goes through the same hooks as its links, so a hook that rewrites one
   // rewrites the other.
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url stays the base when the hooks refuse its root, and parsing only the hooks' answer would drop it.
   const base = parseUrl(repairAndResolveUrl('/', baseUrl, resolveUrlFn) ?? baseUrl)
 
   if (!base) {
@@ -146,7 +153,7 @@ export const extractSectionBaseUrls = (
           return
         }
 
-        const url = parseUrl(repairAndResolveUrl(attributes.href, baseUrl, resolveUrlFn))
+        const url = parseResolvedUrl(repairAndResolveUrl(attributes.href, baseUrl, resolveUrlFn))
 
         if (!url || url.origin !== base.origin) {
           return
@@ -184,6 +191,7 @@ export const getWwwCounterpart = (baseUrl: string): string => {
 }
 
 export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): Array<string> => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url.
   const url = parseUrl(baseUrl)
 
   if (!url) {
