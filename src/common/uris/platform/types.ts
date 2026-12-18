@@ -1,4 +1,4 @@
-import type { MaybePromise } from 'trousse'
+import type { ComposedUrlHooks, MaybePromise } from 'trousse'
 import type {
   DiscoverEnrichFn,
   DiscoverRef,
@@ -43,4 +43,6 @@ export type PlatformMethodOptions = {
   enrichFn?: DiscoverEnrichFn
   matchUrlFn?: MatchUrlFn
   resolveUrlFn?: ResolveUrlFn
+  // Resolves the page url, which the caller already repaired, without repairing it again.
+  resolvePageUrlFn?: ComposedUrlHooks['resolveUrl']
 }

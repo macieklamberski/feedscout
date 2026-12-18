@@ -1,6 +1,7 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  type ComposedUrlHooks,
   composeUrlHooks,
   decodePercent,
   escapeRegex,
@@ -35,7 +36,7 @@ export type PageMarkers = {
 export type ReadLinkFn = {
   (value: string | undefined): ResolvedUrl | undefined
   baseUrl?: string // The url relative links resolve against
-  pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
+  pageUrl?: ResolvedUrl // The url of the page the links are on, as the caller's hooks read it
   hasBase?: boolean // Whether baseUrl is the page's <base href>, which the caller's hooks accepted
 }
 
@@ -60,6 +61,7 @@ export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
 const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
+const defaultPageResolveUrlFn = composeUrlHooks().resolveUrl
 
 // A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
 export const repairAndResolveUrl = (
@@ -171,16 +173,18 @@ export const readBaseUrl = (
   }
 }
 
-// A page's reader, on its <base href> when it has one.
+// A page's reader, on its <base href> when it has one. The caller repaired the page url before it
+// built the reader, and a repair is not idempotent, so resolvePageUrlFn only resolves it.
 export const createPageReadLink = (
   pageUrl: string,
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
+  resolvePageUrlFn: ComposedUrlHooks['resolveUrl'] = defaultPageResolveUrlFn,
 ): ReadLinkFn => {
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  readLink.pageUrl = pageUrl
+  readLink.pageUrl = resolvePageUrlFn(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink
@@ -220,10 +224,10 @@ export const getReadLink = (
   return lastReadLink.readLink
 }
 
-// The page url the reader was built for, through its hooks, so a check that compares a link with
-// the page sees both sides rewritten alike. A <base href> moves where links resolve, not the page.
+// The page url the reader was built for, as the caller's hooks read it, so a check that compares a
+// link with the page sees both sides rewritten alike. A <base href> moves links, not the page.
 export const readPageUrl = (url: string, readLink: ReadLinkFn): ResolvedUrl | undefined => {
-  return readLink(readLink.pageUrl ?? readLink.baseUrl ?? url)
+  return readLink.pageUrl ?? readLink(url)
 }
 
 export const readLinkAttribute = (
