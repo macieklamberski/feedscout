@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry } from '../common/types.js'
 import { discoverUrisFromHtml } from '../common/uris/html/index.js'
-import { defaultHtmlOptions } from './defaults.js'
+import { discoverUrisFromPlatform } from '../common/uris/platform/index.js'
+import { defaultHtmlOptions, defaultPlatformOptions } from './defaults.js'
+
+// A page of each deprecated platform, with the content its handler would read feeds from.
+const deprecatedPlatformPages: Array<[string, string]> = [
+  ['https://www.goodreads.com/user/show/1-alice-smith', ''],
+  ['https://www.reddit.com/r/programming', ''],
+  ['https://alice.blogs.sapo.pt/', ''],
+  [
+    'https://creators.spotify.com/pod/profile/example/',
+    '<a href="https://anchor.fm/s/114f072a0/podcast/rss">RSS</a>',
+  ],
+]
+
+describe('defaultPlatformOptions', () => {
+  it.each(deprecatedPlatformPages)(
+    'should generate no feed for a deprecated platform page %s',
+    async (baseUrl, content) => {
+      const options = {
+        ...defaultPlatformOptions,
+        baseUrl,
+      }
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(await discoverUrisFromPlatform(content, undefined, options)).toEqual(expected)
+    },
+  )
+})
 
 describe('defaultHtmlOptions ignores subscribe/share links that wrap a feed URL', () => {
   const wrappers = [
