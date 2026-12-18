@@ -1,6 +1,7 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  type ComposedUrlHooks,
   composeUrlHooks,
   decodePercent,
   escapeRegex,
@@ -60,6 +61,7 @@ export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
 const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
+const defaultPageResolveUrlFn = composeUrlHooks().resolveUrl
 
 // A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
 export const repairAndResolveUrl = (
@@ -171,20 +173,18 @@ export const readBaseUrl = (
   }
 }
 
-// A page's reader, on its <base href> when it has one.
+// A page's reader, on its <base href> when it has one. The caller repaired the page url before it
+// built the reader, and a repair is not idempotent, so resolvePageUrlFn only resolves it.
 export const createPageReadLink = (
   pageUrl: string,
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
+  resolvePageUrlFn: ComposedUrlHooks['resolveUrl'] = defaultPageResolveUrlFn,
 ): ReadLinkFn => {
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  // The caller read the page url through its hooks before it built the reader, and a repair is not
-  // idempotent, so the page url is kept as it arrived and never read again.
-  // biome-ignore lint/plugin/noUrlHookBypass: The page url is the caller's, already read through its hooks.
-  // biome-ignore lint/plugin/noResolvedUrlCast: The page url is an http url the caller's hooks already read.
-  readLink.pageUrl = isHttpUrl(pageUrl) ? (pageUrl as ResolvedUrl) : undefined
+  readLink.pageUrl = resolvePageUrlFn(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink

@@ -80,7 +80,8 @@ const runDiscover = async <TValid>(
   }
   const urlHooks = composeDiscoverUrlHooks(hooks)
   const resolveUrlFn = urlHooks.repairAndResolveUrl
-  const linkResolveUrlFn = composeLinkUrlHooks(hooks).repairAndResolveUrl
+  const linkUrlHooks = composeLinkUrlHooks(hooks)
+  const linkResolveUrlFn = linkUrlHooks.repairAndResolveUrl
   // The Feed and Headers methods return links as written. The HTML method returns links it already
   // read through linkResolveUrlFn. The Platform and Guess methods build URLs from the repaired page
   // URL and from links read through linkResolveUrlFn, so they skip the repair.
@@ -209,6 +210,7 @@ const runDiscover = async <TValid>(
       ...defaults.platform,
       matchUrlFn: readMatchUrl,
       resolveUrlFn: linkResolveUrlFn,
+      resolvePageUrlFn: linkUrlHooks.resolveUrl,
     },
     html: defaults.html && { ...defaults.html, resolveUrlFn: linkResolveUrlFn },
     guess: defaults.guess && { ...defaults.guess, resolveUrlFn: linkResolveUrlFn },
