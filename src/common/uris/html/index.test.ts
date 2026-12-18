@@ -411,6 +411,52 @@ describe('discoverUrisFromHtml', () => {
 
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
+
+    it('should not match a label inside a style element of the anchor', () => {
+      const value = `
+        <a href="/blogs/post">
+          <svg><style>.feed-blog-icon_svg__afcls-1{fill:#72166a}</style></svg>
+          Post title
+        </a>
+      `
+      const expected: Array<string> = []
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should not match a label inside a script element of the anchor', () => {
+      const value = `
+        <a href="/cart">
+          <script>window.cartFeed = []</script>
+          Cart
+        </a>
+      `
+      const expected: Array<string> = []
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should not match an image-only anchor by text after it', () => {
+      const value = `
+        <a href="//example.com/"><img src="logo.svg"></a>
+        <style>.invalid-feedback { display: block; }</style>
+        <a role="button">Menu</a>
+      `
+      const expected: Array<string> = []
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should match a text anchor by its own href, not an image-only anchor before it', () => {
+      const value = `
+        <a href="//example.com/"><img src="logo.svg"></a>
+        <a role="button">Subscribe</a>
+        <a href="/articles.xml">RSS</a>
+      `
+      const expected = ['/articles.xml']
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
   })
 
   describe('anchor elements by title and aria-label', () => {
@@ -450,6 +496,16 @@ describe('discoverUrisFromHtml', () => {
       const value =
         '<a href="https://provider.example/fd/abc123.xml" target="_blank" rel="noopener"><div data-framer-component-type="SVG" data-framer-name="RSS Icon" aria-hidden="true"></div></a>'
       const expected = ['https://provider.example/fd/abc123.xml']
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should not match an icon-only anchor by an attribute label after it', () => {
+      const value = `
+        <a aria-label="Link to leasing page" href="/mn/leasing"><svg><path></path></svg></a>
+        <button aria-label="Button for feedback modal"><svg><path></path></svg></button>
+      `
+      const expected: Array<string> = []
 
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })

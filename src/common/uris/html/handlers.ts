@@ -3,12 +3,18 @@ import { endsWithAnyOf, includesAnyOf, parseUrl, placeholderBaseUrl } from 'trou
 import { matchesAnyOfLinkSelectors } from '../../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
+const rawTextTags = ['style', 'script']
+
 export const handleOpenTag = (
   context: HtmlMethodContext,
   name: string,
   attribs: Record<string, string>,
   _isImplied?: boolean,
 ): void => {
+  if (rawTextTags.includes(name)) {
+    context.isInsideRawText = true
+  }
+
   // The first <base> with an href is the base, an empty one naming the page itself.
   if (name === 'base' && context.baseHref === undefined && attribs.href !== undefined) {
     context.baseHref = attribs.href.trim()
@@ -74,6 +80,11 @@ export const handleOpenTag = (
 }
 
 export const handleText = (context: HtmlMethodContext, text: string): void => {
+  // The parser hands over the CSS or JS inside a <style> or <script> as text.
+  if (context.isInsideRawText) {
+    return
+  }
+
   // Accumulate text content for current anchor.
   if (context.currentAnchor.href) {
     context.currentAnchor.text += text
@@ -85,12 +96,16 @@ export const handleCloseTag = (
   name: string,
   _isImplied?: boolean,
 ): void => {
+  if (rawTextTags.includes(name)) {
+    context.isInsideRawText = false
+  }
+
   // Check anchor text patterns when anchor closes.
-  if (name === 'a' && context.currentAnchor.href && context.currentAnchor.text) {
+  if (name === 'a' && context.currentAnchor.href) {
     const anchorText = context.currentAnchor.text.trim()
 
     // Check if anchor text contains any label pattern.
-    if (includesAnyOf(anchorText, context.options.anchorLabels)) {
+    if (anchorText && includesAnyOf(anchorText, context.options.anchorLabels)) {
       context.discoveredUris.add(context.currentAnchor.href)
     }
 

@@ -12,8 +12,8 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: namespace-pages, recent-changes.
-// Handler needed for: namespace.
+// Generic finds: recent-changes.
+// Handler needed for: namespace, namespace-pages.
 
 export type DokuwikiPage = { base?: Array<string>; namespace?: string }
 
