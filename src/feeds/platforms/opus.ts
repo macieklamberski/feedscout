@@ -1,4 +1,4 @@
-import { anyWordMatchesAnyOf, execOn, getOrigin, parseResolvedUrl, startsWithAnyOf } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, getOrigin, isHostOf, parseResolvedUrl } from 'trousse'
 import { opus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -24,16 +24,13 @@ const trailingSlashRegex = /\/$/
 
 const feeds = withHintLabels(opus.feeds)
 
-// The platform method collapses `//` in the page url, which drops an empty facet and shifts the
-// parameters after it, so the page's own feed link wins over the url built from the page url.
-const getLinkedFeedUrl = (
+// The feed a page links on its own host wins over the one built from the page url.
+const getLinkedFeed = (
   parsedUrl: URL,
   content: string | undefined,
-  rootPath: string,
+  base: Array<string>,
   readLink: ReadLinkFn,
-): string | undefined => {
-  const { host } = parsedUrl
-  const feedPath = `${rootPath}/rss/index/index/`
+): OpusPage | undefined => {
   const links = findElements(content ?? '', (element) => {
     return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
@@ -41,14 +38,14 @@ const getLinkedFeedUrl = (
   for (const link of links) {
     const feedUrl = parseResolvedUrl(readLinkAttribute(link, 'href', readLink))
 
-    if (!feedUrl) {
+    if (!feedUrl || !isHostOf(feedUrl, parsedUrl.hostname)) {
       continue
     }
 
-    const { host: feedHost, pathname: feedPathname } = feedUrl
+    const feed = opus.feeds.readUrl(feedUrl.href, { isAnyHost: true, base })
 
-    if (feedHost === host && startsWithAnyOf(feedPathname, feedPath)) {
-      return feedUrl.href
+    if (feed) {
+      return { kind: feed.key, feedUrl: feedUrl.href }
     }
   }
 }
@@ -80,13 +77,10 @@ export const getOpusPage = (
 
   const rootPath = assetRootUrl.pathname.replace(trailingSlashRegex, '')
   const base = rootPath.split('/').filter(Boolean)
-  const linkedFeedUrl = getLinkedFeedUrl(parsedUrl, content, rootPath, readLink)
+  const linkedFeed = getLinkedFeed(parsedUrl, content, base, readLink)
 
-  if (linkedFeedUrl) {
-    // The table refuses an empty facet, as `yearfq//`, and only a search carries facets.
-    const kind = opus.feeds.readUrl(linkedFeedUrl, { isAnyHost: true, base })?.key ?? 'search'
-
-    return { kind, feedUrl: linkedFeedUrl }
+  if (linkedFeed) {
+    return linkedFeed
   }
 
   const page = opus.pages.readUrl(url, { isAnyHost: true, base })
