@@ -3,9 +3,7 @@ import { dreamwidth } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic finds: posts, posts-tag.
-// Handler needed for: userpics.
+// Discoverability: Unmeasured, bot wall.
 
 const feeds = withHintLabels(dreamwidth.feeds)
 

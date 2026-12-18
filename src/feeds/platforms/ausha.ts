@@ -8,8 +8,7 @@ import {
   type ReadLinkFn,
 } from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Handler needed for: podcast.
+// Discoverability: Discoverable without handler.
 
 export type AushaPage = { kind: 'show'; feedId: string }
 

@@ -3,7 +3,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Unmeasured, handler emits no feed.
 
 export type SpotifyForCreatorsPage = { kind: 'show'; stationId: string }
 

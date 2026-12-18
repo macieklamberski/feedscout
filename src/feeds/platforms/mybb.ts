@@ -16,7 +16,9 @@ import {
   readLinkAttribute,
 } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: threads.
+// Handler needed for: forum.
 
 export type MybbPage = { site: PlatformSite; forumId?: string }
 
