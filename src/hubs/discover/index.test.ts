@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl } from 'trousse'
 import type {
   DiscoverErrorContext,
   FetchFn,
   FetchFnOptions,
+  MatchUrlFn,
   ResolveUrlFn,
 } from '../../common/types.js'
 import { discoverHubs } from './index.js'
@@ -307,6 +309,85 @@ describe('discoverHubs', () => {
       ]
 
       expect(value).toEqual(expected)
+    })
+  })
+
+  describe('matchUrlFn option', () => {
+    it('should return two spellings of one hub once', async () => {
+      const headers = new Headers({
+        link: '<http://hub.example.com/>; rel="hub"',
+      })
+      const html = '<link rel="hub" href="https://hub.example.com/">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripScheme: true })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'http://hub.example.com/',
+          topic: 'https://example.com/',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return one hub announced for two spellings of its topic once', async () => {
+      const headers = new Headers({
+        link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed.xml?utm_source=rss>; rel="self"',
+      })
+      const html =
+        '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed.xml">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripQueryParams: ['utm_source'] })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'https://hub.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should report a throwing matchUrlFn once per URL', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const headers = new Headers({
+        link: '<https://hub.example.com/>; rel="hub"',
+      })
+      const html = '<link rel="hub" href="https://hub.example.com/">'
+      const value = await discoverHubs(
+        { url: 'https://example.com/', headers, content: html },
+        {
+          matchUrlFn: () => {
+            throw new Error('Broken matchUrlFn')
+          },
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected = [
+        {
+          hub: 'https://hub.example.com/',
+          topic: 'https://example.com/',
+        },
+      ]
+      const expectedContexts: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://hub.example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
+      ]
+
+      expect(value).toEqual(expected)
+      expect(contexts).toEqual(expectedContexts)
     })
   })
 
