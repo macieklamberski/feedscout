@@ -87,7 +87,6 @@ import { githubHandler } from './platforms/github.js'
 import { githubGistHandler } from './platforms/githubGist.js'
 import { gitlabHandler } from './platforms/gitlab.js'
 import { gnuboardHandler } from './platforms/gnuboard.js'
-import { goodreadsHandler } from './platforms/goodreads.js'
 import { goopeHandler } from './platforms/goope.js'
 import { gravHandler } from './platforms/grav.js'
 import { greasyForkHandler } from './platforms/greasyFork.js'
@@ -206,7 +205,6 @@ import { pypiHandler } from './platforms/pypi.js'
 import { qiitaHandler } from './platforms/qiita.js'
 import { rakutenBlogHandler } from './platforms/rakutenBlog.js'
 import { redcircleHandler } from './platforms/redcircle.js'
-import { redditHandler } from './platforms/reddit.js'
 import { redmineHandler } from './platforms/redmine.js'
 import { reformalHandler } from './platforms/reformal.js'
 import { royalroadHandler } from './platforms/royalroad.js'
@@ -230,7 +228,6 @@ import { sourcehutHandler } from './platforms/sourcehut.js'
 import { spipHandler } from './platforms/spip.js'
 import { sportadminHandler } from './platforms/sportadmin.js'
 import { sportsregionsHandler } from './platforms/sportsregions.js'
-import { spotifyForCreatorsHandler } from './platforms/spotifyForCreators.js'
 import { spreakerHandler } from './platforms/spreaker.js'
 import { squarespaceHandler } from './platforms/squarespace.js'
 import { stackExchangeHandler } from './platforms/stackExchange.js'
@@ -469,7 +466,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     githubGistHandler,
     gitlabHandler,
     gnuboardHandler,
-    goodreadsHandler,
     goopeHandler,
     gravHandler,
     greasyForkHandler,
@@ -588,7 +584,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     qiitaHandler,
     rakutenBlogHandler,
     redcircleHandler,
-    redditHandler,
     redmineHandler,
     reformalHandler,
     royalroadHandler,
@@ -612,7 +607,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     spipHandler,
     sportadminHandler,
     sportsregionsHandler,
-    spotifyForCreatorsHandler,
     spreakerHandler,
     squarespaceHandler,
     stackExchangeHandler,
