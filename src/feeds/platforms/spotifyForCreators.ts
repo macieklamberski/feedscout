@@ -39,7 +39,7 @@ export const getSpotifyForCreatorsPage = (
   return { kind: 'show', stationId }
 }
 
-/** @deprecated Spotify for Creators pages redirect to open.spotify.com, which links no feed. Not a default handler. */
+/** @deprecated Spotify for Creators pages redirect to open.spotify.com, which links no feed. */
 export const spotifyForCreatorsHandler: PlatformHandler = {
   match: (url) => {
     return spotifyForCreators.pages.readUrl(url)?.key === 'show'

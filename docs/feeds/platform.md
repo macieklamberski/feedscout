@@ -229,7 +229,7 @@ Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
 Discovers RSS feeds for Goodreads user activity and bookshelves.
 
 ::: warning Deprecated
-Goodreads retired its feeds, every `list_rss` url answers 404. `goodreadsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+Goodreads retired its feeds, every list_rss url answers 404. `goodreadsHandler` is not in the default handlers. Pass it in `handlers` to use it.
 :::
 
 | URL Pattern | Feeds Generated |
@@ -1516,7 +1516,7 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 Discovers RSS feeds for Spotify for Creators (formerly Anchor) podcasts by extracting the station ID from the page content.
 
 ::: warning Deprecated
-Spotify for Creators pages redirect to `open.spotify.com`, which links no feed. `spotifyForCreatorsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+Spotify for Creators pages redirect to open.spotify.com, which links no feed. `spotifyForCreatorsHandler` is not in the default handlers. Pass it in `handlers` to use it.
 :::
 
 | URL Pattern | Feeds Generated |

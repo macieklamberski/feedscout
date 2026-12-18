@@ -61,7 +61,7 @@ export const getSapoBlogsPage = (
   return parsed
 }
 
-/** @deprecated SAPO Blogs closed and answers 410 on every page. Not a default handler. */
+/** @deprecated SAPO Blogs closed and answers 410 on every page. */
 export const sapoBlogsHandler: PlatformHandler = {
   match: (url) => {
     return parseSapoBlogsUrl(url) !== undefined
