@@ -105,10 +105,10 @@ describe('sourcehutHandler', () => {
         const content = `
           <img
             class="avatar"
-            src="${avatarUrl}?size=256&amp;v=2"
+            src="https://example.com/avatar.png?size=256&amp;v=2"
           />
         `
-        const expected = [{ uri: `${avatarUrl}?size=256&v=2` }]
+        const expected = [{ uri: 'https://example.com/avatar.png?size=256&v=2' }]
 
         expect(sourcehutHandler.resolve('https://sr.ht/~example/', { content })).toEqual(expected)
       })

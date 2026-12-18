@@ -1,5 +1,6 @@
 import { isAnyOf } from 'trousse'
 import { sourcehut } from 'urlatlas'
+import { sourcehut as sourcehutIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findElement,
@@ -28,7 +29,7 @@ const parseAvatar = (html: string, readLink: ReadLinkFn): Array<string> => {
     return []
   }
 
-  return [src]
+  return [sourcehutIcons.getMainUrl(src) ?? src]
 }
 
 export const sourcehutHandler: PlatformHandler = {
