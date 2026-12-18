@@ -1,4 +1,3 @@
-import { execOn, parseResolvedUrl } from 'trousse'
 import { geoblog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -16,8 +15,6 @@ import {
 
 export type GeoblogPage = { kind: 'trip' | 'entry'; tripId: string }
 
-const tripPathRegex = /^\/podroz\/(\d+)(?:\/|$)/i
-
 const feeds = withHintLabels(geoblog.feeds)
 
 // A trip feed answers on any user's host, under that user's name, so the trip comes from the page.
@@ -33,8 +30,14 @@ const getGeoblogPage = (
     return
   }
 
-  const readTripPath = (element: Element | undefined): string | undefined => {
-    return parseResolvedUrl(readLinkAttribute(element, 'href', readLink))?.pathname
+  const readTripId = (element: Element | undefined): string | undefined => {
+    const link = geoblog.pages.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')
+
+    if (link?.key !== 'trip') {
+      return
+    }
+
+    return link.values.tripId
   }
 
   const breadcrumb = findElement(content, (element) => {
@@ -42,10 +45,10 @@ const getGeoblogPage = (
   })
   const anchor = breadcrumb
     ? findDescendant(breadcrumb, (element) => {
-        return element.name === 'a' && tripPathRegex.test(readTripPath(element) ?? '')
+        return element.name === 'a' && readTripId(element) !== undefined
       })
     : undefined
-  const tripId = execOn(tripPathRegex, readTripPath(anchor))?.[1]
+  const tripId = readTripId(anchor)
 
   if (!tripId) {
     return
