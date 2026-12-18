@@ -23,6 +23,7 @@ export type HtmlMethodContext = {
     href: string
     text: string
   }
+  isInsideRawText: boolean
   baseHref?: string
   options: HtmlMethodOptions
 }
