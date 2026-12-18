@@ -58,11 +58,27 @@ export const discoverHubs = async (
     results.push(...htmlHubs)
   }
 
+  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found. Each URL is
+  // matched once, so a matchUrlFn that throws is reported once per URL.
+  const matchedUrls = new Map<string, string>()
+  const readMatchUrl = (url: string): string => {
+    const cached = matchedUrls.get(url)
+
+    if (cached !== undefined) {
+      return cached
+    }
+
+    const matched = urlHooks.matchUrl(url)
+    matchedUrls.set(url, matched)
+
+    return matched
+  }
+
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
   return results.filter((result) => {
-    const key = `${result.hub}\0${result.topic}`
+    const key = `${readMatchUrl(result.hub)}\0${readMatchUrl(result.topic)}`
 
     if (seen.has(key)) {
       return false
