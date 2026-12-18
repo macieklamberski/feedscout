@@ -644,28 +644,28 @@ describe('discoverFeeds', () => {
         <rss version="2.0">
           <channel>
             <title>Test RSS</title>
-            <link>https://reddit.com</link>
+            <link>https://github.com/alice</link>
             <description>Test feed</description>
           </channel>
         </rss>
       `
       const mockFetch = createMockFetch({
-        'https://www.reddit.com/r/programming/.rss': rss,
+        'https://github.com/alice.atom': rss,
       })
-      const result = await discoverFeeds('https://reddit.com/r/programming', {
+      const result = await discoverFeeds('https://github.com/alice', {
         methods: ['platform'],
         fetchFn: mockFetch,
       })
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
-          url: 'https://www.reddit.com/r/programming/.rss',
+          url: 'https://github.com/alice.atom',
           isValid: true,
           method: 'platform',
-          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
+          hint: { key: 'github:activity', label: 'Activity' },
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://reddit.com',
+          siteUrl: 'https://github.com/alice',
         },
       ]
 
@@ -755,17 +755,17 @@ describe('discoverFeeds', () => {
         <rss version="2.0">
           <channel>
             <title>Test RSS</title>
-            <link>https://reddit.com</link>
+            <link>https://github.com/alice</link>
             <description>Test feed</description>
           </channel>
         </rss>
       `
       const mockFetch = createMockFetch({
-        'https://www.reddit.com/r/programming/.rss': rss,
-        'https://reddit.com/feed': rss,
+        'https://github.com/alice.atom': rss,
+        'https://github.com/feed': rss,
       })
       const result = await discoverFeeds(
-        { url: 'https://reddit.com/r/programming' },
+        { url: 'https://github.com/alice' },
         {
           methods: { platform: true, guess: { uris: ['/feed'] } },
           fetchFn: mockFetch,
@@ -773,23 +773,23 @@ describe('discoverFeeds', () => {
       )
       const expected: Array<DiscoverResult<FeedResult>> = [
         {
-          url: 'https://www.reddit.com/r/programming/.rss',
+          url: 'https://github.com/alice.atom',
           isValid: true,
           method: 'platform',
-          hint: { key: 'reddit:subreddit', label: 'Subreddit' },
+          hint: { key: 'github:activity', label: 'Activity' },
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://reddit.com',
+          siteUrl: 'https://github.com/alice',
         },
         {
-          url: 'https://reddit.com/feed',
+          url: 'https://github.com/feed',
           isValid: true,
           method: 'guess',
           format: 'rss',
           title: 'Test RSS',
           description: 'Test feed',
-          siteUrl: 'https://reddit.com',
+          siteUrl: 'https://github.com/alice',
         },
       ]
 
@@ -799,7 +799,7 @@ describe('discoverFeeds', () => {
     it('should return empty array when platform method not specified', async () => {
       const mockFetch = createMockFetch({})
       const result = await discoverFeeds(
-        { url: 'https://reddit.com/r/programming' },
+        { url: 'https://github.com/alice' },
         {
           methods: { guess: { uris: [] } },
           fetchFn: mockFetch,
@@ -1053,13 +1053,6 @@ describe('defaultPlatformOptions', () => {
     const hasGithubHandler = defaultPlatformOptions.handlers.some((handler) => handler.match(value))
 
     expect(hasGithubHandler).toBe(true)
-  })
-
-  it('should contain handler that matches Reddit URLs', () => {
-    const value = 'https://reddit.com/r/programming'
-    const hasRedditHandler = defaultPlatformOptions.handlers.some((handler) => handler.match(value))
-
-    expect(hasRedditHandler).toBe(true)
   })
 
   it('should contain handler that matches YouTube URLs', () => {

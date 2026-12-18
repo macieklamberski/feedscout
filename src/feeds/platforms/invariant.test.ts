@@ -490,12 +490,12 @@ describe('platform handler invariant', () => {
     const value = '<a href="https://github.com/bookwyrm-social/bookwyrm">BookWyrm</a>'
     const options = {
       ...defaultPlatformOptions,
-      baseUrl: 'https://www.reddit.com/user/alice',
+      baseUrl: 'https://github.com/alice',
     }
 
     const entries = await discoverUrisFromPlatform(value, undefined, options)
     const keys = entries.map((entry) => entry.hint?.key)
 
-    expect(keys).toEqual(['reddit:user'])
+    expect(keys).toEqual(['github:activity'])
   })
 })

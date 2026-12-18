@@ -79,6 +79,10 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 
 Discovers Atom feeds for subreddits, users, multireddits, wikis, searches, and domains.
 
+::: warning Deprecated
+Reddit retired its feeds, every subreddit feed answers 404. `redditHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
+
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `reddit.com` | Homepage<sup>†</sup> |
@@ -223,6 +227,10 @@ Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
 ### Goodreads
 
 Discovers RSS feeds for Goodreads user activity and bookshelves.
+
+::: warning Deprecated
+Goodreads retired its feeds, every list_rss url answers 404. `goodreadsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -1437,6 +1445,26 @@ Discovers RSS 2.0 and RDF feeds for Sakura blog.
 |-------------|-----------------|
 | `{blog}.sblo.jp` | Posts (RSS 2.0 + RDF), with `rss.xml` tried after `index20.rdf` for a blog made since the redesign |
 
+### SAPO Blogs
+
+Discovers the posts, comments and tag feeds of a blog on `*.blogs.sapo.pt`. Comment feeds are served from `blogs.sapo.pt`.
+
+::: warning Deprecated
+SAPO Blogs closed and answers 410 on every page. `sapoBlogsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
+
+| URL Pattern | Feeds Generated |
+|-------------|-----------------|
+| `{blog}.blogs.sapo.pt` | Posts (RSS + Atom) · comments<sup>†</sup> |
+| `{blog}.blogs.sapo.pt/{slug}-{id}` | Post comments<sup>†</sup>*, plus the blog feeds |
+| `{blog}.blogs.sapo.pt/{id}.html` | Post comments<sup>†</sup>*, plus the blog feeds |
+| `{blog}.blogs.sapo.pt/tag/{tag}` | Tag<sup>†</sup>, plus the blog feeds |
+| `{blog}.blogs.sapo.pt/?tag={tag}` | Tag<sup>†</sup>, plus the blog feeds |
+
+\* *Requires HTML content to confirm the page links the post.*
+
+<sup>†</sup> *Found only by the Platform method.*
+
 ### Seesaa Blog
 
 Discovers RSS 2.0 and RDF feeds for Seesaa Blog on `*.seesaa.net` and its other blog domains.
@@ -1482,6 +1510,10 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 ### Spotify for Creators
 
 Discovers RSS feeds for Spotify for Creators (formerly Anchor) podcasts by extracting the station ID from the page content.
+
+::: warning Deprecated
+Spotify for Creators pages redirect to open.spotify.com, which links no feed. `spotifyForCreatorsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -3516,12 +3548,12 @@ const feeds = await discoverFeeds('https://github.com/macieklamberski/feedsmith'
 Handlers are checked in order, the ones that match by the URL alone first. The first matching handler that generates feeds wins:
 
 ```typescript
-import { githubHandler, redditHandler, youtubeHandler } from 'feedscout/platform'
+import { githubHandler, mastodonHandler, youtubeHandler } from 'feedscout/platform'
 
 const feeds = await discoverFeeds(url, {
   methods: {
     platform: {
-      handlers: [youtubeHandler, githubHandler, redditHandler],
+      handlers: [youtubeHandler, githubHandler, mastodonHandler],
     },
   },
 })
@@ -3622,7 +3654,6 @@ import {
   githubGistHandler,
   gitlabHandler,
   gnuboardHandler,
-  goodreadsHandler,
   goopeHandler,
   gravHandler,
   greasyForkHandler,
@@ -3741,7 +3772,6 @@ import {
   qiitaHandler,
   rakutenBlogHandler,
   redcircleHandler,
-  redditHandler,
   redmineHandler,
   reformalHandler,
   royalroadHandler,
@@ -3765,7 +3795,6 @@ import {
   spipHandler,
   sportadminHandler,
   sportsregionsHandler,
-  spotifyForCreatorsHandler,
   spreakerHandler,
   squarespaceHandler,
   stackExchangeHandler,

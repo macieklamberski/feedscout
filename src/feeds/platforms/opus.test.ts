@@ -35,6 +35,19 @@ const opusEmptyFacetHtml = `
     ></script>
   </head>
 `
+const opusLinkedFeedHtml = `
+  <head>
+    <link
+      href="https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/doctypefq/article"
+      rel="alternate"
+      type="application/rss+xml"
+    />
+    <script
+      type="text/javascript"
+      src="/layouts/opus4/js/frontdoorutil.js"
+    ></script>
+  </head>
+`
 const opusSiteFeedHtml = `
   <head>
     <link
@@ -144,24 +157,24 @@ describe('getOpusPage', () => {
 
   it('should return the feed the page links', () => {
     const value =
-      'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/doctypefq/article/start/0/rows/10'
+      'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/doctypefq/article/start/0/rows/10'
     const expected: OpusPage = {
       kind: 'search',
       feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq//doctypefq/article',
+        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/doctypefq/article',
     }
 
-    expect(getOpusPage(value, opusEmptyFacetHtml)).toEqual(expected)
+    expect(getOpusPage(value, opusLinkedFeedHtml)).toEqual(expected)
   })
 
   it('should match the alternate rel in another case', () => {
     const value =
-      'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/doctypefq/article/start/0/rows/10'
-    const content = opusEmptyFacetHtml.replaceAll('rel="alternate"', 'rel="Alternate"')
+      'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/doctypefq/article/start/0/rows/10'
+    const content = opusLinkedFeedHtml.replaceAll('rel="alternate"', 'rel="Alternate"')
     const expected: OpusPage = {
       kind: 'search',
       feedUrl:
-        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq//doctypefq/article',
+        'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/doctypefq/article',
     }
 
     expect(getOpusPage(value, content)).toEqual(expected)
@@ -266,15 +279,10 @@ describe('opusHandler', () => {
       expect(opusHandler.resolve(value, { content: opusHtml })).toEqual(expected)
     })
 
-    it('should return only the linked feed when the page url lost an empty facet', () => {
+    it('should return nothing when the page url lost an empty facet', () => {
       const value =
         'https://example.com/solrsearch/index/search/searchtype/simple/query/*:*/yearfq/doctypefq/article/start/0/rows/10/sortfield/year/sortorder/desc'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/rss/index/index/searchtype/simple/query/%2A%3A%2A/yearfq//doctypefq/article',
-          hint: { key: 'opus:search', label: 'Search results', format: 'rss' },
-        },
-      ]
+      const expected: Array<DiscoverUriEntry> = []
 
       expect(opusHandler.resolve(value, { content: opusEmptyFacetHtml })).toEqual(expected)
     })
