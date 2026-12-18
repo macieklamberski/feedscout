@@ -15,6 +15,7 @@ import type {
   ResolveUrlFn,
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
+import { getReadLink, readPageUrl } from '../utils.js'
 
 const rss = `
   <rss version="2.0">
@@ -1104,6 +1105,34 @@ describe('discoverFeeds', () => {
 
       await discoverFeeds(
         { url: 'https://example.com/', content: '<html></html>' },
+        {
+          methods: { platform: { handlers: [platformHandler] } },
+          fetchFn: recordingFetch,
+          repairUrlFn: markingRepairUrlFn,
+        },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should repair the page url a platform handler reads once', async () => {
+      const fetchedUrls: Array<string> = []
+      const recordingFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({ headers: new Headers(), body: '', url, status: 404 })
+      }
+      const markingRepairUrlFn: RepairUrlFn = (url) => `${url}-repaired`
+      const platformHandler: PlatformHandler = {
+        match: () => true,
+        resolve: (url, context) => {
+          return [{ uri: `${readPageUrl(url, getReadLink(url, context))}/feed` }]
+        },
+      }
+      const expected = ['https://example.com/blog-repaired/feed']
+
+      await discoverFeeds(
+        { url: 'https://example.com/blog', content: '<html></html>' },
         {
           methods: { platform: { handlers: [platformHandler] } },
           fetchFn: recordingFetch,
