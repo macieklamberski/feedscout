@@ -59,7 +59,7 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 | `youtube.com/channel/{id}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `music.youtube.com/channel/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `youtube.com/@{handle}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
-| `youtube.com/user/{name}` | All uploads · videos<sup>†</sup> · shorts<sup>?</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>?</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
+| `youtube.com/user/{name}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
 | `youtube.com/c/{custom}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
 | `youtube.com/watch?v={id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
 | `youtu.be/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
@@ -405,17 +405,15 @@ Discovers RSS feeds for Tumblr blogs and tagged posts.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{blog}.tumblr.com` | Blog posts · theme posts · podcast |
+| `{blog}.tumblr.com` | Blog posts · theme posts<sup>†</sup> · podcast<sup>†</sup> |
 | `{blog}.tumblr.com/tagged/{tag}` | Tagged posts<sup>†</sup> |
-| `www.tumblr.com/{blog}` | Blog posts · theme posts<sup>?</sup> · podcast<sup>?</sup> |
+| `www.tumblr.com/{blog}` | Blog posts · theme posts<sup>†</sup> · podcast<sup>†</sup> |
 | `www.tumblr.com/blog/view/{blog}` | Blog posts · theme posts · podcast |
 | `www.tumblr.com/{blog}/tagged/{tag}` | Tagged posts |
 
 > Every tag page above also gets the blog posts, theme posts and podcast after its own feeds.
 
 <sup>†</sup> *Found only by the Platform method.*
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Behance
 
@@ -584,7 +582,9 @@ Discovers RSS feeds for Paragraph blogs (successor to Mirror.xyz).
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `paragraph.com/@{username}` | Blog |
+| `paragraph.com/@{username}` | Blog<sup>†</sup> |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Hatena Antenna
 
@@ -859,7 +859,7 @@ Discovers RSS feeds for MyAnimeList user lists and site-wide news.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `myanimelist.net/profile/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog (RSS) |
+| `myanimelist.net/profile/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/animelist/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/mangalist/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/history/{user}` | (same as above) |
@@ -992,14 +992,12 @@ Discovers the RSS feed of an Ausha show by reading its feed id from the page con
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `podcast.ausha.co/{show}` | Podcast<sup>†</sup> (RSS)* |
-| `podcast.ausha.co/{show}/{episode}` | Podcast<sup>†</sup> (RSS)* |
+| `podcast.ausha.co/{show}` | Podcast (RSS)* |
+| `podcast.ausha.co/{show}/{episode}` | Podcast (RSS)* |
 | `smartlink.ausha.co/{show}` | Podcast (RSS)* |
 | `smartlink.ausha.co/{show}/{episode}` | Podcast (RSS)* |
 
 \* *Requires HTML content to extract the feed id.*
-
-<sup>†</sup> *Found only by the Platform method.*
 
 ### BookWyrm
 
@@ -1234,12 +1232,10 @@ Discovers RSS and Atom feeds for LiveJournal blogs.
 |-------------|-----------------|
 | `{user}.livejournal.com` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `www.livejournal.com/users/{user}`, `www.livejournal.com/~{user}`, `users.livejournal.com/{user}` or `community.livejournal.com/{user}` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
-| `{user}.livejournal.com/tag/{tag}` | Tag (RSS<sup>?</sup> + Atom<sup>?</sup>) · posts<sup>†</sup> (RSS + Atom) · userpics<sup>?</sup> (Atom) |
+| `{user}.livejournal.com/tag/{tag}` | Tag (RSS + Atom<sup>†</sup>) · posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `www.livejournal.com/users/{user}/tag/{tag}`, `users.livejournal.com/{user}/tag/{tag}` or `community.livejournal.com/{user}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Mataroa
 
@@ -1982,12 +1978,12 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{board}/viewtopic.php?t={id}` | Topic · forum<sup>†</sup>, plus the board feeds (Atom) |
+| `{board}/viewtopic.php?t={id}` | Topic · forum<sup>?</sup>, plus the board feeds (Atom) |
 | `{board}/viewtopic.php?p={id}` | Topic from the page's canonical link, plus the board feeds (Atom) |
-| `{board}/viewforum.php?f={id}` | Forum, plus the board feeds (Atom) |
-| Any other page | Board: all posts · news<sup>†</sup> · new topics · active topics · forums (Atom) |
+| `{board}/viewforum.php?f={id}` | Forum<sup>?</sup>, plus the board feeds (Atom) |
+| Any other page | Board: all posts · news<sup>?</sup> · new topics · active topics<sup>?</sup> · forums<sup>?</sup> (Atom) |
 
-<sup>†</sup> *Found only by the Platform method.*
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > A board is routinely mounted under a sub-path, so the feed is built from the directory holding the script. Each feed is an administrator toggle, so a board serves any subset of them.
@@ -2111,10 +2107,12 @@ Discovers the RSS feed of a Funkwhale channel. Detected by the `Funkwhale` gener
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{root}/channels/{handle}` | Channel (RSS) |
-| `{root}/channels/{handle}@{domain}` | Channel (RSS) on the channel's own instance |
+| `{root}/channels/{handle}@{domain}` | Channel<sup>?</sup> (RSS) on the channel's own instance |
 
 > [!NOTE]
 > The v1 API path is emitted rather than v2, which one instance advertises in its own link tag while another answers 404 for it. An unknown channel answers 404 carrying an RSS content type and an `<rss>` root.
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Art19
 
@@ -2288,7 +2286,7 @@ Discovers the recent changes feeds of a DokuWiki wiki. Detected by the `DokuWiki
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| A page inside a namespace | Namespace recent changes<sup>†</sup> · namespace pages · recent changes |
+| A page inside a namespace | Namespace recent changes<sup>†</sup> · namespace pages<sup>†</sup> · recent changes |
 | Any other page | Recent changes |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2302,10 +2300,10 @@ Discovers the page history and recent changes feeds of a MediaWiki wiki. Detecte
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page with a title | Page history<sup>†</sup> · recent changes |
-| A special page | Recent changes |
+| Any page with a title | Page history<sup>?</sup> · recent changes<sup>?</sup> |
+| A special page | Recent changes<sup>?</sup> |
 
-<sup>†</sup> *Found only by the Platform method.*
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Gancio
 
@@ -2471,11 +2469,13 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 | `{root}/forumdisplay.php?f={id}` | Forum · site (RSS) |
 | `{root}/forumdisplay.php?{id}-{title}` | Forum · site (RSS) |
 | Any other page | Site (RSS) |
-| Any vBulletin 5 or 6 channel page | Channel · site (RSS) |
+| Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
 
 > [!NOTE]
 > The forum root is read from the core script's URL, or the page's `<base>` on vBulletin 5 and 6, so a forum under a sub-path or behind rewritten page URLs gets its feeds there. A vBulletin 3 or 4 forum with feeds turned off answers these URLs with an empty page.
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Omeka
 
@@ -2494,12 +2494,14 @@ Discovers the feeds of a Koha library catalogue. Detected by the `/opac-tmpl/` a
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{root}/cgi-bin/koha/opac-search.pl?q={query}` | Search results, newest acquisitions first (RSS) · news<sup>†</sup> (RSS) |
+| `{root}/cgi-bin/koha/opac-search.pl?q={query}` | Search results<sup>?</sup>, newest acquisitions first (RSS) · news<sup>†</sup> (RSS) |
 | `{root}/cgi-bin/koha/opac-shelves.pl?op=view&shelfnumber={id}` | List<sup>†</sup> (RSS) · news<sup>†</sup> (RSS) |
 | `{root}/cgi-bin/koha/opac-showreviews.pl` | Recent comments (RSS) · news<sup>†</sup> (RSS) |
 | Any other `{root}/cgi-bin/koha/opac-{page}.pl`, as `opac-main.pl` | News<sup>†</sup> (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### public-inbox
 
@@ -2769,8 +2771,10 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
+| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Eklablog
 
