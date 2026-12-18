@@ -447,9 +447,10 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
-    it('should match a text anchor after an image-only anchor by its own href', () => {
+    it('should match a text anchor by its own href, not an image-only anchor before it', () => {
       const value = `
         <a href="//example.com/"><img src="logo.svg"></a>
+        <a role="button">Subscribe</a>
         <a href="/articles.xml">RSS</a>
       `
       const expected = ['/articles.xml']
@@ -495,6 +496,16 @@ describe('discoverUrisFromHtml', () => {
       const value =
         '<a href="https://provider.example/fd/abc123.xml" target="_blank" rel="noopener"><div data-framer-component-type="SVG" data-framer-name="RSS Icon" aria-hidden="true"></div></a>'
       const expected = ['https://provider.example/fd/abc123.xml']
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
+    it('should not match an icon-only anchor by an attribute label after it', () => {
+      const value = `
+        <a aria-label="Link to leasing page" href="/mn/leasing"><svg><path></path></svg></a>
+        <button aria-label="Button for feedback modal"><svg><path></path></svg></button>
+      `
+      const expected: Array<string> = []
 
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
