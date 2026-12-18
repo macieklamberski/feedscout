@@ -34,6 +34,7 @@ export const odyseeHandler: PlatformHandler = {
   },
 }
 
+/** @deprecated Odysee's avatar lookup is a POST, which no urlatlas icons table describes. */
 export const odyseeEnricher: FaviconEnricher = async (ref, context) => {
   if (ref.platform !== platform) {
     return
