@@ -1,4 +1,10 @@
-import type { DiscoverOnErrorFn, FetchFn, RepairUrlFn, ResolveUrlFn } from '../../common/types.js'
+import type {
+  DiscoverOnErrorFn,
+  FetchFn,
+  MatchUrlFn,
+  RepairUrlFn,
+  ResolveUrlFn,
+} from '../../common/types.js'
 
 export type HubResult = {
   hub: string
@@ -12,5 +18,6 @@ export type DiscoverHubsOptions = {
   fetchFn?: FetchFn
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   onError?: DiscoverOnErrorFn
 }
