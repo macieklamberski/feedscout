@@ -76,8 +76,7 @@ export const discoverUrisFromPlatform = async (
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
-  const { baseUrl, requestedUrl, handlers, enrichFn, matchUrlFn, resolveUrlFn, resolvePageUrlFn } =
-    options
+  const { baseUrl, requestedUrl, handlers, enrichFn, matchUrlFn, resolveUrlFn } = options
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
 
@@ -129,12 +128,7 @@ export const discoverUrisFromPlatform = async (
     const hasMarkers = page.content !== undefined || page.headers !== undefined
     const pageHandlers = hasMarkers ? orderHandlers(handlers, page.url) : handlers
 
-    const readLink = createPageReadLink(
-      page.linkBaseUrl,
-      page.content,
-      resolveUrlFn,
-      resolvePageUrlFn,
-    )
+    const readLink = createPageReadLink(page.linkBaseUrl, page.content, resolveUrlFn)
     const pageContext = { content: page.content, headers: page.headers, resolveUrlFn, readLink }
 
     for (const handler of pageHandlers) {
@@ -150,7 +144,7 @@ export const discoverUrisFromPlatform = async (
             content,
             headers,
             resolveUrlFn,
-            readLink: createPageReadLink(baseUrl, content, resolveUrlFn, resolvePageUrlFn),
+            readLink: createPageReadLink(baseUrl, content, resolveUrlFn),
           })
 
           if (hasDeclined) {

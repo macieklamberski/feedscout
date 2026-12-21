@@ -210,7 +210,6 @@ const runDiscover = async <TValid>(
       ...defaults.platform,
       matchUrlFn: readMatchUrl,
       resolveUrlFn: linkResolveUrlFn,
-      resolvePageUrlFn: linkUrlHooks.resolveUrl,
     },
     html: defaults.html && { ...defaults.html, resolveUrlFn: linkResolveUrlFn },
     guess: defaults.guess && { ...defaults.guess, resolveUrlFn: linkResolveUrlFn },
@@ -223,6 +222,20 @@ const runDiscover = async <TValid>(
     hasInputFetchFailed,
     requestedUrl,
   )
+  const platformOptions = methodsConfig.platform?.options
+
+  // The Platform method reads its page urls as given. They are repaired already, so only the
+  // resolve runs on them, once.
+  if (platformOptions) {
+    const { baseUrl, requestedUrl: platformRequestedUrl } = platformOptions
+
+    platformOptions.baseUrl = linkUrlHooks.resolveUrl(baseUrl) ?? baseUrl
+
+    if (platformRequestedUrl) {
+      platformOptions.requestedUrl =
+        linkUrlHooks.resolveUrl(platformRequestedUrl) ?? platformRequestedUrl
+    }
+  }
 
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })

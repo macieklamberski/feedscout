@@ -1,7 +1,6 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
-  type ComposedUrlHooks,
   composeUrlHooks,
   decodePercent,
   escapeRegex,
@@ -173,18 +172,18 @@ export const readBaseUrl = (
   }
 }
 
-// A page's reader, on its <base href> when it has one. The caller repaired the page url before it
-// built the reader, and a repair is not idempotent, so resolvePageUrlFn only resolves it.
+// A page's reader, on its <base href> when it has one.
 export const createPageReadLink = (
   pageUrl: string,
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
-  resolvePageUrlFn: ComposedUrlHooks['resolveUrl'] = defaultPageResolveUrlFn,
 ): ReadLinkFn => {
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  readLink.pageUrl = resolvePageUrlFn(pageUrl)
+  // The page url arrives read through the caller's hooks, and a repair is not idempotent, so no
+  // caller hook runs on it again. The default resolve keeps an absolute url as written.
+  readLink.pageUrl = defaultPageResolveUrlFn(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink
