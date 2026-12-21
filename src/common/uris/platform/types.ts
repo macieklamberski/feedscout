@@ -37,7 +37,7 @@ export type PlatformHandler = {
 }
 
 export type PlatformMethodOptions = {
-  baseUrl: string
+  baseUrl: string // The page url, already repaired and resolved through the caller's url hooks
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
