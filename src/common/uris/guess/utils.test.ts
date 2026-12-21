@@ -429,6 +429,21 @@ describe('extractSectionBaseUrls', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should resolve relative section links against the page <base href>', () => {
+    const html = '<head><base href="https://example.com/"></head><a href="blog">Blog</a>'
+    const value = extractSectionBaseUrls(html, 'https://example.com/2024/post.html', sectionNames)
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should skip a section link a <base href> on another host moves off the page', () => {
+    const html = '<head><base href="https://cdn.example.net/"></head><a href="blog">Blog</a>'
+    const value = extractSectionBaseUrls(html, 'https://example.com/2024/post.html', sectionNames)
+
+    expect(value).toHaveLength(0)
+  })
+
   it('should handle absolute same-origin links', () => {
     const html = '<a href="https://example.com/news">News</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)
