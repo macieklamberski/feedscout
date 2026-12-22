@@ -345,7 +345,7 @@ type DiscoverErrorContext = {
 }
 ```
 
-- `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
+- `fetchInput`: Fetching the input URL failed, or the URL is not an http(s) URL or `resolveUrlFn` dropped it. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
 - `resolveUrlFn`: The URL repair or resolution function threw. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
@@ -355,7 +355,7 @@ type DiscoverErrorContext = {
 - `onProgress`: The progress callback threw, or returned a promise that rejected. The result it was called for is kept.
 - `onStep`: The step callback threw, or returned a promise that rejected. Discovery continues.
 
-A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. The default `resolveUrlFn` is reported the same way as a custom one, for example when a page links to a malformed absolute URL. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
+A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. A malformed URL the default `resolveUrlFn` cannot parse is dropped without a report. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
 
 ## Fetch Types
 
@@ -451,11 +451,13 @@ type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
 }
 ```
 
-`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`repairUrlFn` and `resolveUrlFn` read the links on the page, `baseUrl` and `requestedUrl`. `matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 
@@ -484,6 +486,8 @@ type HtmlMethodOptions = {
   anchorIgnoredUris: Array<Pattern>
   anchorLabels: Array<Pattern>
   anchorAttributes?: Array<string>
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 
 type Pattern = string | RegExp
@@ -517,5 +521,8 @@ type GuessMethodOptions = {
   maxAncestorDepth?: number
   content?: string
   sectionNames?: Array<string>
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
 }
 ```

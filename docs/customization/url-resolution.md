@@ -38,7 +38,7 @@ Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a pa
 // Resolved: http://example.com/feed.xml
 ```
 
-An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is reported to `onError` and dropped.
+An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is dropped.
 
 ## Custom Repair
 
@@ -98,17 +98,19 @@ A resolver also reads every link a platform handler takes from the page, so a re
 type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. An empty URL names nothing, so the default resolution drops it too. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
+Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. An empty URL names nothing, so the default resolution drops it too. A function that throws counts as one that returned its input: the error is reported to `onError`, discovery goes on, and the repaired URL goes to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered. A repair that returns an empty string drops the URL.
 
 A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
 
 `repairUrlFn` and `resolveUrlFn` also read the links a platform handler takes from the page, the image and API URLs a favicon handler reads, the links under a `<base href>`, the section links the Guess method follows, and the site link of a feed, which becomes its `siteUrl`.
 
-`repairUrlFn` also runs on the URL you pass in, before Feedscout fetches it. With the default repairs, `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`.
+`repairUrlFn` and `resolveUrlFn` also run on the URL you pass in, before Feedscout fetches it. `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`. When `resolveUrlFn` drops the URL you pass in, nothing is fetched and the refusal is reported to `onError` under the `fetchInput` phase. An input object keeps its page: the absolute links in its content are still read, but no URL is built from the refused one.
 
-Each URL goes through `repairUrlFn` once. A link a platform handler or the HTML method reads from the page is repaired there, and Feedscout only resolves the URL the method returns before it fetches it. The default repairs decode entities, so a second pass would turn `&amp;lt;` into `<`, not `&lt;`.
+A URL the server answered with, such as the target of a redirect, is only resolved, never repaired, since the server spelled it as it means it. A redirect to a URL `resolveUrlFn` drops counts as a failed fetch.
 
-The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (url) => url` to turn them off for a resolver that repairs on its own, such as one built on trousse 3's `resolveUrl`, which would otherwise decode entities twice. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
+A URL can go through `repairUrlFn` and `resolveUrlFn` more than once: when a method reads it from the page, and again before it is fetched. Write both so that a second run changes nothing. A function that adds a prefix or a parameter checks first that it is not there yet.
+
+The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (url) => url` to turn them off. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
 ## Use Cases
 
@@ -167,11 +169,11 @@ const feeds = await discoverFeeds(url, {
 type MatchUrlFn = (url: string) => string
 ```
 
-The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons` and `discoverHubs` compare their results by `matchUrlFn`: two hubs it gives as one, announced for topics it gives as one, are returned once, with the hub and topic URLs as found. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
+The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. A URL it returns an empty string for is matched as no page and compared with nothing. `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons` and `discoverHubs` compare their results by `matchUrlFn`: two hubs it gives as one, announced for topics it gives as one, are returned once, with the hub and topic URLs as found. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
 
 ## Combining with Other Options
 
-A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn`. `defaultExtractFn` resolves `siteUrl` with the default hooks:
+A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn(resolveUrlFn, repairUrlFn)`. Both are optional. An error your hook throws there comes out of the extractor, since it has no `onError` to report to. `defaultExtractFn` resolves `siteUrl` with the default hooks:
 
 ```typescript
 import { createExtractFn } from 'feedscout/feeds'

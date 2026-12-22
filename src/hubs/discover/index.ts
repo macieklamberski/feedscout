@@ -1,5 +1,11 @@
-import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
-import { composeDiscoverUrlHooks, defaultFetchFn } from '../../common/discover/defaults.js'
+import {
+  createAcceptHeader,
+  feedMimeTypes,
+  genericFeedMimeTypes,
+  htmlMimeTypes,
+  isNonEmptyString,
+} from 'trousse'
+import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { normalizeInput } from '../../common/discover/utils.js'
 import type { DiscoverInput } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
@@ -19,16 +25,15 @@ export const discoverHubs = async (
   input: DiscoverInput,
   options: DiscoverHubsOptions = {},
 ): Promise<Array<HubResult>> => {
-  const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn, onError } = options
-  const urlHooks = composeDiscoverUrlHooks(options)
-  const resolveUrlFn = urlHooks.repairAndResolveUrl
-  const normalizedInput = await normalizeInput(
-    input,
-    withTextBody(fetchFn),
-    onError,
-    acceptHeader,
-    urlHooks.repairUrl,
-  )
+  const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn } = options
+  const hooks = composeDiscoverHooks(options)
+  const resolveUrlFn = hooks.link.resolveUrl
+  const normalizedInput = await normalizeInput(input, withTextBody(fetchFn), hooks, acceptHeader)
+
+  if (!normalizedInput) {
+    return []
+  }
+
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
@@ -58,27 +63,20 @@ export const discoverHubs = async (
     results.push(...htmlHubs)
   }
 
-  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found. Each URL is
-  // matched once, so a matchUrlFn that throws is reported once per URL.
-  const matchedUrls = new Map<string, string>()
-  const readMatchUrl = (url: string): string => {
-    const cached = matchedUrls.get(url)
-
-    if (cached !== undefined) {
-      return cached
-    }
-
-    const matched = urlHooks.matchUrl(url)
-    matchedUrls.set(url, matched)
-
-    return matched
-  }
-
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
+  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found. A blank
+  // answer names no url, so the hub compares with no other.
   return results.filter((result) => {
-    const key = `${readMatchUrl(result.hub)}\0${readMatchUrl(result.topic)}`
+    const hub = hooks.answer.matchUrl(result.hub)
+    const topic = hooks.answer.matchUrl(result.topic)
+
+    if (!isNonEmptyString(hub) || !isNonEmptyString(topic)) {
+      return true
+    }
+
+    const key = `${hub}\0${topic}`
 
     if (seen.has(key)) {
       return false

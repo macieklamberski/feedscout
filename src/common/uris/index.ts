@@ -1,18 +1,18 @@
 import { coerceArray, isString } from 'trousse'
-import { composeDiscoverUrlHooks } from '../discover/defaults.js'
+import { composeDiscoverHooks, overrideHooks } from '../discover/defaults.js'
 import type {
+  ComposedDiscoverHooks,
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
   DiscoverUrisResult,
   FetchFn,
-  MatchUrlFn,
   UriEntry,
 } from '../types.js'
 import { discoverUrisFromFeed } from './feed/index.js'
-import { discoverUrisFromGuess } from './guess/index.js'
+import { readGuessUris } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
-import { discoverUrisFromHtml } from './html/index.js'
-import { discoverUrisFromPlatform, getFeedHint } from './platform/index.js'
+import { readHtmlUris } from './html/index.js'
+import { getFeedHint, readPlatformUris } from './platform/index.js'
 import type { PlatformHandler } from './platform/types.js'
 
 // A guess is kept when no handler claims it as one of its feeds or the platform emitted it: a
@@ -23,13 +23,13 @@ const excludeGuesses = (
   guesses: Array<UriEntry>,
   handlers: Array<PlatformHandler>,
   platformUris: Array<string>,
-  matchUrlFn: MatchUrlFn | undefined,
-  onError: DiscoverOnErrorFn | undefined,
+  hooks: ComposedDiscoverHooks,
+  baseUrl: string,
 ): Array<UriEntry> => {
-  const { matchUrl } = composeDiscoverUrlHooks({ matchUrlFn, onError })
-  const matchedPlatformUris = platformUris.map((uri) => matchUrl(uri))
+  const { matchUrl } = hooks.link
+  const matchedPlatformUris = platformUris.map((uri) => matchUrl(uri, baseUrl))
   const isKept = (uri: string) => {
-    const matchedUri = matchUrl(uri)
+    const matchedUri = matchUrl(uri, baseUrl)
 
     if (matchedPlatformUris.includes(matchedUri)) {
       return true
@@ -57,17 +57,14 @@ export const discoverUris = async (
   config: DiscoverMethodsConfigInternal,
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
+  hooks: ComposedDiscoverHooks = composeDiscoverHooks({ onError }),
 ): Promise<DiscoverUrisResult> => {
   const result: DiscoverUrisResult = {}
 
   if (config.platform) {
-    const entries = await discoverUrisFromPlatform(
-      config.platform.content,
-      config.platform.headers,
-      config.platform.options,
-      fetchFn,
-      onError,
-    )
+    const { content, headers, options } = config.platform
+    const platformHooks = overrideHooks(hooks, options)
+    const entries = await readPlatformUris(content, headers, options, platformHooks, fetchFn)
 
     if (entries.length > 0) {
       result.platform = entries
@@ -83,7 +80,8 @@ export const discoverUris = async (
   }
 
   if (config.html) {
-    const uris = discoverUrisFromHtml(config.html.html, config.html.options)
+    const { html, options } = config.html
+    const uris = readHtmlUris(html, options, overrideHooks(hooks, options).link.resolveUrl)
 
     if (uris.length > 0) {
       result.html = uris.map((uri) => ({ uri }))
@@ -100,10 +98,11 @@ export const discoverUris = async (
 
   if (config.guess) {
     const platformUris = result.platform?.flatMap((entry) => entry.uri) ?? []
-    const guesses = discoverUrisFromGuess(config.guess.options)
+    const { options } = config.guess
+    const guesses = readGuessUris(options, overrideHooks(hooks, options))
     const handlers = config.platform?.options.handlers ?? []
-    const matchUrlFn = config.platform?.options.matchUrlFn
-    const uris = excludeGuesses(guesses, handlers, platformUris, matchUrlFn, onError)
+    const platformHooks = overrideHooks(hooks, config.platform?.options ?? {})
+    const uris = excludeGuesses(guesses, handlers, platformUris, platformHooks, options.baseUrl)
 
     if (uris.length > 0) {
       result.guess = uris.map((uri) => ({ uri }))

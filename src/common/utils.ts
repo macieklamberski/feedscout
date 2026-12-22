@@ -14,10 +14,11 @@ import {
   type ResolvedUrl,
   startsWithAnyOf,
   stripWww,
+  t,
   trimString,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
-import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
+import type { DiscoverUriHint, FetchFn, RepairUrlFn, ResolveUrlFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
 
@@ -59,8 +60,10 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
-const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
-const defaultPageResolveUrlFn = composeUrlHooks().resolveUrl
+export const keepUrlFn: RepairUrlFn = (url) => url
+
+const defaultLinkResolveUrlFn = composeUrlHooks().resolveUrl
+const defaultPageResolveUrlFn = composeUrlHooks({ repairUrlFn: keepUrlFn }).resolveUrl
 
 // A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
 export const repairAndResolveUrl = (
@@ -181,8 +184,7 @@ export const createPageReadLink = (
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  // The page url arrives read through the caller's hooks, and a repair is not idempotent, so no
-  // caller hook runs on it again. The default resolve keeps an absolute url as written.
+  // The page url can be one the server answered with, so no repair runs on it.
   readLink.pageUrl = defaultPageResolveUrlFn(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
@@ -273,6 +275,24 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
       body: await new Response(response.body).text(),
     }
   }
+}
+
+// A fetch function that resolves each url first, so one the caller's resolveUrlFn refuses is never
+// requested.
+export const withResolvedUrl = (fetchFn: FetchFn, resolveUrlFn: ResolveUrlFn): FetchFn => {
+  return async (url, options) => {
+    const resolvedUrl = resolveUrlFn(url)
+
+    if (!resolvedUrl) {
+      throw createRefusedUrlError(url)
+    }
+
+    return await fetchFn(resolvedUrl, options)
+  }
+}
+
+export const createRefusedUrlError = (url: string): Error => {
+  return new Error(t(locales.errors.refusedUrl, { url }))
 }
 
 // Coerce to a positive integer, falling back when missing or invalid (NaN, < 1, non-integer).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { composeDiscoverUrlHooks } from '../common/discover/defaults.js'
+import { composeDiscoverHooks } from '../common/discover/defaults.js'
 import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 import { toHubResults } from './utils.js'
@@ -8,8 +8,8 @@ describe('toHubResults', () => {
   const throwingResolveUrlFn: ResolveUrlFn = () => {
     throw new Error('Resolve failed')
   }
-  const resolveUrlFn = composeDiscoverUrlHooks({}).repairAndResolveUrl
-  const throwingHooks = composeDiscoverUrlHooks({ resolveUrlFn: throwingResolveUrlFn })
+  const resolveUrlFn = composeDiscoverHooks({}).link.resolveUrl
+  const throwingHooks = composeDiscoverHooks({ resolveUrlFn: throwingResolveUrlFn })
 
   it('should drop a hub with a non-http scheme', () => {
     const value = toHubResults(
@@ -37,7 +37,7 @@ describe('toHubResults', () => {
 
   it('should drop a relative hub and report the error when resolving throws', () => {
     const errors: Array<unknown> = []
-    const reportingHooks = composeDiscoverUrlHooks({
+    const reportingHooks = composeDiscoverHooks({
       resolveUrlFn: throwingResolveUrlFn,
       onError: (error) => {
         errors.push(error)
@@ -47,7 +47,7 @@ describe('toHubResults', () => {
       ['/hub'],
       undefined,
       'https://example.com/',
-      reportingHooks.repairAndResolveUrl,
+      reportingHooks.link.resolveUrl,
     )
 
     expect(value).toHaveLength(0)
@@ -59,7 +59,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       'https://example.com/feed.xml',
       'https://example.com/',
-      throwingHooks.repairAndResolveUrl,
+      throwingHooks.link.resolveUrl,
     )
     const expected: Array<HubResult> = [
       { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
@@ -73,7 +73,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       '/feed.xml',
       'https://example.com/',
-      throwingHooks.repairAndResolveUrl,
+      throwingHooks.link.resolveUrl,
     )
 
     expect(value).toHaveLength(0)

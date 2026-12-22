@@ -634,6 +634,18 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
+    it('should repair a link before a resolveUrlFn that repairs nothing', () => {
+      const value = '<a href="http//example.org/feed.xml">RSS</a>'
+      const options = {
+        ...defaultOptions,
+        baseUrl: 'https://example.com/',
+        resolveUrlFn: resolveUrl,
+      }
+      const expected = ['http://example.org/feed.xml']
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+    })
+
     it('should drop an absolute link resolveUrlFn refuses', () => {
       const value = '<a href="https://example.com/feed.xml">RSS</a>'
       const options: HtmlMethodOptions = {

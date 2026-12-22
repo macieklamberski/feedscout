@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
-import type { UriEntry } from '../../types.js'
+import type { MatchUrlFn, UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
   generatePathUrlCombinations,
@@ -448,6 +448,40 @@ describe('extractSectionBaseUrls', () => {
     const html = '<a href="https://example.com/news">News</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)
     const expected = ['https://example.com/news/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should read a section link behind a wrapper matchUrlFn removes', () => {
+    const html = '<a href="https://wrapper.example.net/?u=https://example.com/blog">Blog</a>'
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return url.replace('https://wrapper.example.net/?u=', '')
+    }
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      undefined,
+      unwrapUrlFn,
+    )
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should build a section base on the page origin, not the one matchUrlFn gives', () => {
+    const html = '<a href="https://www.example.com/blog">Blog</a>'
+    const stripWwwFn: MatchUrlFn = (url) => url.replace('://www.', '://')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://www.example.com/',
+      sectionNames,
+      undefined,
+      undefined,
+      stripWwwFn,
+    )
+    const expected = ['https://www.example.com/blog/']
 
     expect(value).toEqual(expected)
   })

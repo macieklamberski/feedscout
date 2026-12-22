@@ -1,15 +1,13 @@
-import { coerceArray, isHttpUrl, isString, normalizeUrl } from 'trousse'
+import { coerceArray, isNonEmptyString, isObject, isPresent, isString, normalizeUrl } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
   type DiscoverMethod,
   type DiscoverMethodsConfigDefaults,
-  type DiscoverOnErrorFn,
   type DiscoverOptionsInternal,
   type DiscoverResult,
   type DiscoverStep,
   type DiscoverUriEntry,
-  type DiscoverUrlHooks,
   discoverMethodOrder,
   type ResolveUrlFn,
 } from '../types.js'
@@ -20,27 +18,19 @@ import {
   toPositiveInteger,
   withTextBody,
 } from '../utils.js'
-import { composeDiscoverUrlHooks, composeLinkUrlHooks } from './defaults.js'
+import { composeDiscoverHooks } from './defaults.js'
 import {
   attempt,
-  htmlAcceptHeader,
+  fetchPage,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
   omitReadPages,
   reportError,
+  resolveCallerUrl,
   resolveInputUrl,
   stripHash,
 } from './utils.js'
-
-const keepHttpUrl: ResolveUrlFn = (url) => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The HTML method's resolve step keeps an http link its own hooks already answered.
-  if (!isHttpUrl(url)) {
-    return
-  }
-
-  return url
-}
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
@@ -56,7 +46,6 @@ const runDiscover = async <TValid>(
   const {
     methods,
     extractFn,
-    matchUrlFn,
     resolveSiteUrlFn,
     ignoredExtensions,
     acceptHeader,
@@ -71,46 +60,26 @@ const runDiscover = async <TValid>(
   } = options
   const fetchFn = withTextBody(options.fetchFn)
 
-  // Every discoverer reads its URLs through the caller's hooks the same way, and repairs each once.
-  const hooks: DiscoverUrlHooks = {
-    repairUrlFn: options.repairUrlFn,
-    resolveUrlFn: options.resolveUrlFn,
-    matchUrlFn,
-    onError,
-  }
-  const urlHooks = composeDiscoverUrlHooks(hooks)
-  const resolveUrlFn = urlHooks.repairAndResolveUrl
-  const linkUrlHooks = composeLinkUrlHooks(hooks)
-  const linkResolveUrlFn = linkUrlHooks.repairAndResolveUrl
-  // The Feed and Headers methods return links as written. The HTML method returns links it already
-  // read through linkResolveUrlFn. The Platform and Guess methods build URLs from the repaired page
-  // URL and from links read through linkResolveUrlFn, so they skip the repair.
-  const methodResolveUrlFns: Record<DiscoverMethod, ResolveUrlFn> = {
-    platform: urlHooks.resolveUrl,
-    feed: resolveUrlFn,
-    html: keepHttpUrl,
-    headers: resolveUrlFn,
-    guess: urlHooks.resolveUrl,
+  const hooks = options.hooks ?? composeDiscoverHooks(options)
+
+  // A platform handler answers a page that is itself a feed with the page's own url, which the
+  // server answered with, so no repair runs on that one.
+  const resolveCandidateUrl: ResolveUrlFn = (url, baseUrl) => {
+    const urlHooks = url === baseUrl ? hooks.answer : hooks.link
+
+    return urlHooks.resolveUrl(url, baseUrl)
   }
 
-  // Results compare by the URL the caller's matchUrlFn gives. Each URL is matched once per run, so
-  // a matchUrlFn that throws is reported once per URL and leaves it as it arrived.
-  const matchedUrls = new Map<string, string>()
-  const readMatchUrl = (url: string): string => {
-    if (!matchUrlFn) {
-      return url
+  // Candidates and results compare by the URL the caller's matchUrlFn gives. A blank answer names
+  // no url, so it is no key.
+  const readDedupeKey = (url: string): string | undefined => {
+    const matchedUrl = hooks.answer.matchUrl(url)
+
+    if (!isNonEmptyString(matchedUrl)) {
+      return
     }
 
-    const cached = matchedUrls.get(url)
-
-    if (cached !== undefined) {
-      return cached
-    }
-
-    const matched = urlHooks.matchUrl(url)
-    matchedUrls.set(url, matched)
-
-    return matched
+    return getDedupeKey(matchedUrl)
   }
 
   const reportStep = (step: DiscoverStep): void => {
@@ -127,30 +96,30 @@ const runDiscover = async <TValid>(
     maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
   // Normalize input: string → fetch URL, object → use provided content.
-  let hasInputFetchFailed = false
   const inputUrl = isString(input) ? input : undefined
-  let requestedUrl: string | undefined
+  let requestedUrl = inputUrl ? resolveInputUrl(inputUrl, hooks) : undefined
 
   if (inputUrl) {
-    requestedUrl = resolveInputUrl(inputUrl, urlHooks.repairUrl)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  const onInputError: DiscoverOnErrorFn = (error, context) => {
-    hasInputFetchFailed = true
-    reportError(onError, error, context)
-  }
-  // A string input is already repaired into requestedUrl, so only an object input is repaired here.
-  const sourceInput = requestedUrl
-    ? await normalizeInput(requestedUrl, fetchFn, onInputError)
-    : await normalizeInput(input, fetchFn, onInputError, htmlAcceptHeader, urlHooks.repairUrl)
+  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
   }
 
+  if (!sourceInput) {
+    return []
+  }
+
+  const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
+  // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
+  // built from it, and only the links its content writes in full are read.
+  const sourceUrl = isObject(input) ? resolveCallerUrl(input.url, hooks) : sourceInput.url
+
   // Step 1: Check if content is already valid (only if content is provided).
-  if (sourceInput.content) {
+  if (sourceInput.content && sourceUrl) {
     try {
       const result = await extractFn({
         url: sourceInput.url,
@@ -171,8 +140,8 @@ const runDiscover = async <TValid>(
   let siteInput: DiscoverInputObject | undefined
 
   if (resolveSiteUrlFn) {
-    const siteUrl = attempt(
-      () => resolveSiteUrlFn(sourceInput, resolveUrlFn),
+    const namedSiteUrl = attempt(
+      () => resolveSiteUrlFn(sourceInput, hooks.link.resolveUrl),
       undefined,
       'resolveSiteUrlFn',
       onError,
@@ -180,18 +149,13 @@ const runDiscover = async <TValid>(
     )
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
-    // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the caller's resolveSiteUrlFn, which may name any scheme.
-    if (siteUrl && isHttpUrl(siteUrl)) {
+    const siteUrl = namedSiteUrl ? hooks.link.resolveUrl(namedSiteUrl) : undefined
+
+    if (siteUrl) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
 
       try {
-        const response = await fetchFn(siteUrl, { headers: { Accept: htmlAcceptHeader } })
-
-        siteInput = {
-          url: response.url,
-          content: isString(response.body) ? response.body : '',
-          headers: response.headers,
-        }
+        siteInput = await fetchPage(siteUrl, fetchFn, hooks)
 
         requestedUrl = siteUrl
       } catch (error) {
@@ -203,44 +167,29 @@ const runDiscover = async <TValid>(
   }
 
   // Step 2: Build methods config from input and selected methods.
-  // The Platform method and the guess filter match through the same run's cache.
-  const methodDefaults: DiscoverMethodsConfigDefaults = {
-    ...defaults,
-    platform: defaults.platform && {
-      ...defaults.platform,
-      matchUrlFn: readMatchUrl,
-      resolveUrlFn: linkResolveUrlFn,
-    },
-    html: defaults.html && { ...defaults.html, resolveUrlFn: linkResolveUrlFn },
-    guess: defaults.guess && { ...defaults.guess, resolveUrlFn: linkResolveUrlFn },
-  }
+  const pageUrl = siteInput ? siteInput.url : sourceUrl
   const methodsConfig = normalizeMethodsConfig(
     sourceInput,
     siteInput,
     methods,
-    methodDefaults,
+    defaults,
     hasInputFetchFailed,
     requestedUrl,
   )
-  const platformOptions = methodsConfig.platform?.options
 
-  // The Platform method reads its page urls as given. They are repaired already, so only the
-  // resolve runs on them, once.
-  if (platformOptions) {
-    const { baseUrl, requestedUrl: platformRequestedUrl } = platformOptions
+  if (!pageUrl) {
+    methodsConfig.platform = undefined
+    methodsConfig.guess = undefined
 
-    platformOptions.baseUrl = linkUrlHooks.resolveUrl(baseUrl) ?? baseUrl
-
-    if (platformRequestedUrl) {
-      platformOptions.requestedUrl =
-        linkUrlHooks.resolveUrl(platformRequestedUrl) ?? platformRequestedUrl
+    if (methodsConfig.html) {
+      methodsConfig.html.options.baseUrl = undefined
     }
   }
 
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })
 
-  const urisByMethod = await discoverUris(methodsConfig, fetchFn, onError)
+  const urisByMethod = await discoverUris(methodsConfig, fetchFn, onError, hooks)
 
   reportStep({ step: 'collect', status: 'end' })
 
@@ -253,7 +202,8 @@ const runDiscover = async <TValid>(
       siteInput?.content ? siteInput.url : undefined,
     ]
       .filter((url) => url !== undefined)
-      .map((url) => stripHash(readMatchUrl(url))),
+      .map((url) => stripHash(hooks.answer.matchUrl(url)))
+      .filter(isNonEmptyString),
   )
   const methodGroups: Array<{ method: DiscoverMethod; entries: Array<DiscoverUriEntry> }> = []
   let remaining = safeMaxUris
@@ -274,19 +224,20 @@ const runDiscover = async <TValid>(
 
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
-    const baseUrl = method === 'feed' ? sourceInput.url : (siteInput ?? sourceInput).url
-    const methodResolveUrlFn = methodResolveUrlFns[method]
+    const baseUrl = method === 'feed' ? sourceUrl : pageUrl
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, methodResolveUrlFn, baseUrl, ignoredExtensions)
+        return normalizeUriEntry(entry, resolveCandidateUrl, baseUrl, ignoredExtensions)
       })
-      .map((entry) => (entry ? omitReadPages(entry, readPageUrls, readMatchUrl) : undefined))
+      .map((entry) =>
+        entry ? omitReadPages(entry, readPageUrls, hooks.answer.matchUrl) : undefined,
+      )
       .filter((entry) => entry !== undefined)
 
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map((uri) => getDedupeKey(readMatchUrl(uri)))
+      const keys = coerceArray(entry.uri).map(readDedupeKey).filter(isPresent)
 
       if (keys.some((key) => seen.has(key))) {
         return false
@@ -306,7 +257,11 @@ const runDiscover = async <TValid>(
 
   // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
-  const recorded: Array<{ entryIndex: number; key: string; result: DiscoverResult<TValid> }> = []
+  const recorded: Array<{
+    entryIndex: number
+    key: string | undefined
+    result: DiscoverResult<TValid>
+  }> = []
 
   let tested = 0
   let found = 0
@@ -315,9 +270,9 @@ const runDiscover = async <TValid>(
   // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
   // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
   const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
-    const key = getDedupeKey(readMatchUrl(result.url))
+    const key = readDedupeKey(result.url)
     const existing = recorded.find((record) => {
-      return record.key === key && record.result.isValid === result.isValid
+      return isPresent(key) && record.key === key && record.result.isValid === result.isValid
     })
 
     if (!existing) {
@@ -338,14 +293,9 @@ const runDiscover = async <TValid>(
 
   const fetchAndExtract = async (url: string): Promise<DiscoverResult<TValid>> => {
     try {
-      const fetchResult = await fetchFn(url, { headers: { Accept: acceptHeader } })
+      const page = await fetchPage(url, fetchFn, hooks, acceptHeader)
 
-      return await extractFn({
-        url: fetchResult.url,
-        content: isString(fetchResult.body) ? fetchResult.body : '',
-        headers: fetchResult.headers,
-        status: fetchResult.status,
-      })
+      return await extractFn({ ...page, content: page.content ?? '' })
     } catch (error) {
       return { url, isValid: false, error }
     }

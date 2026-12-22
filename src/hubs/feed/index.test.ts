@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { defaultResolveUrlFn } from '../../common/discover/defaults.js'
+import { composeDiscoverHooks } from '../../common/discover/defaults.js'
 import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromFeed } from './index.js'
 
 describe('discoverHubsFromFeed', () => {
+  const resolveUrlFn = composeDiscoverHooks({}).link.resolveUrl
+
   it('should discover hub and self from Atom feed', () => {
     const content = `
       <?xml version="1.0" encoding="utf-8"?>
@@ -13,7 +15,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -33,7 +35,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="http://www.iana.org/assignments/relation/self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.org/feed', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -53,7 +55,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="SELF"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.org/feed', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -72,7 +74,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://hub.example.com/" rel="hub"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -93,7 +95,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub1.example.com/',
@@ -116,7 +118,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -132,7 +134,7 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rss>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -153,7 +155,7 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rss>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -165,11 +167,7 @@ describe('discoverHubsFromFeed', () => {
       feed_url: 'https://example.com/feed.json',
       hubs: [{ type: 'WebSub', url: 'https://hub.example.com/' }],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -186,11 +184,7 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [{ type: 'WebSub', url: 'https://hub.example.com/' }],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -211,11 +205,7 @@ describe('discoverHubsFromFeed', () => {
         { type: 'WebSub', url: 'https://hub2.example.com/' },
       ],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub1.example.com/',
@@ -235,23 +225,19 @@ describe('discoverHubsFromFeed', () => {
       version: 'https://jsonfeed.org/version/1.1',
       title: 'Example Feed',
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
-    const value = discoverHubsFromFeed('not a feed', 'https://example.com/', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed('not a feed', 'https://example.com/', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
-    const value = discoverHubsFromFeed('', 'https://example.com/', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed('', 'https://example.com/', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -265,7 +251,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -276,11 +262,7 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -291,11 +273,7 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [{ type: 'WebSub' }],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -309,7 +287,7 @@ describe('discoverHubsFromFeed', () => {
         <link href="/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://example.com/hub',
@@ -327,11 +305,7 @@ describe('discoverHubsFromFeed', () => {
       feed_url: '/feed.json',
       hubs: [{ type: 'WebSub', url: '/hub' }],
     })
-    const value = discoverHubsFromFeed(
-      content,
-      'https://example.com/feed.json',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
     const expected = [
       {
         hub: 'https://example.com/hub',
@@ -390,7 +364,7 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rss>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -418,7 +392,7 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rdf:RDF>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/rdf.xml', defaultResolveUrlFn)
+    const value = discoverHubsFromFeed(content, 'https://example.com/rdf.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',

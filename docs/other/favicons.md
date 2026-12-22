@@ -112,7 +112,7 @@ const favicons = await discoverFavicons(url, {
 })
 ```
 
-To pick the enrichers, build the function with `createEnrichFaviconFn` and the enrichers you want. Each built-in enricher is exported on its own, such as `mastodonEnricher`. A function you build this way makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both:
+To pick the enrichers, build the function with `createEnrichFaviconFn` and the enrichers you want. Each built-in enricher is exported on its own, such as `mastodonEnricher`. A function you build this way makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both. It takes your `repairUrlFn` and `resolveUrlFn` the same way:
 
 ```typescript
 import { createEnrichFaviconFn, mastodonEnricher } from 'feedscout/favicons'

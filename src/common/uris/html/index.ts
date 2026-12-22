@@ -1,10 +1,16 @@
 import { Parser } from 'htmlparser2'
 import { isPresent, parseUrl } from 'trousse'
+import { composeHelperHooks } from '../../discover/defaults.js'
+import { resolveCallerUrl } from '../../discover/utils.js'
+import type { ResolveUrlFn } from '../../types.js'
 import { repairAndResolveUrl, resolveBaseHref } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 
-export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
+type HtmlLinks = { uris: Array<string>; baseHref?: string }
+
+// The feed links of a page as written, and its <base href>.
+export const readHtmlLinks = (html: string, options: HtmlMethodOptions): HtmlLinks => {
   const context: HtmlMethodContext = {
     discoveredUris: new Set<string>(),
     currentAnchor: { href: '', text: '' },
@@ -18,25 +24,37 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   parser.write(html)
   parser.end()
 
-  const uris = [...context.discoveredUris]
-  const { baseUrl, resolveUrlFn } = options
-  const base = resolveBaseHref(context.baseHref, baseUrl, resolveUrlFn)
+  return { uris: [...context.discoveredUris], baseHref: context.baseHref }
+}
 
-  // biome-ignore lint/plugin/noUrlHookBypass: The base is the caller's page url or a base href the hooks resolved, typed as a plain string.
-  const resolvableBase = base && parseUrl(base) ? base : undefined
+// The HTML method on a base url the hooks already read, with the resolve that runs the repair.
+export const readHtmlUris = (
+  html: string,
+  options: HtmlMethodOptions,
+  resolveUrlFn: ResolveUrlFn,
+): Array<string> => {
+  const { uris, baseHref } = readHtmlLinks(html, options)
+  const base = resolveBaseHref(baseHref, options.baseUrl, resolveUrlFn)
   const resolvedUris = uris
     .map((uri) => {
       // With no base and no page URL a relative link has nothing to resolve against, so it stays
       // as written, while an absolute link still goes through the caller's url hooks.
       // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells an absolute link from a relative one before the hooks read it.
-      if (!resolvableBase && !parseUrl(uri)) {
+      if (!base && !parseUrl(uri)) {
         return uri
       }
 
-      return repairAndResolveUrl(uri, resolvableBase, resolveUrlFn)
+      return repairAndResolveUrl(uri, base, resolveUrlFn)
     })
     .filter(isPresent)
 
   // Two spellings the url hooks answer with one url count once.
   return [...new Set(resolvedUris)]
+}
+
+export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
+  const hooks = composeHelperHooks(options)
+  const baseUrl = options.baseUrl ? resolveCallerUrl(options.baseUrl, hooks) : undefined
+
+  return readHtmlUris(html, { ...options, baseUrl }, hooks.link.resolveUrl)
 }

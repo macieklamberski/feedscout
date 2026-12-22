@@ -1,5 +1,6 @@
 import type { Atom } from 'feedsmith'
 import {
+  addMissingScheme,
   callQuietly,
   coerceArray,
   createAcceptHeader,
@@ -18,6 +19,7 @@ import {
 import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
+  ComposedDiscoverHooks,
   DiscoverErrorContext,
   DiscoverInput,
   DiscoverInputObject,
@@ -27,76 +29,99 @@ import type {
   DiscoverOnErrorFn,
   DiscoverUriEntry,
   FetchFn,
-  RepairUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
+import { createRefusedUrlError } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
-// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
-// main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
-// A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
-const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
-  if (!repairUrlFn) {
-    return url
+// A url the caller typed, repaired and resolved. One with no scheme, such as `example.com/blog`,
+// names an https url, and so does a feed or podcast scheme, such as feed:// or itpc://.
+export const resolveCallerUrl = (url: string, hooks: ComposedDiscoverHooks): string | undefined => {
+  // A JavaScript caller can pass anything as a url.
+  const repairedUrl = isString(url) ? hooks.link.repairUrl(url) : undefined
+
+  if (!isNonEmptyString(repairedUrl)) {
+    return
   }
 
-  const repaired = repairUrlFn(url)
-
-  if (!isNonEmptyString(repaired)) {
-    return url
-  }
-
-  return repaired
+  return hooks.link.resolveUrl(resolveFeedScheme(addMissingScheme(repairedUrl)))
 }
 
-export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
-  const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
+// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
+// main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
+export const resolveInputUrl = (
+  input: string,
+  hooks: ComposedDiscoverHooks,
+): string | undefined => {
+  const url = resolveCallerUrl(input, hooks)
+
+  if (!url) {
+    return
+  }
 
   for (const platform of defaultPlatforms) {
     const mainUrl = platform.pages.getMainUrl(url)
 
     if (mainUrl) {
-      return mainUrl
+      return hooks.link.resolveUrl(mainUrl)
     }
   }
 
   return url
 }
 
+// A page under the url the server answered with. A redirect to a url resolveUrlFn refuses counts as
+// a failed fetch.
+export const fetchPage = async (
+  url: string,
+  fetchFn: FetchFn,
+  hooks: ComposedDiscoverHooks,
+  acceptHeader = htmlAcceptHeader,
+): Promise<DiscoverInputObject> => {
+  const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
+  const responseUrl = hooks.answer.resolveUrl(response.url, url)
+
+  if (!responseUrl) {
+    throw createRefusedUrlError(response.url)
+  }
+
+  return {
+    url: responseUrl,
+    content: isString(response.body) ? response.body : undefined,
+    headers: response.headers,
+    status: response.status,
+  }
+}
+
+// The page of an input, or nothing when the hooks refuse its url. An object input brings its own
+// page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
-  onError?: DiscoverOnErrorFn,
-  acceptHeader = htmlAcceptHeader,
-  repairUrlFn?: RepairUrlFn,
-): Promise<DiscoverInputObject> => {
-  // An object input brings its own page, so only its url goes through the caller's repair.
-  if (isObject(input)) {
-    if (!isString(input.url)) {
-      return input
-    }
+  hooks: ComposedDiscoverHooks,
+  acceptHeader?: string,
+): Promise<DiscoverInputObject | undefined> => {
+  const { onError } = hooks.urlHooks
 
+  if (isObject(input)) {
     return {
       ...input,
-      url: repairInputUrl(input.url, repairUrlFn),
+      url: resolveCallerUrl(input.url, hooks) ?? input.url,
     }
   }
 
-  // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
-  // can still pass null or an array here, which goes to the fetch as it is.
-  const url = isString(input) ? resolveInputUrl(input, repairUrlFn) : input
+  const url = resolveInputUrl(input, hooks)
+
+  if (!url) {
+    reportError(onError, createRefusedUrlError(input), { phase: 'fetchInput', url: input })
+
+    return
+  }
 
   try {
-    const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
-
-    return {
-      url: response.url,
-      content: isString(response.body) ? response.body : undefined,
-      headers: response.headers,
-      status: response.status,
-    }
+    return await fetchPage(url, fetchFn, hooks, acceptHeader)
   } catch (error) {
     reportError(onError, error, { phase: 'fetchInput', url })
   }
@@ -181,7 +206,6 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
   return !isAnyOf(extension, ignoredExtensions)
 }
 
-// A uri a method already repaired takes a resolveUrlFn that skips repair, which is not idempotent.
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
   resolveUrlFn: ResolveUrlFn,

@@ -523,32 +523,30 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedHeaders).toEqual([undefined, headers, headers])
   })
 
-  it('should pass fetchFn to handler resolve method', async () => {
-    let receivedFetchFn: FetchFn | undefined
+  it('should make the requests of a handler through fetchFn', async () => {
+    const fetchedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: () => true,
-      resolve: (_url, { fetchFn } = {}) => {
-        receivedFetchFn = fetchFn
+      resolve: async (_url, { fetchFn } = {}) => {
+        await fetchFn?.('https://example.com/api')
 
         return []
       },
     }
     const fetchFn: FetchFn = (url) => {
-      return Promise.resolve({
-        url,
-        body: '',
-        headers: new Headers(),
-        status: 200,
-      })
+      fetchedUrls.push(url)
+
+      return { url, body: '', headers: new Headers(), status: 200 }
     }
     const options = {
       baseUrl: 'https://example.com',
       handlers: [handler],
     }
+    const expected = ['https://example.com/api']
 
     await discoverUrisFromPlatform(undefined, undefined, options, fetchFn)
 
-    expect(receivedFetchFn).toBe(fetchFn)
+    expect(fetchedUrls).toEqual(expected)
   })
 
   it('should use first matching handler when multiple handlers match', async () => {

@@ -2,7 +2,6 @@ import { detectAtomFeed, detectJsonFeed, detectRdfFeed, detectRssFeed, parseFeed
 import {
   archiveExtensions,
   audioExtensions,
-  type ComposedUrlHooks,
   codeExtensions,
   composeUrlHooks,
   documentExtensions,
@@ -11,18 +10,18 @@ import {
   imageExtensions,
   installerExtensions,
   parseUrl,
-  resolveUrl,
   subtitleExtensions,
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
 import type {
+  ComposedDiscoverHooks,
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
   DiscoverUrlHooks,
   FetchFn,
-  ResolveUrlFn,
 } from '../types.js'
+import { keepUrlFn } from '../utils.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -62,20 +61,6 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
-export const defaultResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
-  // An empty link names no URL, where URL would resolve it to the base itself.
-  if (!url) {
-    return
-  }
-
-  // resolveUrl keeps an absolute URL as written. It answers nothing for a URL of another scheme or
-  // one that does not parse. URL resolves the first, which the guard drops, and throws on the
-  // second, so a malformed URL reaches onError.
-  // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
-  // biome-ignore lint/plugin/noUrlHookBypass: The default resolveUrlFn is a hook the composition wraps, so it calls the raw resolve.
-  return resolveUrl(url, baseUrl) ?? new URL(url, baseUrl).href
-}
-
 // The error context has no repairUrlFn or matchUrlFn phase, so a throw in either reports under
 // resolveUrlFn and platformHandler.
 const createUrlHookThrowFn = (onError: DiscoverOnErrorFn | undefined): UrlHookThrowFn => {
@@ -86,21 +71,47 @@ const createUrlHookThrowFn = (onError: DiscoverOnErrorFn | undefined): UrlHookTh
   }
 }
 
-// The caller's url hooks for a url a caller passes in, a feed or a response names. A malformed url
-// the default cannot resolve is reported.
-export const composeDiscoverUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks => {
-  return composeUrlHooks({
-    repairUrlFn: hooks.repairUrlFn,
-    resolveUrlFn: hooks.resolveUrlFn ?? defaultResolveUrlFn,
-    matchUrlFn: hooks.matchUrlFn,
-    onThrow: createUrlHookThrowFn(hooks.onError),
-  })
+const composeHooks = (
+  urlHooks: DiscoverUrlHooks,
+  onThrow: UrlHookThrowFn | undefined,
+): ComposedDiscoverHooks => {
+  const { repairUrlFn, resolveUrlFn, matchUrlFn } = urlHooks
+
+  return {
+    urlHooks,
+    link: composeUrlHooks({ repairUrlFn, resolveUrlFn, matchUrlFn, onThrow }),
+    answer: composeUrlHooks({ repairUrlFn: keepUrlFn, resolveUrlFn, matchUrlFn, onThrow }),
+  }
 }
 
-// The same hooks for a link a platform handler reads from its page. A malformed link the default
-// cannot resolve, such as an asset link read with no base, is not reported: it is a site bug.
-export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks => {
-  return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
+// The caller's url hooks for one run. Every throw is reported to onError.
+export const composeDiscoverHooks = (urlHooks: DiscoverUrlHooks): ComposedDiscoverHooks => {
+  return composeHooks(urlHooks, createUrlHookThrowFn(urlHooks.onError))
+}
+
+// The same for an exported helper that takes no onError, so a throw reaches its caller.
+export const composeHelperHooks = (urlHooks: DiscoverUrlHooks): ComposedDiscoverHooks => {
+  return composeHooks(urlHooks, undefined)
+}
+
+// The run's hooks, with the ones the options of a single method set in place of the run's own.
+export const overrideHooks = (
+  hooks: ComposedDiscoverHooks,
+  methodHooks: DiscoverUrlHooks,
+): ComposedDiscoverHooks => {
+  const { urlHooks } = hooks
+  const { repairUrlFn, resolveUrlFn, matchUrlFn } = methodHooks
+
+  if (!repairUrlFn && !resolveUrlFn && !matchUrlFn) {
+    return hooks
+  }
+
+  return composeDiscoverHooks({
+    repairUrlFn: repairUrlFn ?? urlHooks.repairUrlFn,
+    resolveUrlFn: resolveUrlFn ?? urlHooks.resolveUrlFn,
+    matchUrlFn: matchUrlFn ?? urlHooks.matchUrlFn,
+    onError: urlHooks.onError,
+  })
 }
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons

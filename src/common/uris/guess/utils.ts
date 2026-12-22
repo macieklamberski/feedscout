@@ -6,11 +6,20 @@ import {
   isIpAddress,
   isPresent,
   isString,
+  parseMatchedUrl,
   parseResolvedUrl,
   parseUrl,
 } from 'trousse'
-import type { ResolveUrlFn, UriEntry } from '../../types.js'
-import { createPageReadLink, repairAndResolveUrl } from '../../utils.js'
+import { composeHelperHooks } from '../../discover/defaults.js'
+import { resolveCallerUrl } from '../../discover/utils.js'
+import type {
+  ComposedDiscoverHooks,
+  MatchUrlFn,
+  RepairUrlFn,
+  ResolveUrlFn,
+  UriEntry,
+} from '../../types.js'
+import { createPageReadLink } from '../../utils.js'
 
 type ResolveUriFn = (uri: string) => string | undefined
 
@@ -130,23 +139,23 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
 // Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
 // and returns them as path bases for probing, preserving the segment's original casing. Links
 // that differ only in case count once, under the first spelling.
-export const extractSectionBaseUrls = (
+export const readSectionBaseUrls = (
   content: string,
   baseUrl: string,
   sectionNames: Array<string>,
-  resolveUrlFn?: ResolveUrlFn,
+  hooks: ComposedDiscoverHooks,
 ): Array<string> => {
-  // The page origin goes through the same hooks as its links, so a hook that rewrites one
-  // rewrites the other.
-  // biome-ignore lint/plugin/noUrlHookBypass: The page url stays the base when the hooks refuse its root, and parsing only the hooks' answer would drop it.
-  const base = parseUrl(repairAndResolveUrl('/', baseUrl, resolveUrlFn) ?? baseUrl)
+  // A link is on the page's origin as matchUrlFn gives both, and the bases stay on the origin the
+  // page was fetched under.
+  const page = parseResolvedUrl(hooks.answer.resolveUrl(baseUrl))
+  const matchedPage = parseMatchedUrl(hooks.answer.matchUrl(baseUrl))
 
-  if (!base) {
+  if (!page || !matchedPage) {
     return []
   }
 
   // Anchors resolve against the page's <base href>, as in a browser.
-  const readLink = createPageReadLink(baseUrl, content, resolveUrlFn)
+  const readLink = createPageReadLink(baseUrl, content, hooks.link.resolveUrl)
   const bases = new Map<string, string>()
   const parser = new Parser(
     {
@@ -155,9 +164,10 @@ export const extractSectionBaseUrls = (
           return
         }
 
-        const url = parseResolvedUrl(readLink(attributes.href))
+        const link = readLink(attributes.href)
+        const url = link ? parseMatchedUrl(hooks.answer.matchUrl(link)) : undefined
 
-        if (!url || url.origin !== base.origin) {
+        if (!url || url.origin !== matchedPage.origin) {
           return
         }
 
@@ -167,7 +177,7 @@ export const extractSectionBaseUrls = (
         const key = segment?.toLowerCase()
 
         if (segment && key && sectionNames.includes(key) && !bases.has(key)) {
-          bases.set(key, `${url.origin}/${segment}/`)
+          bases.set(key, `${page.origin}/${segment}/`)
         }
       },
     },
@@ -178,6 +188,24 @@ export const extractSectionBaseUrls = (
   parser.end()
 
   return [...bases.values()]
+}
+
+export const extractSectionBaseUrls = (
+  content: string,
+  baseUrl: string,
+  sectionNames: Array<string>,
+  resolveUrlFn?: ResolveUrlFn,
+  repairUrlFn?: RepairUrlFn,
+  matchUrlFn?: MatchUrlFn,
+): Array<string> => {
+  const hooks = composeHelperHooks({ repairUrlFn, resolveUrlFn, matchUrlFn })
+  const pageUrl = resolveCallerUrl(baseUrl, hooks)
+
+  if (!pageUrl) {
+    return []
+  }
+
+  return readSectionBaseUrls(content, pageUrl, sectionNames, hooks)
 }
 
 export const getWwwCounterpart = (baseUrl: string): string => {

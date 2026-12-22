@@ -1,4 +1,4 @@
-import type { MatchUrlFn, MaybePromise, RepairUrlFn, ResolveUrlFn } from 'trousse'
+import type { ComposedUrlHooks, MatchUrlFn, MaybePromise, RepairUrlFn, ResolveUrlFn } from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
@@ -50,6 +50,13 @@ export type DiscoverUrlHooks = {
   resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
   onError?: DiscoverOnErrorFn
+}
+
+// The url hooks composed once per run.
+export type ComposedDiscoverHooks = {
+  urlHooks: DiscoverUrlHooks // The caller's functions the two are composed from
+  link: ComposedUrlHooks // For a url from the caller, a page or a feed, and for a built one
+  answer: ComposedUrlHooks // For a url the server answered with, or one the hooks answered: no repair
 }
 
 export type DiscoverResolveSiteUrlFn = (
@@ -231,6 +238,7 @@ export type DiscoverOptionsInternal<TValid> = {
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
+  hooks?: ComposedDiscoverHooks // The url hooks of the run, when the discoverer composed them
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
   acceptHeader: string

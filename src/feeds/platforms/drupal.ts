@@ -3,7 +3,7 @@ import { includesAnyOf, isString, parseJson } from 'trousse'
 import { drupal } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { findElement, getReadLink, hasMarker, hasMetaContent } from '../../common/utils.js'
 import { isGcsWebPage } from './gcsWeb.js'
 
 // Discoverability: Discoverable without handler.
@@ -56,9 +56,9 @@ export const getDrupalPage = (url: string, content: string | undefined): DrupalP
 }
 
 export const drupalHandler: PlatformHandler = {
-  match: (url, { content, headers } = {}) => {
+  match: (url, { content, headers, ...context } = {}) => {
     // GCS-web sites run on Drupal, and the GCS-web handler emits their feeds.
-    if (isGcsWebPage(url, content)) {
+    if (isGcsWebPage(url, content, getReadLink(url, { content, ...context }))) {
       return false
     }
 
