@@ -8,13 +8,15 @@ const feeds = withHintLabels(hearthis.feeds)
 
 export const hearthisHandler: PlatformHandler = {
   match: (url) => {
-    return hearthis.pages.readUrl(url) !== undefined
+    const page = hearthis.pages.readUrl(url)
+
+    return page !== undefined && 'username' in page.values
   },
 
   resolve: (url) => {
     const page = hearthis.pages.readUrl(url)
 
-    if (!page) {
+    if (!page || !('username' in page.values)) {
       return []
     }
 

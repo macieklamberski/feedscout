@@ -17,10 +17,14 @@ export const flickrHandler: PlatformHandler = {
       return false
     }
 
-    // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias the
-    // account picked.
+    // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias an
+    // account or a group picked.
     if ('userId' in page.values) {
       return isFlickrNsid(page.values.userId)
+    }
+
+    if ('id' in page.values) {
+      return isFlickrNsid(page.values.id)
     }
 
     return true
@@ -62,6 +66,10 @@ export const flickrHandler: PlatformHandler = {
         feeds.getFeedEntry('recent-geo', { format: 'atom' }),
         feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
+    }
+
+    if ('id' in page.values && !isFlickrNsid(page.values.id)) {
+      return []
     }
 
     // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss
