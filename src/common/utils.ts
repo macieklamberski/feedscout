@@ -59,7 +59,9 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
+// biome-ignore lint/plugin/noComposeUrlHooks: A link read without a caller resolveUrlFn runs the hooks composed from no options.
 const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
+// biome-ignore lint/plugin/noComposeUrlHooks: The page url already passed the caller's hooks, so it takes only the default resolve.
 const defaultPageResolveUrlFn = composeUrlHooks().resolveUrl
 
 // A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.

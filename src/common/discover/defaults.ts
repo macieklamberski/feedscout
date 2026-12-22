@@ -89,6 +89,7 @@ const createUrlHookThrowFn = (onError: DiscoverOnErrorFn | undefined): UrlHookTh
 // The caller's url hooks for a url a caller passes in, a feed or a response names. A malformed url
 // the default cannot resolve is reported.
 export const composeDiscoverUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks => {
+  // biome-ignore lint/plugin/noComposeUrlHooks: The composition module: it composes the hooks from the caller's options.
   return composeUrlHooks({
     repairUrlFn: hooks.repairUrlFn,
     resolveUrlFn: hooks.resolveUrlFn ?? defaultResolveUrlFn,
