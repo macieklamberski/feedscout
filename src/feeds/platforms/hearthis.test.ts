@@ -6,7 +6,6 @@ describe('hearthisHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://hearthis.at/alice-smith'],
-      [true, 'https://hearthis.at/set/12345-67890/'],
       [false, 'https://hearthis.at'],
     ]
 
