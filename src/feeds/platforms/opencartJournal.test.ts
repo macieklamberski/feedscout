@@ -328,5 +328,13 @@ describe('opencartJournalHandler', () => {
 
       expect(entries).toEqual(expected)
     })
+
+    // `index.php` reads as a dotted host, so a repair that adds a scheme names a site of that name.
+    it('should return empty array for a relative base href read with no base url', () => {
+      const value = journal3Html.replace('https://example.com/', 'index.php/')
+      const readLink = createReadLink(undefined, undefined)
+
+      expect(opencartJournalHandler.resolve('', { content: value, readLink })).toHaveLength(0)
+    })
   })
 })
