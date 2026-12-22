@@ -1,7 +1,5 @@
-import { isPresent } from 'trousse'
-import { composeHelperHooks } from '../../discover/defaults.js'
-import { resolveCallerUrl } from '../../discover/utils.js'
-import type { ComposedDiscoverHooks, UriEntry } from '../../types.js'
+import { type ComposedUrlHooks, composeUrlHooks, isPresent } from 'trousse'
+import type { UriEntry } from '../../types.js'
 import type { GuessMethodOptions } from './types.js'
 import {
   generatePathUrlCombinations,
@@ -13,11 +11,11 @@ import {
 // The Guess method on a base url the hooks already read.
 export const readGuessUris = (
   options: GuessMethodOptions,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
 ): Array<UriEntry> => {
   const { baseUrl, uris, additionalBaseUrls = [], maxAncestorDepth = 0 } = options
   const { content, sectionNames } = options
-  const otherBaseUrls = additionalBaseUrls.map((url) => resolveCallerUrl(url, hooks))
+  const otherBaseUrls = additionalBaseUrls.map((url) => hooks.resolveTypedUrl(url))
   const baseUrls = [baseUrl, ...otherBaseUrls.filter(isPresent)]
 
   // Origin-level combinations come first: root-level feeds are the most common case, and the
@@ -45,8 +43,8 @@ export const readGuessUris = (
 }
 
 export const discoverUrisFromGuess = (options: GuessMethodOptions): Array<UriEntry> => {
-  const hooks = composeHelperHooks(options)
-  const baseUrl = resolveCallerUrl(options.baseUrl, hooks)
+  const hooks = composeUrlHooks(options)
+  const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
 
   // Guesses live under the page's own origin, which a `file:` or `data:` page does not have.
   if (!baseUrl) {

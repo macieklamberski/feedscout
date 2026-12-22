@@ -4,7 +4,7 @@ import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromFeed } from './index.js'
 
 describe('discoverHubsFromFeed', () => {
-  const resolveUrlFn = composeDiscoverHooks({}).link.resolveUrl
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
 
   it('should discover hub and self from Atom feed', () => {
     const content = `

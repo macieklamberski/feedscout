@@ -8,7 +8,7 @@ describe('toHubResults', () => {
   const throwingResolveUrlFn: ResolveUrlFn = () => {
     throw new Error('Resolve failed')
   }
-  const resolveUrlFn = composeDiscoverHooks({}).link.resolveUrl
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
   const throwingHooks = composeDiscoverHooks({ resolveUrlFn: throwingResolveUrlFn })
 
   it('should drop a hub with a non-http scheme', () => {
@@ -47,7 +47,7 @@ describe('toHubResults', () => {
       ['/hub'],
       undefined,
       'https://example.com/',
-      reportingHooks.link.resolveUrl,
+      reportingHooks.resolveUrl,
     )
 
     expect(value).toHaveLength(0)
@@ -59,7 +59,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       'https://example.com/feed.xml',
       'https://example.com/',
-      throwingHooks.link.resolveUrl,
+      throwingHooks.resolveUrl,
     )
     const expected: Array<HubResult> = [
       { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
@@ -73,7 +73,7 @@ describe('toHubResults', () => {
       ['https://hub.example.com/'],
       '/feed.xml',
       'https://example.com/',
-      throwingHooks.link.resolveUrl,
+      throwingHooks.resolveUrl,
     )
 
     expect(value).toHaveLength(0)

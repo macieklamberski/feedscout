@@ -1,12 +1,7 @@
 import { parseFeed } from 'feedsmith'
-import { composeHelperHooks } from '../common/discover/defaults.js'
+import { composeUrlHooks } from 'trousse'
 import { getFeedSiteUrl } from '../common/discover/utils.js'
-import type {
-  ComposedDiscoverHooks,
-  DiscoverExtractFn,
-  RepairUrlFn,
-  ResolveUrlFn,
-} from '../common/types.js'
+import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
 
@@ -17,9 +12,12 @@ const parseFeedQuietly = (content: string) => {
 }
 
 // The extractor resolves a feed's site link through the caller's url hooks.
-export const createHookedExtractFn = (
-  hooks: ComposedDiscoverHooks,
+export const createExtractFn = (
+  resolveUrlFn?: ResolveUrlFn,
+  repairUrlFn?: RepairUrlFn,
 ): DiscoverExtractFn<FeedResult> => {
+  const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
+
   return ({ content, url, status }) => {
     // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
     const parsed = content && isSuccessfulStatus(status) ? parseFeedQuietly(content) : undefined
@@ -29,8 +27,7 @@ export const createHookedExtractFn = (
     }
 
     const { format, feed } = parsed
-    const rawSiteUrl = getFeedSiteUrl(parsed)
-    const siteUrl = rawSiteUrl ? hooks.link.resolveUrl(rawSiteUrl, url) : undefined
+    const siteUrl = hooks.resolveUrl(getFeedSiteUrl(parsed), url)
 
     switch (format) {
       case 'rss':
@@ -55,13 +52,6 @@ export const createHookedExtractFn = (
         }
     }
   }
-}
-
-export const createExtractFn = (
-  resolveUrlFn?: ResolveUrlFn,
-  repairUrlFn?: RepairUrlFn,
-): DiscoverExtractFn<FeedResult> => {
-  return createHookedExtractFn(composeHelperHooks({ repairUrlFn, resolveUrlFn }))
 }
 
 export const defaultExtractFn: DiscoverExtractFn<FeedResult> = createExtractFn()

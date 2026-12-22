@@ -523,6 +523,5 @@ type GuessMethodOptions = {
   sectionNames?: Array<string>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
-  matchUrlFn?: MatchUrlFn
 }
 ```

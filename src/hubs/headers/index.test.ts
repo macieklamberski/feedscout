@@ -4,7 +4,7 @@ import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromHeaders } from './index.js'
 
 describe('discoverHubsFromHeaders', () => {
-  const resolveUrlFn = composeDiscoverHooks({}).link.resolveUrl
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
 
   it('should discover hub and self from Link headers', () => {
     const headers = new Headers({

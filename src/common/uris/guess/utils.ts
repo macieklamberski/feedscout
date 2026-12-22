@@ -1,26 +1,17 @@
 import { Parser } from 'htmlparser2'
 import {
+  type ComposedUrlHooks,
+  composeUrlHooks,
   getPathSegments,
   getRegistrableDomain,
   getWwwPair,
-  isAnyOf,
   isIpAddress,
-  isNonEmptyString,
   isPresent,
   isString,
-  parseHttpUrl,
   parseResolvedUrl,
   parseUrl,
 } from 'trousse'
-import { composeHelperHooks } from '../../discover/defaults.js'
-import { resolveCallerUrl } from '../../discover/utils.js'
-import type {
-  ComposedDiscoverHooks,
-  MatchUrlFn,
-  RepairUrlFn,
-  ResolveUrlFn,
-  UriEntry,
-} from '../../types.js'
+import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
 import { createPageReadLink } from '../../utils.js'
 
 type ResolveUriFn = (uri: string) => string | undefined
@@ -138,28 +129,6 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
   return bases
 }
 
-const getOnlySegment = (url: URL): string | undefined => {
-  const segments = getPathSegments(url)
-
-  if (segments.length !== 1) {
-    return
-  }
-
-  return segments[0]
-}
-
-// The url matchUrlFn gives, or the url itself when the answer is a key and no url, such as one
-// without a scheme. A blank answer names nothing.
-const readMatchedUrl = (url: URL, hooks: ComposedDiscoverHooks): URL | undefined => {
-  const matchedUrl = hooks.answer.matchUrl(url.href)
-
-  if (!isNonEmptyString(matchedUrl)) {
-    return
-  }
-
-  return parseHttpUrl(matchedUrl) ?? url
-}
-
 // Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
 // and returns them as path bases for probing, preserving the segment's original casing. Links
 // that differ only in case count once, under the first spelling.
@@ -167,19 +136,16 @@ export const readSectionBaseUrls = (
   content: string,
   baseUrl: string,
   sectionNames: Array<string>,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
 ): Array<string> => {
-  // A link is on the page's origin as matchUrlFn gives both, and the bases stay on the origin the
-  // page was fetched under.
-  const page = parseResolvedUrl(hooks.answer.resolveUrl(baseUrl))
-  const matchedPage = page && readMatchedUrl(page, hooks)
+  const page = parseResolvedUrl(hooks.unrepaired.resolveUrl(baseUrl))
 
-  if (!page || !matchedPage) {
+  if (!page) {
     return []
   }
 
   // Anchors resolve against the page's <base href>, as in a browser.
-  const readLink = createPageReadLink(baseUrl, content, hooks.link.resolveUrl)
+  const readLink = createPageReadLink(baseUrl, content, hooks.resolveUrl)
   const bases = new Map<string, string>()
   const parser = new Parser(
     {
@@ -188,31 +154,19 @@ export const readSectionBaseUrls = (
           return
         }
 
-        const link = parseResolvedUrl(readLink(attributes.href))
-        const matchedLink = link && readMatchedUrl(link, hooks)
+        const url = parseResolvedUrl(readLink(attributes.href))
 
-        if (!link || matchedLink?.origin !== matchedPage.origin) {
+        if (!url || url.origin !== page.origin) {
           return
         }
 
-        const matchedSegment = getOnlySegment(matchedLink)
-        const key = matchedSegment?.toLowerCase()
+        const segments = getPathSegments(url)
+        const segment = segments.length === 1 ? segments[0] : undefined
 
-        if (!key || !sectionNames.includes(key) || bases.has(key)) {
-          return
-        }
+        const key = segment?.toLowerCase()
 
-        const linkSegment = getOnlySegment(link)
-
-        if (linkSegment && isAnyOf(linkSegment, key)) {
-          bases.set(key, `${page.origin}/${linkSegment}/`)
-          return
-        }
-
-        // Only a link wrapped on another origin takes the path matchUrlFn gives: a path on the
-        // page's own origin that matchUrlFn rewrote, such as `/en/news`, is not a section.
-        if (link.origin !== page.origin) {
-          bases.set(key, `${page.origin}/${matchedSegment}/`)
+        if (segment && key && sectionNames.includes(key) && !bases.has(key)) {
+          bases.set(key, `${url.origin}/${segment}/`)
         }
       },
     },
@@ -231,10 +185,9 @@ export const extractSectionBaseUrls = (
   sectionNames: Array<string>,
   resolveUrlFn?: ResolveUrlFn,
   repairUrlFn?: RepairUrlFn,
-  matchUrlFn?: MatchUrlFn,
 ): Array<string> => {
-  const hooks = composeHelperHooks({ repairUrlFn, resolveUrlFn, matchUrlFn })
-  const pageUrl = resolveCallerUrl(baseUrl, hooks)
+  const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
+  const pageUrl = hooks.resolveTypedUrl(baseUrl)
 
   if (!pageUrl) {
     return []

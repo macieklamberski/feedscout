@@ -2,6 +2,7 @@ import { detectAtomFeed, detectJsonFeed, detectRdfFeed, detectRssFeed, parseFeed
 import {
   archiveExtensions,
   audioExtensions,
+  type ComposedUrlHooks,
   codeExtensions,
   composeUrlHooks,
   documentExtensions,
@@ -11,17 +12,10 @@ import {
   installerExtensions,
   parseUrl,
   subtitleExtensions,
-  type UrlHookThrowFn,
+  trimObject,
   videoExtensions,
 } from 'trousse'
-import type {
-  ComposedDiscoverHooks,
-  DiscoverOnErrorFn,
-  DiscoverResolveSiteUrlFn,
-  DiscoverUrlHooks,
-  FetchFn,
-} from '../types.js'
-import { keepUrlFn } from '../utils.js'
+import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -61,57 +55,30 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   }
 }
 
-// The error context has no repairUrlFn or matchUrlFn phase, so a throw in either reports under
-// resolveUrlFn and platformHandler.
-const createUrlHookThrowFn = (onError: DiscoverOnErrorFn | undefined): UrlHookThrowFn => {
-  return (error, info) => {
-    const phase = info.hook === 'matchUrlFn' ? 'platformHandler' : 'resolveUrlFn'
+// The caller's url hooks for one run. Every throw is reported to onError. The error context has no
+// repairUrlFn or matchUrlFn phase, so a throw in either reports under resolveUrlFn and
+// platformHandler.
+export const composeDiscoverHooks = (urlHooks: DiscoverUrlHooks): ComposedUrlHooks => {
+  const { repairUrlFn, resolveUrlFn, matchUrlFn, onError } = urlHooks
 
-    reportError(onError, error, { phase, url: info.url })
-  }
-}
+  return composeUrlHooks({
+    repairUrlFn,
+    resolveUrlFn,
+    matchUrlFn,
+    onThrow: (error, { hook, url }) => {
+      const phase = hook === 'matchUrlFn' ? 'platformHandler' : 'resolveUrlFn'
 
-const composeHooks = (
-  urlHooks: DiscoverUrlHooks,
-  onThrow: UrlHookThrowFn | undefined,
-): ComposedDiscoverHooks => {
-  const { repairUrlFn, resolveUrlFn, matchUrlFn } = urlHooks
-
-  return {
-    urlHooks,
-    link: composeUrlHooks({ repairUrlFn, resolveUrlFn, matchUrlFn, onThrow }),
-    answer: composeUrlHooks({ repairUrlFn: keepUrlFn, resolveUrlFn, matchUrlFn, onThrow }),
-  }
-}
-
-// The caller's url hooks for one run. Every throw is reported to onError.
-export const composeDiscoverHooks = (urlHooks: DiscoverUrlHooks): ComposedDiscoverHooks => {
-  return composeHooks(urlHooks, createUrlHookThrowFn(urlHooks.onError))
-}
-
-// The same for an exported helper that takes no onError, so a throw reaches its caller.
-export const composeHelperHooks = (urlHooks: DiscoverUrlHooks): ComposedDiscoverHooks => {
-  return composeHooks(urlHooks, undefined)
+      reportError(onError, error, { phase, url })
+    },
+  })
 }
 
 // The run's hooks, with the ones the options of a single method set in place of the run's own.
-export const overrideHooks = (
-  hooks: ComposedDiscoverHooks,
-  methodHooks: DiscoverUrlHooks,
-): ComposedDiscoverHooks => {
-  const { urlHooks } = hooks
-  const { repairUrlFn, resolveUrlFn, matchUrlFn } = methodHooks
-
-  if (!repairUrlFn && !resolveUrlFn && !matchUrlFn) {
-    return hooks
-  }
-
-  return composeDiscoverHooks({
-    repairUrlFn: repairUrlFn ?? urlHooks.repairUrlFn,
-    resolveUrlFn: resolveUrlFn ?? urlHooks.resolveUrlFn,
-    matchUrlFn: matchUrlFn ?? urlHooks.matchUrlFn,
-    onError: urlHooks.onError,
-  })
+export const composeMethodHooks = (
+  urlHooks: DiscoverUrlHooks,
+  methodOptions: Record<string, unknown>,
+): ComposedUrlHooks => {
+  return composeDiscoverHooks({ ...urlHooks, ...trimObject(methodOptions) })
 }
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons

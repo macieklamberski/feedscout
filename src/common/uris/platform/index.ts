@@ -1,5 +1,5 @@
 import {
-  isNonEmptyString,
+  type ComposedUrlHooks,
   isPresent,
   type NormalizeOptions,
   normalizeUrl,
@@ -7,9 +7,8 @@ import {
   stripWww,
 } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
-import { reportError, resolveCallerUrl } from '../../discover/utils.js'
+import { reportError } from '../../discover/utils.js'
 import type {
-  ComposedDiscoverHooks,
   DiscoverInputObject,
   DiscoverOnErrorFn,
   DiscoverRef,
@@ -17,7 +16,7 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import { createPageReadLink, withResolvedUrl } from '../../utils.js'
+import { createPageReadLink, withUrlHooks } from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 // The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
@@ -75,24 +74,17 @@ export const readPlatformUris = async (
   content: string | undefined,
   headers: Headers | undefined,
   options: PlatformMethodOptions,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
   fetchFn?: FetchFn,
+  onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
   const { baseUrl, handlers, enrichFn } = options
-  const { onError } = hooks.urlHooks
-  const { resolveUrl } = hooks.link
-  const handlerFetchFn = fetchFn && withResolvedUrl(fetchFn, resolveUrl)
-  const requestedUrl = options.requestedUrl
-    ? resolveCallerUrl(options.requestedUrl, hooks)
-    : undefined
+  const { resolveUrl } = hooks
+  const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks)
+  const requestedUrl = hooks.resolveTypedUrl(options.requestedUrl)
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
-  const fetchedPageUrl = hooks.answer.matchUrl(baseUrl)
-
-  // A page url matchUrlFn answers blank names no page a handler could recognize.
-  if (!isNonEmptyString(fetchedPageUrl)) {
-    return entries
-  }
+  const fetchedPageUrl = hooks.unrepaired.matchUrl(baseUrl)
 
   // A URL that is one of a handler's feeds is that feed, and no page parser reads it.
   const ownFeedHint = getFeedHint(handlers, fetchedPageUrl)
@@ -108,7 +100,7 @@ export const readPlatformUris = async (
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl) {
-    const requestedPageUrl = hooks.link.matchUrl(requestedUrl)
+    const requestedPageUrl = hooks.matchUrl(requestedUrl)
     const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
     const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
     const requestedHost = parseMatchedUrl(requestedPageUrl)?.hostname
@@ -219,13 +211,12 @@ export const discoverUrisFromPlatform = async (
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
 ): Promise<Array<DiscoverUriEntry>> => {
-  const { repairUrlFn, resolveUrlFn, matchUrlFn } = options
-  const hooks = composeDiscoverHooks({ repairUrlFn, resolveUrlFn, matchUrlFn, onError })
-  const baseUrl = resolveCallerUrl(options.baseUrl, hooks)
+  const hooks = composeDiscoverHooks({ ...options, onError })
+  const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
 
   if (!baseUrl) {
     return []
   }
 
-  return await readPlatformUris(content, headers, { ...options, baseUrl }, hooks, fetchFn)
+  return await readPlatformUris(content, headers, { ...options, baseUrl }, hooks, fetchFn, onError)
 }

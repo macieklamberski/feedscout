@@ -1,10 +1,4 @@
-import {
-  createAcceptHeader,
-  feedMimeTypes,
-  genericFeedMimeTypes,
-  htmlMimeTypes,
-  isNonEmptyString,
-} from 'trousse'
+import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { normalizeInput } from '../../common/discover/utils.js'
 import type { DiscoverInput } from '../../common/types.js'
@@ -27,8 +21,14 @@ export const discoverHubs = async (
 ): Promise<Array<HubResult>> => {
   const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn } = options
   const hooks = composeDiscoverHooks(options)
-  const resolveUrlFn = hooks.link.resolveUrl
-  const normalizedInput = await normalizeInput(input, withTextBody(fetchFn), hooks, acceptHeader)
+  const resolveUrlFn = hooks.resolveUrl
+  const normalizedInput = await normalizeInput(
+    input,
+    withTextBody(fetchFn),
+    hooks,
+    options.onError,
+    acceptHeader,
+  )
 
   if (!normalizedInput) {
     return []
@@ -66,17 +66,10 @@ export const discoverHubs = async (
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
-  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found. A blank
-  // answer names no url, so the hub compares with no other.
+  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found.
   return results.filter((result) => {
-    const hub = hooks.answer.matchUrl(result.hub)
-    const topic = hooks.answer.matchUrl(result.topic)
-
-    if (!isNonEmptyString(hub) || !isNonEmptyString(topic)) {
-      return true
-    }
-
-    const key = `${hub}\0${topic}`
+    const { matchUrl } = hooks.unrepaired
+    const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
 
     if (seen.has(key)) {
       return false

@@ -310,6 +310,73 @@ describe('discoverFeeds url hooks', () => {
     expect(fetchedUrls).toHaveLength(0)
   })
 
+  it('should fail a platform handler request redirected to a url resolveUrlFn refuses', async () => {
+    const platformHandler: PlatformHandler = {
+      match: () => true,
+      resolve: async (_url, { fetchFn } = {}) => {
+        const response = await fetchFn?.('https://example.com/api')
+
+        return [{ uri: `https://example.com/${response?.status}` }]
+      },
+    }
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/api': { url: 'https://refused.example.org/api' },
+    })
+    const expected = ['https://example.com/api']
+
+    await discoverFeeds(
+      { url: 'https://example.com/', content: '<html></html>' },
+      {
+        methods: { platform: { handlers: [platformHandler] } },
+        fetchFn,
+        resolveUrlFn: refuseHostUrlFn,
+      },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
+  it('should hand a platform handler the extra fields of the response', async () => {
+    let handlerResponse: object | undefined
+    const platformHandler: PlatformHandler = {
+      match: () => true,
+      resolve: async (_url, { fetchFn } = {}) => {
+        handlerResponse = await fetchFn?.('https://example.com/api')
+
+        return []
+      },
+    }
+    const { fetchFn } = createRecordingFetch()
+
+    await discoverFeeds(
+      { url: 'https://example.com/', content: '<html></html>' },
+      {
+        methods: { platform: { handlers: [platformHandler] } },
+        fetchFn: async (url) => ({ ...(await fetchFn(url)), isCached: true }),
+      },
+    )
+
+    expect(handlerResponse).toHaveProperty('isCached', true)
+  })
+
+  it('should keep the page url the server answered with in a url a handler builds on it', async () => {
+    const platformHandler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => [{ uri: `${url}feed.xml` }],
+    }
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/': { url: 'https://example.com/a&amp;b/' },
+    })
+    const expected = ['https://example.com/', 'https://example.com/a&amp;b/feed.xml']
+
+    await discoverFeeds('https://example.com/', {
+      methods: { platform: { handlers: [platformHandler] } },
+      fetchFn,
+    })
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
   const pageUrlMethods: Array<DiscoverMethodsConfig<'guess' | 'html'>> = [
     { html: true },
     { guess: { uris: ['./feed.xml'] } },
@@ -357,6 +424,46 @@ describe('discoverFeeds url hooks', () => {
     })
 
     expect(fetchedUrls).toEqual(expected)
+  })
+
+  it('should return a feed on a host only the resolveUrlFn of the HTML method allows', async () => {
+    const { fetchFn } = createRecordingFetch({
+      'https://refused.example.org/feed': { body: rss },
+    })
+    const expected = ['https://refused.example.org/feed']
+    const value = await discoverFeeds(
+      {
+        url: 'https://example.com/',
+        content:
+          '<link rel="alternate" type="application/rss+xml" href="https://refused.example.org/feed">',
+      },
+      {
+        methods: { html: { resolveUrlFn: resolveUrl } },
+        fetchFn,
+        resolveUrlFn: refuseHostUrlFn,
+      },
+    )
+
+    expect(value.map((result) => result.url)).toEqual(expected)
+  })
+
+  it('should keep the resolveUrlFn of the run when a method sets it to undefined', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+    await discoverFeeds(
+      {
+        url: 'https://example.com/',
+        content:
+          '<link rel="alternate" type="application/rss+xml" href="https://refused.example.org/feed">',
+      },
+      {
+        methods: { html: { resolveUrlFn: undefined } },
+        fetchFn,
+        resolveUrlFn: refuseHostUrlFn,
+      },
+    )
+
+    expect(fetchedUrls).toHaveLength(0)
   })
 
   it('should repair before a resolveUrlFn set on one method', async () => {

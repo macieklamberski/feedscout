@@ -1,11 +1,11 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  type ComposedUrlHooks,
   composeUrlHooks,
   decodePercent,
   escapeRegex,
   isAnyOf,
-  isHttpUrl,
   isInteger,
   isString,
   parseJson,
@@ -18,7 +18,7 @@ import {
   trimString,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
-import type { DiscoverUriHint, FetchFn, RepairUrlFn, ResolveUrlFn } from './types.js'
+import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
 
@@ -60,27 +60,18 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
-export const keepUrlFn: RepairUrlFn = (url) => url
+const defaultHooks = composeUrlHooks()
 
-const defaultLinkResolveUrlFn = composeUrlHooks().resolveUrl
-const defaultPageResolveUrlFn = composeUrlHooks({ repairUrlFn: keepUrlFn }).resolveUrl
-
-// A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
-export const repairAndResolveUrl = (
-  url: string,
-  baseUrl: string | undefined,
+// The resolve step for a link as a page writes it. The resolveUrlFn a caller's hooks give repairs
+// the link itself, and one a direct call passes can answer with a path it left relative.
+const getLinkResolveUrlFn = (
   resolveUrlFn: ResolveUrlFn | undefined,
-): ResolvedUrl | undefined => {
-  const resolvedUrl = (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
-
-  // A caller's resolveUrlFn can answer with anything, such as a path it left relative.
-  // biome-ignore lint/plugin/noUrlHookBypass: The check reads the answer of the caller's composed repair and resolve.
-  if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
-    return
+): ComposedUrlHooks['resolveUrl'] => {
+  if (!resolveUrlFn) {
+    return defaultHooks.resolveUrl
   }
 
-  // biome-ignore lint/plugin/noResolvedUrlCast: The url is an absolute http url the caller's composed repair and resolve answered.
-  return resolvedUrl as ResolvedUrl
+  return composeUrlHooks({ resolveUrlFn }).unrepaired.resolveUrl
 }
 
 // The one reader a handler takes every link of its page or response through, so no link skips the
@@ -89,12 +80,9 @@ export const createReadLink = (
   baseUrl: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ReadLinkFn => {
+  const resolveLink = getLinkResolveUrlFn(resolveUrlFn)
   const readLink: ReadLinkFn = (value) => {
-    if (!value) {
-      return
-    }
-
-    return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
+    return resolveLink(value, baseUrl)
   }
 
   readLink.baseUrl = baseUrl
@@ -116,7 +104,7 @@ export const resolveBaseHref = (
     return pageUrl
   }
 
-  return repairAndResolveUrl(baseHref, pageUrl, resolveUrlFn) ?? pageUrl
+  return getLinkResolveUrlFn(resolveUrlFn)(baseHref, pageUrl) ?? pageUrl
 }
 
 // A page's first <base> with an href, the one its relative links resolve against. An empty href
@@ -185,7 +173,7 @@ export const createPageReadLink = (
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
   // The page url can be one the server answered with, so no repair runs on it.
-  readLink.pageUrl = defaultPageResolveUrlFn(pageUrl)
+  readLink.pageUrl = defaultHooks.unrepaired.resolveUrl(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink
@@ -277,17 +265,31 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
   }
 }
 
-// A fetch function that resolves each url first, so one the caller's resolveUrlFn refuses is never
-// requested.
-export const withResolvedUrl = (fetchFn: FetchFn, resolveUrlFn: ResolveUrlFn): FetchFn => {
+// A fetch function that runs the caller's hooks on the url of each request and of its answer. One
+// they refuse is never requested, and a redirect to one counts as a failed fetch.
+export const withUrlHooks = (
+  fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
+  resolveRequestUrl: ResolveUrlFn = hooks.resolveUrl,
+): FetchFn => {
   return async (url, options) => {
-    const resolvedUrl = resolveUrlFn(url)
+    const requestUrl = resolveRequestUrl(url)
 
-    if (!resolvedUrl) {
+    if (!requestUrl) {
       throw createRefusedUrlError(url)
     }
 
-    return await fetchFn(resolvedUrl, options)
+    const response = await fetchFn(requestUrl, options)
+    const { url: answeredUrl, headers, body, status } = response
+    // A cached or constructed Response has an empty url.
+    const responseUrl = hooks.unrepaired.resolveUrl(answeredUrl || requestUrl, requestUrl)
+
+    if (!responseUrl) {
+      throw createRefusedUrlError(answeredUrl)
+    }
+
+    // The four fields of a native Response are getters, which a spread leaves out.
+    return { ...response, url: responseUrl, headers, body, status }
   }
 }
 

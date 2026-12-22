@@ -1,19 +1,16 @@
-import { composeHelperHooks } from '../common/discover/defaults.js'
-import type { ComposedDiscoverHooks, DiscoverEnrichFn } from '../common/types.js'
-import { withResolvedUrl, withTextBody } from '../common/utils.js'
+import { composeUrlHooks } from 'trousse'
+import type { DiscoverEnrichFn } from '../common/types.js'
+import { withTextBody, withUrlHooks } from '../common/utils.js'
 import { defaultFaviconEnrichers } from './defaults.js'
 import type { CreateEnrichFaviconFnOptions, FaviconEnricherContext } from './types.js'
 
 // An enrich function that answers a ref with the first enricher that returns URIs for it.
-export const createHookedEnrichFn = (
-  options: CreateEnrichFaviconFnOptions,
-  hooks: ComposedDiscoverHooks,
-): DiscoverEnrichFn => {
+export const createEnrichFaviconFn = (options: CreateEnrichFaviconFnOptions): DiscoverEnrichFn => {
   const { enrichers = defaultFaviconEnrichers, fetchFn } = options
-  const resolveUrlFn = hooks.link.resolveUrl
+  const hooks = composeUrlHooks(options)
   const context: FaviconEnricherContext = {
-    fetchFn: withResolvedUrl(withTextBody(fetchFn), resolveUrlFn),
-    resolveUrlFn,
+    fetchFn: withUrlHooks(withTextBody(fetchFn), hooks),
+    resolveUrlFn: hooks.resolveUrl,
   }
 
   return async (ref) => {
@@ -25,8 +22,4 @@ export const createHookedEnrichFn = (
       }
     }
   }
-}
-
-export const createEnrichFaviconFn = (options: CreateEnrichFaviconFnOptions): DiscoverEnrichFn => {
-  return createHookedEnrichFn(options, composeHelperHooks(options))
 }

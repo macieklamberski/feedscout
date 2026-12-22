@@ -1,10 +1,9 @@
-import { coerceArray, isString } from 'trousse'
-import { composeDiscoverHooks, overrideHooks } from '../discover/defaults.js'
+import { type ComposedUrlHooks, coerceArray, isString } from 'trousse'
+import { composeMethodHooks } from '../discover/defaults.js'
 import type {
-  ComposedDiscoverHooks,
   DiscoverMethodsConfigInternal,
-  DiscoverOnErrorFn,
   DiscoverUrisResult,
+  DiscoverUrlHooks,
   FetchFn,
   UriEntry,
 } from '../types.js'
@@ -23,10 +22,10 @@ const excludeGuesses = (
   guesses: Array<UriEntry>,
   handlers: Array<PlatformHandler>,
   platformUris: Array<string>,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
   baseUrl: string,
 ): Array<UriEntry> => {
-  const { matchUrl } = hooks.link
+  const { matchUrl } = hooks
   const matchedPlatformUris = platformUris.map((uri) => matchUrl(uri, baseUrl))
   const isKept = (uri: string) => {
     const matchedUri = matchUrl(uri, baseUrl)
@@ -56,15 +55,15 @@ const excludeGuesses = (
 export const discoverUris = async (
   config: DiscoverMethodsConfigInternal,
   fetchFn?: FetchFn,
-  onError?: DiscoverOnErrorFn,
-  hooks: ComposedDiscoverHooks = composeDiscoverHooks({ onError }),
+  urlHooks: DiscoverUrlHooks = {},
 ): Promise<DiscoverUrisResult> => {
   const result: DiscoverUrisResult = {}
 
   if (config.platform) {
     const { content, headers, options } = config.platform
-    const platformHooks = overrideHooks(hooks, options)
-    const entries = await readPlatformUris(content, headers, options, platformHooks, fetchFn)
+    const hooks = composeMethodHooks(urlHooks, options)
+    const { onError } = urlHooks
+    const entries = await readPlatformUris(content, headers, options, hooks, fetchFn, onError)
 
     if (entries.length > 0) {
       result.platform = entries
@@ -81,7 +80,7 @@ export const discoverUris = async (
 
   if (config.html) {
     const { html, options } = config.html
-    const { resolveUrl, repairUrl } = overrideHooks(hooks, options).link
+    const { resolveUrl, repairUrl } = composeMethodHooks(urlHooks, options)
     const uris = readHtmlUris(html, options, resolveUrl, repairUrl)
 
     if (uris.length > 0) {
@@ -100,9 +99,9 @@ export const discoverUris = async (
   if (config.guess) {
     const platformUris = result.platform?.flatMap((entry) => entry.uri) ?? []
     const { options } = config.guess
-    const guesses = readGuessUris(options, overrideHooks(hooks, options))
+    const guesses = readGuessUris(options, composeMethodHooks(urlHooks, options))
     const handlers = config.platform?.options.handlers ?? []
-    const platformHooks = overrideHooks(hooks, config.platform?.options ?? {})
+    const platformHooks = composeMethodHooks(urlHooks, config.platform?.options ?? {})
     const uris = excludeGuesses(guesses, handlers, platformUris, platformHooks, options.baseUrl)
 
     if (uris.length > 0) {

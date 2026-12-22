@@ -1,25 +1,22 @@
 import type { Atom } from 'feedsmith'
 import {
-  addMissingScheme,
+  type ComposedUrlHooks,
   callQuietly,
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
   htmlMimeTypes,
   isAnyOf,
-  isNonEmptyString,
   isObject,
   isPresent,
   isRelation,
   isString,
   isThenable,
   parseUrl,
-  resolveFeedScheme,
 } from 'trousse'
 import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
-  ComposedDiscoverHooks,
   DiscoverErrorContext,
   DiscoverInput,
   DiscoverInputObject,
@@ -32,30 +29,14 @@ import type {
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
-import { createRefusedUrlError } from '../utils.js'
+import { createRefusedUrlError, withUrlHooks } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
-// A url the caller typed, repaired and resolved. One with no scheme, such as `example.com/blog`,
-// names an https url, and so does a feed or podcast scheme, such as feed:// or itpc://.
-export const resolveCallerUrl = (url: string, hooks: ComposedDiscoverHooks): string | undefined => {
-  // A JavaScript caller can pass anything as a url.
-  const repairedUrl = isString(url) ? hooks.link.repairUrl(url) : undefined
-
-  if (!isNonEmptyString(repairedUrl)) {
-    return
-  }
-
-  return hooks.link.resolveUrl(resolveFeedScheme(addMissingScheme(repairedUrl)))
-}
-
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
 // main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
-export const resolveInputUrl = (
-  input: string,
-  hooks: ComposedDiscoverHooks,
-): string | undefined => {
-  const url = resolveCallerUrl(input, hooks)
+export const resolveInputUrl = (input: string, hooks: ComposedUrlHooks): string | undefined => {
+  const url = hooks.resolveTypedUrl(input)
 
   if (!url) {
     return
@@ -65,31 +46,26 @@ export const resolveInputUrl = (
     const mainUrl = platform.pages.getMainUrl(url)
 
     if (mainUrl) {
-      return hooks.link.resolveUrl(mainUrl)
+      return hooks.resolveUrl(mainUrl)
     }
   }
 
   return url
 }
 
-// A page under the url the server answered with. A redirect to a url resolveUrlFn refuses counts as
-// a failed fetch.
+// A page under the url the server answered with. Its own url is resolved already and may keep the
+// spelling of a server, so it is requested unrepaired.
 export const fetchPage = async (
   url: string,
   fetchFn: FetchFn,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
   acceptHeader = htmlAcceptHeader,
 ): Promise<DiscoverInputObject> => {
-  const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
-  // A cached or constructed Response has an empty url.
-  const responseUrl = hooks.answer.resolveUrl(response.url || url, url)
-
-  if (!responseUrl) {
-    throw createRefusedUrlError(response.url)
-  }
+  const fetchResolved = withUrlHooks(fetchFn, hooks, hooks.unrepaired.resolveUrl)
+  const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
 
   return {
-    url: responseUrl,
+    url: response.url,
     content: isString(response.body) ? response.body : undefined,
     headers: response.headers,
     status: response.status,
@@ -101,15 +77,14 @@ export const fetchPage = async (
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
-  hooks: ComposedDiscoverHooks,
+  hooks: ComposedUrlHooks,
+  onError?: DiscoverOnErrorFn,
   acceptHeader?: string,
 ): Promise<DiscoverInputObject | undefined> => {
-  const { onError } = hooks.urlHooks
-
   if (isObject(input)) {
     return {
       ...input,
-      url: resolveCallerUrl(input.url, hooks) ?? input.url,
+      url: hooks.resolveTypedUrl(input.url) ?? input.url,
     }
   }
 
