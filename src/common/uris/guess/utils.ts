@@ -3,10 +3,12 @@ import {
   getPathSegments,
   getRegistrableDomain,
   getWwwPair,
+  isAnyOf,
   isIpAddress,
+  isNonEmptyString,
   isPresent,
   isString,
-  parseMatchedUrl,
+  parseHttpUrl,
   parseResolvedUrl,
   parseUrl,
 } from 'trousse'
@@ -136,6 +138,28 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
   return bases
 }
 
+const getOnlySegment = (url: URL): string | undefined => {
+  const segments = getPathSegments(url)
+
+  if (segments.length !== 1) {
+    return
+  }
+
+  return segments[0]
+}
+
+// The url matchUrlFn gives, or the url itself when the answer is a key and no url, such as one
+// without a scheme. A blank answer names nothing.
+const readMatchedUrl = (url: URL, hooks: ComposedDiscoverHooks): URL | undefined => {
+  const matchedUrl = hooks.answer.matchUrl(url.href)
+
+  if (!isNonEmptyString(matchedUrl)) {
+    return
+  }
+
+  return parseHttpUrl(matchedUrl) ?? url
+}
+
 // Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
 // and returns them as path bases for probing, preserving the segment's original casing. Links
 // that differ only in case count once, under the first spelling.
@@ -148,7 +172,7 @@ export const readSectionBaseUrls = (
   // A link is on the page's origin as matchUrlFn gives both, and the bases stay on the origin the
   // page was fetched under.
   const page = parseResolvedUrl(hooks.answer.resolveUrl(baseUrl))
-  const matchedPage = parseMatchedUrl(hooks.answer.matchUrl(baseUrl))
+  const matchedPage = page && readMatchedUrl(page, hooks)
 
   if (!page || !matchedPage) {
     return []
@@ -164,20 +188,31 @@ export const readSectionBaseUrls = (
           return
         }
 
-        const link = readLink(attributes.href)
-        const url = link ? parseMatchedUrl(hooks.answer.matchUrl(link)) : undefined
+        const link = parseResolvedUrl(readLink(attributes.href))
+        const matchedLink = link && readMatchedUrl(link, hooks)
 
-        if (!url || url.origin !== matchedPage.origin) {
+        if (!link || matchedLink?.origin !== matchedPage.origin) {
           return
         }
 
-        const segments = getPathSegments(url)
-        const segment = segments.length === 1 ? segments[0] : undefined
+        const matchedSegment = getOnlySegment(matchedLink)
+        const key = matchedSegment?.toLowerCase()
 
-        const key = segment?.toLowerCase()
+        if (!key || !sectionNames.includes(key) || bases.has(key)) {
+          return
+        }
 
-        if (segment && key && sectionNames.includes(key) && !bases.has(key)) {
-          bases.set(key, `${page.origin}/${segment}/`)
+        const linkSegment = getOnlySegment(link)
+
+        if (linkSegment && isAnyOf(linkSegment, key)) {
+          bases.set(key, `${page.origin}/${linkSegment}/`)
+          return
+        }
+
+        // Only a link wrapped on another origin takes the path matchUrlFn gives: a path on the
+        // page's own origin that matchUrlFn rewrote, such as `/en/news`, is not a section.
+        if (link.origin !== page.origin) {
+          bases.set(key, `${page.origin}/${matchedSegment}/`)
         }
       },
     },

@@ -106,7 +106,7 @@ A result that is not an absolute `http` or `https` URL counts as no result. A `j
 
 `repairUrlFn` and `resolveUrlFn` also run on the URL you pass in, before Feedscout fetches it. `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`. When `resolveUrlFn` drops the URL you pass in, nothing is fetched and the refusal is reported to `onError` under the `fetchInput` phase. An input object keeps its page: the absolute links in its content are still read, but no URL is built from the refused one.
 
-A URL the server answered with, such as the target of a redirect, is only resolved, never repaired, since the server spelled it as it means it. A redirect to a URL `resolveUrlFn` drops counts as a failed fetch.
+A URL the server answered with, such as the target of a redirect, is only resolved, never repaired, since the server spelled it as it means it. A link or a guess joined to such a page URL keeps that spelling. A redirect to a URL `resolveUrlFn` drops counts as a failed fetch.
 
 A URL can go through `repairUrlFn` and `resolveUrlFn` more than once: when a method reads it from the page, and again before it is fetched. Write both so that a second run changes nothing. A function that adds a prefix or a parameter checks first that it is not there yet.
 

@@ -1,5 +1,5 @@
 import { Parser } from 'htmlparser2'
-import { isPresent, parseUrl } from 'trousse'
+import { addMissingScheme, isPresent, parseUrl } from 'trousse'
 import { composeHelperHooks } from '../../discover/defaults.js'
 import { resolveCallerUrl } from '../../discover/utils.js'
 import type { ResolveUrlFn } from '../../types.js'
@@ -56,5 +56,16 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   const hooks = composeHelperHooks(options)
   const baseUrl = options.baseUrl ? resolveCallerUrl(options.baseUrl, hooks) : undefined
 
-  return readHtmlUris(html, { ...options, baseUrl }, hooks.link.resolveUrl)
+  const uris = readHtmlUris(html, { ...options, baseUrl }, hooks.link.resolveUrl)
+
+  // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells a base url the hooks refused from text that names no url.
+  const isRefusedBase = !baseUrl && parseUrl(addMissingScheme(options.baseUrl ?? ''))
+
+  if (!isRefusedBase) {
+    return uris
+  }
+
+  // A caller would join a relative link to the base url the hooks refused.
+  // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells an absolute link from a relative one.
+  return uris.filter((uri) => parseUrl(uri))
 }

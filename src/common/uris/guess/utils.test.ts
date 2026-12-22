@@ -470,6 +470,53 @@ describe('extractSectionBaseUrls', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should keep the case of a section link matchUrlFn lowercases', () => {
+    const html = '<a href="/Blog">Blog</a>'
+    const lowercaseFn: MatchUrlFn = (url) => url.toLowerCase()
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      undefined,
+      lowercaseFn,
+    )
+    const expected = ['https://example.com/Blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should not read a path on the page origin that only matchUrlFn makes a section', () => {
+    const html = '<a href="/en/news">News</a>'
+    const stripLocaleFn: MatchUrlFn = (url) => url.replace('/en/', '/')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      undefined,
+      stripLocaleFn,
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should read a section link when matchUrlFn answers a key without a scheme', () => {
+    const html = '<a href="/blog">Blog</a>'
+    const stripSchemeFn: MatchUrlFn = (url) => url.replace('https://', '')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      undefined,
+      stripSchemeFn,
+    )
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
   it('should build a section base on the page origin, not the one matchUrlFn gives', () => {
     const html = '<a href="https://www.example.com/blog">Blog</a>'
     const stripWwwFn: MatchUrlFn = (url) => url.replace('://www.', '://')

@@ -6,6 +6,7 @@ import { discoverFeeds } from '../../feeds/index.js'
 import { discoverHubs } from '../../hubs/discover/index.js'
 import type {
   DiscoverErrorContext,
+  DiscoverMethodsConfig,
   FetchFn,
   MatchUrlFn,
   RepairUrlFn,
@@ -307,6 +308,55 @@ describe('discoverFeeds url hooks', () => {
     )
 
     expect(fetchedUrls).toHaveLength(0)
+  })
+
+  const pageUrlMethods: Array<DiscoverMethodsConfig<'guess' | 'html'>> = [
+    { html: true },
+    { guess: { uris: ['./feed.xml'] } },
+  ]
+
+  it.each(pageUrlMethods)(
+    'should keep the page url the server answered with in a url %j joins to it',
+    async (methods) => {
+      const { fetchFn, fetchedUrls } = createRecordingFetch({
+        'https://example.com/': {
+          url: 'https://example.com/a&amp;b/',
+          body: '<link rel="alternate" type="application/rss+xml" href="feed.xml">',
+        },
+      })
+      const expected = ['https://example.com/', 'https://example.com/a&amp;b/feed.xml']
+
+      await discoverFeeds('https://example.com/', { methods, fetchFn })
+
+      expect(fetchedUrls).toEqual(expected)
+    },
+  )
+
+  it('should read a response without a url under the requested one', async () => {
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/feed.xml': { url: '', body: rss },
+    })
+    const value = await discoverFeeds('https://example.com/feed.xml', { fetchFn })
+    const expected = ['https://example.com/feed.xml']
+
+    expect(value.map((result) => result.url)).toEqual(expected)
+  })
+
+  it('should request a link the resolveUrlFn of the HTML method allows', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/': {
+        body: '<link rel="alternate" type="application/rss+xml" href="https://refused.example.org/feed">',
+      },
+    })
+    const expected = ['https://example.com/', 'https://refused.example.org/feed']
+
+    await discoverFeeds('https://example.com/', {
+      methods: { html: { resolveUrlFn: resolveUrl } },
+      fetchFn,
+      resolveUrlFn: refuseHostUrlFn,
+    })
+
+    expect(fetchedUrls).toEqual(expected)
   })
 
   it('should repair before a resolveUrlFn set on one method', async () => {

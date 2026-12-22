@@ -81,7 +81,8 @@ export const fetchPage = async (
   acceptHeader = htmlAcceptHeader,
 ): Promise<DiscoverInputObject> => {
   const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
-  const responseUrl = hooks.answer.resolveUrl(response.url, url)
+  // A cached or constructed Response has an empty url.
+  const responseUrl = hooks.answer.resolveUrl(response.url || url, url)
 
   if (!responseUrl) {
     throw createRefusedUrlError(response.url)

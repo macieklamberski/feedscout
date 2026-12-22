@@ -8,6 +8,7 @@ import {
   type DiscoverResult,
   type DiscoverStep,
   type DiscoverUriEntry,
+  type DiscoverUrlHooks,
   discoverMethodOrder,
   type ResolveUrlFn,
 } from '../types.js'
@@ -18,7 +19,7 @@ import {
   toPositiveInteger,
   withTextBody,
 } from '../utils.js'
-import { composeDiscoverHooks } from './defaults.js'
+import { composeDiscoverHooks, overrideHooks } from './defaults.js'
 import {
   attempt,
   fetchPage,
@@ -31,6 +32,9 @@ import {
   resolveInputUrl,
   stripHash,
 } from './utils.js'
+
+// The methods that build urls on the page url.
+const builtUrlMethods: Array<DiscoverMethod> = ['platform', 'guess']
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
@@ -62,12 +66,27 @@ const runDiscover = async <TValid>(
 
   const hooks = options.hooks ?? composeDiscoverHooks(options)
 
-  // A platform handler answers a page that is itself a feed with the page's own url, which the
-  // server answered with, so no repair runs on that one.
-  const resolveCandidateUrl: ResolveUrlFn = (url, baseUrl) => {
-    const urlHooks = url === baseUrl ? hooks.answer : hooks.link
+  // The hooks of the method that found the url, since its options can set their own.
+  const createCandidateResolveFn = (
+    method: DiscoverMethod,
+    methodHooks: DiscoverUrlHooks | undefined,
+    baseUrl: string | undefined,
+  ): ResolveUrlFn => {
+    const { link, answer } = overrideHooks(hooks, methodHooks ?? {})
 
-    return urlHooks.resolveUrl(url, baseUrl)
+    // The HTML method repaired its links before it joined them to the page url.
+    if (method === 'html') {
+      return answer.resolveUrl
+    }
+
+    // A page url the repair would change, such as `/a&amp;b/`, is spelled that way by the server, and
+    // so is a url the Platform or Guess method built on it.
+    if (builtUrlMethods.includes(method) && baseUrl && link.repairUrl(baseUrl) !== baseUrl) {
+      return answer.resolveUrl
+    }
+
+    // A platform handler answers a page that is itself a feed with the page's own url.
+    return (url, base) => (url === base ? answer : link).resolveUrl(url, base)
   }
 
   // Candidates and results compare by the URL the caller's matchUrlFn gives. A blank answer names
@@ -205,6 +224,11 @@ const runDiscover = async <TValid>(
       .map((url) => stripHash(hooks.answer.matchUrl(url)))
       .filter(isNonEmptyString),
   )
+  const methodHooks: Partial<Record<DiscoverMethod, DiscoverUrlHooks>> = {
+    platform: methodsConfig.platform?.options,
+    html: methodsConfig.html?.options,
+    guess: methodsConfig.guess?.options,
+  }
   const methodGroups: Array<{ method: DiscoverMethod; entries: Array<DiscoverUriEntry> }> = []
   let remaining = safeMaxUris
 
@@ -225,6 +249,7 @@ const runDiscover = async <TValid>(
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
     const baseUrl = method === 'feed' ? sourceUrl : pageUrl
+    const resolveCandidateUrl = createCandidateResolveFn(method, methodHooks[method], baseUrl)
     const normalized = rawUris
       .map((entry) => {
         return normalizeUriEntry(entry, resolveCandidateUrl, baseUrl, ignoredExtensions)

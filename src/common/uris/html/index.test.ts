@@ -619,6 +619,25 @@ describe('discoverUrisFromHtml', () => {
     })
   })
 
+  it('should drop a relative link when resolveUrlFn refuses the base url', () => {
+    const value = `
+      <a href="/feed">RSS</a>
+      <a href="https://example.com/feed">RSS</a>
+    `
+    const expected = ['https://example.com/feed']
+    const options: HtmlMethodOptions = {
+      ...defaultOptions,
+      baseUrl: 'https://refused.example.org/',
+      resolveUrlFn: (url, baseUrl) => {
+        const resolvedUrl = resolveUrl(url, baseUrl)
+
+        return resolvedUrl?.includes('refused.') ? undefined : resolvedUrl
+      },
+    }
+
+    expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+  })
+
   describe('no base url', () => {
     it.each(nonHttpLinks)('should drop a %s link matched by text', (href) => {
       const value = `<a href="${href}">RSS Feed</a>`
