@@ -653,6 +653,32 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
+    const repairableLinks: Array<[string, string]> = [
+      ['http//example.org/feed', 'http://example.org/feed'],
+      ['//example.org/feed', 'https://example.org/feed'],
+    ]
+
+    it.each(repairableLinks)('should repair %s, absolute only after the repair', (href, link) => {
+      const value = `<link rel="alternate" type="application/rss+xml" href="${href}">`
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual([link])
+    })
+
+    const relativeLinks = ['/feed', 'feed.xml', 'example.org/feed']
+
+    it.each(relativeLinks)('should return %s as written', (href) => {
+      const value = `<link rel="alternate" type="application/rss+xml" href="${href}">`
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual([href])
+    })
+
+    it('should drop a link resolveUrlFn refuses once it is repaired', () => {
+      const value = '<a href="http//example.com/feed.xml">RSS</a>'
+      const options: HtmlMethodOptions = { ...defaultOptions, resolveUrlFn: () => {} }
+
+      expect(discoverUrisFromHtml(value, options)).toHaveLength(0)
+    })
+
     it('should repair a link before a resolveUrlFn that repairs nothing', () => {
       const value = '<a href="http//example.org/feed.xml">RSS</a>'
       const options = {
@@ -838,7 +864,7 @@ describe('discoverUrisFromHtml', () => {
     it('should handle protocol-relative URLs', () => {
       const value =
         '<link rel="alternate" type="application/rss+xml" href="//feeds.example.com/rss.xml">'
-      const expected = ['//feeds.example.com/rss.xml']
+      const expected = ['https://feeds.example.com/rss.xml']
 
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })

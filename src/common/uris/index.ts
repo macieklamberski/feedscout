@@ -81,7 +81,8 @@ export const discoverUris = async (
 
   if (config.html) {
     const { html, options } = config.html
-    const uris = readHtmlUris(html, options, overrideHooks(hooks, options).link.resolveUrl)
+    const { resolveUrl, repairUrl } = overrideHooks(hooks, options).link
+    const uris = readHtmlUris(html, options, resolveUrl, repairUrl)
 
     if (uris.length > 0) {
       result.html = uris.map((uri) => ({ uri }))
