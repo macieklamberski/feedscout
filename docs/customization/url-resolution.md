@@ -173,7 +173,7 @@ The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, s
 
 ## Combining with Other Options
 
-A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn(resolveUrlFn, repairUrlFn)`. Both are optional. An error your hook throws there comes out of the extractor, since it has no `onError` to report to. `defaultExtractFn` resolves `siteUrl` with the default hooks:
+A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn(resolveUrlFn, repairUrlFn)`. Both are optional. A hook that throws there leaves the feed without a `siteUrl`, and the error is not reported, since the extractor has no `onError`. `defaultExtractFn` resolves `siteUrl` with the default hooks:
 
 ```typescript
 import { createExtractFn } from 'feedscout/feeds'

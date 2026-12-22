@@ -387,7 +387,7 @@ describe('discoverHubs', () => {
       ]
 
       expect(value).toEqual(expected)
-      expect(contexts).toEqual(expect.arrayContaining(expectedContexts))
+      expect(contexts).toEqual(expectedContexts)
     })
   })
 

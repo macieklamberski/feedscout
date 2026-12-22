@@ -137,6 +137,29 @@ export const reportError = (
   callQuietly(onError, error, context)
 }
 
+// One url passes a hook several times in a run. Each failure is reported once, so a broken hook does
+// not bury the other errors.
+export const reportOnce = (
+  onError: DiscoverOnErrorFn | undefined,
+): DiscoverOnErrorFn | undefined => {
+  if (!onError) {
+    return
+  }
+
+  const reported = new Set<string>()
+
+  return (error, context) => {
+    const report = `${context.phase} ${context.url} ${error}`
+
+    if (context.url && reported.has(report)) {
+      return
+    }
+
+    reported.add(report)
+    onError(error, context)
+  }
+}
+
 // Runs a user-supplied function. A throw never ends discovery: it is reported through onError
 // and the fallback is used. The fallback also stands in when the function returns nothing, and
 // it is the URL named in the report unless another one is given.

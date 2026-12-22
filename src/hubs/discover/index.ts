@@ -1,6 +1,6 @@
 import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput } from '../../common/discover/utils.js'
+import { normalizeInput, reportOnce } from '../../common/discover/utils.js'
 import type { DiscoverInput } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -20,13 +20,14 @@ export const discoverHubs = async (
   options: DiscoverHubsOptions = {},
 ): Promise<Array<HubResult>> => {
   const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn } = options
-  const hooks = composeDiscoverHooks(options)
+  const onError = reportOnce(options.onError)
+  const hooks = composeDiscoverHooks({ ...options, onError })
   const resolveUrlFn = hooks.resolveUrl
   const normalizedInput = await normalizeInput(
     input,
     withTextBody(fetchFn),
     hooks,
-    options.onError,
+    onError,
     acceptHeader,
   )
 

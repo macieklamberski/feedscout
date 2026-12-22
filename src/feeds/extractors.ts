@@ -1,6 +1,6 @@
 import { parseFeed } from 'feedsmith'
 import { composeUrlHooks } from 'trousse'
-import { getFeedSiteUrl } from '../common/discover/utils.js'
+import { attempt, getFeedSiteUrl } from '../common/discover/utils.js'
 import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
@@ -27,7 +27,13 @@ export const createExtractFn = (
     }
 
     const { format, feed } = parsed
-    const siteUrl = hooks.resolveUrl(getFeedSiteUrl(parsed), url)
+    // A resolver that throws on the site link leaves the feed without one, not invalid.
+    const siteUrl = attempt(
+      () => hooks.resolveUrl(getFeedSiteUrl(parsed), url),
+      undefined,
+      'resolveUrlFn',
+      undefined,
+    )
 
     switch (format) {
       case 'rss':

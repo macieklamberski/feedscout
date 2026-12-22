@@ -1,4 +1,12 @@
-import { type ComposedUrlHooks, coerceArray, isObject, isString, normalizeUrl } from 'trousse'
+import {
+  type ComposedUrlHooks,
+  coerceArray,
+  isObject,
+  isPresent,
+  isString,
+  normalizeUrl,
+  parseHttpUrl,
+} from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -26,6 +34,7 @@ import {
   normalizeUriEntry,
   omitReadPages,
   reportError,
+  reportOnce,
   resolveInputUrl,
   stripHash,
 } from './utils.js'
@@ -103,9 +112,12 @@ const runDiscover = async <TValid>(
   // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
   // built from it, and only the links its content writes in full are read.
   const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
+  // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
+  // hook accepts one, so only a refused http url keeps the content from being read as a feed.
+  const isRefusedInput = !sourceUrl && isPresent(parseHttpUrl(sourceInput.url))
 
   // Step 1: Check if content is already valid (only if content is provided).
-  if (sourceInput.content && sourceUrl) {
+  if (sourceInput.content && !isRefusedInput) {
     try {
       const result = await extractFn({
         url: sourceInput.url,
@@ -390,7 +402,7 @@ export const discover = async <TValid>(
   defaults: DiscoverMethodsConfigDefaults,
 ): Promise<Array<DiscoverResult<TValid>>> => {
   try {
-    return await runDiscover(input, options, defaults)
+    return await runDiscover(input, { ...options, onError: reportOnce(options.onError) }, defaults)
   } finally {
     releaseParsedPage()
   }

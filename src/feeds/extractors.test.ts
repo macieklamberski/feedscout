@@ -62,14 +62,19 @@ describe('createExtractFn', () => {
     expect(result).toEqual(expected)
   })
 
-  it('should throw what the given resolveUrlFn throws', () => {
+  it('should return a feed without a site url when the given resolveUrlFn throws', async () => {
     const value = '<rss version="2.0"><channel><link>/blog</link></channel></rss>'
     const extractFn = createExtractFn(() => {
       throw new Error('Resolve URL error')
     })
-    const throwing = () => extractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const result = await extractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+    }
 
-    expect(throwing).toThrow('Resolve URL error')
+    expect(result).toEqual(expected)
   })
 })
 

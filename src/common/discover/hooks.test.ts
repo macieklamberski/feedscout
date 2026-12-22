@@ -172,6 +172,17 @@ describe('discoverFeeds url hooks', () => {
     expect(fetchedUrls).toHaveLength(0)
   })
 
+  it('should return a feed input object with a file url', async () => {
+    const { fetchFn } = createRecordingFetch()
+    const value = await discoverFeeds(
+      { url: 'file:///Users/alice/feed.xml', content: rss },
+      { methods: ['html'], fetchFn },
+    )
+    const expected = ['file:///Users/alice/feed.xml']
+
+    expect(value.map(({ url }) => url)).toEqual(expected)
+  })
+
   it('should not return a feed input object whose url resolveUrlFn refuses', async () => {
     const { fetchFn } = createRecordingFetch()
     const value = await discoverFeeds(

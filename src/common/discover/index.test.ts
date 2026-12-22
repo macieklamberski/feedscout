@@ -1236,7 +1236,7 @@ describe('discoverFeeds', () => {
         { phase: 'platformHandler', url: 'https://example.com/feed.xml' },
       ]
 
-      expect(contexts).toEqual(expect.arrayContaining(expected))
+      expect(contexts).toEqual(expected)
     })
 
     it('should report a throwing repairUrlFn on the input URL', async () => {
