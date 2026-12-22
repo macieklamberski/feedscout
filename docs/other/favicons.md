@@ -89,7 +89,7 @@ The Platform method extracts avatars and icons directly from known platforms usi
 | Pixelfed (self-hosted) | Profile avatar | Page HTML, or the public API through an [enricher](#enriching-platform-icons) when the page has no avatar |
 | Postype | Channel avatar | Page HTML, or the channel page through an [enricher](#enriching-platform-icons) for post pages and channel subdomains |
 | Product Hunt | Product logo, or topic image cropped to a square | Page HTML |
-| Reddit | Subreddit icon or user avatar | Public API, through an [enricher](#enriching-platform-icons) |
+| Reddit | Nothing: deprecated, since Reddit answers 403 to its API. `redditHandler` and `redditEnricher` are not in the defaults | Public API, through an [enricher](#enriching-platform-icons) |
 | SoundCloud | User avatar | Page HTML |
 | SourceForge | Project icon | URL pattern |
 | SourceHut | User avatar, or the owner's avatar on repository pages | Page HTML, the owner's page through an [enricher](#enriching-platform-icons) |

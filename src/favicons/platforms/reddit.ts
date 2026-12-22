@@ -1,9 +1,6 @@
-import { reddit } from 'urlatlas'
-import { reddit as redditIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { parseRedditUrl } from '../../feeds/platforms/reddit.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'reddit'
 
@@ -21,6 +18,7 @@ const getProfileId = (url: string): string | undefined => {
   }
 }
 
+/** @deprecated Reddit answers 403 to its about.json, so no icon can be read. */
 export const redditHandler: PlatformHandler = {
   match: (url) => {
     return getProfileId(url) !== undefined
@@ -37,29 +35,11 @@ export const redditHandler: PlatformHandler = {
   },
 }
 
-export const redditEnricher: FaviconEnricher = async (ref, context) => {
+/** @deprecated Reddit answers 403 to its about.json, so no icon can be read. */
+export const redditEnricher: FaviconEnricher = (ref) => {
   if (ref.platform !== platform) {
     return
   }
 
-  const page = reddit.pages.readUrl(ref.url)
-
-  const options = { rawValues: page?.rawValues }
-  const api =
-    redditIcons.getIconEntry('subreddit', page?.values, options) ??
-    redditIcons.getIconEntry('user', page?.values, options)
-
-  if (!api) {
-    return []
-  }
-
-  const response = await context.fetchFn(api.uri)
-  const value = getPointedUrl(parseResponseJson(response), api.pointers)
-  const icon = getResponseReadLink(response, context)(value)
-
-  if (!icon) {
-    return []
-  }
-
-  return [redditIcons.getMainUrl(icon) ?? icon]
+  return []
 }
