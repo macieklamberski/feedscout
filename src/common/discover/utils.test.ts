@@ -332,6 +332,27 @@ describe('normalizeInput', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  const platformFeedUrls = [
+    'https://gist.github.com/discover.atom',
+    'https://www.postype.com/@example/rss',
+    'https://www.reddit.com/r/programming/search.rss?q=rust&restrict_sr=on',
+    'https://b.hatena.ne.jp/q/rss?mode=rss',
+  ]
+
+  it.each(platformFeedUrls)('should fetch the platform feed %s as it is', async (value) => {
+    const receivedUrls: Array<string> = []
+    const recordingFetchFn: FetchFn = (url) => {
+      receivedUrls.push(url)
+
+      return fetchFn(url)
+    }
+    const expected = [value]
+
+    await normalizeInput(value, recordingFetchFn)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
   it('should fetch a feed:// URL over https', async () => {
     const receivedUrls: Array<string> = []
     const recordingFetchFn: FetchFn = (url) => {
