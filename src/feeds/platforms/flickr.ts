@@ -33,7 +33,7 @@ export const flickrHandler: PlatformHandler = {
   resolve: (url) => {
     const page = flickr.pages.readUrl(url)
 
-    if (!page || page.key === 'tags') {
+    if (!page || page.key === 'tags' || ('id' in page.values && !isFlickrNsid(page.values.id))) {
       return []
     }
 
@@ -66,10 +66,6 @@ export const flickrHandler: PlatformHandler = {
         feeds.getFeedEntry('recent-geo', { format: 'atom' }),
         feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
-    }
-
-    if ('id' in page.values && !isFlickrNsid(page.values.id)) {
-      return []
     }
 
     // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss
