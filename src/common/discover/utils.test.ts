@@ -2208,11 +2208,11 @@ describe('defaultResolveSiteUrlFn', () => {
       const value = {
         url,
         content: `
-        <?xml version="1.0" encoding="UTF-8"?>
-        <feed xmlns="http://www.w3.org/2005/Atom">
-          <link rel="alternate" type="text/html" href="https://github.blog"/>
-        </feed>
-      `,
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <link rel="alternate" type="text/html" href="https://github.blog"/>
+          </feed>
+        `,
       }
 
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
