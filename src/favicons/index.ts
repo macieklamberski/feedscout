@@ -15,6 +15,7 @@ import {
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
+import { reportOnce } from '../common/discover/utils.js'
 import type { DiscoverEnrichFn, DiscoverInput, DiscoverResult } from '../common/types.js'
 import {
   defaultFeedOptions,
@@ -48,7 +49,10 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const { enrichFn, ...discoverOptions } = options
   const fetchFn = options.fetchFn ?? defaultFetchFn
-  const { repairUrl, resolveUrl } = composeDiscoverHooks(options)
+  const { repairUrl, resolveUrl } = composeDiscoverHooks({
+    ...options,
+    onError: reportOnce(options.onError),
+  })
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
   const getEnrichFn = (): DiscoverEnrichFn | undefined => {

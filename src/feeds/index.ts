@@ -5,6 +5,7 @@ import {
   defaultIgnoredExtensions,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
+import { reportOnce } from '../common/discover/utils.js'
 import type { DiscoverInput, DiscoverOptions, DiscoverResult } from '../common/types.js'
 import {
   defaultGuessOptions,
@@ -22,7 +23,10 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
   // The composed hooks report a throw to onError, which the extractor does not take.
-  const { repairUrl, resolveUrl } = composeDiscoverHooks(options)
+  const { repairUrl, resolveUrl } = composeDiscoverHooks({
+    ...options,
+    onError: reportOnce(options.onError),
+  })
 
   return discover<TValid>(
     input,

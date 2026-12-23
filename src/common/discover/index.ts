@@ -5,7 +5,6 @@ import {
   isPresent,
   isString,
   normalizeUrl,
-  parseHttpUrl,
 } from 'trousse'
 import {
   type DiscoverInput,
@@ -20,6 +19,7 @@ import {
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
 import {
+  defaultHooks,
   processConcurrently,
   releaseParsedPage,
   toPositiveInteger,
@@ -114,7 +114,7 @@ const runDiscover = async <TValid>(
   const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
   // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
-  const isRefusedInput = !sourceUrl && isPresent(parseHttpUrl(sourceInput.url))
+  const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
 
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {

@@ -137,6 +137,9 @@ export const reportError = (
   callQuietly(onError, error, context)
 }
 
+// The phases a throwing url hook reports under.
+const hookPhases: Array<DiscoverErrorContext['phase']> = ['resolveUrlFn', 'platformHandler']
+
 // One url passes a hook several times in a run. Each failure is reported once, so a broken hook does
 // not bury the other errors.
 export const reportOnce = (
@@ -149,14 +152,18 @@ export const reportOnce = (
   const reported = new Set<string>()
 
   return (error, context) => {
-    const report = `${context.phase} ${context.url} ${error}`
+    if (error instanceof Error && context.url && hookPhases.includes(context.phase)) {
+      const report = `${context.phase} ${context.url} ${error.message}`
 
-    if (context.url && reported.has(report)) {
-      return
+      if (reported.has(report)) {
+        return
+      }
+
+      reported.add(report)
     }
 
-    reported.add(report)
-    onError(error, context)
+    // The caller of this function catches a rejection, so the promise goes back to it.
+    return onError(error, context)
   }
 }
 

@@ -183,6 +183,16 @@ describe('discoverFeeds url hooks', () => {
     expect(value.map(({ url }) => url)).toEqual(expected)
   })
 
+  it('should not return a feed input object whose feed scheme url resolveUrlFn refuses', async () => {
+    const { fetchFn } = createRecordingFetch()
+    const value = await discoverFeeds(
+      { url: 'feed://example.com/feed.xml', content: rss },
+      { methods: ['html'], fetchFn, resolveUrlFn: () => undefined },
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
   it('should not return a feed input object whose url resolveUrlFn refuses', async () => {
     const { fetchFn } = createRecordingFetch()
     const value = await discoverFeeds(

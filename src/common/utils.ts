@@ -60,7 +60,7 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
-const defaultHooks = composeUrlHooks()
+export const defaultHooks = composeUrlHooks()
 
 // The resolve step for a link as a page writes it. The resolveUrlFn a caller's hooks give repairs
 // the link itself, and one a direct call passes can answer with a path it left relative.
