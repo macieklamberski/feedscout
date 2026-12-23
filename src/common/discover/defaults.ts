@@ -116,7 +116,9 @@ const isSameSite = (siteUrl: string, otherUrl: string): boolean => {
 const getFeedOwnPage = (feedUrl: string, siteUrl: string): string | undefined => {
   const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedUrl))
 
-  if (!platform?.genericSites?.some((genericSite) => isSameSite(genericSite, siteUrl))) {
+  if (
+    !platform?.placeholderSites?.some((placeholderSite) => isSameSite(placeholderSite, siteUrl))
+  ) {
     return
   }
 
