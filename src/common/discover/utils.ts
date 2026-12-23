@@ -34,8 +34,6 @@ import type { FeedMethodData } from '../uris/feed/types.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
-// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
-// main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
 // A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
 const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
   if (!repairUrlFn) {
@@ -51,8 +49,15 @@ const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
   return repaired
 }
 
+// A platform that retired a host still reads the old host's URLs, so the page is fetched at its
+// main URL and the old host is never fetched. A page table reads the platform's feed URLs too,
+// so a feed is fetched as it is, or its page would replace it.
 export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
   const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
+
+  if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
+    return url
+  }
 
   for (const platform of defaultPlatforms) {
     const mainUrl = platform.pages.getMainUrl(url)
