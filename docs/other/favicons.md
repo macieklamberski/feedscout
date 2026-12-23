@@ -89,7 +89,7 @@ The Platform method extracts avatars and icons directly from known platforms usi
 | Pixelfed (self-hosted) | Profile avatar | Page HTML, or the public API through an [enricher](#enriching-platform-icons) when the page has no avatar |
 | Postype | Channel avatar | Page HTML, or the channel page through an [enricher](#enriching-platform-icons) for post pages and channel subdomains |
 | Product Hunt | Product logo, or topic image cropped to a square | Page HTML |
-| Reddit | Subreddit icon or user avatar | Public API, through an [enricher](#enriching-platform-icons) |
+| Reddit | Subreddit icon or user avatar | Public API, through a deprecated [enricher](#enriching-platform-icons) not in the defaults |
 | SoundCloud | User avatar | Page HTML |
 | SourceForge | Project icon | URL pattern |
 | SourceHut | User avatar, or the owner's avatar on repository pages | Page HTML, the owner's page through an [enricher](#enriching-platform-icons) |
@@ -111,6 +111,10 @@ const favicons = await discoverFavicons(url, {
   enrichFn: false,
 })
 ```
+
+::: warning Deprecated
+Reddit answers 403 to an anonymous client of its about.json. `redditHandler` is not in the default handlers and `redditEnricher` is not in `defaultFaviconEnrichers`. Pass the handler in `handlers` and the enricher to `createEnrichFaviconFn` to use them.
+:::
 
 To pick the enrichers, build the function with `createEnrichFaviconFn` and the enrichers you want. Each built-in enricher is exported on its own, such as `mastodonEnricher`. A function you build this way makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both. It takes your `repairUrlFn` and `resolveUrlFn` the same way:
 

@@ -21,6 +21,7 @@ const getProfileId = (url: string): string | undefined => {
   }
 }
 
+/** @deprecated Reddit answers 403 to an anonymous client of its about.json. */
 export const redditHandler: PlatformHandler = {
   match: (url) => {
     return getProfileId(url) !== undefined
@@ -37,6 +38,7 @@ export const redditHandler: PlatformHandler = {
   },
 }
 
+/** @deprecated Reddit answers 403 to an anonymous client of its about.json. */
 export const redditEnricher: FaviconEnricher = async (ref, context) => {
   if (ref.platform !== platform) {
     return
