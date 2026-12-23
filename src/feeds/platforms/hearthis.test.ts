@@ -49,6 +49,16 @@ describe('hearthisHandler', () => {
 
       expect(hearthisHandler.resolve(value)).toEqual(expected)
     })
+
+    it('should return the feed of new tracks for a set', () => {
+      const value = 'https://hearthis.at/set/12345-67890/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://hearthis.at/new_tracks.rss',
+        hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
+      }
+
+      expect(hearthisHandler.resolve(value)).toContainEqual(expected)
+    })
   })
 
   describe('getFeedHint', () => {
