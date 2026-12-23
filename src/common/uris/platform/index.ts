@@ -16,7 +16,7 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import { createPageReadLink, withUrlHooks } from '../../utils.js'
+import { createPageReadLink, keepsServerSpelling, withUrlHooks } from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 // The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
@@ -77,11 +77,15 @@ export const readPlatformUris = async (
   hooks: ComposedUrlHooks,
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
+  answeredUrls: Array<string> = [],
 ): Promise<Array<DiscoverUriEntry>> => {
   const { baseUrl, handlers, enrichFn } = options
   const { resolveUrl } = hooks
-  const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks)
-  const requestedUrl = hooks.resolveTypedUrl(options.requestedUrl)
+  const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks, answeredUrls)
+  // The site page of a feed is requested under a url joined to the feed's own address.
+  const requestedUrl = keepsServerSpelling(options.requestedUrl, answeredUrls, hooks)
+    ? hooks.unrepaired.resolveUrl(options.requestedUrl)
+    : hooks.resolveTypedUrl(options.requestedUrl)
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
   const fetchedPageUrl = hooks.unrepaired.matchUrl(baseUrl)
@@ -100,7 +104,7 @@ export const readPlatformUris = async (
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl) {
-    const requestedPageUrl = hooks.matchUrl(requestedUrl)
+    const requestedPageUrl = hooks.unrepaired.matchUrl(requestedUrl)
     const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
     const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
     const requestedHost = parseMatchedUrl(requestedPageUrl)?.hostname

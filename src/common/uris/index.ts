@@ -7,6 +7,7 @@ import type {
   FetchFn,
   UriEntry,
 } from '../types.js'
+import { keepsServerSpelling } from '../utils.js'
 import { discoverUrisFromFeed } from './feed/index.js'
 import { readGuessUris } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
@@ -24,11 +25,16 @@ const excludeGuesses = (
   platformUris: Array<string>,
   hooks: ComposedUrlHooks,
   baseUrl: string,
+  answeredUrls: Array<string>,
 ): Array<UriEntry> => {
-  const { matchUrl } = hooks
-  const matchedPlatformUris = platformUris.map((uri) => matchUrl(uri, baseUrl))
+  const readMatchUrl = (uri: string): string => {
+    const { matchUrl } = keepsServerSpelling(uri, answeredUrls, hooks) ? hooks.unrepaired : hooks
+
+    return matchUrl(uri, baseUrl)
+  }
+  const matchedPlatformUris = platformUris.map(readMatchUrl)
   const isKept = (uri: string) => {
-    const matchedUri = matchUrl(uri, baseUrl)
+    const matchedUri = readMatchUrl(uri)
 
     if (matchedPlatformUris.includes(matchedUri)) {
       return true
@@ -56,6 +62,7 @@ export const discoverUris = async (
   config: DiscoverMethodsConfigInternal,
   fetchFn?: FetchFn,
   urlHooks: DiscoverUrlHooks = {},
+  answeredUrls: Array<string> = [],
 ): Promise<DiscoverUrisResult> => {
   const result: DiscoverUrisResult = {}
 
@@ -63,7 +70,15 @@ export const discoverUris = async (
     const { content, headers, options } = config.platform
     const hooks = composeMethodHooks(urlHooks, options)
     const { onError } = urlHooks
-    const entries = await readPlatformUris(content, headers, options, hooks, fetchFn, onError)
+    const entries = await readPlatformUris(
+      content,
+      headers,
+      options,
+      hooks,
+      fetchFn,
+      onError,
+      answeredUrls,
+    )
 
     if (entries.length > 0) {
       result.platform = entries
@@ -102,7 +117,14 @@ export const discoverUris = async (
     const guesses = readGuessUris(options, composeMethodHooks(urlHooks, options))
     const handlers = config.platform?.options.handlers ?? []
     const platformHooks = composeMethodHooks(urlHooks, config.platform?.options ?? {})
-    const uris = excludeGuesses(guesses, handlers, platformUris, platformHooks, options.baseUrl)
+    const uris = excludeGuesses(
+      guesses,
+      handlers,
+      platformUris,
+      platformHooks,
+      options.baseUrl,
+      answeredUrls,
+    )
 
     if (uris.length > 0) {
       result.guess = uris.map((uri) => ({ uri }))

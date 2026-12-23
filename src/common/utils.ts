@@ -5,6 +5,7 @@ import {
   composeUrlHooks,
   decodePercent,
   escapeRegex,
+  getOrigin,
   isAnyOf,
   isInteger,
   isString,
@@ -266,15 +267,49 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
   }
 }
 
+// A fetch function that records the url of each answer, for keepsServerSpelling.
+export const withAnsweredUrls = (fetchFn: FetchFn, answeredUrls: Array<string>): FetchFn => {
+  return async (url, options) => {
+    const response = await fetchFn(url, options)
+    const answeredUrl = defaultHooks.unrepaired.resolveUrl(response.url, url)
+
+    if (answeredUrl) {
+      answeredUrls.push(answeredUrl)
+    }
+
+    return response
+  }
+}
+
+// Whether a url is built on an address a server answered with, whose spelling the repair would
+// change. A url from a handler, an enricher or a resolveSiteUrlFn can be one, or a link as read,
+// which still needs the repair.
+export const keepsServerSpelling = (
+  url: string | undefined,
+  answeredUrls: Array<string>,
+  hooks: ComposedUrlHooks,
+): boolean => {
+  const origin = getOrigin(url)
+
+  return answeredUrls.some((answeredUrl) => {
+    return (
+      origin !== undefined &&
+      origin === getOrigin(answeredUrl) &&
+      hooks.repairUrl(answeredUrl) !== answeredUrl
+    )
+  })
+}
+
 // A fetch function that runs the caller's hooks on the url of each request and of its answer. One
 // they refuse is never requested, and a redirect to one counts as a failed fetch.
 export const withUrlHooks = (
   fetchFn: FetchFn,
   hooks: ComposedUrlHooks,
-  resolveRequestUrl: ResolveUrlFn = hooks.resolveUrl,
+  answeredUrls: Array<string>,
 ): FetchFn => {
   return async (url, options) => {
-    const requestUrl = resolveRequestUrl(url)
+    const requestHooks = keepsServerSpelling(url, answeredUrls, hooks) ? hooks.unrepaired : hooks
+    const requestUrl = requestHooks.resolveUrl(url)
 
     if (!requestUrl) {
       throw createRefusedUrlError(url)

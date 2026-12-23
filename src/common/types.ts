@@ -227,6 +227,7 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
+  answeredUrls?: Array<string> // The urls of the answers so far, shared with an enrichFn
   extractFn: DiscoverExtractFn<TValid>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn

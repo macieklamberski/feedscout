@@ -66,7 +66,7 @@ export const fetchPage = async (
   hooks: ComposedUrlHooks,
   acceptHeader = htmlAcceptHeader,
 ): Promise<DiscoverInputObject> => {
-  const fetchResolved = withUrlHooks(fetchFn, hooks, hooks.unrepaired.resolveUrl)
+  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
   const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
 
   return {

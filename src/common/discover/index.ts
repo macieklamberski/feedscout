@@ -16,13 +16,16 @@ import {
   type DiscoverStep,
   type DiscoverUriEntry,
   discoverMethodOrder,
+  type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
 import {
   defaultHooks,
+  keepsServerSpelling,
   processConcurrently,
   releaseParsedPage,
   toPositiveInteger,
+  withAnsweredUrls,
   withTextBody,
 } from '../utils.js'
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
@@ -38,8 +41,8 @@ import {
   stripHash,
 } from './utils.js'
 
-// The methods that return links as written. The others return urls the hooks read or a method built
-// on the page url.
+// The methods that return links as written. The others return urls the hooks read, or ones a method
+// built on a url the server answered with.
 const writtenUrlMethods: Array<DiscoverMethod> = ['feed', 'headers']
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
@@ -67,8 +70,9 @@ const runDiscover = async <TValid>(
     onProgress,
     onStep,
     onError,
+    answeredUrls = [],
   } = options
-  const fetchFn = withTextBody(options.fetchFn)
+  const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
   const hooks = composeDiscoverHooks(options)
 
   // Candidates and results compare by the URL the caller's matchUrlFn gives.
@@ -148,7 +152,10 @@ const runDiscover = async <TValid>(
     )
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
-    const siteUrl = hooks.resolveUrl(namedSiteUrl)
+    const siteHooks = keepsServerSpelling(namedSiteUrl, answeredUrls, hooks)
+      ? hooks.unrepaired
+      : hooks
+    const siteUrl = siteHooks.resolveUrl(namedSiteUrl)
 
     if (siteUrl) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
@@ -188,7 +195,7 @@ const runDiscover = async <TValid>(
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })
 
-  const urisByMethod = await discoverUris(methodsConfig, fetchFn, options)
+  const urisByMethod = await discoverUris(methodsConfig, fetchFn, options, answeredUrls)
 
   reportStep({ step: 'collect', status: 'end' })
 
@@ -231,14 +238,15 @@ const runDiscover = async <TValid>(
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
     const baseUrl = method === 'feed' ? sourceUrl : pageUrl
-    // A page url the repair would change, such as `/a&amp;b/`, is spelled that way by the server, and
-    // so is a url built on it.
-    const keepsSpelling =
-      !writtenUrlMethods.includes(method) && methodHooks.repairUrl(baseUrl) !== baseUrl
-    const { resolveUrl } = keepsSpelling ? methodHooks.unrepaired : methodHooks
+    const resolveUri: ResolveUrlFn = (uri, base) => {
+      const isUnrepaired =
+        !writtenUrlMethods.includes(method) && keepsServerSpelling(uri, answeredUrls, methodHooks)
+
+      return (isUnrepaired ? methodHooks.unrepaired : methodHooks).resolveUrl(uri, base)
+    }
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, resolveUrl, baseUrl, ignoredExtensions)
+        return normalizeUriEntry(entry, resolveUri, baseUrl, ignoredExtensions)
       })
       .map((entry) =>
         entry ? omitReadPages(entry, readPageUrls, hooks.unrepaired.matchUrl) : undefined,
