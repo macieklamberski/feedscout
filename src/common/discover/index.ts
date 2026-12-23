@@ -141,15 +141,26 @@ const runDiscover = async <TValid>(
   let siteInput: DiscoverInputObject | undefined
 
   if (resolveSiteUrlFn) {
-    // The refused url is left out, so only a site link the content writes in full is read.
-    const siteSource = isRefusedInput ? { ...sourceInput, url: '' } : sourceInput
-    const namedSiteUrl = attempt(
-      () => resolveSiteUrlFn(siteSource, hooks.resolveUrl),
-      undefined,
-      'resolveSiteUrlFn',
-      onError,
-      sourceInput.url,
-    )
+    // An empty url is no base, and a resolver on `new URL` throws on one.
+    const resolveSiteLink: ResolveUrlFn = (url, baseUrl) => {
+      return hooks.resolveUrl(url, baseUrl || undefined)
+    }
+    const readSiteUrl = (url: string): string | undefined => {
+      return attempt(
+        () => resolveSiteUrlFn({ ...sourceInput, url }, resolveSiteLink),
+        undefined,
+        'resolveSiteUrlFn',
+        onError,
+        sourceInput.url,
+      )
+    }
+    let namedSiteUrl = readSiteUrl(isRefusedInput ? '' : sourceInput.url)
+
+    // An answer that changes with the refused url is built from it, or is the site of the platform
+    // that serves the feed.
+    if (isRefusedInput && namedSiteUrl && readSiteUrl(sourceInput.url) !== namedSiteUrl) {
+      namedSiteUrl = undefined
+    }
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
     const siteHooks = keepsServerSpelling(namedSiteUrl, answeredUrls, hooks)

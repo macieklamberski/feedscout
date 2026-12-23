@@ -782,6 +782,55 @@ describe('discoverFavicons url hooks', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
+  const platformSiteFeeds: Array<[string, string]> = [
+    ['https://gist.github.com/alice.atom', 'https://github.blog'],
+    ['https://lobste.rs/~alice/stories.rss', 'https://lobste.rs/'],
+  ]
+
+  it.each(platformSiteFeeds)(
+    'should not request the site of the platform for the refused feed %s that links %s',
+    async (url, siteUrl) => {
+      const refuseFeedUrlFn: ResolveUrlFn = (link, baseUrl) => {
+        const resolvedUrl = resolveUrl(link, baseUrl)
+
+        return resolvedUrl === url ? undefined : resolvedUrl
+      }
+      const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+      await discoverFavicons(
+        {
+          url,
+          content: `<rss version="2.0"><channel><title>Test</title><link>${siteUrl}</link></channel></rss>`,
+        },
+        { methods: ['html'], fetchFn, resolveUrlFn: refuseFeedUrlFn },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    },
+  )
+
+  it('should hand resolveUrlFn no empty base for the site link of a refused feed', async () => {
+    const refuseAdminByParseFn: ResolveUrlFn = (url, baseUrl) => {
+      const parsedUrl = new URL(url, baseUrl)
+
+      return parsedUrl.pathname.startsWith('/admin') ? undefined : parsedUrl.href
+    }
+    const thrownErrors: Array<unknown> = []
+    const { fetchFn } = createRecordingFetch()
+
+    await discoverFavicons(
+      { url: 'https://example.com/admin/feed.xml', content: rss },
+      {
+        methods: ['html'],
+        fetchFn,
+        resolveUrlFn: refuseAdminByParseFn,
+        onError: (error) => thrownErrors.push(error),
+      },
+    )
+
+    expect(thrownErrors).toHaveLength(0)
+  })
+
   it('should request no relative icon of a feed whose url resolveUrlFn refuses', async () => {
     const { fetchFn, fetchedUrls } = createRecordingFetch()
 
