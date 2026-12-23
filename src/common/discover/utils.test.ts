@@ -2249,6 +2249,25 @@ describe('defaultResolveSiteUrlFn', () => {
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
 
+  it('should return the first author page that is on the platform', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/</uri>
+          </author>
+          <author>
+            <uri>https://www.cnblogs.com/vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.cnblogs.com/vamei/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
   it('should resolve a relative author page against the xml:base of the feed', () => {
     const value = {
       url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
@@ -2395,6 +2414,23 @@ describe('defaultResolveSiteUrlFn', () => {
       const expected = 'https://lobste.rs/~alice'
 
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn, unwrapUrlFn)).toBe(expected)
+    })
+
+    it('should compare the match forms of a front page', () => {
+      const moveBlogFn: MatchUrlFn = (url) => {
+        return url.replace('github.blog', 'blog.example.com')
+      }
+      const value = {
+        url: 'https://gist.github.com/defunkt.atom',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <link rel="alternate" href="https://github.blog/"/>
+          </feed>
+        `,
+      }
+      const expected = 'https://gist.github.com/defunkt'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, moveBlogFn)).toBe(expected)
     })
 
     it('should return the author page it reads out of a wrapper as written', () => {
