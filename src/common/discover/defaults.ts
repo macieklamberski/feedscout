@@ -17,7 +17,7 @@ import {
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
-import { githubGist } from 'urlatlas'
+import { githubGist, lobsters, sourceforge } from 'urlatlas'
 import type {
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
@@ -114,6 +114,25 @@ const operatorSites = [
   { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
 ]
 
+const getLobstersUserPage = (feedUrl: string): string | undefined => {
+  const page = lobsters.pages.readUrl(feedUrl)
+
+  return lobsters.pages.buildUrl('user', page?.values, { rawValues: page?.rawValues })
+}
+
+const getSourceforgeProjectPage = (feedUrl: string): string | undefined => {
+  const page = sourceforge.pages.readUrl(feedUrl)
+
+  return sourceforge.pages.buildUrl('project', page?.values, { rawValues: page?.rawValues })
+}
+
+// Platforms whose feeds of one user or project name the platform's front page as their site.
+// A feed of the whole platform has no such page, and its front page stays.
+const frontPagePlatforms = [
+  { platform: lobsters, getPageUrl: getLobstersUserPage },
+  { platform: sourceforge, getPageUrl: getSourceforgeProjectPage },
+]
+
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
 export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolveUrlFn) => {
@@ -168,6 +187,16 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
       inputUrl.pathname = inputUrl.pathname.replace(operatorSite.feedSuffixRegex, '')
 
       return inputUrl.href
+    }
+
+    const isFrontPage = siteUrl.pathname === '/' && !siteUrl.search
+    const frontPagePlatform = frontPagePlatforms.find(({ platform }) => {
+      return isFrontPage && platform.isOwnHost(siteUrl.href)
+    })
+    const feedPageUrl = frontPagePlatform?.getPageUrl(input.url)
+
+    if (feedPageUrl) {
+      return feedPageUrl
     }
   }
 
