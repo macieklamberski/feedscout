@@ -2198,8 +2198,8 @@ describe('defaultResolveSiteUrlFn', () => {
     ['https://gist.github.com/defunkt.atom', 'https://gist.github.com/defunkt'],
     ['https://gist.github.com/defunkt.atom/', 'https://gist.github.com/defunkt'],
     ['https://gist.github.com/defunkt/starred.atom', 'https://gist.github.com/defunkt/starred'],
-    ['https://gist.github.com/defunkt/forked.atom', 'https://gist.github.com/defunkt/forked'],
-    ['https://gist.github.com/defunkt/public.atom', 'https://gist.github.com/defunkt/public'],
+    ['https://gist.github.com/defunkt/forked.atom', 'https://gist.github.com/defunkt/forks'],
+    ['https://gist.github.com/defunkt/public.atom', 'https://gist.github.com/defunkt'],
   ]
 
   it.each(gistFeedPages)(
@@ -2243,12 +2243,12 @@ describe('defaultResolveSiteUrlFn', () => {
     [
       'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei',
       'https://www.deviantart.com/',
-      'https://www.deviantart.com/yuumei',
+      'https://www.deviantart.com/yuumei/favourites',
     ],
     [
       'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei/1195411',
       'https://www.deviantart.com',
-      'https://www.deviantart.com/yuumei',
+      'https://www.deviantart.com/yuumei/favourites',
     ],
     [
       'https://backend.deviantart.com/rss.xml?q=gallery:yuumei+sort:time',
@@ -2256,6 +2256,21 @@ describe('defaultResolveSiteUrlFn', () => {
       'https://www.deviantart.com/yuumei',
     ],
     ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:landscape',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/tag/landscape',
+    ],
+    [
+      'https://lobste.rs/domains/github.com.rss',
+      'https://lobste.rs/',
+      'https://lobste.rs/domains/github.com',
+    ],
+    [
+      'https://sourceforge.net/p/lzmautils/news/feed.rss',
+      'http://www.sourceforge.net',
+      'https://sourceforge.net/p/lzmautils/news',
+    ],
     [
       'https://sourceforge.net/projects/filezilla/rss',
       'https://sourceforge.net/',
@@ -2281,40 +2296,6 @@ describe('defaultResolveSiteUrlFn', () => {
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
     },
   )
-
-  it('should keep the front page of a DeviantArt feed that belongs to no user', () => {
-    const value = {
-      url: 'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:landscape',
-      content: `
-        <?xml version="1.0" encoding="UTF-8"?>
-        <rss version="2.0">
-          <channel>
-            <link>https://www.deviantart.com</link>
-          </channel>
-        </rss>
-      `,
-    }
-    const expected = 'https://www.deviantart.com/'
-
-    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
-  })
-
-  it('should keep the front page of a Lobsters feed that belongs to no user', () => {
-    const value = {
-      url: 'https://lobste.rs/domains/github.com.rss',
-      content: `
-        <?xml version="1.0" encoding="UTF-8"?>
-        <rss version="2.0">
-          <channel>
-            <link>https://lobste.rs/</link>
-          </channel>
-        </rss>
-      `,
-    }
-    const expected = 'https://lobste.rs/'
-
-    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
-  })
 
   it('should keep the front page of a SourceForge feed that names no project', () => {
     const value = {

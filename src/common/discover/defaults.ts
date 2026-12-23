@@ -10,7 +10,6 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
-  isHostOf,
   isPresent,
   parseUrl,
   resolveUrl,
@@ -18,7 +17,7 @@ import {
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
-import { defaultPlatforms, deviantart, githubGist, lobsters, sourceforge } from 'urlatlas'
+import { defaultPlatforms } from 'urlatlas'
 import type {
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
@@ -107,49 +106,23 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
   return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
-const atomSuffixRegex = /\.atom\/?$/i
-const usernameEndRegex = /[ /]/
+const schemeAndWwwRegex = /^https?:\/\/(?:www\.)?/
 
-// Sites of the company behind a platform, which its feeds name in place of their author's page.
-// A feed that names its author's own domain is right, so only a measured host goes here.
-// The page of such a feed is its URL without the suffix.
-const operatorSites = [
-  { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
-]
+const isSameSite = (siteUrl: string, otherUrl: string): boolean => {
+  return siteUrl.replace(schemeAndWwwRegex, '') === otherUrl.replace(schemeAndWwwRegex, '')
+}
 
-// The feed host has no pages, so the username comes from the feed table. A folder or search terms
-// can follow it in the same parameter, as in `q=favby:yuumei/123` and `q=by:yuumei sort:time`.
-const getDeviantartProfilePage = (feedUrl: string): string | undefined => {
-  const feed = deviantart.feeds.readUrl(feedUrl)
+// The page a platform feed follows, read from the feed URL, when the site the feed names is a page
+// of the whole platform. Any other site a feed names is right, such as its author's own domain.
+const getFeedOwnPage = (feedUrl: string, siteUrl: string): string | undefined => {
+  const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedUrl))
 
-  if (!feed || !('username' in feed.values)) {
+  if (!platform?.genericSites?.some((genericSite) => isSameSite(genericSite, siteUrl))) {
     return
   }
 
-  const [username] = feed.values.username.split(usernameEndRegex)
-
-  return deviantart.pages.buildUrl('profile', { username })
+  return platform.pages.getMainUrl(feedUrl)
 }
-
-const getLobstersUserPage = (feedUrl: string): string | undefined => {
-  const page = lobsters.pages.readUrl(feedUrl)
-
-  return lobsters.pages.buildUrl('user', page?.values, { rawValues: page?.rawValues })
-}
-
-const getSourceforgeProjectPage = (feedUrl: string): string | undefined => {
-  const page = sourceforge.pages.readUrl(feedUrl)
-
-  return sourceforge.pages.buildUrl('project', page?.values, { rawValues: page?.rawValues })
-}
-
-// Platforms whose feeds of one user or project name the platform's front page as their site.
-// A feed of the whole platform has no such page, and its front page stays.
-const frontPagePlatforms = [
-  { platform: deviantart, getPageUrl: getDeviantartProfilePage },
-  { platform: lobsters, getPageUrl: getLobstersUserPage },
-  { platform: sourceforge, getPageUrl: getSourceforgeProjectPage },
-]
 
 // A feed on a platform that names no site can still name its author's page there. An author page
 // anywhere else, such as a social profile in a self-hosted feed, is not the site of the feed.
@@ -205,30 +178,10 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
     siteUrl.hash = ''
   }
 
-  if (siteUrl && inputUrl) {
-    const operatorSite = operatorSites.find(({ platform, hosts, feedSuffixRegex }) => {
-      return (
-        isHostOf(siteUrl, hosts) &&
-        platform.isOwnHost(input.url) &&
-        feedSuffixRegex.test(inputUrl.pathname)
-      )
-    })
+  const ownPageUrl = siteUrl ? getFeedOwnPage(input.url, siteUrl.href) : undefined
 
-    if (operatorSite) {
-      inputUrl.pathname = inputUrl.pathname.replace(operatorSite.feedSuffixRegex, '')
-
-      return inputUrl.href
-    }
-
-    const isFrontPage = siteUrl.pathname === '/' && !siteUrl.search
-    const frontPagePlatform = frontPagePlatforms.find(({ platform }) => {
-      return isFrontPage && platform.isOwnHost(siteUrl.href)
-    })
-    const feedPageUrl = frontPagePlatform?.getPageUrl(input.url)
-
-    if (feedPageUrl) {
-      return feedPageUrl
-    }
+  if (ownPageUrl && ownPageUrl !== inputUrl?.href) {
+    return ownPageUrl
   }
 
   if (siteUrl && siteUrl.href !== inputUrl?.href) {
