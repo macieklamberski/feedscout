@@ -10,6 +10,10 @@ describe('flickrHandler', () => {
       [true, 'https://flickr.com/photos/tags/cats'],
       [true, 'https://www.flickr.com/photos/87654321@N07'],
       [false, 'https://www.flickr.com/photos/alice'],
+      [true, 'https://www.flickr.com/groups/42097308@N00/'],
+      [false, 'https://www.flickr.com/groups/flickrcentral/'],
+      [false, 'https://www.flickr.com/groups/flickrcentral/pool/'],
+      [false, 'https://www.flickr.com/groups/flickrcentral/discuss/'],
       [false, 'https://www.flickr.com/photos/tags/'],
     ]
 
@@ -325,6 +329,10 @@ describe('flickrHandler', () => {
 
     it('should return empty array for a photostream named by path alias', () => {
       expect(flickrHandler.resolve('https://www.flickr.com/photos/nasacommons')).toHaveLength(0)
+    })
+
+    it('should return empty array for a group named by path alias', () => {
+      expect(flickrHandler.resolve('https://www.flickr.com/groups/flickrcentral/')).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside Flickr', () => {
