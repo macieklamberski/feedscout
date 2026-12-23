@@ -661,6 +661,44 @@ describe('discoverUrisFromHtml', () => {
     expect(discoverUrisFromHtml(value, options)).toEqual(expected)
   })
 
+  describe('links read against the lists once repaired', () => {
+    const repairedOptions: HtmlMethodOptions = {
+      baseUrl: 'https://example.com/',
+      linkSelectors: [],
+      anchorUris: ['/feed'],
+      anchorIgnoredUris: ['embed/'],
+      anchorPathSegments: ['/rss/'],
+      anchorLabels: [],
+      repairUrlFn: (url) => url.replaceAll('%2F', '/'),
+    }
+
+    it('should skip an anchor whose repaired href holds an ignored pattern', () => {
+      const value = '<a href="/embed%2Ffeed">Follow</a>'
+
+      expect(discoverUrisFromHtml(value, repairedOptions)).toHaveLength(0)
+    })
+
+    it('should find an anchor whose repaired href holds a feed path segment', () => {
+      const value = '<a href="/blog%2Frss%2Fnews">Follow</a>'
+      const expected = ['https://example.com/blog/rss/news']
+
+      expect(discoverUrisFromHtml(value, repairedOptions)).toEqual(expected)
+    })
+  })
+
+  const feedRoots: Array<[string, string]> = [
+    ['<rss xml:base="https://example.org/blog/">', '</rss>'],
+    ['<rdf:RDF xml:base="https://example.org/blog/">', '</rdf:RDF>'],
+  ]
+
+  it.each(feedRoots)('should resolve a link against the base of the root %s', (open, close) => {
+    const value = `${open}<link rel="feed" href="feed.xml"/>${close}`
+    const options: HtmlMethodOptions = { ...defaultOptions, baseUrl: 'https://example.com/' }
+    const expected = ['https://example.org/blog/feed.xml']
+
+    expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+  })
+
   describe('no base url', () => {
     it.each(nonHttpLinks)('should drop a %s link matched by text', (href) => {
       const value = `<a href="${href}">RSS Feed</a>`
