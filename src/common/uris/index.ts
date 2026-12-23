@@ -8,7 +8,7 @@ import type {
   UriEntry,
 } from '../types.js'
 import { keepsServerSpelling } from '../utils.js'
-import { discoverUrisFromFeed } from './feed/index.js'
+import { readFeedUris } from './feed/index.js'
 import { readGuessUris } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
 import { readHtmlUris } from './html/index.js'
@@ -86,7 +86,9 @@ export const discoverUris = async (
   }
 
   if (config.feed) {
-    const uris = discoverUrisFromFeed(config.feed.content, config.feed.options)
+    const { content, baseUrl, options } = config.feed
+    const { resolveUrl } = composeMethodHooks(urlHooks, options)
+    const uris = readFeedUris(content, options, resolveUrl, baseUrl)
 
     if (uris.length > 0) {
       result.feed = uris.map((uri) => ({ uri }))

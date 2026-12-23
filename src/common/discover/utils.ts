@@ -29,7 +29,7 @@ import type {
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
-import { createRefusedUrlError, withUrlHooks } from '../utils.js'
+import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
@@ -130,6 +130,18 @@ export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
     case 'json':
       return feed.home_page_url
   }
+}
+
+// The url a feed's links resolve against: the xml:base of its root element, or the url of the feed.
+// See: https://www.rfc-editor.org/rfc/rfc4287#section-2.
+export const resolveFeedBaseUrl = (
+  parsed: FeedMethodData,
+  feedUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn,
+): string | undefined => {
+  const xmlBase = parsed.format === 'json' ? undefined : parsed.feed.xml?.base
+
+  return resolveBaseHref(xmlBase, feedUrl, resolveUrlFn)
 }
 
 // onError is where failures get reported, so a throw or a rejection from it has nowhere to go

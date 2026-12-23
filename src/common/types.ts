@@ -189,6 +189,7 @@ export type DiscoverMethodsConfigInternal = {
   }
   feed?: {
     content: string
+    baseUrl?: string // The url of the feed, which its relative links resolve against
     options: FeedMethodOptions
   }
   html?: {

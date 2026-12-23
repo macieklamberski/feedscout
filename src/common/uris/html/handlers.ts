@@ -4,6 +4,8 @@ import { matchesAnyOfLinkSelectors } from '../../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
 const rawTextTags = ['style', 'script']
+// An Atom feed writes its links as <link> elements, and their base on its root.
+const feedRootTags = ['feed', 'rss', 'rdf:rdf']
 
 export const handleOpenTag = (
   context: HtmlMethodContext,
@@ -18,6 +20,10 @@ export const handleOpenTag = (
   // The first <base> with an href is the base, an empty one naming the page itself.
   if (name === 'base' && context.baseHref === undefined && attribs.href !== undefined) {
     context.baseHref = attribs.href.trim()
+  }
+
+  if (feedRootTags.includes(name) && context.baseHref === undefined) {
+    context.baseHref = attribs['xml:base']
   }
 
   if (name === 'link' && attribs.href) {

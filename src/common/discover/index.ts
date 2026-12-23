@@ -41,10 +41,6 @@ import {
   stripHash,
 } from './utils.js'
 
-// The methods that return links as written. The others return urls the hooks read, or ones a method
-// built on a url the server answered with.
-const writtenUrlMethods: Array<DiscoverMethod> = ['feed', 'headers']
-
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
 const getDedupeKey = (matchedUri: string): string => {
@@ -194,6 +190,10 @@ const runDiscover = async <TValid>(
     requestedUrl,
   )
 
+  if (methodsConfig.feed) {
+    methodsConfig.feed.baseUrl = sourceUrl
+  }
+
   if (!pageUrl) {
     methodsConfig.platform = undefined
     methodsConfig.guess = undefined
@@ -250,8 +250,10 @@ const runDiscover = async <TValid>(
     // site page for every method except Feed, which reads the feed itself.
     const baseUrl = method === 'feed' ? sourceUrl : pageUrl
     const resolveUri: ResolveUrlFn = (uri, base) => {
+      // The Headers method returns links as written. The others return urls the hooks read, or ones
+      // built on a url the server answered with.
       const isUnrepaired =
-        !writtenUrlMethods.includes(method) && keepsServerSpelling(uri, answeredUrls, methodHooks)
+        method !== 'headers' && keepsServerSpelling(uri, answeredUrls, methodHooks)
 
       return (isUnrepaired ? methodHooks.unrepaired : methodHooks).resolveUrl(uri, base)
     }

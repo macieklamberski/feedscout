@@ -1,6 +1,7 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString, isRelation } from 'trousse'
+import { resolveFeedBaseUrl } from '../../common/discover/utils.js'
 import type { ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
@@ -24,7 +25,8 @@ export const discoverHubsFromFeed = (
   resolveUrlFn: ResolveUrlFn,
 ): Array<HubResult> => {
   try {
-    const { format, feed } = parseFeed(content)
+    const parsed = parseFeed(content)
+    const { format, feed } = parsed
 
     // JSON Feed has native hubs support.
     if (format === 'json') {
@@ -40,7 +42,9 @@ export const discoverHubsFromFeed = (
     if (hubUris.length > 0) {
       const selfUris = getLinksWithRel(links, 'self')
 
-      return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn)
+      const linkBaseUrl = resolveFeedBaseUrl(parsed, baseUrl, resolveUrlFn)
+
+      return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn, linkBaseUrl)
     }
   } catch {
     // Silently fail - content is not a valid feed.

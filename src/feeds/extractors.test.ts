@@ -503,6 +503,27 @@ describe('defaultExtractFn', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should resolve relative siteUrl from RSS feed against its xml:base', async () => {
+    const value = `
+      <rss version="2.0" xml:base="https://example.org/blog/">
+        <channel>
+          <title>Test</title>
+          <link>home</link>
+        </channel>
+      </rss>
+    `
+    const result = await defaultExtractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      title: 'Test',
+      siteUrl: 'https://example.org/blog/home',
+    }
+
+    expect(result).toEqual(expected)
+  })
+
   it('should resolve relative siteUrl from Atom feed against feed URL', async () => {
     const atom = `
       <feed xmlns="http://www.w3.org/2005/Atom">

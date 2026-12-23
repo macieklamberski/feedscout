@@ -875,6 +875,63 @@ describe('discoverFavicons url hooks', () => {
     expect(requestedUrls).toContain(iconUrl)
   })
 
+  it('should request the site page of a feed under its xml:base', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+    const expected = ['https://example.org/blog/home']
+
+    await discoverFavicons(
+      {
+        url: 'https://example.com/feed',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/blog/">
+            <title>Test</title>
+            <link href="home"/>
+          </feed>
+        `,
+      },
+      { methods: ['html'], fetchFn },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
+  it('should request the icon of a feed under its xml:base', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+    await discoverFavicons(
+      {
+        url: 'https://example.com/feed',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/blog/">
+            <title>Test</title>
+            <icon>icon.png</icon>
+          </feed>
+        `,
+      },
+      { methods: ['feed'], fetchFn },
+    )
+
+    expect(fetchedUrls).toContain('https://example.org/blog/icon.png')
+  })
+
+  it('should keep the feed url the server answered with in an icon under a relative xml:base', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/feed': {
+        url: 'https://example.com/a&amp;b/feed',
+        body: `
+          <feed xmlns="http://www.w3.org/2005/Atom" xml:base="blog/">
+            <title>Test</title>
+            <icon>icon.png</icon>
+          </feed>
+        `,
+      },
+    })
+
+    await discoverFavicons('https://example.com/feed', { methods: ['feed'], fetchFn })
+
+    expect(fetchedUrls).toContain('https://example.com/a&amp;b/blog/icon.png')
+  })
+
   it('should keep the url an API answered with in an icon joined to it', async () => {
     const requestedUrls: Array<string> = []
 
@@ -1053,6 +1110,63 @@ describe('discoverHubs url hooks', () => {
       expect(value).toEqual(expected)
     },
   )
+
+  const feedHubOptions: Array<DiscoverHubsOptions> = [
+    { methods: ['feed'] },
+    { methods: ['html'] },
+    { methods: ['feed', 'html'] },
+  ]
+
+  it.each(feedHubOptions)(
+    'should resolve the hub and the topic against the xml:base of the feed for %j',
+    async (options) => {
+      const value = {
+        url: 'https://example.com/feed',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/blog/">
+            <title>Test</title>
+            <link rel="hub" href="hub"/>
+            <link rel="self" href="self"/>
+          </feed>
+        `,
+      }
+      const expected = [
+        { hub: 'https://example.org/blog/hub', topic: 'https://example.org/blog/self' },
+      ]
+
+      expect(await discoverHubs(value, options)).toEqual(expected)
+    },
+  )
+
+  it('should repair the xml:base of the feed', async () => {
+    const value = {
+      url: 'https://example.com/feed',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom" xml:base="http//example.org/blog/">
+          <title>Test</title>
+          <link rel="hub" href="hub"/>
+        </feed>
+      `,
+    }
+    const expected = [{ hub: 'http://example.org/blog/hub', topic: 'https://example.com/feed' }]
+
+    expect(await discoverHubs(value)).toEqual(expected)
+  })
+
+  it('should resolve the hub against the feed url when its xml:base is a mailto link', async () => {
+    const value = {
+      url: 'https://example.com/feed',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom" xml:base="mailto:alice@example.com">
+          <title>Test</title>
+          <link rel="hub" href="hub"/>
+        </feed>
+      `,
+    }
+    const expected = [{ hub: 'https://example.com/hub', topic: 'https://example.com/feed' }]
+
+    expect(await discoverHubs(value)).toEqual(expected)
+  })
 
   it('should keep two topics that only a repair makes one', async () => {
     const value = await discoverHubs('https://example.com/', {

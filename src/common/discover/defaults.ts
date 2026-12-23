@@ -18,7 +18,13 @@ import {
 } from 'trousse'
 import { githubGist, lobsters, sourceforge } from 'urlatlas'
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
-import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
+import {
+  attempt,
+  getFeedSiteUrl,
+  htmlAcceptHeader,
+  reportError,
+  resolveFeedBaseUrl,
+} from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
 // `pscrb.fm/rss/p/…/episode.mp3`, so a page link or a platform handler can offer a media file.
@@ -140,9 +146,17 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
   // biome-ignore lint/plugin/noUrlHookBypass: The input url is the caller's own feed url, which the site url is compared with as given.
   const inputUrl = parseUrl(input.url)
   const feedSiteUrl = getFeedSiteUrl(parsed)
-  // Resolve relative site URLs against the feed URL.
   const resolvedSiteUrl = feedSiteUrl
-    ? attempt(() => resolveUrlFn(feedSiteUrl, input.url), undefined, 'resolveUrlFn', undefined)
+    ? attempt(
+        () => {
+          const baseUrl = resolveFeedBaseUrl(parsed, input.url, resolveUrlFn)
+
+          return resolveUrlFn(feedSiteUrl, baseUrl)
+        },
+        undefined,
+        'resolveUrlFn',
+        undefined,
+      )
     : undefined
   // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the resolveUrlFn this public function takes, typed as a plain string.
   const siteUrl = resolvedSiteUrl ? parseUrl(resolvedSiteUrl) : undefined
