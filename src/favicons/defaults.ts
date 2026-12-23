@@ -40,7 +40,6 @@ import { pinterestEnricher, pinterestHandler } from './platforms/pinterest.js'
 import { pixelfedEnricher, pixelfedHandler } from './platforms/pixelfed.js'
 import { postypeEnricher, postypeHandler } from './platforms/postype.js'
 import { producthuntHandler } from './platforms/producthunt.js'
-import { redditEnricher, redditHandler } from './platforms/reddit.js'
 import { soundcloudHandler } from './platforms/soundcloud.js'
 import { sourceforgeHandler } from './platforms/sourceforge.js'
 import { sourcehutEnricher, sourcehutHandler } from './platforms/sourcehut.js'
@@ -143,7 +142,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     pixelfedHandler,
     postypeHandler,
     producthuntHandler,
-    redditHandler,
     soundcloudHandler,
     sourceforgeHandler,
     sourcehutHandler,
@@ -180,7 +178,6 @@ export const defaultFaviconEnrichers: Array<FaviconEnricher> = [
   pinterestEnricher,
   pixelfedEnricher,
   postypeEnricher,
-  redditEnricher,
   sourcehutEnricher,
   steamEnricher,
   velogEnricher,
