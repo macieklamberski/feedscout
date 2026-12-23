@@ -8,9 +8,7 @@ import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '..
 // Handler needed for: dates, documents, news, tournaments.
 
 export type TischtennislivePage =
-  | { kind: 'association' }
-  | { kind: 'group'; group: string }
-  | { kind: 'league'; league: string }
+  { kind: 'association' } | { kind: 'group'; group: string } | { kind: 'league'; league: string }
 
 const feeds = withHintLabels(tischtennislive.feeds)
 

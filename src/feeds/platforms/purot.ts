@@ -11,8 +11,7 @@ import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '..
 export type PurotUrl = { kind: 'wiki'; wiki: string }
 
 export type PurotPage =
-  | { kind: 'wiki'; wiki: string }
-  | { kind: 'page'; wiki: string; page: string }
+  { kind: 'wiki'; wiki: string } | { kind: 'page'; wiki: string; page: string }
 
 const feeds = withHintLabels(purot.feeds)
 

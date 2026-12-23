@@ -14,8 +14,7 @@ import { findElement, getReadLink, hasMarker, type ReadLinkFn } from '../../comm
 type SpipObject = (typeof objectKinds)[keyof typeof objectKinds]
 
 export type SpipPage =
-  | { kind: SpipObject; site: PlatformSite; id: string }
-  | { kind: 'home'; site: PlatformSite }
+  { kind: SpipObject; site: PlatformSite; id: string } | { kind: 'home'; site: PlatformSite }
 
 const notFoundClassRegex = /\bpage_404\b/
 

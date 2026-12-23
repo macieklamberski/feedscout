@@ -9,9 +9,7 @@ import { getJsonLd, getReadLink, hasMarker, type ReadLinkFn } from '../../common
 // Handler needed for: forum.
 
 export type ForumotionPage =
-  | { kind: 'forum'; forumId: string }
-  | { kind: 'topic'; forumId: string }
-  | { kind: 'home' }
+  { kind: 'forum'; forumId: string } | { kind: 'topic'; forumId: string } | { kind: 'home' }
 
 const feeds = withHintLabels(forumotion.feeds)
 

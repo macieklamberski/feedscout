@@ -6,8 +6,7 @@ import { hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.
 // Discoverability: Discoverable without handler.
 
 export type FunkwhaleUrl =
-  | { kind: 'channel'; channel: string }
-  | { kind: 'remote-channel'; name: string; domain: string }
+  { kind: 'channel'; channel: string } | { kind: 'remote-channel'; name: string; domain: string }
 
 const feeds = withHintLabels(funkwhale.feeds)
 
