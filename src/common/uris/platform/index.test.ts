@@ -12,7 +12,7 @@ import type {
 } from '../../types.js'
 import { withHintLabels } from './feeds.js'
 import { discoverUrisFromPlatform } from './index.js'
-import type { PlatformHandler } from './types.js'
+import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 const samePageUrls = [
   'https://example.com/page?a=1&b=2',
@@ -55,6 +55,21 @@ describe('discoverUrisFromPlatform', () => {
     const options = {
       baseUrl: 'https://example.com',
       handlers: [handler],
+    }
+    const expected = [{ uri: 'https://example.com/feed.xml' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should hand the handler the page url as repairUrlFn gives it', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => url === 'https://example.com/blog',
+      resolve: () => [{ uri: 'https://example.com/feed.xml' }],
+    }
+    const options: PlatformMethodOptions = {
+      baseUrl: 'https://example.com/weblog',
+      handlers: [handler],
+      repairUrlFn: (url) => url.replace('/weblog', '/blog'),
     }
     const expected = [{ uri: 'https://example.com/feed.xml' }]
 

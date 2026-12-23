@@ -13,6 +13,13 @@ describe('discoverUrisFromGuess', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should repair the base URL', () => {
+    const value = discoverUrisFromGuess({ baseUrl: 'http//example.com/', uris: ['/feed.xml'] })
+    const expected = ['http://example.com/feed.xml']
+
+    expect(value).toEqual(expected)
+  })
+
   it('should accept minimal URIs array', () => {
     const value = discoverUrisFromGuess({
       baseUrl: 'https://example.com',

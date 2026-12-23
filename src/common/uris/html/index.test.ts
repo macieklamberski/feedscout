@@ -638,6 +638,14 @@ describe('discoverUrisFromHtml', () => {
     expect(discoverUrisFromHtml(value, options)).toEqual(expected)
   })
 
+  it('should repair the base url before joining a relative link', () => {
+    const value = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
+    const options: HtmlMethodOptions = { ...defaultOptions, baseUrl: 'http//example.com/' }
+    const expected = ['http://example.com/feed.xml']
+
+    expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+  })
+
   describe('no base url', () => {
     it.each(nonHttpLinks)('should drop a %s link matched by text', (href) => {
       const value = `<a href="${href}">RSS Feed</a>`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { resolveUrl } from 'trousse'
+import { type RepairUrlFn, resolveUrl } from 'trousse'
 import type { UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
@@ -424,6 +424,21 @@ describe('extractSectionBaseUrls', () => {
   it('should extract same-origin section links', () => {
     const html = '<nav><a href="/blog">Blog</a><a href="/about">About</a></nav>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should repair a section link with the given repairUrlFn', () => {
+    const html = '<a href="/weblog">Blog</a>'
+    const repairUrlFn: RepairUrlFn = (url) => url.replace('/weblog', '/blog')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      repairUrlFn,
+    )
     const expected = ['https://example.com/blog/']
 
     expect(value).toEqual(expected)
