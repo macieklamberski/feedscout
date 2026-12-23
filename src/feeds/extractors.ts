@@ -12,6 +12,7 @@ const parseFeedQuietly = (content: string) => {
 }
 
 // The extractor resolves a feed's site link through the caller's url hooks.
+// TODO: Take both hooks as one options object in the next major version, since that breaks callers.
 export const createExtractFn = (
   resolveUrlFn?: ResolveUrlFn,
   repairUrlFn?: RepairUrlFn,
