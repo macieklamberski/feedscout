@@ -4,6 +4,7 @@ import type {
   DiscoverOptions,
   DiscoverRef,
   FetchFn,
+  RepairUrlFn,
   ResolveUrlFn,
 } from '../common/types.js'
 
@@ -25,6 +26,7 @@ export type FaviconEnricher = (
 export type CreateEnrichFaviconFnOptions = {
   enrichers?: Array<FaviconEnricher>
   fetchFn: FetchFn
+  repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
 }
 

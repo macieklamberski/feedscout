@@ -89,6 +89,18 @@ describe('drupalHandler', () => {
     })
   })
 
+  describe('match under a <base href>', () => {
+    it('should match when the base moves the site files off the site', () => {
+      const value = `
+        ${drupalHtml}
+        <base href="https://cdn.example.net/">
+        <link rel="stylesheet" href="/sites/g/files/knoqqb12345/files/css/css_abc.css">
+      `
+
+      expect(drupalHandler.match('https://example.com/', { content: value })).toBe(true)
+    })
+  })
+
   describe('resolve', () => {
     it('should return the site feed', () => {
       const value = 'https://example.com/node/1'

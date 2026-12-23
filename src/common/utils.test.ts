@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
-import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
+import type { DiscoverUriHint, FetchFn, FetchFnResponse, ResolveUrlFn } from './types.js'
 import {
   composeHint,
   createPageReadLink,
@@ -626,6 +626,25 @@ describe('readPageUrl', () => {
     const expected = 'https://example.com/blog/a-post'
 
     expect<string | undefined>(value).toBe(expected)
+  })
+
+  it('should return the page url as resolveUrlFn reads it', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => {
+      return url.replace('https://www.', 'https://')
+    }
+    const url = 'https://www.example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
+    const expected = 'https://example.com/blog/'
+
+    expect<string | undefined>(value).toBe(expected)
+  })
+
+  it('should return the page url as given when resolveUrlFn refuses it', () => {
+    const resolveUrlFn: ResolveUrlFn = () => undefined
+    const url = 'https://example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
+
+    expect<string | undefined>(value).toBe(url)
   })
 })
 
@@ -1455,6 +1474,21 @@ describe('withTextBody', () => {
     expect(await value('https://example.com/feed.xml')).toMatchObject({
       body: '<title>Zażółć</title>',
     })
+  })
+
+  it('should keep the url, headers and status of a native Response', async () => {
+    const response = new Response('<rss></rss>', { headers: { etag: '"1"' }, status: 203 })
+    Object.defineProperty(response, 'url', { value: 'https://example.com/final.xml' })
+    const value = withTextBody(() => response as FetchFnResponse)
+    const expected = {
+      url: 'https://example.com/final.xml',
+      body: '<rss></rss>',
+      status: 203,
+    }
+    const answer = await value('https://example.com/feed.xml')
+
+    expect(answer).toMatchObject(expected)
+    expect(answer.headers.get('etag')).toBe('"1"')
   })
 
   it('should pass a string body through', async () => {

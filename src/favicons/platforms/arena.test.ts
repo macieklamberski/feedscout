@@ -121,7 +121,7 @@ describe('arenaHandler', () => {
 
         const avatars = await arenaHandler.resolve('https://www.are.na/alice-smith', {
           content: value,
-          resolveUrlFn: composeUrlHooks({ repairUrlFn: appendingRepairUrlFn }).repairAndResolveUrl,
+          resolveUrlFn: composeUrlHooks({ repairUrlFn: appendingRepairUrlFn }).resolveUrl,
         })
 
         expect(avatars).toEqual(expected)

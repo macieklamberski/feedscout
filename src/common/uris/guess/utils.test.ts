@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { resolveUrl } from 'trousse'
+import { type RepairUrlFn, type ResolveUrlFn, resolveUrl } from 'trousse'
 import type { UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
@@ -429,6 +429,21 @@ describe('extractSectionBaseUrls', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should repair a section link with the given repairUrlFn', () => {
+    const html = '<a href="/weblog">Blog</a>'
+    const repairUrlFn: RepairUrlFn = (url) => url.replace('/weblog', '/blog')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      repairUrlFn,
+    )
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
   it('should resolve relative section links against the page <base href>', () => {
     const html = '<head><base href="https://example.com/"></head><a href="blog">Blog</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/2024/post.html', sectionNames)
@@ -567,6 +582,13 @@ describe('extractSectionBaseUrls', () => {
     const expected: Array<string> = []
 
     expect(value).toEqual(expected)
+  })
+
+  it('should return empty array when resolveUrlFn throws on the base URL', () => {
+    const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => new URL(url, baseUrl).href
+    const value = '<a href="/blog">Blog</a>'
+
+    expect(extractSectionBaseUrls(value, 'not-a-url', ['blog'], resolveUrlFn)).toHaveLength(0)
   })
 })
 

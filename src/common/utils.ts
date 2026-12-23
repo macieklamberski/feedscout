@@ -1,11 +1,12 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
 import {
   anyWordMatchesAnyOf,
+  type ComposedUrlHooks,
   composeUrlHooks,
   decodePercent,
   escapeRegex,
+  getOrigin,
   isAnyOf,
-  isHttpUrl,
   isInteger,
   isString,
   parseJson,
@@ -14,6 +15,7 @@ import {
   type ResolvedUrl,
   startsWithAnyOf,
   stripWww,
+  t,
   trimString,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
@@ -35,7 +37,7 @@ export type PageMarkers = {
 export type ReadLinkFn = {
   (value: string | undefined): ResolvedUrl | undefined
   baseUrl?: string // The url relative links resolve against
-  pageUrl?: ResolvedUrl // The url of the page the links are on, as the caller's hooks read it
+  pageUrl?: ResolvedUrl // The url of the page itself, as the caller's resolveUrlFn reads it
   hasBase?: boolean // Whether baseUrl is the page's <base href>, which the caller's hooks accepted
 }
 
@@ -59,25 +61,18 @@ export const letterThenWordOrHyphenRegex = /^[a-zA-Z][\w-]*$/
 export const formatSuffixRegex = /\.[a-z]+$/i
 const baseTagRegex = /<base[\s/>]/i
 
-const defaultLinkResolveUrlFn = composeUrlHooks().repairAndResolveUrl
-const defaultPageResolveUrlFn = composeUrlHooks().resolveUrl
+export const defaultHooks = composeUrlHooks()
 
-// A link as a page writes it, repaired and resolved against the page URL by the caller's url hooks.
-export const repairAndResolveUrl = (
-  url: string,
-  baseUrl: string | undefined,
+// The resolve step for a link as a page writes it. The resolveUrlFn a caller's hooks give repairs
+// the link itself, and one a direct call passes can answer with a path it left relative.
+const getLinkResolveUrlFn = (
   resolveUrlFn: ResolveUrlFn | undefined,
-): ResolvedUrl | undefined => {
-  const resolvedUrl = (resolveUrlFn ?? defaultLinkResolveUrlFn)(url, baseUrl)
-
-  // A caller's resolveUrlFn can answer with anything, such as a path it left relative.
-  // biome-ignore lint/plugin/noUrlHookBypass: The check reads the answer of the caller's composed repair and resolve.
-  if (!resolvedUrl || !isHttpUrl(resolvedUrl)) {
-    return
+): ComposedUrlHooks['resolveUrl'] => {
+  if (!resolveUrlFn) {
+    return defaultHooks.resolveUrl
   }
 
-  // biome-ignore lint/plugin/noResolvedUrlCast: The url is an absolute http url the caller's composed repair and resolve answered.
-  return resolvedUrl as ResolvedUrl
+  return composeUrlHooks({ resolveUrlFn }).unrepaired.resolveUrl
 }
 
 // The one reader a handler takes every link of its page or response through, so no link skips the
@@ -86,12 +81,9 @@ export const createReadLink = (
   baseUrl: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
 ): ReadLinkFn => {
+  const resolveLink = getLinkResolveUrlFn(resolveUrlFn)
   const readLink: ReadLinkFn = (value) => {
-    if (!value) {
-      return
-    }
-
-    return repairAndResolveUrl(value, baseUrl, resolveUrlFn)
+    return resolveLink(value, baseUrl)
   }
 
   readLink.baseUrl = baseUrl
@@ -113,7 +105,7 @@ export const resolveBaseHref = (
     return pageUrl
   }
 
-  return repairAndResolveUrl(baseHref, pageUrl, resolveUrlFn) ?? pageUrl
+  return getLinkResolveUrlFn(resolveUrlFn)(baseHref, pageUrl) ?? pageUrl
 }
 
 // A page's first <base> with an href, the one its relative links resolve against. An empty href
@@ -172,18 +164,22 @@ export const readBaseUrl = (
   }
 }
 
-// A page's reader, on its <base href> when it has one.
+// A page's reader, on its <base href> when it has one. The page url can be one the server answered
+// with, so a caller whose resolveUrlFn also repairs passes the resolve without the repair for it.
 export const createPageReadLink = (
   pageUrl: string,
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
+  resolvePageUrlFn: ResolveUrlFn | undefined = resolveUrlFn,
 ): ReadLinkFn => {
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  // The page url arrives read through the caller's hooks, and a repair is not idempotent, so no
-  // caller hook runs on it again. The default resolve keeps an absolute url as written.
-  readLink.pageUrl = defaultPageResolveUrlFn(pageUrl)
+  const pageHooks = composeUrlHooks({ resolveUrlFn: resolvePageUrlFn })
+
+  // A page url the resolveUrlFn refuses is still the page the links are on.
+  readLink.pageUrl =
+    pageHooks.unrepaired.resolveUrl(pageUrl) ?? defaultHooks.unrepaired.resolveUrl(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink
@@ -223,8 +219,8 @@ export const getReadLink = (
   return lastReadLink.readLink
 }
 
-// The page url the reader was built for, as the caller's hooks read it, so a check that compares a
-// link with the page sees both sides rewritten alike. A <base href> moves links, not the page.
+// The page url the reader was built for, as the caller's resolveUrlFn reads it, so a check that
+// compares a link with the page sees both rewritten alike. A <base href> moves links, not the page.
 export const readPageUrl = (url: string, readLink: ReadLinkFn): ResolvedUrl | undefined => {
   return readLink.pageUrl ?? readLink(url)
 }
@@ -268,11 +264,79 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
       return response
     }
 
-    return {
-      ...response,
-      body: await new Response(response.body).text(),
-    }
+    const { url: answeredUrl, headers, status } = response
+    const body = await new Response(response.body).text()
+
+    // The fields of a native Response are getters, which a spread leaves out.
+    return { ...response, url: answeredUrl, headers, body, status }
   }
+}
+
+// A fetch function that records the url of each answer, for keepsServerSpelling.
+export const withAnsweredUrls = (fetchFn: FetchFn, answeredUrls: Array<string>): FetchFn => {
+  return async (url, options) => {
+    const response = await fetchFn(url, options)
+    const answeredUrl = defaultHooks.unrepaired.resolveUrl(response.url, url)
+
+    if (answeredUrl) {
+      answeredUrls.push(answeredUrl)
+    }
+
+    return response
+  }
+}
+
+// Whether a url is built on an address a server answered with, whose spelling the repair would
+// change. A url from a handler, an enricher or a resolveSiteUrlFn can be one, or a link as read,
+// which still needs the repair.
+export const keepsServerSpelling = (
+  url: string | undefined,
+  answeredUrls: Array<string>,
+  hooks: ComposedUrlHooks,
+): boolean => {
+  const origin = getOrigin(url)
+
+  return answeredUrls.some((answeredUrl) => {
+    return (
+      origin !== undefined &&
+      origin === getOrigin(answeredUrl) &&
+      hooks.repairUrl(answeredUrl) !== answeredUrl
+    )
+  })
+}
+
+// A fetch function that runs the caller's hooks on the url of each request and of its answer. One
+// they refuse is never requested, and a redirect to one counts as a failed fetch.
+export const withUrlHooks = (
+  fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
+  answeredUrls: Array<string>,
+): FetchFn => {
+  return async (url, options) => {
+    const requestHooks = keepsServerSpelling(url, answeredUrls, hooks) ? hooks.unrepaired : hooks
+    const requestUrl = requestHooks.resolveUrl(url)
+
+    if (!requestUrl) {
+      throw createRefusedUrlError(url)
+    }
+
+    const response = await fetchFn(requestUrl, options)
+    const { url: answeredUrl, headers, body, status } = response
+    // A cached or constructed Response has an empty url.
+    const responseUrl = defaultHooks.unrepaired.resolveUrl(answeredUrl || requestUrl, requestUrl)
+
+    // The caller's resolver decides whether the url is allowed, never how the server spells it.
+    if (!responseUrl || !hooks.unrepaired.resolveUrl(responseUrl)) {
+      throw createRefusedUrlError(answeredUrl)
+    }
+
+    // The four fields of a native Response are getters, which a spread leaves out.
+    return { ...response, url: responseUrl, headers, body, status }
+  }
+}
+
+export const createRefusedUrlError = (url: string): Error => {
+  return new Error(t(locales.errors.refusedUrl, { url }))
 }
 
 // Coerce to a positive integer, falling back when missing or invalid (NaN, < 1, non-integer).

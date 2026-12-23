@@ -55,6 +55,7 @@ export type DiscoverUrlHooks = {
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
   resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 
 export type FetchFnOptions = {
@@ -189,6 +190,7 @@ export type DiscoverMethodsConfigInternal = {
   }
   feed?: {
     content: string
+    baseUrl?: string // The url of the feed, which its relative links resolve against
     options: FeedMethodOptions
   }
   html?: {
@@ -227,6 +229,7 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
+  answeredUrls?: Array<string> // The urls of the answers so far, shared with an enrichFn
   extractFn: DiscoverExtractFn<TValid>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn

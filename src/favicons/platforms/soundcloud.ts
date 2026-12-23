@@ -11,7 +11,13 @@ export const soundcloudHandler: PlatformHandler = {
     const avatarUrl = getMetaLink(content ?? '', 'og:image', readLink)
 
     // A track or playlist with its own artwork carries an artwork image instead.
-    if (!avatarUrl || soundcloudIcons.readUrl(avatarUrl)?.key !== 'user') {
+    if (!avatarUrl) {
+      return []
+    }
+
+    const match = soundcloudIcons.readUrl(avatarUrl)
+
+    if (match?.key !== 'user' || 'isPlaceholder' in match.row) {
       return []
     }
 

@@ -1,12 +1,12 @@
 import type { Atom } from 'feedsmith'
 import {
+  type ComposedUrlHooks,
   callQuietly,
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
   htmlMimeTypes,
   isAnyOf,
-  isNonEmptyString,
   isObject,
   isPresent,
   isRelation,
@@ -14,7 +14,6 @@ import {
   isThenable,
   type NormalizeOptions,
   parseUrl,
-  resolveFeedScheme,
 } from 'trousse'
 import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
@@ -28,10 +27,10 @@ import type {
   DiscoverOnErrorFn,
   DiscoverUriEntry,
   FetchFn,
-  RepairUrlFn,
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
+import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
@@ -41,33 +40,22 @@ export const samePageOptions: NormalizeOptions = {
   stripScheme: true,
   stripWww: true,
   stripTrailingSlash: true,
-  stripHash: true,
+  stripFragment: true,
   sortQueryParams: true,
   stripEmptyQuery: true,
   stripAuthentication: true,
   normalizeEncoding: true,
 }
 
-// A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
-const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
-  if (!repairUrlFn) {
-    return url
-  }
-
-  const repaired = repairUrlFn(url)
-
-  if (!isNonEmptyString(repaired)) {
-    return url
-  }
-
-  return repaired
-}
-
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
 // main URL and the old host is never fetched. A page table reads the platform's feed URLs too,
 // so a feed is fetched as it is, or its page would replace it.
-export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
-  const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
+export const resolveInputUrl = (input: string, hooks: ComposedUrlHooks): string | undefined => {
+  const url = hooks.resolveTypedUrl(input)
+
+  if (!url) {
+    return
+  }
 
   if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
     return url
@@ -77,45 +65,58 @@ export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): strin
     const mainUrl = platform.pages.getMainUrl(url)
 
     if (mainUrl) {
-      return mainUrl
+      return hooks.resolveUrl(mainUrl)
     }
   }
 
   return url
 }
 
+// A page under the url the server answered with. Its own url is resolved already and may keep the
+// spelling of a server, so it is requested unrepaired.
+export const fetchPage = async (
+  url: string,
+  fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
+  acceptHeader = htmlAcceptHeader,
+): Promise<DiscoverInputObject> => {
+  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
+  const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
+
+  return {
+    url: response.url,
+    content: isString(response.body) ? response.body : undefined,
+    headers: response.headers,
+    status: response.status,
+  }
+}
+
+// The page of an input, or nothing when the hooks refuse its url. An object input brings its own
+// page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
-  acceptHeader = htmlAcceptHeader,
-  repairUrlFn?: RepairUrlFn,
-): Promise<DiscoverInputObject> => {
-  // An object input brings its own page, so only its url goes through the caller's repair.
+  acceptHeader?: string,
+): Promise<DiscoverInputObject | undefined> => {
   if (isObject(input)) {
-    if (!isString(input.url)) {
-      return input
-    }
-
     return {
       ...input,
-      url: repairInputUrl(input.url, repairUrlFn),
+      url: hooks.resolveTypedUrl(input.url) ?? input.url,
     }
   }
 
-  // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
-  // can still pass null or an array here, which goes to the fetch as it is.
-  const url = isString(input) ? resolveInputUrl(input, repairUrlFn) : input
+  const url = resolveInputUrl(input, hooks)
+
+  if (!url) {
+    reportError(onError, createRefusedUrlError(input), { phase: 'fetchInput', url: input })
+
+    return
+  }
 
   try {
-    const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
-
-    return {
-      url: response.url,
-      content: isString(response.body) ? response.body : undefined,
-      headers: response.headers,
-      status: response.status,
-    }
+    return await fetchPage(url, fetchFn, hooks, acceptHeader)
   } catch (error) {
     reportError(onError, error, { phase: 'fetchInput', url })
   }
@@ -143,6 +144,18 @@ export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
     case 'json':
       return feed.home_page_url
   }
+}
+
+// The url a feed's links resolve against: the xml:base of its root element, or the url of the feed.
+// See: https://www.rfc-editor.org/rfc/rfc4287#section-2.
+export const resolveFeedBaseUrl = (
+  parsed: FeedMethodData,
+  feedUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn,
+): string | undefined => {
+  const xmlBase = parsed.format === 'json' ? undefined : parsed.feed.xml?.base
+
+  return resolveBaseHref(xmlBase, feedUrl, resolveUrlFn)
 }
 
 // onError is where failures get reported, so a throw or a rejection from it has nowhere to go
@@ -193,26 +206,32 @@ const fileExtensionRegex = /\.([^./]+)$/
 
 // A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The uri is the answer of the method's resolve step, typed as a plain string.
+  // biome-ignore lint/plugin/noUrlHookBypass: The uri is a resolved url or its match form, typed as a plain string.
   const pathname = parseUrl(uri)?.pathname ?? ''
   const extension = fileExtensionRegex.exec(pathname)?.[1]
 
   return !isAnyOf(extension, ignoredExtensions)
 }
 
-// A uri a method already repaired takes a resolveUrlFn that skips repair, which is not idempotent.
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
   resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
   ignoredExtensions: Array<string> = [],
+  readMatchUrl: (url: string) => string = (url) => url,
 ): DiscoverUriEntry | undefined => {
   const { uri } = entry
+  // The match form can name the file a wrapper hides, or be a key that names no url at all.
+  const isFetchable = (resolvedUri: string): boolean => {
+    return [resolvedUri, readMatchUrl(resolvedUri)].every((url) => {
+      return isFetchableUri(url, ignoredExtensions)
+    })
+  }
 
   if (isString(uri)) {
     const resolvedUri = resolveUrlFn(uri, baseUrl)
 
-    if (!resolvedUri || !isFetchableUri(resolvedUri, ignoredExtensions)) {
+    if (!resolvedUri || !isFetchable(resolvedUri)) {
       return
     }
 
@@ -225,9 +244,7 @@ export const normalizeUriEntry = (
   const resolvedUris = uri
     .map((alternative) => resolveUrlFn(alternative, baseUrl))
     .filter(isPresent)
-  const fetchableUris = resolvedUris.filter((resolvedUri) => {
-    return isFetchableUri(resolvedUri, ignoredExtensions)
-  })
+  const fetchableUris = resolvedUris.filter(isFetchable)
 
   if (fetchableUris.length === 0) {
     return

@@ -1,7 +1,8 @@
-import type { ResolveUrlFn, UriEntry } from '../../types.js'
+import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
 
 export type GuessMethodOptions = {
   baseUrl: string
+  repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
   uris: Array<UriEntry>
   additionalBaseUrls?: Array<string>

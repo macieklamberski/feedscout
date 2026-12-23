@@ -1,5 +1,5 @@
 export * from '../favicons/defaults.js'
-export * from '../favicons/enrich.js'
+export { createEnrichFaviconFn } from '../favicons/enrich.js'
 export * from '../favicons/extractors.js'
 export { arenaEnricher } from '../favicons/platforms/arena.js'
 export { blueskyEnricher } from '../favicons/platforms/bluesky.js'

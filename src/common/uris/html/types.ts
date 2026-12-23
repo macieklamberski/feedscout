@@ -1,7 +1,8 @@
-import type { LinkSelector, Pattern, ResolveUrlFn } from '../../types.js'
+import type { LinkSelector, Pattern, RepairUrlFn, ResolveUrlFn } from '../../types.js'
 
 export type HtmlMethodOptions = {
   baseUrl?: string
+  repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
   linkSelectors: Array<LinkSelector>
   anchorUris: Array<Pattern>
@@ -25,5 +26,6 @@ export type HtmlMethodContext = {
   }
   isInsideRawText: boolean
   baseHref?: string
+  repairUrlFn?: RepairUrlFn // The repair an anchor is matched after
   options: HtmlMethodOptions
 }
