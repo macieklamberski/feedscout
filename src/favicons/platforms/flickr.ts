@@ -25,7 +25,13 @@ export const flickrHandler: PlatformHandler = {
     const src = execOn(backgroundImageRegex, avatar?.attribs.style)?.[1]
     const uri = getReadLink(url, context)(src)
 
-    if (!uri || flickrIcons.readUrl(uri)?.key !== 'profile') {
+    if (!uri) {
+      return []
+    }
+
+    const match = flickrIcons.readUrl(uri)
+
+    if (match?.key !== 'profile' || 'isPlaceholder' in match.row) {
       return []
     }
 
