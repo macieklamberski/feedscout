@@ -2233,6 +2233,85 @@ describe('defaultResolveSiteUrlFn', () => {
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
+
+  const frontPageFeeds: Array<[string, string, string]> = [
+    ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
+    [
+      'https://sourceforge.net/projects/filezilla/rss',
+      'https://sourceforge.net/',
+      'https://sourceforge.net/projects/filezilla',
+    ],
+  ]
+
+  it.each(frontPageFeeds)(
+    'should return the own page of %s, which links %s',
+    (url, siteUrl, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0">
+            <channel>
+              <link>${siteUrl}</link>
+            </channel>
+          </rss>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should keep the front page of a Lobsters feed that belongs to no user', () => {
+    const value = {
+      url: 'https://lobste.rs/domains/github.com.rss',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://lobste.rs/</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://lobste.rs/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should keep the front page of a SourceForge feed that names no project', () => {
+    const value = {
+      url: 'https://sourceforge.net/api/file/index/project-id/1922577/mtime/desc/limit/20/rss',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://sourceforge.net/</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://sourceforge.net/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should keep a site link below the front page', () => {
+    const value = {
+      url: 'https://sourceforge.net/p/lzmautils/discussion/708858/feed.rss',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://sourceforge.net/p/lzmautils/discussion/</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://sourceforge.net/p/lzmautils/discussion/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
 })
 
 describe('reportError', () => {
