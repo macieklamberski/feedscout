@@ -197,7 +197,6 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
     }
   }
 
-  // Both urls are already resolved, and without a matchUrlFn they are compared as they are.
   const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
   const inputMatchUrl = matchUrl(inputUrl?.href)
 

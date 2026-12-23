@@ -3952,7 +3952,7 @@ type PlatformHandler = {
 
 The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn`, `readLink` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
 
-`fetchFn` requests nothing for a URL your `resolveUrlFn` drops: the call throws. `resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
+`resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
 
 `readLink` reads a link from the page against the page's first `<base href>`, or the URL the page was fetched under when it has none, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. A base the hooks refuse counts as no base. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses. A link it returns is a `ResolvedUrl`, trousse's type for a url the hooks resolved.
 

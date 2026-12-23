@@ -71,7 +71,6 @@ const runDiscover = async <TValid>(
   const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
   const hooks = composeDiscoverHooks(options)
 
-  // Candidates and results compare by the URL the caller's matchUrlFn gives.
   const readDedupeKey = (url: string): string => {
     return getDedupeKey(hooks.unrepaired.matchUrl(url))
   }

@@ -345,9 +345,9 @@ type DiscoverErrorContext = {
 }
 ```
 
-- `fetchInput`: Fetching the input URL failed, or the URL is not an http(s) URL or `resolveUrlFn` dropped it. After a failed fetch, methods that need its content or headers are skipped and discovery continues with the rest, so Platform and Guess still run on a host that is down. A URL that is refused or not http(s) ends discovery with no results, and no method runs. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
+- `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
-- `resolveUrlFn`: The URL repair or resolution function threw. Every throw is reported, so one URL can come up more than once. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
+- `resolveUrlFn`: The URL repair or resolution function threw. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
 - `extractFn`: The extractor threw on the input content. The input is not returned as a result, and the methods run.
 - `platformHandler`: A platform handler threw from its `match` or `resolve`. That handler is skipped and the next one is tried. The URL is the page's.
@@ -355,7 +355,7 @@ type DiscoverErrorContext = {
 - `onProgress`: The progress callback threw, or returned a promise that rejected. The result it was called for is kept.
 - `onStep`: The step callback threw, or returned a promise that rejected. Discovery continues.
 
-A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. A malformed URL the default `resolveUrlFn` cannot parse is dropped without a report. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
+A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
 
 ## Fetch Types
 
@@ -430,7 +430,7 @@ type MatchUrlFn = (url: string) => string
 
 ### DiscoverResolveSiteUrlFn
 
-Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed and falls back to the origin of the feed URL. A Gist, Lobsters or SourceForge feed can link the platform's blog or front page, so the default returns the page the feed belongs to when the feed URL names it. `matchUrlFn` is the function of the call: a site link it gives as the feed URL itself counts as the feed, so the default takes the origin. Return `undefined` to scan the input as is:
+Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed and falls back to the origin of the feed URL. A Gist, Lobsters or SourceForge feed can link the platform's blog or front page, so the default returns the page the feed belongs to when the feed URL names it. Return `undefined` to scan the input as is:
 
 ```typescript
 type DiscoverResolveSiteUrlFn = (
@@ -458,7 +458,7 @@ type PlatformMethodOptions = {
 }
 ```
 
-`repairUrlFn` and `resolveUrlFn` read the links on the page, `baseUrl` and `requestedUrl`. `matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 
@@ -472,7 +472,7 @@ type FeedMethodOptions = {
 }
 ```
 
-`FeedMethodData` is the return type of Feedsmith's `parseFeed`. It contains `format` (e.g. `'atom'`, `'json'`) and `feed` (the parsed feed object). The `extractUrls` callback should return an array of URLs, or `undefined` when it finds none. For favicons, the default extractor pulls `icon` and `itunes:image` from Atom feeds, `itunes:image` from RSS feeds, and `favicon`/`icon` from JSON Feeds. `discoverUrisFromFeed` returns the URLs as the feed wrote them, without resolving them against the feed's `xml:base`.
+`FeedMethodData` is the return type of Feedsmith's `parseFeed`. It contains `format` (e.g. `'atom'`, `'json'`) and `feed` (the parsed feed object). The `extractUrls` callback should return an array of URLs, or `undefined` when it finds none. For favicons, the default extractor pulls `icon` and `itunes:image` from Atom feeds, `itunes:image` from RSS feeds, and `favicon`/`icon` from JSON Feeds.
 
 ### HtmlMethodOptions
 

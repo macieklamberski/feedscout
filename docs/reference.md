@@ -22,7 +22,7 @@ These functions extract URIs without validation. Import from `feedscout/methods`
 | Function | Description |
 |----------|-------------|
 | `discoverUrisFromPlatform` | Generate feed URIs for known platforms |
-| `discoverUrisFromFeed` | Extract URIs from feed content, as written, without the feed's `xml:base` |
+| `discoverUrisFromFeed` | Extract URIs from feed content |
 | `discoverUrisFromHtml` | Extract feed URIs from HTML content |
 | `discoverUrisFromHeaders` | Extract feed URIs from HTTP headers |
 | `discoverUrisFromGuess` | Generate feed URIs from common paths |

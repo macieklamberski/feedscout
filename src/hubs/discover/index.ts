@@ -78,7 +78,6 @@ export const discoverHubs = async (
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
-  // Hubs compare by the URL the caller's matchUrlFn gives and keep the URL as found.
   return results.filter((result) => {
     const { matchUrl } = hooks.unrepaired
     const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
