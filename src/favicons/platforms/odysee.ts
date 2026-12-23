@@ -18,6 +18,7 @@ const getChannel = (url: string): string | undefined => {
   return `${page.values.name}:${page.values.claimId}`
 }
 
+/** @deprecated Odysee's avatar lookup is a POST, which no urlatlas icons table describes. */
 export const odyseeHandler: PlatformHandler = {
   match: (url) => {
     return getChannel(url) !== undefined

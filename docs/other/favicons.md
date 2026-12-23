@@ -113,7 +113,7 @@ const favicons = await discoverFavicons(url, {
 ```
 
 ::: warning Deprecated
-Odysee's avatar takes a POST to its API, which the built-in enrichers no longer make. `odyseeEnricher` is not in `defaultFaviconEnrichers`. Pass it to `createEnrichFaviconFn` to use it.
+Odysee's avatar takes a POST to its API, which no urlatlas icons table describes. `odyseeHandler` is not in the default handlers and `odyseeEnricher` is not in `defaultFaviconEnrichers`. Pass the handler in `handlers` and the enricher to `createEnrichFaviconFn` to use them.
 :::
 
 ::: warning Deprecated
