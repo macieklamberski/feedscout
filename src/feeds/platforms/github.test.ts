@@ -225,12 +225,9 @@ describe('githubHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the private activity hint for a private feed without a token', () => {
-      const value = 'https://github.com/alice.private.atom'
-      const expected: DiscoverUriHint = {
-        key: 'github:private-activity',
-        label: 'Private activity',
-      }
+    it('should return the activity hint for a user feed', () => {
+      const value = 'https://github.com/alice.atom'
+      const expected: DiscoverUriHint = { key: 'github:activity', label: 'Activity' }
 
       expect(githubHandler.getFeedHint?.(value)).toEqual(expected)
     })
