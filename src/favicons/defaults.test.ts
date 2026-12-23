@@ -8,11 +8,16 @@ const enrichFn: DiscoverEnrichFn = (ref) => {
   return [`https://example.com/${ref.platform}.png`]
 }
 
+const deprecatedPlatformPages = [
+  'https://www.reddit.com/r/programming',
+  'https://odysee.com/@alice:3f',
+]
+
 describe('defaultPlatformOptions', () => {
-  it('should find no icon for a page of a deprecated platform', async () => {
+  it.each(deprecatedPlatformPages)('should find no icon for %s', async (baseUrl) => {
     const options = {
       ...defaultPlatformOptions,
-      baseUrl: 'https://www.reddit.com/r/programming',
+      baseUrl,
       enrichFn,
     }
     const expected: Array<DiscoverUriEntry> = []
