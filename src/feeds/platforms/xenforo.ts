@@ -8,8 +8,7 @@ import { findElement, hasMarker } from '../../common/utils.js'
 
 export type XenforoUrl = { kind: 'forum'; route: string; forumPath: string } | { kind: 'board' }
 export type XenforoPage =
-  | { kind: 'forum'; route: string; forumPath: string }
-  | { kind: 'board'; base: Array<string> }
+  { kind: 'forum'; route: string; forumPath: string } | { kind: 'board'; base: Array<string> }
 
 // XF2 prints the path the board is mounted under in its script config.
 const basePathRegex = /\bbasePath:\s*'(?<basePath>(?:\/[^'/]+)*)\/?'/

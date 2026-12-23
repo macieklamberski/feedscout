@@ -7,8 +7,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Handler needed for: tracks.
 
 export type SoundcloudPage =
-  | { kind: 'user'; userId: string }
-  | { kind: 'playlist'; playlistId: string }
+  { kind: 'user'; userId: string } | { kind: 'playlist'; playlistId: string }
 
 export const hosts = soundcloud.hosts.exact
 

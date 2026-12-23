@@ -15,9 +15,7 @@ import {
 // Handler needed for: featured-products.
 
 export type BigcommercePage =
-  | { kind: 'category'; categoryId: string }
-  | { kind: 'search'; query: string }
-  | { kind: 'home' }
+  { kind: 'category'; categoryId: string } | { kind: 'search'; query: string } | { kind: 'home' }
 
 const feeds = withHintLabels(bigcommerce.feeds)
 

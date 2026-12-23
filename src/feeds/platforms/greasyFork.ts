@@ -18,8 +18,7 @@ export type GreasyForkUrl =
   | { kind: 'script'; locale?: string }
   | { kind: 'home'; locale?: string }
 export type GreasyForkPage =
-  | { kind: 'user'; locale?: string; userId: string }
-  | { kind: 'home'; locale?: string }
+  { kind: 'user'; locale?: string; userId: string } | { kind: 'home'; locale?: string }
 
 const feeds = withHintLabels(greasyFork.feeds)
 

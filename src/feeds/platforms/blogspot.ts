@@ -15,9 +15,7 @@ import {
 // Handler needed for: comments-summary, label, label-summary, posts-summary.
 
 export type BlogspotPage =
-  | { kind: 'label'; label: string }
-  | { kind: 'post'; postId?: string }
-  | { kind: 'blog' }
+  { kind: 'label'; label: string } | { kind: 'post'; postId?: string } | { kind: 'blog' }
 
 const feeds = withHintLabels(blogspot.feeds)
 
