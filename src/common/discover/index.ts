@@ -259,7 +259,13 @@ const runDiscover = async <TValid>(
     }
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, resolveUri, baseUrl, ignoredExtensions)
+        return normalizeUriEntry(
+          entry,
+          resolveUri,
+          baseUrl,
+          ignoredExtensions,
+          hooks.unrepaired.matchUrl,
+        )
       })
       .map((entry) =>
         entry ? omitReadPages(entry, readPageUrls, hooks.unrepaired.matchUrl) : undefined,

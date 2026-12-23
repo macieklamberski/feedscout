@@ -26,5 +26,6 @@ export type HtmlMethodContext = {
   }
   isInsideRawText: boolean
   baseHref?: string
+  repairUrlFn?: RepairUrlFn // The repair an anchor is matched after
   options: HtmlMethodOptions
 }

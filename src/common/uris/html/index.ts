@@ -9,11 +9,16 @@ import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 type HtmlLinks = { uris: Array<string>; baseHref?: string }
 
 // The feed links of a page as written, and its <base href>.
-export const readHtmlLinks = (html: string, options: HtmlMethodOptions): HtmlLinks => {
+export const readHtmlLinks = (
+  html: string,
+  options: HtmlMethodOptions,
+  repairUrlFn?: RepairUrlFn,
+): HtmlLinks => {
   const context: HtmlMethodContext = {
     discoveredUris: new Set<string>(),
     currentAnchor: { href: '', text: '' },
     isInsideRawText: false,
+    repairUrlFn,
     options,
   }
 
@@ -34,7 +39,7 @@ export const readHtmlUris = (
   resolveUrlFn: ResolveUrlFn,
   repairUrlFn?: RepairUrlFn,
 ): Array<string> => {
-  const { uris, baseHref } = readHtmlLinks(html, options)
+  const { uris, baseHref } = readHtmlLinks(html, options, repairUrlFn)
   const base = resolveBaseHref(baseHref, options.baseUrl, resolveUrlFn)
   const resolvedUris = uris
     .map((uri) => {

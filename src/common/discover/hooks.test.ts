@@ -710,6 +710,41 @@ describe('discoverFeeds url hooks', () => {
   })
 })
 
+describe('discoverFeeds links tested against its lists', () => {
+  it('should find an anchor whose feed path ends with an entity encoded twice', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+    const expected = ['https://example.com/blog/rss.xml']
+
+    await discoverFeeds(
+      { url: 'https://example.com/', content: '<a href="/blog/rss.xml&amp;nbsp;">Follow</a>' },
+      { methods: ['html'], fetchFn },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
+  it('should not request a media file matchUrlFn reads out of a wrapper', async () => {
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return new URL(url).searchParams.get('to') ?? url
+    }
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+    await discoverFeeds(
+      {
+        url: 'https://example.com/',
+        content: '<a href="https://example.org/go?to=https://example.com/1.mp3">RSS episode</a>',
+      },
+      {
+        methods: { html: { anchorIgnoredUris: [] } },
+        fetchFn,
+        matchUrlFn: unwrapUrlFn,
+      },
+    )
+
+    expect(fetchedUrls).toHaveLength(0)
+  })
+})
+
 describe('discoverers with a resolveUrlFn that refuses the input', () => {
   type RefusingOptions = { fetchFn: FetchFn; resolveUrlFn: ResolveUrlFn }
   type Discoverer = (input: string, options: RefusingOptions) => Promise<Array<unknown>>
