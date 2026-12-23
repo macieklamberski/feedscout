@@ -53,8 +53,8 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
   const userValue = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
   const userAvatarUrl = getResponseReadLink(userResponse, context)(userValue)
 
-  // gitlab.com points a user with no upload at a Gravatar identicon, and the gravatar table's main
-  // URL answers 404 where the address has no Gravatar.
+  // A user without an upload gets a Gravatar identicon, which the gravatar table rewrites to its
+  // main URL so that an address with no Gravatar answers 404. An uploaded avatar is kept as it is.
   if (userAvatarUrl) {
     return [gravatarIcons.getMainUrl(userAvatarUrl) ?? userAvatarUrl]
   }
