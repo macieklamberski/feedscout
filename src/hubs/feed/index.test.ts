@@ -66,6 +66,21 @@ describe('discoverHubsFromFeed', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should take the first self link that resolves as the topic', () => {
+    const content = `
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Test</title>
+        <link href="https://hub.example.com/" rel="hub"/>
+        <link href="mailto:author@example.com" rel="self"/>
+        <link href="https://example.com/feed.xml" rel="self"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.com/', resolveUrlFn)
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+    expect(value).toEqual(expected)
+  })
+
   it('should use baseUrl as topic when Atom self link is missing', () => {
     const content = `
       <?xml version="1.0" encoding="utf-8"?>

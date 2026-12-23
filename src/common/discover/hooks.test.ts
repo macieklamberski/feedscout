@@ -803,6 +803,34 @@ describe('discoverFeeds page links compared with the page url', () => {
 
     expect(readUrls).toContain('https://example.com/a&amp;b/')
   })
+
+  it('should ask a handler again about a declined page with its url unrepaired', async () => {
+    const readUrls: Array<string | undefined> = []
+    // Takes every url alone and declines the page once it reads the content.
+    const platformHandler: PlatformHandler = {
+      match: (_url, context) => {
+        if (!context?.content) {
+          return true
+        }
+
+        readUrls.push(context.readLink?.pageUrl)
+
+        return false
+      },
+      resolve: () => [],
+    }
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/': { url: 'https://example.com/a&amp;b/', body: '<html></html>' },
+    })
+    const expected = ['https://example.com/a&amp;b/', 'https://example.com/a&amp;b/']
+
+    await discoverFeeds('https://example.com/', {
+      methods: { platform: { handlers: [platformHandler] } },
+      fetchFn,
+    })
+
+    expect(readUrls).toEqual(expected)
+  })
 })
 
 describe('discoverFeeds links tested against its lists', () => {

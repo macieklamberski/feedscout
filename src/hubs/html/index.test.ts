@@ -132,6 +132,18 @@ describe('discoverHubsFromHtml', () => {
     expect(value).toHaveLength(0)
   })
 
+  it('should take the first self link that resolves as the topic', () => {
+    const html = `
+      <link rel="hub" href="https://hub.example.com/">
+      <link rel="self" href="mailto:author@example.com">
+      <link rel="self" href="https://example.com/feed.xml">
+    `
+    const value = discoverHubsFromHtml(html, 'https://example.com/', resolveUrlFn)
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+    expect(value).toEqual(expected)
+  })
+
   it('should use baseUrl as topic when self link has empty href', () => {
     const html = '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="">'
     const value = discoverHubsFromHtml(html, 'https://example.com/', resolveUrlFn)

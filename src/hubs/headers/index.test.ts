@@ -187,6 +187,16 @@ describe('discoverHubsFromHeaders', () => {
     expect(value).toHaveLength(0)
   })
 
+  it('should take the first self link that resolves as the topic', () => {
+    const headers = new Headers({
+      link: '<https://hub.example.com/>; rel="hub", <mailto:author@example.com>; rel="self", <https://example.com/feed.xml>; rel="self"',
+    })
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveUrlFn)
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+    expect(value).toEqual(expected)
+  })
+
   it('should use first self entry when multiple rel="self" are present', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="hub", <https://example.com/first.xml>; rel="self", <https://example.com/second.xml>; rel="self"',
