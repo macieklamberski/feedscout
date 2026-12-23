@@ -4,6 +4,8 @@ import { matchesAnyOfLinkSelectors } from '../../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
 const rawTextTags = ['style', 'script']
+// An Atom feed writes its links as <link> elements, and their base on its root.
+const feedRootTags = ['feed', 'rss', 'rdf:rdf']
 
 export const handleOpenTag = (
   context: HtmlMethodContext,
@@ -20,6 +22,10 @@ export const handleOpenTag = (
     context.baseHref = attribs.href.trim()
   }
 
+  if (feedRootTags.includes(name) && context.baseHref === undefined) {
+    context.baseHref = attribs['xml:base']
+  }
+
   if (name === 'link' && attribs.href) {
     const rel = attribs.rel?.toLowerCase()
 
@@ -34,8 +40,11 @@ export const handleOpenTag = (
 
   // Extract anchor elements by href suffix or track for text matching.
   if (name === 'a' && attribs.href) {
+    // The patterns read the href repaired, and it is kept as written.
+    const href = context.repairUrlFn?.(attribs.href, context.options.baseUrl) ?? attribs.href
+
     // Skip if href contains ignored patterns.
-    if (includesAnyOf(attribs.href, context.options.anchorIgnoredUris)) {
+    if (includesAnyOf(href, context.options.anchorIgnoredUris)) {
       context.currentAnchor.href = ''
       context.currentAnchor.text = ''
       return
@@ -46,15 +55,15 @@ export const handleOpenTag = (
     context.currentAnchor.text = ''
 
     // Check if href ends with any anchor URI pattern.
-    if (endsWithAnyOf(attribs.href, context.options.anchorUris)) {
+    if (endsWithAnyOf(href, context.options.anchorUris)) {
       context.discoveredUris.add(attribs.href)
     }
 
     // Match feed path segments against the pathname only, so a feed path embedded in a wrapper's
     // query string (e.g. ?add=https://site/rss/x) does not count as a feed.
     if (context.options.anchorPathSegments?.length) {
-      // biome-ignore lint/plugin/noUrlHookBypass: Only the path of the href as written is matched, and repairing it first would change which links count.
-      const pathname = parseUrl(attribs.href, placeholderBaseUrl)?.pathname
+      // biome-ignore lint/plugin/noUrlHookBypass: Only the path is read, from an href the hooks repaired above.
+      const pathname = parseUrl(href, placeholderBaseUrl)?.pathname
 
       if (pathname && includesAnyOf(pathname, context.options.anchorPathSegments)) {
         context.discoveredUris.add(attribs.href)

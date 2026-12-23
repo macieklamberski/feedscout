@@ -242,7 +242,7 @@ describe('discoverHubs', () => {
     it('should use custom resolveUrlFn for HTML hubs', async () => {
       const html = '<link rel="hub" href="/hub">'
       const customResolveUrlFn: ResolveUrlFn = (url) => {
-        return `https://custom.example.com${url}`
+        return url.startsWith('/') ? `https://custom.example.com${url}` : url
       }
       const value = await discoverHubs(
         { url: 'https://example.com/', content: html },
@@ -266,7 +266,7 @@ describe('discoverHubs', () => {
         link: '</hub>; rel="hub"',
       })
       const customResolveUrlFn: ResolveUrlFn = (url) => {
-        return `https://custom.example.com${url}`
+        return url.startsWith('/') ? `https://custom.example.com${url}` : url
       }
       const value = await discoverHubs(
         { url: 'https://example.com/', headers },
@@ -358,7 +358,7 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
-    it('should report a throwing matchUrlFn once per URL', async () => {
+    it('should report every throw of matchUrlFn and keep the hub once', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const headers = new Headers({
         link: '<https://hub.example.com/>; rel="hub"',
@@ -382,6 +382,8 @@ describe('discoverHubs', () => {
         },
       ]
       const expectedContexts: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://hub.example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
         { phase: 'platformHandler', url: 'https://hub.example.com/' },
         { phase: 'platformHandler', url: 'https://example.com/' },
       ]

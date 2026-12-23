@@ -846,7 +846,9 @@ describe('discoverFavicons', () => {
       'https://example.com': html,
       'https://cdn.example.com/favicon.ico': 'binary',
     })
-    const resolveUrlFn: ResolveUrlFn = () => 'https://cdn.example.com/favicon.ico'
+    const resolveUrlFn: ResolveUrlFn = (url) => {
+      return url === '/favicon.ico' ? 'https://cdn.example.com/favicon.ico' : url
+    }
     const result = await discoverFavicons('https://example.com', {
       methods: ['html'],
       fetchFn: mockFetch,

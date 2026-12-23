@@ -35,6 +35,13 @@ describe('getApplePodcastsPage', () => {
     expect(getApplePodcastsPage(value, content)).toEqual(expected)
   })
 
+  it('should repair the feed URL', () => {
+    const content = '{"feedUrl":"http//feeds.example.com/a"}'
+    const expected: ApplePodcastsPage = { kind: 'podcast', feedUrl: 'http://feeds.example.com/a' }
+
+    expect(getApplePodcastsPage(value, content)).toEqual(expected)
+  })
+
   it('should return undefined without content', () => {
     expect(getApplePodcastsPage(value, undefined)).toBeUndefined()
   })

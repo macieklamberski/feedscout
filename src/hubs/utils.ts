@@ -3,19 +3,21 @@ import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
 // A hub is announced for the document's self URL, or for the document itself when it names none.
-// A self URL that resolves to nothing drops the hubs, since their topic is unknown.
-// A uri a method already repaired takes a resolveUrlFn that skips repair, which is not idempotent.
+// The first self URL that resolves is the topic, and when none does the hubs are dropped, since
+// their topic is unknown. The links are read as written, so each is repaired once, before it is
+// joined to the page's <base href>, the feed's xml:base or the document's URL.
 export const toHubResults = (
   hubUris: Array<string>,
-  selfUri: string | undefined,
+  selfUris: Array<string>,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
+  linkBaseUrl: string | undefined = baseUrl,
 ): Array<HubResult> => {
   const resolve = (uri: string): string | undefined => {
-    return resolveUrlFn(uri, baseUrl)
+    return resolveUrlFn(uri, linkBaseUrl)
   }
 
-  const topic = selfUri ? resolve(selfUri) : baseUrl
+  const topic = selfUris.length > 0 ? selfUris.map(resolve).find(isPresent) : baseUrl
 
   if (!topic) {
     return []

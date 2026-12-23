@@ -6,6 +6,7 @@ import type {
   DiscoverUriHint,
   FetchFn,
   MatchUrlFn,
+  RepairUrlFn,
   ResolveUrlFn,
 } from '../../types.js'
 import type { ReadLinkFn } from '../../utils.js'
@@ -37,10 +38,11 @@ export type PlatformHandler = {
 }
 
 export type PlatformMethodOptions = {
-  baseUrl: string // The page url, already repaired and resolved through the caller's url hooks
+  baseUrl: string
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
   matchUrlFn?: MatchUrlFn
+  repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
 }

@@ -1,4 +1,4 @@
-import { decodeSegment, isString } from 'trousse'
+import { decodePathSegment, isString } from 'trousse'
 import { odysee } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -17,7 +17,7 @@ export const parseOdyseeUrl = (url: string): OdyseeUrl | undefined => {
   const rawName = page?.rawValues?.name
 
   // A name with a malformed escape names no channel.
-  if (!page || !isString(rawName) || !decodeSegment(rawName)) {
+  if (!page || !isString(rawName) || !decodePathSegment(rawName)) {
     return
   }
 

@@ -337,7 +337,7 @@ describe('discoverUris', () => {
     const expected = {
       content,
       headers,
-      fetchFn,
+      fetchFn: expect.any(Function),
     }
 
     expect(received).toEqual(expected)
