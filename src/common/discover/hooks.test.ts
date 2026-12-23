@@ -219,6 +219,22 @@ describe('discoverFeeds url hooks', () => {
     expect(value.map((result) => result.url)).toEqual(expected)
   })
 
+  it('should return a redirect target a resolveUrlFn edits as the server answered it', async () => {
+    const stripSessionUrlFn: ResolveUrlFn = (url, baseUrl) => {
+      return resolveUrl(url, baseUrl)?.replace('session=1&', '')
+    }
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/feed': { body: rss, url: 'https://example.com/rss?session=1&id=7' },
+    })
+    const value = await discoverFeeds('https://example.com/feed', {
+      fetchFn,
+      resolveUrlFn: stripSessionUrlFn,
+    })
+    const expected = ['https://example.com/rss?session=1&id=7']
+
+    expect(value.map((result) => result.url)).toEqual(expected)
+  })
+
   it('should not return a redirect target resolveUrlFn refuses', async () => {
     const { fetchFn } = createRecordingFetch({
       'https://example.com/feed': { body: rss, url: 'https://refused.example.org/feed' },

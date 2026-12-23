@@ -318,9 +318,10 @@ export const withUrlHooks = (
     const response = await fetchFn(requestUrl, options)
     const { url: answeredUrl, headers, body, status } = response
     // A cached or constructed Response has an empty url.
-    const responseUrl = hooks.unrepaired.resolveUrl(answeredUrl || requestUrl, requestUrl)
+    const responseUrl = defaultHooks.unrepaired.resolveUrl(answeredUrl || requestUrl, requestUrl)
 
-    if (!responseUrl) {
+    // The caller's resolver decides whether the url is allowed, never how the server spells it.
+    if (!responseUrl || !hooks.unrepaired.resolveUrl(responseUrl)) {
       throw createRefusedUrlError(answeredUrl)
     }
 
