@@ -4,10 +4,8 @@ import {
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
-  getHostname,
   htmlMimeTypes,
   isAnyOf,
-  isHostOf,
   isNonEmptyString,
   isObject,
   isPresent,
@@ -36,8 +34,6 @@ import type { FeedMethodData } from '../uris/feed/types.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
-const leadingWwwRegex = /^(https?:\/\/)www\./i
-
 // A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
 const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
   if (!repairUrlFn) {
@@ -59,19 +55,7 @@ const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
 export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
   const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
 
-  for (const platform of defaultPlatforms) {
-    if (!platform.feeds.getFeedHint(url)) {
-      continue
-    }
-
-    const mainFeedUrl = platform.feeds.getMainFeedUrl(url)
-
-    // A host such as www.f.hatena.ne.jp has no valid certificate, so the feed answers only
-    // without the www.
-    if (mainFeedUrl && isHostOf(url, `www.${getHostname(mainFeedUrl)}`)) {
-      return url.replace(leadingWwwRegex, '$1')
-    }
-
+  if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
     return url
   }
 
