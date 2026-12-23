@@ -2192,6 +2192,57 @@ describe('defaultResolveSiteUrlFn', () => {
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
+
+  it('should return the platform page when a Gist feed names the GitHub blog as its site', () => {
+    const value = {
+      url: 'https://gist.github.com/discover.atom',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" type="text/html" href="https://github.blog"/>
+        </feed>
+      `,
+    }
+    const expected = 'https://gist.github.com/discover'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  const gistUserFeedUrls = [
+    'https://gist.github.com/defunkt.atom',
+    'https://gist.github.com/defunkt/starred.atom',
+    'https://gist.github.com/defunkt/forked.atom',
+    'http://gist.github.com/defunkt.atom',
+  ]
+
+  it.each(gistUserFeedUrls)('should return undefined for the Gist user feed %s', (url) => {
+    const value = {
+      url,
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" type="text/html" href="https://github.blog"/>
+        </feed>
+      `,
+    }
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBeUndefined()
+  })
+
+  it('should keep the GitHub blog as the site of a feed from another platform', () => {
+    const value = {
+      url: 'https://feeds.feedburner.com/github',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" type="text/html" href="https://github.blog"/>
+        </feed>
+      `,
+    }
+    const expected = 'https://github.blog/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
 })
 
 describe('reportError', () => {

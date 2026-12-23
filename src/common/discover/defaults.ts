@@ -10,12 +10,14 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
+  isHostOf,
   parseUrl,
   resolveUrl,
   subtitleExtensions,
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
+import { githubGist } from 'urlatlas'
 import type {
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
@@ -103,6 +105,12 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
   return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
+// Sites of the company behind a platform, which its feeds name in place of their author's page.
+// A feed that names its author's own domain is right, so only a measured host goes here.
+const operatorSites = [
+  { platform: githubGist, hosts: ['github.blog'] }, // Every Gist feed
+]
+
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
 export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolveUrlFn) => {
@@ -142,6 +150,24 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
   // Strip fragment - fragments are client-side only and irrelevant for fetching.
   if (siteUrl) {
     siteUrl.hash = ''
+  }
+
+  const operatorSite = operatorSites.find(({ platform, hosts }) => {
+    return siteUrl && isHostOf(siteUrl, hosts) && platform.feeds.getFeedHint(input.url)
+  })
+
+  // With no page of its own to give, the feed URL stays the input, and a platform handler reads
+  // the author from it.
+  if (operatorSite) {
+    const { feeds, pages } = operatorSite.platform
+    const pageUrl = pages.getMainUrl(input.url)
+
+    // The page table reads a user's feed as a page too, and gives the feed URL back.
+    if (!pageUrl || feeds.getFeedHint(pageUrl)) {
+      return
+    }
+
+    return pageUrl
   }
 
   if (siteUrl && siteUrl.href !== inputUrl?.href) {
