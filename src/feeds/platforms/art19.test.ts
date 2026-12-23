@@ -39,9 +39,9 @@ describe('art19Handler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the private hint for a private feed', () => {
-      const value = 'https://rss.art19.com/alternate_feeds/user/example-show/abc123'
-      const expected: DiscoverUriHint = { key: 'art19:private', label: 'Private feed' }
+    it('should return the show hint for a show feed', () => {
+      const value = 'https://rss.art19.com/example-show'
+      const expected: DiscoverUriHint = { key: 'art19:show', label: 'Show' }
 
       expect(art19Handler.getFeedHint?.(value)).toEqual(expected)
     })
