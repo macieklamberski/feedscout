@@ -2245,6 +2245,16 @@ describe('defaultResolveSiteUrlFn', () => {
       'https://www.deviantart.com/',
       'https://www.deviantart.com/yuumei',
     ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei/1195411',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?q=gallery:yuumei+sort:time',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei',
+    ],
     ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
     [
       'https://sourceforge.net/projects/filezilla/rss',

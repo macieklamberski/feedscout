@@ -108,6 +108,7 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
 }
 
 const atomSuffixRegex = /\.atom\/?$/i
+const usernameEndRegex = /[ /]/
 
 // Sites of the company behind a platform, which its feeds name in place of their author's page.
 // A feed that names its author's own domain is right, so only a measured host goes here.
@@ -116,11 +117,18 @@ const operatorSites = [
   { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
 ]
 
-// The feed host has no pages, so the username comes from the feed table.
+// The feed host has no pages, so the username comes from the feed table. A folder or search terms
+// can follow it in the same parameter, as in `q=favby:yuumei/123` and `q=by:yuumei sort:time`.
 const getDeviantartProfilePage = (feedUrl: string): string | undefined => {
   const feed = deviantart.feeds.readUrl(feedUrl)
 
-  return deviantart.pages.buildUrl('profile', feed?.values, { rawValues: feed?.rawValues })
+  if (!feed || !('username' in feed.values)) {
+    return
+  }
+
+  const [username] = feed.values.username.split(usernameEndRegex)
+
+  return deviantart.pages.buildUrl('profile', { username })
 }
 
 const getLobstersUserPage = (feedUrl: string): string | undefined => {
