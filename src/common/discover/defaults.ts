@@ -105,7 +105,7 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
   return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
-const atomSuffixRegex = /\.atom\/?$/
+const atomSuffixRegex = /\.atom\/?$/i
 
 // Sites of the company behind a platform, which its feeds name in place of their author's page.
 // A feed that names its author's own domain is right, so only a measured host goes here.
