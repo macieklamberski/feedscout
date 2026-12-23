@@ -1,5 +1,6 @@
 import type { ResolveUrlFn } from '../../common/types.js'
-import { readHtmlLinks, readHtmlUris } from '../../common/uris/html/index.js'
+import { readHtmlLinks } from '../../common/uris/html/index.js'
+import { resolveBaseHref } from '../../common/utils.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
 
@@ -17,20 +18,14 @@ export const discoverHubsFromHtml = (
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
 ): Array<HubResult> => {
-  const hubOptions = { ...htmlOptions, baseUrl, linkSelectors: hubSelector }
-  const selfOptions = { ...htmlOptions, baseUrl, linkSelectors: selfSelector }
-  const hubUris = readHtmlUris(content, hubOptions, resolveUrlFn)
+  const hubLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: hubSelector })
 
-  if (hubUris.length === 0) {
+  if (hubLinks.uris.length === 0) {
     return []
   }
 
-  const selfUris = readHtmlUris(content, selfOptions, resolveUrlFn)
+  const selfLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: selfSelector })
+  const linkBaseUrl = resolveBaseHref(hubLinks.baseHref, baseUrl, resolveUrlFn)
 
-  // A self link the caller's hooks refuse leaves the hubs with no known topic.
-  if (selfUris.length === 0 && readHtmlLinks(content, selfOptions).uris.length > 0) {
-    return []
-  }
-
-  return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn)
+  return toHubResults(hubLinks.uris, selfLinks.uris[0], baseUrl, resolveUrlFn, linkBaseUrl)
 }

@@ -4,6 +4,7 @@ import { discoverBlogrolls } from '../../blogrolls/index.js'
 import { discoverFavicons } from '../../favicons/index.js'
 import { discoverFeeds } from '../../feeds/index.js'
 import { discoverHubs } from '../../hubs/discover/index.js'
+import type { DiscoverHubsOptions } from '../../hubs/discover/types.js'
 import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
@@ -814,6 +815,38 @@ describe('discoverHubs url hooks', () => {
 
     expect(value).toEqual(expected)
   })
+
+  const hubOptions: Array<DiscoverHubsOptions> = [
+    { methods: ['headers'] },
+    { methods: ['feed'] },
+    { methods: ['html'] },
+    { methods: ['headers', 'feed', 'html'] },
+  ]
+
+  it.each(hubOptions)(
+    'should keep the page url the server answered with in the hub and the topic of %j',
+    async (options) => {
+      const { fetchFn } = createRecordingFetch({
+        'https://example.com/': {
+          url: 'https://example.com/a&amp;b/',
+          headers: new Headers({ link: '<hub>; rel="hub", <self>; rel="self"' }),
+          body: `
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Test</title>
+              <link rel="hub" href="hub"/>
+              <link rel="self" href="self"/>
+            </feed>
+          `,
+        },
+      })
+      const value = await discoverHubs('https://example.com/', { ...options, fetchFn })
+      const expected = [
+        { hub: 'https://example.com/a&amp;b/hub', topic: 'https://example.com/a&amp;b/self' },
+      ]
+
+      expect(value).toEqual(expected)
+    },
+  )
 
   it('should keep two topics that only a repair makes one', async () => {
     const value = await discoverHubs('https://example.com/', {
