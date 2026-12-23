@@ -183,13 +183,13 @@ export const extractSectionBaseUrls = (
 export const getWwwCounterpart = (baseUrl: string): string => {
   // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
   const url = new URL(baseUrl)
-  const port = url.port ? `:${url.port}` : ''
   // A host with no www. form, such as `www.com`, an IP address or `localhost`, is its own
   // counterpart.
   const [bare, wwwForm = bare] = getWwwPair(url.hostname)
-  const hostname = url.hostname.startsWith('www.') ? bare : wwwForm
 
-  return `${url.protocol}//${hostname}${port}`
+  url.hostname = url.hostname.startsWith('www.') ? bare : wwwForm
+
+  return `${url.protocol}//${url.host}`
 }
 
 export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): Array<string> => {
