@@ -2192,6 +2192,28 @@ describe('defaultResolveSiteUrlFn', () => {
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
     })
 
+    it('should return the origin when the site link matches the feed URL only in match form', () => {
+      const value = {
+        url: 'https://example.com/feed',
+        content: content.replace('https://example.com/feed', 'https://example.com/feed?ref=site'),
+      }
+      const expected = 'https://example.com'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    it('should return undefined when only the match form of the origin is the feed URL', () => {
+      const value = {
+        url: 'https://example.com/?feed=rss2',
+        content: content.replace('https://example.com/feed', 'https://example.com/'),
+      }
+      const matchOriginUrlFn: MatchUrlFn = (url) => {
+        return parseUrl(url)?.origin ?? url
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchOriginUrlFn)).toBeUndefined()
+    })
+
     it('should return undefined when the origin matches the feed URL too', () => {
       const value = {
         url: 'https://example.com/?feed=rss2',
@@ -2525,6 +2547,41 @@ describe('normalizeUriEntry', () => {
     const expected = { uri: ['https://example.com/feed.xml'] }
 
     const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should drop the alternatives whose match form is an ignored file', () => {
+    const value = {
+      uri: ['https://example.org/go?to=https://example.com/1.mp3', 'https://example.com/feed.xml'],
+    }
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return parseUrl(url)?.searchParams.get('to') ?? url
+    }
+    const expected = { uri: ['https://example.com/feed.xml'] }
+
+    const result = normalizeUriEntry(
+      value,
+      composedResolveUrlFn,
+      'https://example.com/',
+      ['mp3'],
+      unwrapUrlFn,
+    )
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should drop an ignored alternative whose match form is a key with no scheme', () => {
+    const value = { uri: ['https://example.com/1.mp3', 'https://example.com/feed.xml'] }
+    const expected = { uri: ['https://example.com/feed.xml'] }
+
+    const result = normalizeUriEntry(
+      value,
+      composedResolveUrlFn,
+      'https://example.com/',
+      ['mp3'],
+      (url) => url.replace('https://', ''),
+    )
 
     expect(result).toEqual(expected)
   })

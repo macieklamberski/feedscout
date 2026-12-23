@@ -192,7 +192,7 @@ const fileExtensionRegex = /\.([^./]+)$/
 
 // A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The uri is the match form of a resolved url, typed as a plain string.
+  // biome-ignore lint/plugin/noUrlHookBypass: The uri is a resolved url or its match form, typed as a plain string.
   const pathname = parseUrl(uri)?.pathname ?? ''
   const extension = fileExtensionRegex.exec(pathname)?.[1]
 
@@ -207,11 +207,17 @@ export const normalizeUriEntry = (
   readMatchUrl: (url: string) => string = (url) => url,
 ): DiscoverUriEntry | undefined => {
   const { uri } = entry
+  // The match form can name the file a wrapper hides, or be a key that names no url at all.
+  const isFetchable = (resolvedUri: string): boolean => {
+    return [resolvedUri, readMatchUrl(resolvedUri)].every((url) => {
+      return isFetchableUri(url, ignoredExtensions)
+    })
+  }
 
   if (isString(uri)) {
     const resolvedUri = resolveUrlFn(uri, baseUrl)
 
-    if (!resolvedUri || !isFetchableUri(readMatchUrl(resolvedUri), ignoredExtensions)) {
+    if (!resolvedUri || !isFetchable(resolvedUri)) {
       return
     }
 
@@ -224,9 +230,7 @@ export const normalizeUriEntry = (
   const resolvedUris = uri
     .map((alternative) => resolveUrlFn(alternative, baseUrl))
     .filter(isPresent)
-  const fetchableUris = resolvedUris.filter((resolvedUri) => {
-    return isFetchableUri(readMatchUrl(resolvedUri), ignoredExtensions)
-  })
+  const fetchableUris = resolvedUris.filter(isFetchable)
 
   if (fetchableUris.length === 0) {
     return

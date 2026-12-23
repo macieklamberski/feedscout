@@ -818,6 +818,25 @@ describe('discoverFeeds links tested against its lists', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
+  it('should not request a media file when matchUrlFn answers a key with no scheme', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+    const expected = ['https://example.com/feed']
+
+    await discoverFeeds(
+      {
+        url: 'https://example.com/',
+        content: '<a href="/episode.mp3">RSS episode</a><a href="/feed">RSS</a>',
+      },
+      {
+        methods: ['html'],
+        fetchFn,
+        matchUrlFn: (url) => url.replace('https://', ''),
+      },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
   it('should not request a media file matchUrlFn reads out of a wrapper', async () => {
     const unwrapUrlFn: MatchUrlFn = (url) => {
       return new URL(url).searchParams.get('to') ?? url
