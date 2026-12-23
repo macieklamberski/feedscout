@@ -10,11 +10,13 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
+  isHostOf,
   parseUrl,
   subtitleExtensions,
   trimObject,
   videoExtensions,
 } from 'trousse'
+import { githubGist, lobsters, sourceforge } from 'urlatlas'
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
@@ -81,6 +83,34 @@ export const composeMethodHooks = (
   return composeDiscoverHooks({ ...urlHooks, ...trimObject(methodOptions) })
 }
 
+const atomSuffixRegex = /\.atom\/?$/i
+
+// Sites of the company behind a platform, which its feeds name in place of their author's page.
+// A feed that names its author's own domain is right, so only a measured host goes here.
+// The page of such a feed is its URL without the suffix.
+const operatorSites = [
+  { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
+]
+
+const getLobstersUserPage = (feedUrl: string): string | undefined => {
+  const page = lobsters.pages.readUrl(feedUrl)
+
+  return lobsters.pages.buildUrl('user', page?.values, { rawValues: page?.rawValues })
+}
+
+const getSourceforgeProjectPage = (feedUrl: string): string | undefined => {
+  const page = sourceforge.pages.readUrl(feedUrl)
+
+  return sourceforge.pages.buildUrl('project', page?.values, { rawValues: page?.rawValues })
+}
+
+// Platforms whose feeds of one user or project name the platform's front page as their site.
+// A feed of the whole platform has no such page, and its front page stays.
+const frontPagePlatforms = [
+  { platform: lobsters, getPageUrl: getLobstersUserPage },
+  { platform: sourceforge, getPageUrl: getSourceforgeProjectPage },
+]
+
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
 export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolveUrlFn) => {
@@ -120,6 +150,32 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
   // Strip fragment - fragments are client-side only and irrelevant for fetching.
   if (siteUrl) {
     siteUrl.hash = ''
+  }
+
+  if (siteUrl && inputUrl) {
+    const operatorSite = operatorSites.find(({ platform, hosts, feedSuffixRegex }) => {
+      return (
+        isHostOf(siteUrl, hosts) &&
+        platform.isOwnHost(input.url) &&
+        feedSuffixRegex.test(inputUrl.pathname)
+      )
+    })
+
+    if (operatorSite) {
+      inputUrl.pathname = inputUrl.pathname.replace(operatorSite.feedSuffixRegex, '')
+
+      return inputUrl.href
+    }
+
+    const isFrontPage = siteUrl.pathname === '/' && !siteUrl.search
+    const frontPagePlatform = frontPagePlatforms.find(({ platform }) => {
+      return isFrontPage && platform.isOwnHost(siteUrl.href)
+    })
+    const feedPageUrl = frontPagePlatform?.getPageUrl(input.url)
+
+    if (feedPageUrl) {
+      return feedPageUrl
+    }
   }
 
   if (siteUrl && siteUrl.href !== inputUrl?.href) {
