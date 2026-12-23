@@ -2282,6 +2282,23 @@ describe('defaultResolveSiteUrlFn', () => {
     },
   )
 
+  it('should keep the front page of a DeviantArt feed that belongs to no user', () => {
+    const value = {
+      url: 'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:landscape',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://www.deviantart.com</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://www.deviantart.com/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
   it('should keep the front page of a Lobsters feed that belongs to no user', () => {
     const value = {
       url: 'https://lobste.rs/domains/github.com.rss',
