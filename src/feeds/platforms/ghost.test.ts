@@ -76,9 +76,9 @@ describe('ghostHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the private key for a private site feed', () => {
-      const value = 'https://alice.ghost.io/0123456789abcdef0123456789abcd/rss/'
-      const expected: DiscoverUriHint = { key: 'ghost:private', label: 'Private feed' }
+    it('should return the collection hint for a collection feed', () => {
+      const value = 'https://alice.ghost.io/archive/rss/'
+      const expected: DiscoverUriHint = { key: 'ghost:collection', label: 'Collection' }
 
       expect(ghostHandler.getFeedHint?.(value)).toEqual(expected)
     })

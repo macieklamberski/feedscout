@@ -127,6 +127,7 @@ type DiscoverHubsOptions = {
   fetchFn?: FetchFn
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   onError?: DiscoverOnErrorFn
 }
 

@@ -87,6 +87,22 @@ describe('gitlabEnricher', () => {
     ])
   })
 
+  it('should rewrite a Gravatar identicon avatar to the Gravatar main URL', async () => {
+    const context = createContext({
+      'https://gitlab.com/api/v4/users?username=alice': JSON.stringify([
+        {
+          avatar_url:
+            'https://secure.gravatar.com/avatar/737af5bf7261c2c5e15047a9653fcf452c9b5045553bcab08630bbd8eeb1208c?s=80&d=identicon',
+        },
+      ]),
+    })
+    const expected = [
+      'https://secure.gravatar.com/avatar/737af5bf7261c2c5e15047a9653fcf452c9b5045553bcab08630bbd8eeb1208c?size=500&default=404',
+    ]
+
+    expect(await gitlabEnricher(aliceRef, context)).toEqual(expected)
+  })
+
   it('should return avatar from first result when API returns multiple users', async () => {
     const context = createContext({
       'https://gitlab.com/api/v4/users?username=alice': JSON.stringify([

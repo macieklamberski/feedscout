@@ -21,7 +21,7 @@ export const getCastosPage = (
 ): CastosPage | undefined => {
   const page = castos.pages.readUrl(url)
 
-  if (!page) {
+  if (page?.key !== 'show') {
     return
   }
 
@@ -38,7 +38,7 @@ export const getCastosPage = (
 
 export const castosHandler: PlatformHandler = {
   match: (url) => {
-    return castos.pages.readUrl(url) !== undefined
+    return castos.pages.readUrl(url)?.key === 'show'
   },
 
   resolve: (url, context = {}) => {

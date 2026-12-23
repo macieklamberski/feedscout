@@ -10,7 +10,7 @@ import {
   parseUrl,
 } from 'trousse'
 import type { ResolveUrlFn, UriEntry } from '../../types.js'
-import { repairAndResolveUrl } from '../../utils.js'
+import { createPageReadLink, repairAndResolveUrl } from '../../utils.js'
 
 type ResolveUriFn = (uri: string) => string | undefined
 
@@ -145,6 +145,8 @@ export const extractSectionBaseUrls = (
     return []
   }
 
+  // Anchors resolve against the page's <base href>, as in a browser.
+  const readLink = createPageReadLink(baseUrl, content, resolveUrlFn)
   const bases = new Map<string, string>()
   const parser = new Parser(
     {
@@ -153,7 +155,7 @@ export const extractSectionBaseUrls = (
           return
         }
 
-        const url = parseResolvedUrl(repairAndResolveUrl(attributes.href, baseUrl, resolveUrlFn))
+        const url = parseResolvedUrl(readLink(attributes.href))
 
         if (!url || url.origin !== base.origin) {
           return

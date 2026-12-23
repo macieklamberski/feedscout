@@ -31,6 +31,22 @@ describe('livedoorBlogHandler', () => {
       expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return RDF and Atom feeds for blog on the shared host', () => {
+      const value = 'http://blog.livedoor.jp/kuma_road51/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://blog.livedoor.jp/kuma_road51/index.rdf',
+          hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'rdf' },
+        },
+        {
+          uri: 'http://blog.livedoor.jp/kuma_road51/atom.xml',
+          hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'atom' },
+        },
+      ]
+
+      expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return category and posts feeds for category page', () => {
       const value = 'https://example.blog.jp/archives/cat_184845.html'
       const expected: Array<DiscoverUriEntry> = [

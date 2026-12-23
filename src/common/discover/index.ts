@@ -80,7 +80,8 @@ const runDiscover = async <TValid>(
   }
   const urlHooks = composeDiscoverUrlHooks(hooks)
   const resolveUrlFn = urlHooks.repairAndResolveUrl
-  const linkResolveUrlFn = composeLinkUrlHooks(hooks).repairAndResolveUrl
+  const linkUrlHooks = composeLinkUrlHooks(hooks)
+  const linkResolveUrlFn = linkUrlHooks.repairAndResolveUrl
   // The Feed and Headers methods return links as written. The HTML method returns links it already
   // read through linkResolveUrlFn. The Platform and Guess methods build URLs from the repaired page
   // URL and from links read through linkResolveUrlFn, so they skip the repair.
@@ -221,6 +222,20 @@ const runDiscover = async <TValid>(
     hasInputFetchFailed,
     requestedUrl,
   )
+  const platformOptions = methodsConfig.platform?.options
+
+  // The Platform method reads its page urls as given. They are repaired already, so only the
+  // resolve runs on them, once.
+  if (platformOptions) {
+    const { baseUrl, requestedUrl: platformRequestedUrl } = platformOptions
+
+    platformOptions.baseUrl = linkUrlHooks.resolveUrl(baseUrl) ?? baseUrl
+
+    if (platformRequestedUrl) {
+      platformOptions.requestedUrl =
+        linkUrlHooks.resolveUrl(platformRequestedUrl) ?? platformRequestedUrl
+    }
+  }
 
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })

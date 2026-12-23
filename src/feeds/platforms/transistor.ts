@@ -26,7 +26,7 @@ export const getTransistorPage = (
 ): TransistorPage | undefined => {
   const page = transistor.pages.readUrl(url)
 
-  if (!page) {
+  if (page?.key !== 'show') {
     return
   }
 
@@ -43,7 +43,7 @@ export const getTransistorPage = (
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    return transistor.pages.readUrl(url) !== undefined
+    return transistor.pages.readUrl(url)?.key === 'show'
   },
 
   resolve: (url, context = {}) => {
