@@ -11,13 +11,14 @@ import {
   imageExtensions,
   installerExtensions,
   isHostOf,
+  isPresent,
   parseUrl,
   resolveUrl,
   subtitleExtensions,
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
-import { githubGist, lobsters, sourceforge } from 'urlatlas'
+import { defaultPlatforms, deviantart, githubGist, lobsters, sourceforge } from 'urlatlas'
 import type {
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
@@ -25,6 +26,7 @@ import type {
   FetchFn,
   ResolveUrlFn,
 } from '../types.js'
+import type { FeedMethodData } from '../uris/feed/types.js'
 import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -114,6 +116,13 @@ const operatorSites = [
   { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
 ]
 
+// The feed host has no pages, so the username comes from the feed table.
+const getDeviantartProfilePage = (feedUrl: string): string | undefined => {
+  const feed = deviantart.feeds.readUrl(feedUrl)
+
+  return deviantart.pages.buildUrl('profile', feed?.values, { rawValues: feed?.rawValues })
+}
+
 const getLobstersUserPage = (feedUrl: string): string | undefined => {
   const page = lobsters.pages.readUrl(feedUrl)
 
@@ -129,9 +138,23 @@ const getSourceforgeProjectPage = (feedUrl: string): string | undefined => {
 // Platforms whose feeds of one user or project name the platform's front page as their site.
 // A feed of the whole platform has no such page, and its front page stays.
 const frontPagePlatforms = [
+  { platform: deviantart, getPageUrl: getDeviantartProfilePage },
   { platform: lobsters, getPageUrl: getLobstersUserPage },
   { platform: sourceforge, getPageUrl: getSourceforgeProjectPage },
 ]
+
+// A feed on a platform that names no site can still name its author's page there. An author page
+// anywhere else, such as a social profile in a self-hosted feed, is not the site of the feed.
+const getFeedAuthorPage = (parsed: FeedMethodData, feedUrl: string): string | undefined => {
+  if (parsed.format !== 'atom') {
+    return
+  }
+
+  const authorUrls = parsed.feed.authors?.map((author) => author.uri).filter(isPresent) ?? []
+  const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedUrl))
+
+  return authorUrls.find((authorUrl) => platform?.pages.readUrl(authorUrl))
+}
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
@@ -161,7 +184,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
 
   // biome-ignore lint/plugin/noUrlHookBypass: The input url is the caller's own feed url, which the site url is compared with as given.
   const inputUrl = parseUrl(input.url)
-  const feedSiteUrl = getFeedSiteUrl(parsed)
+  const feedSiteUrl = getFeedSiteUrl(parsed) ?? getFeedAuthorPage(parsed, input.url)
   // Resolve relative site URLs against the feed URL.
   const resolvedSiteUrl = feedSiteUrl
     ? attempt(() => resolveUrlFn(feedSiteUrl, input.url), undefined, 'resolveUrlFn', undefined)

@@ -2235,6 +2235,16 @@ describe('defaultResolveSiteUrlFn', () => {
   })
 
   const frontPageFeeds: Array<[string, string, string]> = [
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=by:yuumei+sort:time+meta:all',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei',
+    ],
     ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
     [
       'https://sourceforge.net/projects/filezilla/rss',
@@ -2309,6 +2319,85 @@ describe('defaultResolveSiteUrlFn', () => {
       `,
     }
     const expected = 'https://sourceforge.net/p/lzmautils/discussion/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  const authorPageFeeds: Array<[string, string]> = [
+    [
+      'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      'https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw',
+    ],
+    ['https://feed.cnblogs.com/blog/u/118754/rss/', 'https://www.cnblogs.com/vamei/'],
+  ]
+
+  it.each(authorPageFeeds)(
+    'should return the author page of %s, which has no site link',
+    (url, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <author>
+              <uri>${expected}</uri>
+            </author>
+          </feed>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should prefer the site link of a platform feed over its author page', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?user=LinusTechTips',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" href="https://www.youtube.com/user/LinusTechTips"/>
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com/user/LinusTechTips'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a self-hosted feed names an author page on a platform', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a platform feed names an author page elsewhere', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/about</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com'
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
