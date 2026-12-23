@@ -1,5 +1,5 @@
 import { parseUrl } from 'trousse'
-import { gitlab as gitlabIcons } from 'urlatlas/icons'
+import { gitlab as gitlabIcons, gravatar as gravatarIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { gitlabHandler as gitlabFeedHandler, parseGitlabUrl } from '../../feeds/platforms/gitlab.js'
 import type { FaviconEnricher } from '../types.js'
@@ -53,8 +53,10 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
   const userValue = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
   const userAvatarUrl = getResponseReadLink(userResponse, context)(userValue)
 
+  // A user without an upload gets a Gravatar identicon, which the gravatar table rewrites to its
+  // main URL so that an address with no Gravatar answers 404. An uploaded avatar is kept as it is.
   if (userAvatarUrl) {
-    return [userAvatarUrl]
+    return [gravatarIcons.getMainUrl(userAvatarUrl) ?? userAvatarUrl]
   }
 
   const groupResponse = await context.fetchFn(groupApi.uri)
