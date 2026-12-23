@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverRef, FetchFn, FetchFnOptions } from '../../common/types.js'
+import { defaultFaviconEnrichers } from '../defaults.js'
+import { createEnrichFaviconFn } from '../enrich.js'
 import type { FaviconEnricherContext } from '../types.js'
 import { odyseeEnricher, odyseeHandler } from './odysee.js'
 
@@ -82,6 +84,15 @@ describe('odyseeEnricher', () => {
 
     expect(await odyseeEnricher(ref, context)).toEqual(['https://thumbs.odycdn.com/0f3c.webp'])
     expect(requests).toEqual(expected)
+  })
+
+  it('should leave a ref unanswered with the default enrichers', async () => {
+    const { fetchFn } = createContext(
+      createResponse({ url: 'https://thumbs.odycdn.com/0f3c.webp' }),
+    )
+    const enrichFn = createEnrichFaviconFn({ enrichers: defaultFaviconEnrichers, fetchFn })
+
+    expect(await enrichFn(ref)).toBeUndefined()
   })
 
   it('should return undefined for a ref of another platform', async () => {
