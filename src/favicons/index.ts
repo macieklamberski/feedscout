@@ -6,11 +6,12 @@ import {
   flashExtensions,
   fontExtensions,
   installerExtensions,
+  isObject,
   subtitleExtensions,
   videoExtensions,
 } from 'trousse'
 import {
-  composeDiscoverHooks,
+  composeMethodHooks,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
 } from '../common/discover/defaults.js'
@@ -48,7 +49,13 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const { enrichFn, ...discoverOptions } = options
   const fetchFn = options.fetchFn ?? defaultFetchFn
-  const { repairUrl, unrepaired } = composeDiscoverHooks(options)
+  const methods = options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess']
+  // The enrichers belong to the Platform method, so the hooks set on it reach them too.
+  const platformOptions = Array.isArray(methods) ? undefined : methods.platform
+  const { repairUrl, unrepaired } = composeMethodHooks(
+    options,
+    isObject(platformOptions) ? platformOptions : {},
+  )
   const answeredUrls: Array<string> = []
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
@@ -71,7 +78,7 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
     input,
     {
       ...discoverOptions,
-      methods: options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess'],
+      methods,
       fetchFn,
       answeredUrls,
       extractFn: options.extractFn ?? defaultExtractFn,

@@ -1012,6 +1012,17 @@ describe('discoverFavicons url hooks', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
+  it('should read an icon of a favicon enricher through the hooks of the Platform method', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+    await discoverFavicons(
+      { url: 'https://bsky.app/profile/bsky.app', content: '<html></html>' },
+      { methods: { platform: { resolveUrlFn: refuseEveryUrlFn } }, fetchFn },
+    )
+
+    expect(fetchedUrls).toHaveLength(0)
+  })
+
   it('should not request an API url of a favicon enricher when resolveUrlFn refuses it', async () => {
     const refuseApiUrlFn: ResolveUrlFn = (url, baseUrl) => {
       const resolvedUrl = resolveUrl(url, baseUrl)
