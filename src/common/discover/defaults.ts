@@ -10,12 +10,14 @@ import {
   fontExtensions,
   imageExtensions,
   installerExtensions,
+  isHostOf,
   parseUrl,
   resolveUrl,
   subtitleExtensions,
   type UrlHookThrowFn,
   videoExtensions,
 } from 'trousse'
+import { githubGist } from 'urlatlas'
 import type {
   DiscoverOnErrorFn,
   DiscoverResolveSiteUrlFn,
@@ -103,6 +105,15 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
   return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
+const atomSuffixRegex = /\.atom\/?$/i
+
+// Sites of the company behind a platform, which its feeds name in place of their author's page.
+// A feed that names its author's own domain is right, so only a measured host goes here.
+// The page of such a feed is its URL without the suffix.
+const operatorSites = [
+  { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
+]
+
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
 export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolveUrlFn) => {
@@ -142,6 +153,22 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
   // Strip fragment - fragments are client-side only and irrelevant for fetching.
   if (siteUrl) {
     siteUrl.hash = ''
+  }
+
+  if (siteUrl && inputUrl) {
+    const operatorSite = operatorSites.find(({ platform, hosts, feedSuffixRegex }) => {
+      return (
+        isHostOf(siteUrl, hosts) &&
+        platform.isOwnHost(input.url) &&
+        feedSuffixRegex.test(inputUrl.pathname)
+      )
+    })
+
+    if (operatorSite) {
+      inputUrl.pathname = inputUrl.pathname.replace(operatorSite.feedSuffixRegex, '')
+
+      return inputUrl.href
+    }
   }
 
   if (siteUrl && siteUrl.href !== inputUrl?.href) {
