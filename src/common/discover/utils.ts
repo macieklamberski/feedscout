@@ -12,6 +12,7 @@ import {
   isRelation,
   isString,
   isThenable,
+  type NormalizeOptions,
   parseUrl,
   resolveFeedScheme,
 } from 'trousse'
@@ -33,6 +34,19 @@ import type {
 import type { FeedMethodData } from '../uris/feed/types.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
+
+// The same page answers under https, with www, with a trailing slash, without the fragment and
+// with the query reordered.
+export const samePageOptions: NormalizeOptions = {
+  stripScheme: true,
+  stripWww: true,
+  stripTrailingSlash: true,
+  stripHash: true,
+  sortQueryParams: true,
+  stripEmptyQuery: true,
+  stripAuthentication: true,
+  normalizeEncoding: true,
+}
 
 // A repairUrlFn that answers an empty string or no string keeps the url the caller passed.
 const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {

@@ -11,6 +11,7 @@ import {
   imageExtensions,
   installerExtensions,
   isPresent,
+  normalizeUrl,
   parseUrl,
   resolveUrl,
   subtitleExtensions,
@@ -26,7 +27,7 @@ import type {
   ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
-import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError } from './utils.js'
+import { attempt, getFeedSiteUrl, htmlAcceptHeader, reportError, samePageOptions } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
 // `pscrb.fm/rss/p/…/episode.mp3`, so a page link or a platform handler can offer a media file.
@@ -106,10 +107,8 @@ export const composeLinkUrlHooks = (hooks: DiscoverUrlHooks): ComposedUrlHooks =
   return composeDiscoverUrlHooks({ ...hooks, resolveUrlFn: hooks.resolveUrlFn ?? resolveUrl })
 }
 
-const schemeAndWwwRegex = /^https?:\/\/(?:www\.)?/
-
 const isSameSite = (siteUrl: string, otherUrl: string): boolean => {
-  return siteUrl.replace(schemeAndWwwRegex, '') === otherUrl.replace(schemeAndWwwRegex, '')
+  return normalizeUrl(siteUrl, samePageOptions) === normalizeUrl(otherUrl, samePageOptions)
 }
 
 // The page a platform feed follows, read from the feed URL, when the site the feed names is a page
