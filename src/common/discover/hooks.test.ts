@@ -51,6 +51,17 @@ const markRepairedUrlFn: RepairUrlFn = (url) => {
 
 const refuseEveryUrlFn: ResolveUrlFn = () => undefined
 
+// Refuses the pages under one path, so a url built from one would still be accepted.
+const refuseAdminUrlFn: ResolveUrlFn = (url, baseUrl) => {
+  const resolvedUrl = resolveUrl(url, baseUrl)
+
+  if (resolvedUrl?.startsWith('https://example.com/admin')) {
+    return
+  }
+
+  return resolvedUrl
+}
+
 const refuseHostUrlFn: ResolveUrlFn = (url, baseUrl) => {
   const resolvedUrl = resolveUrl(url, baseUrl)
 
@@ -150,15 +161,6 @@ describe('discoverFeeds url hooks', () => {
   })
 
   it('should build no url from an input object url resolveUrlFn refuses', async () => {
-    const refusePageUrlFn: ResolveUrlFn = (url, baseUrl) => {
-      const resolvedUrl = resolveUrl(url, baseUrl)
-
-      if (resolvedUrl === 'https://example.com/admin') {
-        return
-      }
-
-      return resolvedUrl
-    }
     const { fetchFn, fetchedUrls } = createRecordingFetch()
 
     await discoverFeeds(
@@ -166,7 +168,7 @@ describe('discoverFeeds url hooks', () => {
         url: 'https://example.com/admin',
         content: '<link rel="alternate" type="application/rss+xml" href="/feed.xml">',
       },
-      { methods: ['platform', 'html', 'guess'], fetchFn, resolveUrlFn: refusePageUrlFn },
+      { methods: ['platform', 'html', 'guess'], fetchFn, resolveUrlFn: refuseAdminUrlFn },
     )
 
     expect(fetchedUrls).toHaveLength(0)
@@ -420,6 +422,94 @@ describe('discoverFeeds url hooks', () => {
     },
   )
 
+  it('should resolve a relative response url against the requested one', async () => {
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/feed.xml': { url: '/final.xml', body: rss },
+    })
+    const value = await discoverFeeds('https://example.com/feed.xml', { fetchFn })
+    const expected = ['https://example.com/final.xml']
+
+    expect(value.map((result) => result.url)).toEqual(expected)
+  })
+
+  it('should keep two results the server answered with that only a repair makes one', async () => {
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/a': { body: rss, url: 'https://example.com/own?a=1&amp;b=2' },
+      'https://example.com/b': { body: rss, url: 'https://example.com/own?a=1&b=2' },
+    })
+    const expected = ['https://example.com/own?a=1&amp;b=2', 'https://example.com/own?a=1&b=2']
+    const value = await discoverFeeds(
+      { url: 'https://example.com/', content: '<html></html>' },
+      { methods: { guess: { uris: ['/a', '/b'] } }, fetchFn },
+    )
+
+    expect(value.map((result) => result.url)).toEqual(expected)
+  })
+
+  it('should report every throw of resolveUrlFn on one url', async () => {
+    const thrownErrors: Array<unknown> = []
+    const reportedErrors: Array<unknown> = []
+    const feedUrl = 'https://example.org/feed.xml'
+    const { fetchFn } = createRecordingFetch()
+
+    await discoverFeeds(
+      {
+        url: 'https://example.com/',
+        content: `<link rel="alternate" type="application/rss+xml" href="${feedUrl}">`,
+      },
+      {
+        methods: ['html'],
+        fetchFn,
+        resolveUrlFn: (url, baseUrl) => {
+          if (url === feedUrl) {
+            const error = new Error('Broken resolveUrlFn')
+            thrownErrors.push(error)
+
+            throw error
+          }
+
+          return resolveUrl(url, baseUrl)
+        },
+        onError: (error) => {
+          reportedErrors.push(error)
+        },
+      },
+    )
+
+    expect(thrownErrors.length).toBeGreaterThan(1)
+    expect(reportedErrors).toEqual(thrownErrors)
+  })
+
+  it('should report each of two platform handlers that throw the same message', async () => {
+    const contexts: Array<DiscoverErrorContext> = []
+    const createThrowingHandler = (): PlatformHandler => ({
+      match: () => true,
+      resolve: () => {
+        throw new Error('Broken handler')
+      },
+    })
+    const { fetchFn } = createRecordingFetch()
+    const expected: Array<DiscoverErrorContext> = [
+      { phase: 'platformHandler', url: 'https://example.com/' },
+      { phase: 'platformHandler', url: 'https://example.com/' },
+    ]
+
+    await discoverFeeds(
+      { url: 'https://example.com/', content: '<html></html>' },
+      {
+        methods: {
+          platform: { handlers: [createThrowingHandler(), createThrowingHandler()] },
+        },
+        fetchFn,
+        onError: (_error, context) => {
+          contexts.push(context)
+        },
+      },
+    )
+
+    expect(contexts).toEqual(expected)
+  })
+
   it('should read a response without a url under the requested one', async () => {
     const { fetchFn } = createRecordingFetch({
       'https://example.com/feed.xml': { url: '', body: rss },
@@ -567,6 +657,81 @@ describe('discoverFavicons url hooks', () => {
     expect(fetchedUrls).toHaveLength(0)
   })
 
+  const refusedFeedLinks: Array<string> = ['', '<link>/site</link>']
+
+  it.each(refusedFeedLinks)(
+    'should request no site page of a refused feed url with the site link "%s"',
+    async (link) => {
+      const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+      await discoverFavicons(
+        {
+          url: 'https://example.com/admin/feed.xml',
+          content: `<rss version="2.0"><channel><title>Test</title>${link}</channel></rss>`,
+        },
+        { methods: ['html'], fetchFn, resolveUrlFn: refuseAdminUrlFn },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    },
+  )
+
+  it('should request an absolute site link of a feed whose url resolveUrlFn refuses', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+    const expected = ['https://example.com/']
+
+    await discoverFavicons(
+      { url: 'https://example.com/admin/feed.xml', content: rss },
+      { methods: ['html'], fetchFn, resolveUrlFn: refuseAdminUrlFn },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
+  it('should request no relative icon of a feed whose url resolveUrlFn refuses', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+
+    await discoverFavicons(
+      {
+        url: 'https://example.com/admin/feed.xml',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <title>Test</title>
+            <icon>/icon.png</icon>
+          </feed>
+        `,
+      },
+      { methods: ['feed'], fetchFn, resolveUrlFn: refuseAdminUrlFn },
+    )
+
+    expect(fetchedUrls).toHaveLength(0)
+  })
+
+  it('should read an icon of a favicon enricher through the given repairUrlFn', async () => {
+    const iconUrl = 'https://cdn.example.com/icon.png?a=1&amp;b=2'
+    const requestedUrls: Array<string> = []
+
+    await discoverFavicons(
+      { url: 'https://bsky.app/profile/bsky.app', content: '<html></html>' },
+      {
+        methods: ['platform'],
+        fetchFn: (url) => {
+          requestedUrls.push(url)
+
+          return {
+            url,
+            body: JSON.stringify({ avatar: iconUrl }),
+            headers: new Headers(),
+            status: 200,
+          }
+        },
+        repairUrlFn: (url) => url,
+      },
+    )
+
+    expect(requestedUrls).toContain(iconUrl)
+  })
+
   it('should repair the url a custom resolveSiteUrlFn answers', async () => {
     const { fetchFn, fetchedUrls } = createRecordingFetch()
     const expected = ['https://example.org/?a=1&b=2']
@@ -618,6 +783,56 @@ describe('discoverHubs url hooks', () => {
     ]
 
     expect(await discoverHubs(value, { repairUrlFn: markRepairedUrlFn })).toEqual(expected)
+  })
+
+  it('should resolve no relative hub against a page url resolveUrlFn refuses', async () => {
+    const value = await discoverHubs(
+      {
+        url: 'https://example.com/admin/',
+        headers: new Headers({ link: '</header-hub>; rel="hub"' }),
+        content: `
+          <link rel="hub" href="/hub">
+          <link rel="hub" href="https://hub.example.com/">
+        `,
+      },
+      { resolveUrlFn: refuseAdminUrlFn },
+    )
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/admin/' }]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should resolve a hub against the <base href> of a page url resolveUrlFn refuses', async () => {
+    const value = await discoverHubs(
+      {
+        url: 'https://example.com/admin/',
+        content: '<base href="https://example.org/"><link rel="hub" href="/hub">',
+      },
+      { resolveUrlFn: refuseAdminUrlFn },
+    )
+    const expected = [{ hub: 'https://example.org/hub', topic: 'https://example.com/admin/' }]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep two topics that only a repair makes one', async () => {
+    const value = await discoverHubs('https://example.com/', {
+      fetchFn: () => ({
+        url: 'https://example.com/own?a=1&amp;b=2',
+        headers: new Headers({ link: '<https://hub.example.com/>; rel="hub"' }),
+        body: `
+          <link rel="hub" href="https://hub.example.com/">
+          <link rel="self" href="https://example.com/own?a=1&amp;b=2">
+        `,
+        status: 200,
+      }),
+    })
+    const expected = [
+      { hub: 'https://hub.example.com/', topic: 'https://example.com/own?a=1&amp;b=2' },
+      { hub: 'https://hub.example.com/', topic: 'https://example.com/own?a=1&b=2' },
+    ]
+
+    expect(value).toEqual(expected)
   })
 
   it('should return no hub when the self link of the page is a mailto link', async () => {

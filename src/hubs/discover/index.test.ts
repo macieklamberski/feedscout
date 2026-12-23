@@ -358,7 +358,7 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
-    it('should report a throwing matchUrlFn and keep the hub once', async () => {
+    it('should report every throw of matchUrlFn and keep the hub once', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const headers = new Headers({
         link: '<https://hub.example.com/>; rel="hub"',
@@ -382,6 +382,8 @@ describe('discoverHubs', () => {
         },
       ]
       const expectedContexts: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://hub.example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
         { phase: 'platformHandler', url: 'https://hub.example.com/' },
         { phase: 'platformHandler', url: 'https://example.com/' },
       ]

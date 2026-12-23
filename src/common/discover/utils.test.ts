@@ -20,7 +20,6 @@ import {
   normalizeUriEntry,
   omitReadPages,
   reportError,
-  reportOnce,
 } from './utils.js'
 
 describe('defaultFetchFn', () => {
@@ -326,6 +325,22 @@ describe('normalizeInput', () => {
     await normalizeInput('https://alice.simplecast.fm/', recordingFetchFn, hooks)
 
     expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should not fetch the main URL of a retired platform host when resolveUrlFn refuses it', async () => {
+    const refuseMainUrlFn: ResolveUrlFn = (url, baseUrl) => {
+      const resolvedUrl = resolveUrl(url, baseUrl)
+
+      if (resolvedUrl === 'https://alice.simplecast.com/') {
+        return
+      }
+
+      return resolvedUrl
+    }
+    const refusingHooks = composeDiscoverHooks({ resolveUrlFn: refuseMainUrlFn })
+    const value = await normalizeInput('https://alice.simplecast.fm/', fetchFn, refusingHooks)
+
+    expect(value).toBeUndefined()
   })
 
   it('should fetch a feed:// URL over https', async () => {
@@ -2063,50 +2078,6 @@ describe('reportError', () => {
     process.off('unhandledRejection', onUnhandledRejection)
 
     expect(rejections).toHaveLength(0)
-  })
-})
-
-describe('reportOnce', () => {
-  const createRecorder = (contexts: Array<DiscoverErrorContext>) => {
-    return reportOnce((_error, context) => {
-      contexts.push(context)
-    })
-  }
-
-  it('should report a hook failing the same way on one url once', () => {
-    const contexts: Array<DiscoverErrorContext> = []
-    const onError = createRecorder(contexts)
-    const context: DiscoverErrorContext = { phase: 'resolveUrlFn', url: 'https://example.com/feed' }
-
-    onError?.(new Error('Resolver failed'), context)
-    onError?.(new Error('Resolver failed'), context)
-
-    expect(contexts).toEqual([context])
-  })
-
-  it('should report each failed request of one page', () => {
-    const contexts: Array<DiscoverErrorContext> = []
-    const onError = createRecorder(contexts)
-    const context: DiscoverErrorContext = { phase: 'enrichFn', url: 'https://example.com/' }
-
-    onError?.(new TypeError('fetch failed'), context)
-    onError?.(new TypeError('fetch failed'), context)
-
-    expect(contexts).toEqual([context, context])
-  })
-
-  it('should hand back the promise of an async onError', () => {
-    const onError = reportOnce(() => Promise.reject(new Error('Broken callback')))
-    const throwing = () => {
-      return Promise.resolve(
-        onError?.(new Error('Request failed'), {
-          phase: 'fetchInput',
-          url: 'https://example.com/',
-        }),
-      )
-    }
-
-    expect(throwing()).rejects.toThrow('Broken callback')
   })
 })
 

@@ -34,7 +34,6 @@ import {
   normalizeUriEntry,
   omitReadPages,
   reportError,
-  reportOnce,
   resolveInputUrl,
   stripHash,
 } from './utils.js'
@@ -138,8 +137,10 @@ const runDiscover = async <TValid>(
   let siteInput: DiscoverInputObject | undefined
 
   if (resolveSiteUrlFn) {
+    // The refused url is left out, so only a site link the content writes in full is read.
+    const siteSource = isRefusedInput ? { ...sourceInput, url: '' } : sourceInput
     const namedSiteUrl = attempt(
-      () => resolveSiteUrlFn(sourceInput, hooks.resolveUrl),
+      () => resolveSiteUrlFn(siteSource, hooks.resolveUrl),
       undefined,
       'resolveSiteUrlFn',
       onError,
@@ -402,7 +403,7 @@ export const discover = async <TValid>(
   defaults: DiscoverMethodsConfigDefaults,
 ): Promise<Array<DiscoverResult<TValid>>> => {
   try {
-    return await runDiscover(input, { ...options, onError: reportOnce(options.onError) }, defaults)
+    return await runDiscover(input, options, defaults)
   } finally {
     releaseParsedPage()
   }

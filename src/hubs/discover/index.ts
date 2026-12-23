@@ -1,7 +1,13 @@
-import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
+import {
+  createAcceptHeader,
+  feedMimeTypes,
+  genericFeedMimeTypes,
+  htmlMimeTypes,
+  isObject,
+} from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput, reportOnce } from '../../common/discover/utils.js'
-import type { DiscoverInput } from '../../common/types.js'
+import { normalizeInput } from '../../common/discover/utils.js'
+import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
 import { discoverHubsFromHeaders } from '../headers/index.js'
@@ -19,10 +25,8 @@ export const discoverHubs = async (
   input: DiscoverInput,
   options: DiscoverHubsOptions = {},
 ): Promise<Array<HubResult>> => {
-  const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn } = options
-  const onError = reportOnce(options.onError)
-  const hooks = composeDiscoverHooks({ ...options, onError })
-  const resolveUrlFn = hooks.resolveUrl
+  const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn, onError } = options
+  const hooks = composeDiscoverHooks(options)
   const normalizedInput = await normalizeInput(
     input,
     withTextBody(fetchFn),
@@ -33,6 +37,13 @@ export const discoverHubs = async (
 
   if (!normalizedInput) {
     return []
+  }
+
+  const { url: pageUrl } = normalizedInput
+  const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
+  // A page url the hooks refuse still names the topic, but no link resolves against it.
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+    return hooks.resolveUrl(url, isRefusedInput && baseUrl === pageUrl ? undefined : baseUrl)
   }
 
   const results: Array<HubResult> = []
