@@ -2358,6 +2358,23 @@ describe('defaultResolveSiteUrlFn', () => {
     },
   )
 
+  it('should fall back to origin for an RSS feed that names no site', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <title>Example</title>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
   it('should prefer the site link of a platform feed over its author page', () => {
     const value = {
       url: 'https://www.youtube.com/feeds/videos.xml?user=LinusTechTips',
