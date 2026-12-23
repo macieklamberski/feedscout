@@ -627,6 +627,25 @@ describe('readPageUrl', () => {
 
     expect<string | undefined>(value).toBe(expected)
   })
+
+  it('should return the page url as resolveUrlFn reads it', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => {
+      return url.replace('https://www.', 'https://')
+    }
+    const url = 'https://www.example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
+    const expected = 'https://example.com/blog/'
+
+    expect<string | undefined>(value).toBe(expected)
+  })
+
+  it('should return the page url as given when resolveUrlFn refuses it', () => {
+    const resolveUrlFn: ResolveUrlFn = () => undefined
+    const url = 'https://example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
+
+    expect<string | undefined>(value).toBe(url)
+  })
 })
 
 describe('getScriptDirectory', () => {

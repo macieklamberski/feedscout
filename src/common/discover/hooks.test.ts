@@ -710,6 +710,101 @@ describe('discoverFeeds url hooks', () => {
   })
 })
 
+describe('discoverFeeds page links compared with the page url', () => {
+  const moveHostUrlFn: ResolveUrlFn = (url, baseUrl) => {
+    return resolveUrl(url, baseUrl)?.replace('https://old.example.com/', 'https://example.com/')
+  }
+
+  it('should find the root of a page redirected to a host resolveUrlFn rewrites', async () => {
+    const stripWwwUrlFn: ResolveUrlFn = (url, baseUrl) => {
+      return resolveUrl(url, baseUrl)?.replace('https://www.', 'https://')
+    }
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/blog/a-post/': {
+        url: 'https://www.example.com/blog/a-post/',
+        body: `<a onclick="return powerpress_pinw('https://www.example.com/blog/?powerpress_pinw=12-podcast');">Play</a>`,
+      },
+    })
+    const expected = ['https://example.com/blog/a-post/', 'https://example.com/blog/feed/podcast/']
+
+    await discoverFeeds('https://example.com/blog/a-post/', {
+      methods: ['platform'],
+      fetchFn,
+      resolveUrlFn: stripWwwUrlFn,
+    })
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
+  // The path of a page, a link on it under the host resolveUrlFn moves, and a feed of the site.
+  const movedPages: Array<[string, string, string]> = [
+    [
+      '/blog/a-post/',
+      '<img src="https://old.example.com/blog/media/posts/12/cover.jpg">',
+      'https://example.com/blog/feed.xml',
+    ],
+    [
+      '/solrsearch/index/search/searchtype/collection/id/16217',
+      '<script src="https://old.example.com/layouts/opus4/js/frontdoorutil.js"></script>',
+      'https://example.com/rss/index/index/searchtype/collection/id/16217',
+    ],
+    [
+      '/news',
+      '<img src="https://old.example.com/sites/g/files/knoqqb12345/files/logo.png">',
+      'https://example.com/rss/news-releases.xml',
+    ],
+    [
+      '/',
+      '<link rel="alternate" href="https://old.example.com/api/status/summary.json">',
+      'https://example.com/feed/rss',
+    ],
+    [
+      '/blog/',
+      '<link rel="stylesheet" href="https://old.example.com/blog/usr/themes/default/style.css">',
+      'https://example.com/blog/feed/',
+    ],
+  ]
+
+  it.each(movedPages)(
+    'should recognize the page %s by the link %s on a host resolveUrlFn moves',
+    async (path, body, expected) => {
+      const { fetchFn, fetchedUrls } = createRecordingFetch({
+        [`https://example.com${path}`]: { url: `https://old.example.com${path}`, body },
+      })
+
+      await discoverFeeds(`https://example.com${path}`, {
+        methods: ['platform'],
+        fetchFn,
+        resolveUrlFn: moveHostUrlFn,
+      })
+
+      expect(fetchedUrls).toContain(expected)
+    },
+  )
+
+  it('should give a handler the page url a server answered with unrepaired', async () => {
+    const readUrls: Array<string | undefined> = []
+    const platformHandler: PlatformHandler = {
+      match: (_url, context) => {
+        readUrls.push(context?.readLink?.pageUrl)
+
+        return false
+      },
+      resolve: () => [],
+    }
+    const { fetchFn } = createRecordingFetch({
+      'https://example.com/': { url: 'https://example.com/a&amp;b/', body: '<html></html>' },
+    })
+
+    await discoverFeeds('https://example.com/', {
+      methods: { platform: { handlers: [platformHandler] } },
+      fetchFn,
+    })
+
+    expect(readUrls).toContain('https://example.com/a&amp;b/')
+  })
+})
+
 describe('discoverFeeds links tested against its lists', () => {
   it('should find an anchor whose feed path ends with an entity encoded twice', async () => {
     const { fetchFn, fetchedUrls } = createRecordingFetch()

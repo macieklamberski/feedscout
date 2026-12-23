@@ -85,7 +85,7 @@ export const readPlatformUris = async (
   answeredUrls: Array<string> = [],
 ): Promise<Array<DiscoverUriEntry>> => {
   const { baseUrl, handlers, enrichFn } = options
-  const { resolveUrl } = hooks
+  const { resolveUrl, unrepaired } = hooks
   const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks, answeredUrls)
   // The site page of a feed is requested under a url joined to the feed's own address.
   const requestedUrl = keepsServerSpelling(options.requestedUrl, answeredUrls, hooks)
@@ -132,7 +132,12 @@ export const readPlatformUris = async (
     const hasMarkers = page.content !== undefined || page.headers !== undefined
     const pageHandlers = hasMarkers ? orderHandlers(handlers, page.url) : handlers
 
-    const readLink = createPageReadLink(page.linkBaseUrl, page.content, resolveUrl)
+    const readLink = createPageReadLink(
+      page.linkBaseUrl,
+      page.content,
+      resolveUrl,
+      unrepaired.resolveUrl,
+    )
     const pageContext = {
       content: page.content,
       headers: page.headers,
@@ -153,7 +158,7 @@ export const readPlatformUris = async (
             content,
             headers,
             resolveUrlFn: resolveUrl,
-            readLink: createPageReadLink(baseUrl, content, resolveUrl),
+            readLink: createPageReadLink(baseUrl, content, resolveUrl, unrepaired.resolveUrl),
           })
 
           if (hasDeclined) {

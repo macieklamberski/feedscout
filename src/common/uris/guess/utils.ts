@@ -145,7 +145,8 @@ export const readSectionBaseUrls = (
   }
 
   // Anchors resolve against the page's <base href>, as in a browser.
-  const readLink = createPageReadLink(baseUrl, content, hooks.resolveUrl)
+  const { resolveUrl, unrepaired } = hooks
+  const readLink = createPageReadLink(baseUrl, content, resolveUrl, unrepaired.resolveUrl)
   const bases = new Map<string, string>()
   const parser = new Parser(
     {

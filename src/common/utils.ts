@@ -37,7 +37,7 @@ export type PageMarkers = {
 export type ReadLinkFn = {
   (value: string | undefined): ResolvedUrl | undefined
   baseUrl?: string // The url relative links resolve against
-  pageUrl?: ResolvedUrl // The url of the page the links are on, as the caller's hooks read it
+  pageUrl?: ResolvedUrl // The url of the page itself, as the caller's resolveUrlFn reads it
   hasBase?: boolean // Whether baseUrl is the page's <base href>, which the caller's hooks accepted
 }
 
@@ -164,17 +164,22 @@ export const readBaseUrl = (
   }
 }
 
-// A page's reader, on its <base href> when it has one.
+// A page's reader, on its <base href> when it has one. The page url can be one the server answered
+// with, so a caller whose resolveUrlFn also repairs passes the resolve without the repair for it.
 export const createPageReadLink = (
   pageUrl: string,
   content: string | undefined,
   resolveUrlFn: ResolveUrlFn | undefined,
+  resolvePageUrlFn: ResolveUrlFn | undefined = resolveUrlFn,
 ): ReadLinkFn => {
   const baseUrl = readPageBaseHref(content, createReadLink(pageUrl, resolveUrlFn))
   const readLink = createReadLink(baseUrl ?? pageUrl, resolveUrlFn)
 
-  // The page url can be one the server answered with, so no repair runs on it.
-  readLink.pageUrl = defaultHooks.unrepaired.resolveUrl(pageUrl)
+  const pageHooks = composeUrlHooks({ resolveUrlFn: resolvePageUrlFn })
+
+  // A page url the resolveUrlFn refuses is still the page the links are on.
+  readLink.pageUrl =
+    pageHooks.unrepaired.resolveUrl(pageUrl) ?? defaultHooks.unrepaired.resolveUrl(pageUrl)
   readLink.hasBase = baseUrl !== undefined
 
   return readLink
@@ -214,8 +219,8 @@ export const getReadLink = (
   return lastReadLink.readLink
 }
 
-// The page url the reader was built for, as the caller's hooks read it, so a check that compares a
-// link with the page sees both sides rewritten alike. A <base href> moves links, not the page.
+// The page url the reader was built for, as the caller's resolveUrlFn reads it, so a check that
+// compares a link with the page sees both rewritten alike. A <base href> moves links, not the page.
 export const readPageUrl = (url: string, readLink: ReadLinkFn): ResolvedUrl | undefined => {
   return readLink.pageUrl ?? readLink(url)
 }
