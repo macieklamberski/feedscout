@@ -430,12 +430,13 @@ type MatchUrlFn = (url: string) => string
 
 ### DiscoverResolveSiteUrlFn
 
-Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed and falls back to the origin of the feed URL. A Gist, Lobsters or SourceForge feed can link the platform's blog or front page, so the default returns the page the feed belongs to when the feed URL names it. Return `undefined` to scan the input as is:
+Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed and falls back to the origin of the feed URL. A Gist, Lobsters or SourceForge feed can link the platform's blog or front page, so the default returns the page the feed belongs to when the feed URL names it. `matchUrlFn` is the function of the call: a site link it gives as the feed URL itself counts as the feed, so the default takes the origin. Return `undefined` to scan the input as is:
 
 ```typescript
 type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
   resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 ```
 

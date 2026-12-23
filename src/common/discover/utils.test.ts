@@ -2168,6 +2168,72 @@ describe('defaultResolveSiteUrlFn', () => {
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
+
+  describe('with a matchUrlFn', () => {
+    const matchUrlFn: MatchUrlFn = (url) => {
+      return url.split('?')[0] ?? url
+    }
+
+    const content = `
+      <rss version="2.0">
+        <channel>
+          <link>https://example.com/feed</link>
+        </channel>
+      </rss>
+    `
+
+    it('should return the origin when the site link matches the feed URL', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const expected = 'https://example.com'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    it('should return undefined when the origin matches the feed URL too', () => {
+      const value = {
+        url: 'https://example.com/?feed=rss2',
+        content: content.replace('https://example.com/feed', 'https://example.com/'),
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBeUndefined()
+    })
+
+    it('should return a site link that does not match the feed URL as written', () => {
+      const value = {
+        url: 'https://example.com/feed',
+        content: content.replace('https://example.com/feed', 'https://example.com/blog?lang=en'),
+      }
+      const expected = 'https://example.com/blog?lang=en'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    it('should compare the URLs as they are without one', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const expected = 'https://example.com/feed'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    })
+
+    it('should compare the URLs as they are when it throws', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const throwingMatchUrlFn: MatchUrlFn = () => {
+        throw new Error('Match failed')
+      }
+      const expected = 'https://example.com/feed'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, throwingMatchUrlFn)).toBe(expected)
+    })
+  })
 })
 
 describe('reportError', () => {

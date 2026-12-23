@@ -143,7 +143,7 @@ const runDiscover = async <TValid>(
     }
     const readSiteUrl = (url: string): string | undefined => {
       return attempt(
-        () => resolveSiteUrlFn({ ...sourceInput, url }, resolveSiteLink),
+        () => resolveSiteUrlFn({ ...sourceInput, url }, resolveSiteLink, hooks.unrepaired.matchUrl),
         undefined,
         'resolveSiteUrlFn',
         onError,

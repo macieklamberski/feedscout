@@ -8,6 +8,7 @@ import {
   documentExtensions,
   flashExtensions,
   fontExtensions,
+  getOrigin,
   imageExtensions,
   installerExtensions,
   isHostOf,
@@ -119,7 +120,11 @@ const frontPagePlatforms = [
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
-export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolveUrlFn) => {
+export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
+  input,
+  resolveUrlFn,
+  matchUrlFn,
+) => {
   // Non-feed input is the usual case, since favicons and blogrolls are mostly discovered from an
   // HTML page, so it is answered by detection and not by a failed parse.
   // TODO: Replace the four detectors with Feedsmith's detectFeed once it is released:
@@ -143,7 +148,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
     return
   }
 
-  // biome-ignore lint/plugin/noUrlHookBypass: The input url is the caller's own feed url, which the site url is compared with as given.
+  // biome-ignore lint/plugin/noUrlHookBypass: The input url came with its content, so it is parsed as spelled and never repaired.
   const inputUrl = parseUrl(input.url)
   const feedSiteUrl = getFeedSiteUrl(parsed)
   const resolvedSiteUrl = feedSiteUrl
@@ -192,18 +197,21 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (input, resolve
     }
   }
 
-  if (siteUrl && siteUrl.href !== inputUrl?.href) {
+  // Both urls are already resolved, and without a matchUrlFn they are compared as they are.
+  const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
+  const inputMatchUrl = matchUrl(inputUrl?.href)
+
+  if (siteUrl && matchUrl(siteUrl.href) !== inputMatchUrl) {
     return siteUrl.href
   }
 
   // Fall back to origin if no site URL found in feed metadata or if it resolves to the feed
   // URL itself, unless the origin is the input too, which would re-fetch the same URL.
-  // biome-ignore lint/plugin/noUrlHookBypass: The origin comes from the input url parsed above.
-  const originUrl = inputUrl ? parseUrl(inputUrl.origin) : undefined
+  const origin = getOrigin(input.url)
 
-  if (!originUrl || originUrl.href === inputUrl?.href) {
+  if (!origin || matchUrl(`${origin}/`) === inputMatchUrl) {
     return
   }
 
-  return originUrl.origin
+  return origin
 }

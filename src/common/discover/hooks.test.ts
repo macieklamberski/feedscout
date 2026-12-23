@@ -1031,6 +1031,21 @@ describe('discoverFavicons url hooks', () => {
     expect(readUrls).toContain('https://example.com/a&amp;b/site/')
   })
 
+  it('should request the origin when matchUrlFn gives the site link as the feed url', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch()
+    const expected = ['https://example.com']
+
+    await discoverFavicons(
+      {
+        url: 'https://example.com/feed?utm_source=mail',
+        content: rss.replace('https://example.com', 'https://example.com/feed'),
+      },
+      { methods: ['html'], fetchFn, matchUrlFn: (url) => url.split('?')[0] ?? url },
+    )
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
   it('should repair the url a custom resolveSiteUrlFn answers', async () => {
     const { fetchFn, fetchedUrls } = createRecordingFetch()
     const expected = ['https://example.org/?a=1&b=2']

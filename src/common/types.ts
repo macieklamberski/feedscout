@@ -55,6 +55,7 @@ export type DiscoverUrlHooks = {
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
   resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 
 export type FetchFnOptions = {
