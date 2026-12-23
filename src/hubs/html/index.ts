@@ -27,5 +27,5 @@ export const discoverHubsFromHtml = (
   const selfLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: selfSelector })
   const linkBaseUrl = resolveBaseHref(hubLinks.baseHref, baseUrl, resolveUrlFn)
 
-  return toHubResults(hubLinks.uris, selfLinks.uris[0], baseUrl, resolveUrlFn, linkBaseUrl)
+  return toHubResults(hubLinks.uris, selfLinks.uris, baseUrl, resolveUrlFn, linkBaseUrl)
 }

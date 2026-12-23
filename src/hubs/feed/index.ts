@@ -31,8 +31,9 @@ export const discoverHubsFromFeed = (
     // JSON Feed has native hubs support.
     if (format === 'json') {
       const hubUris = (feed.hubs ?? []).map((hub) => hub.url).filter(isNonEmptyString)
+      const selfUris = [feed.feed_url].filter(isNonEmptyString)
 
-      return toHubResults(hubUris, feed.feed_url, baseUrl, resolveUrlFn)
+      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
     }
 
     // Get links array based on format.
@@ -44,7 +45,7 @@ export const discoverHubsFromFeed = (
 
       const linkBaseUrl = resolveFeedBaseUrl(parsed, baseUrl, resolveUrlFn)
 
-      return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn, linkBaseUrl)
+      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn, linkBaseUrl)
     }
   } catch {
     // Silently fail - content is not a valid feed.

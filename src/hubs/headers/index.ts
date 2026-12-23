@@ -19,5 +19,5 @@ export const discoverHubsFromHeaders = (
 
   const selfUris = discoverUrisFromHeaders(headers, { linkSelectors: selfSelector })
 
-  return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn)
+  return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
 }
