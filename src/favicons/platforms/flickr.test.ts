@@ -82,6 +82,21 @@ describe('flickrHandler', () => {
       expect(entries).toHaveLength(0)
     })
 
+    it('should return empty array when the owner avatar is the stock buddyicon', () => {
+      const content = `
+        <div class="avatar-container">
+          <div
+            class="avatar no-menu person large no-edit"
+            style="background-image: url(//combo.staticflickr.com/pw/images/buddyicon.gif);"
+          ></div>
+        </div>
+      `
+
+      const entries = flickrHandler.resolve('https://www.flickr.com/photos/alice', { content })
+
+      expect(entries).toHaveLength(0)
+    })
+
     it('should return empty array without content', () => {
       expect(flickrHandler.resolve('https://www.flickr.com/photos/alice')).toHaveLength(0)
     })

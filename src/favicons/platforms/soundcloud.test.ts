@@ -60,6 +60,19 @@ describe('soundcloudHandler', () => {
       expect(entries).toHaveLength(0)
     })
 
+    it('should return empty array when og:image is the default avatar', () => {
+      const value = `
+        <meta
+          property="og:image"
+          content="https://a1.sndcdn.com/images/default_avatar_large.png"
+        >
+      `
+
+      const entries = soundcloudHandler.resolve('https://soundcloud.com/alice', { content: value })
+
+      expect(entries).toHaveLength(0)
+    })
+
     it('should return the avatar for a protocol-relative og:image', () => {
       const value = `
         <meta
