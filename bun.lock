@@ -1032,7 +1032,7 @@
 
     "urlatlas": ["urlatlas@1.10.2", "", { "dependencies": { "urlmason": "^2.2.1" } }, "sha512-+a4p4j+kZBPze5rZ1UmSxFV9Cb2Jm1RvzXsdU9dmDZUDNRL42U770RTdbKiEQgiAT0s/5GDGhLt7MryPbXLSCQ=="],
 
-    "urlmason": ["urlmason@2.2.1", "", {}, "sha512-mV+E++cgKFKXvSzA9TtbwOtIpYPKT4Vp00CDLu6HC6aC6jAwD3VF+y4lJHxK+x43ihuo6sdQGjGNNexJ4FrfQQ=="],
+    "urlmason": ["urlmason@2.3.0", "", {}, "sha512-A2cy3yx2OA/8EjkrDq4xxGUIHSTNvBREpaMSlcHSuab+LCiHUVW8s+SvY0W001Lh2a02K9TFf6dqvFdwnbHSGg=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
 
