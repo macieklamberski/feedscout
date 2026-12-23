@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { type RepairUrlFn, resolveUrl } from 'trousse'
+import { type RepairUrlFn, type ResolveUrlFn, resolveUrl } from 'trousse'
 import type { UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
@@ -582,6 +582,13 @@ describe('extractSectionBaseUrls', () => {
     const expected: Array<string> = []
 
     expect(value).toEqual(expected)
+  })
+
+  it('should return empty array when resolveUrlFn throws on the base URL', () => {
+    const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => new URL(url, baseUrl).href
+    const value = '<a href="/blog">Blog</a>'
+
+    expect(extractSectionBaseUrls(value, 'not-a-url', ['blog'], resolveUrlFn)).toHaveLength(0)
   })
 })
 

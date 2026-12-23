@@ -1,7 +1,6 @@
 import { Parser } from 'htmlparser2'
 import {
   type ComposedUrlHooks,
-  composeUrlHooks,
   getPathSegments,
   getRegistrableDomain,
   getWwwPair,
@@ -11,6 +10,7 @@ import {
   parseResolvedUrl,
   parseUrl,
 } from 'trousse'
+import { composeDiscoverHooks } from '../../discover/defaults.js'
 import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
 import { createPageReadLink } from '../../utils.js'
 
@@ -186,7 +186,7 @@ export const extractSectionBaseUrls = (
   resolveUrlFn?: ResolveUrlFn,
   repairUrlFn?: RepairUrlFn,
 ): Array<string> => {
-  const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
+  const hooks = composeDiscoverHooks({ repairUrlFn, resolveUrlFn })
   const pageUrl = hooks.resolveTypedUrl(baseUrl)
 
   if (!pageUrl) {

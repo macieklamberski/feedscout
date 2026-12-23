@@ -638,6 +638,21 @@ describe('discoverUrisFromHtml', () => {
     expect(discoverUrisFromHtml(value, options)).toEqual(expected)
   })
 
+  it('should read the links when resolveUrlFn throws on the base url', () => {
+    const value = `
+      <a href="/feed">RSS</a>
+      <a href="https://example.com/feed">RSS</a>
+    `
+    const options: HtmlMethodOptions = {
+      ...defaultOptions,
+      baseUrl: 'not-a-url',
+      resolveUrlFn: (url, baseUrl) => new URL(url, baseUrl).href,
+    }
+    const expected = ['/feed', 'https://example.com/feed']
+
+    expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+  })
+
   it('should repair the base url before joining a relative link', () => {
     const value = '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'
     const options: HtmlMethodOptions = { ...defaultOptions, baseUrl: 'http//example.com/' }

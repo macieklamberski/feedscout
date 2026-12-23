@@ -1,5 +1,6 @@
 import { Parser } from 'htmlparser2'
-import { composeUrlHooks, isPresent, parseUrl } from 'trousse'
+import { isPresent, parseUrl } from 'trousse'
+import { composeDiscoverHooks } from '../../discover/defaults.js'
 import type { RepairUrlFn, ResolveUrlFn } from '../../types.js'
 import { resolveBaseHref } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
@@ -55,7 +56,7 @@ export const readHtmlUris = (
 }
 
 export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
-  const hooks = composeUrlHooks(options)
+  const hooks = composeDiscoverHooks(options)
   const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
   const uris = readHtmlUris(html, { ...options, baseUrl }, hooks.resolveUrl, hooks.repairUrl)
 

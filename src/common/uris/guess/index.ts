@@ -1,4 +1,5 @@
-import { type ComposedUrlHooks, composeUrlHooks, isPresent } from 'trousse'
+import { type ComposedUrlHooks, isPresent } from 'trousse'
+import { composeDiscoverHooks } from '../../discover/defaults.js'
 import type { UriEntry } from '../../types.js'
 import type { GuessMethodOptions } from './types.js'
 import {
@@ -43,7 +44,7 @@ export const readGuessUris = (
 }
 
 export const discoverUrisFromGuess = (options: GuessMethodOptions): Array<UriEntry> => {
-  const hooks = composeUrlHooks(options)
+  const hooks = composeDiscoverHooks(options)
   const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
 
   // Guesses live under the page's own origin, which a `file:` or `data:` page does not have.
