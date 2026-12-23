@@ -337,6 +337,8 @@ describe('normalizeInput', () => {
     'https://www.postype.com/@example/rss',
     'https://www.reddit.com/r/programming/search.rss?q=rust&restrict_sr=on',
     'https://b.hatena.ne.jp/q/rss?mode=rss',
+    'https://goodreads.com/review/list_rss/1',
+    'https://old.reddit.com/r/programming/.rss',
   ]
 
   it.each(platformFeedUrls)('should fetch the platform feed %s as it is', async (value) => {
@@ -347,6 +349,21 @@ describe('normalizeInput', () => {
       return fetchFn(url)
     }
     const expected = [value]
+
+    await normalizeInput(value, recordingFetchFn)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should fetch a platform feed without the www. its main URL lacks', async () => {
+    const value = 'https://www.f.hatena.ne.jp/hatenafotolife/rss'
+    const receivedUrls: Array<string> = []
+    const recordingFetchFn: FetchFn = (url) => {
+      receivedUrls.push(url)
+
+      return fetchFn(url)
+    }
+    const expected = ['https://f.hatena.ne.jp/hatenafotolife/rss']
 
     await normalizeInput(value, recordingFetchFn)
 

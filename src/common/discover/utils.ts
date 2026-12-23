@@ -55,8 +55,16 @@ const repairInputUrl = (url: string, repairUrlFn?: RepairUrlFn): string => {
 export const resolveInputUrl = (input: string, repairUrlFn?: RepairUrlFn): string => {
   const url = resolveFeedScheme(repairInputUrl(input, repairUrlFn))
 
-  if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
-    return url
+  for (const platform of defaultPlatforms) {
+    if (!platform.feeds.getFeedHint(url)) {
+      continue
+    }
+
+    // A host such as www.f.hatena.ne.jp has no valid certificate, so the feed answers only
+    // without the www.
+    const bareUrl = url.replace('://www.', '://')
+
+    return platform.feeds.getMainFeedUrl(url) === bareUrl ? bareUrl : url
   }
 
   for (const platform of defaultPlatforms) {
