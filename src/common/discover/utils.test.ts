@@ -370,6 +370,21 @@ describe('normalizeInput', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  it('should fetch a platform feed without the www. when its main URL has another path', async () => {
+    const value = 'https://www.f.hatena.ne.jp/ARASHI-RYO/rss'
+    const receivedUrls: Array<string> = []
+    const recordingFetchFn: FetchFn = (url) => {
+      receivedUrls.push(url)
+
+      return fetchFn(url)
+    }
+    const expected = ['https://f.hatena.ne.jp/ARASHI-RYO/rss']
+
+    await normalizeInput(value, recordingFetchFn)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
   it('should fetch a feed:// URL over https', async () => {
     const receivedUrls: Array<string> = []
     const recordingFetchFn: FetchFn = (url) => {
