@@ -80,13 +80,13 @@
     "feedsmith": "^3.1.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/http-link-header": "^1.0.7",
     "feedsmith": "^3.1.0",
     "kvalita": "^1.54.1",
-    "ogier": "^1.8.1",
+    "ogier": "^1.8.2",
     "trousse": "^5.2.1",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.11",
     "vitepress": "^2.0.0-alpha.21"
   }
 }
