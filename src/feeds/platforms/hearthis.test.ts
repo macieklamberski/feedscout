@@ -6,7 +6,7 @@ describe('hearthisHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://hearthis.at/alice-smith'],
-      [false, 'https://hearthis.at'],
+      [false, 'https://example.com/alice-smith'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -48,6 +48,16 @@ describe('hearthisHandler', () => {
       ]
 
       expect(hearthisHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the feed of new tracks for the front page', () => {
+      const value = 'https://hearthis.at'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://hearthis.at/new_tracks.rss',
+        hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
+      }
+
+      expect(hearthisHandler.resolve(value)).toContainEqual(expected)
     })
 
     it('should return the feed of new tracks for a set', () => {

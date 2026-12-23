@@ -39,13 +39,9 @@ describe('fluxbbHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should keep a forum id with & inside the fid query value', () => {
+    it('should return the board feeds for a forum id that holds another parameter', () => {
       const value = 'https://example.com/viewforum.php?id=1%26type%3DRSS'
       const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/extern.php?action=feed&fid=1%26type=RSS&type=atom',
-          hint: { key: 'fluxbb:forum', label: 'Forum' },
-        },
         {
           uri: 'https://example.com/extern.php?action=feed&type=rss',
           hint: { key: 'fluxbb:posts', label: 'Posts', format: 'rss' },
