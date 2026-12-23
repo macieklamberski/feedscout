@@ -564,6 +564,34 @@ describe('discoverUrisFromPlatform', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
+  it('should keep the url a server answered with in the next request of a handler', async () => {
+    const fetchedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: async (_url, { fetchFn } = {}) => {
+        const response = await fetchFn?.('https://example.com/api')
+        await fetchFn?.(`${response?.url}icons`)
+
+        return []
+      },
+    }
+    const fetchFn: FetchFn = (url) => {
+      fetchedUrls.push(url)
+      const answeredUrl = url === 'https://example.com/api' ? 'https://example.com/a&amp;b/' : url
+
+      return { url: answeredUrl, body: '', headers: new Headers(), status: 200 }
+    }
+    const options = {
+      baseUrl: 'https://example.com',
+      handlers: [handler],
+    }
+    const expected = ['https://example.com/api', 'https://example.com/a&amp;b/icons']
+
+    await discoverUrisFromPlatform(undefined, undefined, options, fetchFn)
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
   it('should use first matching handler when multiple handlers match', async () => {
     const firstHandler: PlatformHandler = {
       match: () => true,

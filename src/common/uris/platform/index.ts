@@ -16,7 +16,12 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import { createPageReadLink, keepsServerSpelling, withUrlHooks } from '../../utils.js'
+import {
+  createPageReadLink,
+  keepsServerSpelling,
+  withAnsweredUrls,
+  withUrlHooks,
+} from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 // The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
@@ -222,5 +227,15 @@ export const discoverUrisFromPlatform = async (
     return []
   }
 
-  return await readPlatformUris(content, headers, { ...options, baseUrl }, hooks, fetchFn, onError)
+  const answeredUrls: Array<string> = []
+
+  return await readPlatformUris(
+    content,
+    headers,
+    { ...options, baseUrl },
+    hooks,
+    fetchFn && withAnsweredUrls(fetchFn, answeredUrls),
+    onError,
+    answeredUrls,
+  )
 }
