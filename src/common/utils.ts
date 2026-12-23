@@ -258,10 +258,11 @@ export const withTextBody = (fetchFn: FetchFn): FetchFn => {
       return response
     }
 
-    return {
-      ...response,
-      body: await new Response(response.body).text(),
-    }
+    const { url: answeredUrl, headers, status } = response
+    const body = await new Response(response.body).text()
+
+    // The fields of a native Response are getters, which a spread leaves out.
+    return { ...response, url: answeredUrl, headers, body, status }
   }
 }
 
