@@ -6,14 +6,17 @@ import { isJoomlaHtml, joomlaHandler } from './joomla.js'
 const joomlaHtml = '<meta name="generator" content="Joomla! - Open Source Content Management">'
 const coreScriptValues = [
   '<script src="/includes/js/joomla.javascript.js"></script>',
-  '<script src="/portal/includes/js/joomla.javascript.js?v=2"></script>',
-  '<script src="/media/plg_jblibrary/user/joomla.javascript.js"></script>', // JB Library plugin
+  '<script src="/includes/js/joomla.javascript.js?v=2"></script>',
+  '<script src="/includes/js/joomla.javascript.js.pagespeed.jm.aB3.js"></script>',
+  '<script src="https://www.example.com/news/includes/js/joomla.javascript.js"></script>',
 ]
 
 const otherScriptValues = [
   '<a href="/includes/js/joomla.javascript.js">joomla.javascript.js</a>',
   '<script>const path = "/includes/js/joomla.javascript.js"</script>',
-  '<script src="/includes/js/joomla.javascript.json"></script>',
+  '<script src="/cms/includes/js/joomla.javascript.js"></script>', // vBulletin beside a Joomla
+  '<script src="https://example.org/includes/js/joomla.javascript.js"></script>',
+  '<script src="/combine.php?file=/includes/js/joomla.javascript.js"></script>',
   '<script src="/includes/js/mambojavascript.js"></script>', // Mambo
   '<script src="/files/media/system/js/core.js"></script>', // Drupal site moved off Joomla
   '<script src="/files/media/jui/js/jquery.min.js"></script>', // WordPress site moved off Joomla
@@ -22,7 +25,7 @@ const otherScriptValues = [
 const otherHtml = '<meta name="generator" content="Drupal 11">'
 
 describe('isJoomlaHtml', () => {
-  const readLink = createReadLink('https://example.com/', undefined)
+  const readLink = createReadLink('https://example.com/news/42', undefined)
 
   it('should return true for the Joomla generator meta tag', () => {
     expect(isJoomlaHtml(joomlaHtml)).toBe(true)

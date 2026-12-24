@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { joomla } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,19 +8,21 @@ import {
   getReadLink,
   hasMarker,
   hasMetaContent,
+  isRootOfPage,
   type ReadLinkFn,
   readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
-const coreScriptRegex = /\/joomla\.javascript\.js(?:[?#]|$)/i
+const coreScriptRegex = /^(?<rootUrl>[^?#]+)\/includes\/js\/joomla\.javascript\.js/i
 
 const feeds = withHintLabels(joomla.feeds)
 
 // A template or a hosted edition such as MemberClicks rewrites the generator to its own name.
 // Joomla 3 and later still print the script options, and Joomla 1.5 loads `joomla.javascript.js`.
-// A site that left Joomla often keeps its `/media/system/js/` and `/media/jui/js/` scripts.
+// A site that left Joomla can keep its `/media/system/js/` and `/media/jui/js/` scripts.
 export const isJoomlaHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
   if (
     hasMetaContent(content, 'generator', 'Joomla!') ||
@@ -28,11 +31,18 @@ export const isJoomlaHtml = (content: string, readLink: ReadLinkFn = defaultRead
     return true
   }
 
+  const pageUrl = readPageUrl(readLink.baseUrl ?? '', readLink) ?? ''
+
+  // A forum beside a Joomla in `/cms/` loads that script too, so its root has to hold the page.
   const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' &&
-      coreScriptRegex.test(readLinkAttribute(element, 'src', readLink) ?? '')
-    )
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const rootUrl = execOn(coreScriptRegex, readLinkAttribute(element, 'src', readLink))?.groups
+      ?.rootUrl
+
+    return rootUrl !== undefined && isRootOfPage(rootUrl, pageUrl)
   })
 
   return script !== undefined
