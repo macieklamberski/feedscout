@@ -48,6 +48,10 @@ export const noteHandler: PlatformHandler = {
       const src = parseProfileImageUrl(content)
       const profileImageUrl = isNonEmptyString(src) ? getReadLink(url, context)(src) : undefined
 
+      if (profileImageUrl && noteIcons.readUrl(profileImageUrl)?.row.isPlaceholder) {
+        return []
+      }
+
       if (profileImageUrl) {
         return [{ uri: profileImageUrl }]
       }
@@ -77,7 +81,7 @@ export const noteEnricher: FaviconEnricher = async (ref, context) => {
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
   const profileImageUrl = getResponseReadLink(response, context)(value)
 
-  if (!profileImageUrl) {
+  if (!profileImageUrl || noteIcons.readUrl(profileImageUrl)?.row.isPlaceholder) {
     return []
   }
 
