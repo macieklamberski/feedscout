@@ -10,7 +10,7 @@ import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/u
 
 const feeds = withHintLabels(mastodon.feeds)
 
-// Current Mastodon serves no generator meta, so the `<div class="app-holder" id="mastodon">` app
+// An instance can serve no generator meta, so the `<div class="app-holder" id="mastodon">` app
 // root is matched too. A bare `mastodon` id is a common social-link id on blogs.
 export const isMastodonHtml = (content: string): boolean => {
   if (hasMetaContent(content, 'generator', 'Mastodon')) {

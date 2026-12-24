@@ -28,7 +28,6 @@ export const discoverHubsFromFeed = (
     const parsed = parseFeed(content)
     const { format, feed } = parsed
 
-    // JSON Feed has native hubs support.
     if (format === 'json') {
       const hubUris = (feed.hubs ?? []).map((hub) => hub.url).filter(isNonEmptyString)
       const selfUris = [feed.feed_url].filter(isNonEmptyString)

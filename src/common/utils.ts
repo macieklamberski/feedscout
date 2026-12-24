@@ -248,8 +248,7 @@ export const composeHint = (key: string, format?: DiscoverUriHint['format']): Di
   return { key, label, format }
 }
 
-// A response is only acceptable when its status is in the 2xx range. A missing
-// status means the body was supplied directly (no fetch), so treat it as valid.
+// A missing status means the body was supplied without a fetch.
 export const isSuccessfulStatus = (status: number | undefined): boolean => {
   return status === undefined || (status >= 200 && status < 300)
 }
@@ -339,7 +338,6 @@ export const createRefusedUrlError = (url: string): Error => {
   return new Error(t(locales.errors.refusedUrl, { url }))
 }
 
-// Coerce to a positive integer, falling back when missing or invalid (NaN, < 1, non-integer).
 export const toPositiveInteger = (value: number | undefined, fallback: number): number => {
   return isInteger(value) && value >= 1 ? value : fallback
 }
@@ -605,8 +603,7 @@ const isMetaWithKey = (element: Element, key: string): boolean => {
   return isAnyOf(name, key) || isAnyOf(property, key)
 }
 
-// Check if HTML contains a meta tag matching a name or property attribute with the given
-// content value (case-insensitive prefix match).
+// Matches the start of the content value, in any case.
 export const hasMetaContent = (content: string, name: string, value: string): boolean => {
   return getParsedPage(content).metas.some((meta) => {
     return isMetaWithKey(meta, name) && startsWithAnyOf(meta.attribs.content, value)
@@ -673,7 +670,6 @@ export const hasMarker = (
   return false
 }
 
-// Read the content value of the first meta tag with the given name or property attribute.
 export const getMetaContent = (content: string, name: string): string | undefined => {
   return getParsedPage(content).metas.find((meta) => isMetaWithKey(meta, name))?.attribs.content
 }

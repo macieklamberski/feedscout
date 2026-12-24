@@ -317,18 +317,13 @@ export const urisComprehensive: Array<UriEntry> = [
   '/feeds/comments/default',
 ]
 
-// Subscribe/share endpoints (Add to My Yahoo, Netvibes, Google Podcasts, AddThis, affiliate
-// redirectors, …) pass the real feed URL as a query parameter, e.g. ?url=http…, ?feed=aHR0c…
-// (base64 of "http"). They would otherwise match on their "Subscribe"/"RSS" link text and waste
-// a fetch, so ignore any anchor whose href carries an embedded URL.
+// A share endpoint, such as Add to My Yahoo, carries the real feed URL in its query, and would
+// match on its link text. `aHR0c` is the base64 of "http".
 const wrappedFeedUrlRegex = /[?&][^=&?]*=(https?:|https?%3a|aHR0c)/i
 
-// URIs to ignore when discovering feeds from anchor elements.
 export const ignoredUris: Array<Pattern> = ['wp-json/oembed/', 'wp-json/wp/', wrappedFeedUrlRegex]
 
-// Text labels used to identify feed links in anchor elements. "subscribe" is deliberately
-// excluded: on its own it overwhelmingly marks podcast-app, YouTube, and newsletter buttons
-// rather than feeds, and real feed links are still caught by their href or an rss/feed/atom label.
+// "subscribe" alone mostly marks podcast app, YouTube and newsletter buttons.
 export const anchorLabels = ['rss', 'feed', 'atom', 'syndicate', 'syndication', 'json feed']
 
 export const linkSelectors: Array<LinkSelector> = [
@@ -336,16 +331,12 @@ export const linkSelectors: Array<LinkSelector> = [
   { rel: 'feed' },
 ]
 
-// Path segments that indicate feed URLs when found in an anchor href's pathname.
 export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
 
-// Descendant attributes scanned for feed labels on icon-only anchors that carry no text or label
-// of their own. Framer names its feed-icon layer with data-framer-name (e.g. "RSS Icon"), which is
-// the common case this covers. "class" is intentionally excluded: anchorLabels match as substrings,
-// so labels collide with ordinary class names ("feed" in "feedback", "atom" in "atomic").
+// Framer names its feed icon layer in `data-framer-name`. `class` would match too much, since a
+// label matches as a substring: "feed" in "feedback", "atom" in "atomic".
 export const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 
-// Default options for HTML method.
 export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   linkSelectors,
   anchorUris: urisComprehensive.flat(),
@@ -355,7 +346,6 @@ export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   anchorAttributes,
 }
 
-// Default options for Headers method.
 export const defaultHeadersOptions: Omit<HeadersMethodOptions, 'baseUrl'> = {
   linkSelectors,
 }
@@ -373,14 +363,12 @@ export const sectionNames = [
   'changelog',
 ]
 
-// Default options for Guess method (excluding baseUrl which is required).
 export const defaultGuessOptions: Omit<GuessMethodOptions, 'baseUrl'> = {
   uris: urisBalanced,
   maxAncestorDepth: 2,
   sectionNames,
 }
 
-// Default options for Platform method.
 export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
   handlers: [
     acastHandler,

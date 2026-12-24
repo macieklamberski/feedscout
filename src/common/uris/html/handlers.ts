@@ -59,8 +59,6 @@ export const handleOpenTag = (
       context.discoveredUris.add(attribs.href)
     }
 
-    // Match feed path segments against the pathname only, so a feed path embedded in a wrapper's
-    // query string (e.g. ?add=https://site/rss/x) does not count as a feed.
     if (context.options.anchorPathSegments?.length) {
       // biome-ignore lint/plugin/noUrlHookBypass: Only the path is read, from an href the hooks repaired above.
       const pathname = parseUrl(href, placeholderBaseUrl)?.pathname
@@ -71,11 +69,6 @@ export const handleOpenTag = (
     }
   }
 
-  // Match feed-related labels in configured attributes, covering icon-only links with no visible
-  // text. This runs both for the anchor itself (e.g. <a title="RSS feed">) and for any descendant
-  // element while the anchor is open (e.g. Framer renders the icon as a child element whose only
-  // signal is <div data-framer-name="RSS Icon">). Ignored anchors already cleared currentAnchor.href
-  // above, so neither they nor their descendants are scanned.
   if (context.currentAnchor.href && context.options.anchorAttributes?.length) {
     for (const attribute of context.options.anchorAttributes) {
       const value = attribs[attribute]
