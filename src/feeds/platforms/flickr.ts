@@ -1,15 +1,75 @@
+import { anyWordMatchesAnyOf, isAnyOf } from 'trousse'
 import { flickr, isFlickrNsid } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: faves, group-discuss, group-pool, photos.
 // Handler needed for: forum, group-geo, group-photos, recent, recent-geo, tag.
 
+// The page data names other members too, so an NSID counts only beside the alias in the page url.
+const memberRegex = /"pathAlias":"([^"]+)","id":"(\d+@N\d+)"/g
+
 const feeds = withHintLabels(flickr.feeds)
 
+const readFeedNsid = (feedUrl: string | undefined): string | undefined => {
+  const feed = flickr.feeds.readUrl(feedUrl ?? '')
+
+  if (!feed || !('id' in feed.values)) {
+    return
+  }
+
+  return feed.values.id
+}
+
+// The data of a group page and an album page pairs no alias with an NSID, so it comes from the feed
+// the page links.
+const getLinkedNsid = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
+  const link = findElement(content, (element) => {
+    return (
+      element.name === 'link' &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+      readFeedNsid(readLinkAttribute(element, 'href', readLink)) !== undefined
+    )
+  })
+
+  return readFeedNsid(readLinkAttribute(link, 'href', readLink))
+}
+
+const getMemberNsid = (
+  userId: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  if (isFlickrNsid(userId)) {
+    return userId
+  }
+
+  for (const [, alias, nsid] of content?.matchAll(memberRegex) ?? []) {
+    if (isAnyOf(userId, alias)) {
+      return nsid
+    }
+  }
+
+  return getLinkedNsid(content, readLink)
+}
+
+const getGroupNsid = (
+  id: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  if (isFlickrNsid(id)) {
+    return id
+  }
+
+  return getLinkedNsid(content, readLink)
+}
+
 export const flickrHandler: PlatformHandler = {
-  match: (url) => {
+  match: (url, context = {}) => {
+    const { content } = context
     const page = flickr.pages.readUrl(url)
 
     // The bare tag index lists tags and has no feed of its own.
@@ -20,20 +80,21 @@ export const flickrHandler: PlatformHandler = {
     // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias an
     // account or a group picked.
     if ('userId' in page.values) {
-      return isFlickrNsid(page.values.userId)
+      return getMemberNsid(page.values.userId, content, getReadLink(url, context)) !== undefined
     }
 
     if ('id' in page.values) {
-      return isFlickrNsid(page.values.id)
+      return getGroupNsid(page.values.id, content, getReadLink(url, context)) !== undefined
     }
 
     return true
   },
 
-  resolve: (url) => {
+  resolve: (url, context = {}) => {
+    const { content } = context
     const page = flickr.pages.readUrl(url)
 
-    if (!page || page.key === 'tags' || ('id' in page.values && !isFlickrNsid(page.values.id))) {
+    if (!page || page.key === 'tags') {
       return []
     }
 
@@ -68,10 +129,20 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
+    const readLink = getReadLink(url, context)
+    const id =
+      'id' in page.values
+        ? getGroupNsid(page.values.id, content, readLink)
+        : getMemberNsid(page.values.userId, content, readLink)
+
+    if (!id) {
+      return []
+    }
+
+    const params = { id }
+
     // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss
     if (page.key === 'group-discuss') {
-      const params = { id: page.values.id }
-
       return [
         feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
         feeds.getFeedEntry('group-discuss', { values: params, format: 'rss' }),
@@ -85,8 +156,6 @@ export const flickrHandler: PlatformHandler = {
     }
 
     if (page.key === 'group-pool') {
-      const params = { id: page.values.id }
-
       return [
         feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
         feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
@@ -104,8 +173,6 @@ export const flickrHandler: PlatformHandler = {
     }
 
     if (page.key === 'group') {
-      const params = { id: page.values.id }
-
       return [
         feeds.getFeedEntry('group-pool', { values: params, format: 'atom' }),
         feeds.getFeedEntry('group-pool', { values: params, format: 'rss' }),
@@ -123,12 +190,6 @@ export const flickrHandler: PlatformHandler = {
         feeds.getFeedEntry('recent-geo', { format: 'rss' }),
       ]
     }
-
-    if (!isFlickrNsid(page.values.userId)) {
-      return []
-    }
-
-    const params = { id: page.values.userId }
 
     if (page.key === 'album') {
       return [
