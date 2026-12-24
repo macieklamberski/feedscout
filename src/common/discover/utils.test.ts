@@ -48,9 +48,7 @@ describe('defaultFetchFn', () => {
 
   const fetchSpy = spyOn(globalThis, 'fetch')
 
-  afterEach(() => {
-    fetchSpy.mockReset()
-  })
+  afterEach(() => fetchSpy.mockReset())
 
   it('should call native fetch with correct URL', async () => {
     fetchSpy.mockImplementation(
