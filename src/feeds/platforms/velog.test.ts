@@ -34,7 +34,7 @@ describe('velogHandler', () => {
 
   describe('resolve', () => {
     const trendingFeed: DiscoverUriEntry = {
-      uri: 'https://v2.velog.io/rss',
+      uri: 'https://v3.velog.io/rss',
       hint: { key: 'velog:trending', label: 'Trending' },
     }
 
@@ -42,7 +42,7 @@ describe('velogHandler', () => {
       const value = 'https://velog.io/@alice'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'https://v2.velog.io/rss/alice',
+          uri: 'https://v3.velog.io/rss/@alice',
           hint: { key: 'velog:posts', label: 'Posts' },
         },
         trendingFeed,
@@ -54,7 +54,7 @@ describe('velogHandler', () => {
     it('should keep the + of a username as the page writes it', async () => {
       const value = 'https://velog.io/@c+plus'
       const expected: DiscoverUriEntry = {
-        uri: 'https://v2.velog.io/rss/c+plus',
+        uri: 'https://v3.velog.io/rss/@c+plus',
         hint: { key: 'velog:posts', label: 'Posts' },
       }
       const [postsFeed] = await velogHandler.resolve(value)
@@ -66,7 +66,7 @@ describe('velogHandler', () => {
       const value = 'https://velog.io/'
       const expected = [
         {
-          uri: 'https://v2.velog.io/rss',
+          uri: 'https://v3.velog.io/rss',
           hint: { key: 'velog:trending', label: 'Trending' },
         },
       ]

@@ -11,20 +11,23 @@ import {
   getOrigin,
   imageExtensions,
   installerExtensions,
-  isHostOf,
+  isPresent,
+  normalizeUrl,
   parseUrl,
   subtitleExtensions,
   trimObject,
   videoExtensions,
 } from 'trousse'
-import { githubGist, lobsters, sourceforge } from 'urlatlas'
+import { defaultPlatforms, type Platform } from 'urlatlas'
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
+import type { FeedMethodData } from '../uris/feed/types.js'
 import {
   attempt,
   getFeedSiteUrl,
   htmlAcceptHeader,
   reportError,
   resolveFeedBaseUrl,
+  samePageOptions,
 } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -90,33 +93,27 @@ export const composeMethodHooks = (
   return composeDiscoverHooks({ ...urlHooks, ...trimObject(methodOptions) })
 }
 
-const atomSuffixRegex = /\.atom\/?$/i
+// The site a feed names is a page of the whole platform, not one of its author. Any other site a
+// feed names is right, such as its author's own domain.
+const isPlaceholderSite = (
+  platform: Platform | undefined,
+  siteUrl: string,
+  matchUrl: ComposedUrlHooks['matchUrl'],
+): boolean => {
+  const siteKey = normalizeUrl(matchUrl(siteUrl), samePageOptions)
 
-// Sites of the company behind a platform, which its feeds name in place of their author's page.
-// A feed that names its author's own domain is right, so only a measured host goes here.
-// The page of such a feed is its URL without the suffix.
-const operatorSites = [
-  { platform: githubGist, hosts: ['github.blog'], feedSuffixRegex: atomSuffixRegex },
-]
-
-const getLobstersUserPage = (feedUrl: string): string | undefined => {
-  const page = lobsters.pages.readUrl(feedUrl)
-
-  return lobsters.pages.buildUrl('user', page?.values, { rawValues: page?.rawValues })
+  return (platform?.placeholderSites ?? []).some((placeholderSite) => {
+    return normalizeUrl(matchUrl(placeholderSite), samePageOptions) === siteKey
+  })
 }
 
-const getSourceforgeProjectPage = (feedUrl: string): string | undefined => {
-  const page = sourceforge.pages.readUrl(feedUrl)
+const getFeedAuthorUrls = (parsed: FeedMethodData): Array<string> => {
+  if (parsed.format !== 'atom') {
+    return []
+  }
 
-  return sourceforge.pages.buildUrl('project', page?.values, { rawValues: page?.rawValues })
+  return parsed.feed.authors?.map((author) => author.uri).filter(isPresent) ?? []
 }
-
-// Platforms whose feeds of one user or project name the platform's front page as their site.
-// A feed of the whole platform has no such page, and its front page stays.
-const frontPagePlatforms = [
-  { platform: lobsters, getPageUrl: getLobstersUserPage },
-  { platform: sourceforge, getPageUrl: getSourceforgeProjectPage },
-]
 
 // TODO: parseFeed is called here and again in discoverUrisFromFeed for the favicons
 // discoverer. Consider caching the parsed result to avoid double parsing.
@@ -150,19 +147,26 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
 
   // biome-ignore lint/plugin/noUrlHookBypass: The input url came with its content, so it is parsed as spelled and never repaired.
   const inputUrl = parseUrl(input.url)
+  const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
+  const feedMatchUrl = matchUrl(input.url)
+  const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedMatchUrl))
+  const resolveLink = (link: string): string | undefined => {
+    return attempt(
+      () => resolveUrlFn(link, resolveFeedBaseUrl(parsed, input.url, resolveUrlFn)),
+      undefined,
+      'resolveUrlFn',
+      undefined,
+    )
+  }
   const feedSiteUrl = getFeedSiteUrl(parsed)
+  // A platform feed that names no site can name its author's page there. An author page anywhere
+  // else, such as a social profile in a self-hosted feed, is not the site of the feed.
   const resolvedSiteUrl = feedSiteUrl
-    ? attempt(
-        () => {
-          const baseUrl = resolveFeedBaseUrl(parsed, input.url, resolveUrlFn)
-
-          return resolveUrlFn(feedSiteUrl, baseUrl)
-        },
-        undefined,
-        'resolveUrlFn',
-        undefined,
-      )
-    : undefined
+    ? resolveLink(feedSiteUrl)
+    : getFeedAuthorUrls(parsed)
+        .map(resolveLink)
+        .filter(isPresent)
+        .find((authorUrl) => platform?.pages.readUrl(matchUrl(authorUrl)))
   // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the resolveUrlFn this public function takes, typed as a plain string.
   const siteUrl = resolvedSiteUrl ? parseUrl(resolvedSiteUrl) : undefined
 
@@ -171,34 +175,15 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
     siteUrl.hash = ''
   }
 
-  if (siteUrl && inputUrl) {
-    const operatorSite = operatorSites.find(({ platform, hosts, feedSuffixRegex }) => {
-      return (
-        isHostOf(siteUrl, hosts) &&
-        platform.isOwnHost(input.url) &&
-        feedSuffixRegex.test(inputUrl.pathname)
-      )
-    })
-
-    if (operatorSite) {
-      inputUrl.pathname = inputUrl.pathname.replace(operatorSite.feedSuffixRegex, '')
-
-      return inputUrl.href
-    }
-
-    const isFrontPage = siteUrl.pathname === '/' && !siteUrl.search
-    const frontPagePlatform = frontPagePlatforms.find(({ platform }) => {
-      return isFrontPage && platform.isOwnHost(siteUrl.href)
-    })
-    const feedPageUrl = frontPagePlatform?.getPageUrl(input.url)
-
-    if (feedPageUrl) {
-      return feedPageUrl
-    }
-  }
-
-  const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
   const inputMatchUrl = matchUrl(inputUrl?.href)
+  const ownPageUrl =
+    siteUrl && isPlaceholderSite(platform, siteUrl.href, matchUrl)
+      ? platform?.pages.getMainUrl(feedMatchUrl)
+      : undefined
+
+  if (ownPageUrl && matchUrl(ownPageUrl) !== inputMatchUrl) {
+    return ownPageUrl
+  }
 
   if (siteUrl && matchUrl(siteUrl.href) !== inputMatchUrl) {
     return siteUrl.href

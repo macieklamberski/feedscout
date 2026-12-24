@@ -2054,8 +2054,8 @@ describe('defaultResolveSiteUrlFn', () => {
     ['https://gist.github.com/defunkt.atom', 'https://gist.github.com/defunkt'],
     ['https://gist.github.com/defunkt.atom/', 'https://gist.github.com/defunkt'],
     ['https://gist.github.com/defunkt/starred.atom', 'https://gist.github.com/defunkt/starred'],
-    ['https://gist.github.com/defunkt/forked.atom', 'https://gist.github.com/defunkt/forked'],
-    ['https://gist.github.com/defunkt/public.atom', 'https://gist.github.com/defunkt/public'],
+    ['https://gist.github.com/defunkt/forked.atom', 'https://gist.github.com/defunkt/forks'],
+    ['https://gist.github.com/defunkt/public.atom', 'https://gist.github.com/defunkt'],
   ]
 
   it.each(gistFeedPages)(
@@ -2091,7 +2091,42 @@ describe('defaultResolveSiteUrlFn', () => {
   })
 
   const frontPageFeeds: Array<[string, string, string]> = [
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=by:yuumei+sort:time+meta:all',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei/favourites',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei/1195411',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei/favourites',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?q=gallery:yuumei+sort:time',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei',
+    ],
     ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:landscape',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/tag/landscape',
+    ],
+    [
+      'https://lobste.rs/domains/github.com.rss',
+      'https://lobste.rs/',
+      'https://lobste.rs/domains/github.com',
+    ],
+    [
+      'https://sourceforge.net/p/lzmautils/news/feed.rss',
+      'http://www.sourceforge.net',
+      'https://sourceforge.net/p/lzmautils/news',
+    ],
     [
       'https://sourceforge.net/projects/filezilla/rss',
       'https://sourceforge.net/',
@@ -2117,23 +2152,6 @@ describe('defaultResolveSiteUrlFn', () => {
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
     },
   )
-
-  it('should keep the front page of a Lobsters feed that belongs to no user', () => {
-    const value = {
-      url: 'https://lobste.rs/domains/github.com.rss',
-      content: `
-        <?xml version="1.0" encoding="UTF-8"?>
-        <rss version="2.0">
-          <channel>
-            <link>https://lobste.rs/</link>
-          </channel>
-        </rss>
-      `,
-    }
-    const expected = 'https://lobste.rs/'
-
-    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
-  })
 
   it('should keep the front page of a SourceForge feed that names no project', () => {
     const value = {
@@ -2165,6 +2183,154 @@ describe('defaultResolveSiteUrlFn', () => {
       `,
     }
     const expected = 'https://sourceforge.net/p/lzmautils/discussion/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  const authorPageFeeds: Array<[string, string]> = [
+    [
+      'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      'https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw',
+    ],
+    ['https://feed.cnblogs.com/blog/u/118754/rss/', 'https://www.cnblogs.com/vamei/'],
+  ]
+
+  it.each(authorPageFeeds)(
+    'should return the author page of %s, which has no site link',
+    (url, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <author>
+              <uri>${expected}</uri>
+            </author>
+          </feed>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should fall back to origin for an RSS feed that names no site', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <title>Example</title>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should prefer the site link of a platform feed over its author page', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?user=LinusTechTips',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" href="https://www.youtube.com/user/LinusTechTips"/>
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com/user/LinusTechTips'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should return the first author page that is on the platform', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/</uri>
+          </author>
+          <author>
+            <uri>https://www.cnblogs.com/vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.cnblogs.com/vamei/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should resolve a relative author page against the xml:base of the feed', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://www.cnblogs.com/">
+          <author>
+            <uri>vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.cnblogs.com/vamei/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when resolveUrlFn refuses the author page', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://www.cnblogs.com/vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const refuseUrlFn: ResolveUrlFn = () => undefined
+    const expected = 'https://feed.cnblogs.com'
+
+    expect(defaultResolveSiteUrlFn(value, refuseUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a self-hosted feed names an author page on a platform', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a platform feed names an author page elsewhere', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/about</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com'
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
@@ -2231,6 +2397,70 @@ describe('defaultResolveSiteUrlFn', () => {
       const expected = 'https://example.com/blog?lang=en'
 
       expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return parseUrl(url)?.searchParams.get('to') ?? url
+    }
+
+    it('should return the page of a platform feed it reads out of a wrapper', () => {
+      const value = {
+        url: 'https://example.org/go?to=https://lobste.rs/~alice/stories.rss',
+        content: content.replace(
+          'https://example.com/feed',
+          'https://example.org/go?to=https://lobste.rs/',
+        ),
+      }
+      const expected = 'https://lobste.rs/~alice'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, unwrapUrlFn)).toBe(expected)
+    })
+
+    it('should compare the match forms of a front page', () => {
+      const moveBlogFn: MatchUrlFn = (url) => {
+        return url.replace('github.blog', 'blog.example.com')
+      }
+      const value = {
+        url: 'https://gist.github.com/defunkt.atom',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <link rel="alternate" href="https://github.blog/"/>
+          </feed>
+        `,
+      }
+      const expected = 'https://gist.github.com/defunkt'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, moveBlogFn)).toBe(expected)
+    })
+
+    it('should return the author page it reads out of a wrapper as written', () => {
+      const value = {
+        url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <author>
+              <uri>https://example.org/go?to=https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+            </author>
+          </feed>
+        `,
+      }
+      const expected =
+        'https://example.org/go?to=https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, unwrapUrlFn)).toBe(expected)
+    })
+
+    it('should keep the site link when the page of the feed matches the feed URL', () => {
+      const value = {
+        url: 'https://gist.github.com/defunkt.atom',
+        content: content.replace('https://example.com/feed', 'https://github.blog/'),
+      }
+      const stripAtomUrlFn: MatchUrlFn = (url) => {
+        return url.replace('.atom', '')
+      }
+      const expected = 'https://github.blog/'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, stripAtomUrlFn)).toBe(expected)
     })
 
     it('should compare the URLs as they are without one', () => {

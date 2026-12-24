@@ -18,7 +18,8 @@ const createResponse = (thumbnail: unknown): string => {
   return JSON.stringify({ data: { user: { profile: { thumbnail } } } })
 }
 
-const apiUrl = 'https://v2.velog.io/graphql?query={user(username:%22alice%22){profile{thumbnail}}}'
+const apiUrl =
+  'https://v3.velog.io/graphql?query={user(input:{username:%22alice%22}){profile{thumbnail}}}'
 
 const ref: DiscoverRef = {
   platform: 'velog',
@@ -245,7 +246,7 @@ describe('velogEnricher', () => {
   it('should reject when the response is not 2xx', () => {
     const throwing = () => velogEnricher(ref, createContext({}))
     const expected =
-      'Unexpected status 404 from https://v2.velog.io/graphql?query={user(username:%22alice%22){profile{thumbnail}}}'
+      'Unexpected status 404 from https://v3.velog.io/graphql?query={user(input:{username:%22alice%22}){profile{thumbnail}}}'
 
     expect(throwing()).rejects.toThrow(expected)
   })

@@ -12,6 +12,7 @@ import {
   isRelation,
   isString,
   isThenable,
+  type NormalizeOptions,
   parseUrl,
 } from 'trousse'
 import { defaultPlatforms } from 'urlatlas'
@@ -32,6 +33,19 @@ import type { FeedMethodData } from '../uris/feed/types.js'
 import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
+
+// The same page answers under https, with www, with a trailing slash, without the fragment and
+// with the query reordered.
+export const samePageOptions: NormalizeOptions = {
+  stripScheme: true,
+  stripWww: true,
+  stripTrailingSlash: true,
+  stripFragment: true,
+  sortQueryParams: true,
+  stripEmptyQuery: true,
+  stripAuthentication: true,
+  normalizeEncoding: true,
+}
 
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
 // main URL and the old host is never fetched. A page table reads the platform's feed URLs too,

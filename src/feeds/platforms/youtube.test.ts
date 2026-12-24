@@ -114,16 +114,10 @@ describe('youtubeHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should encode the playlist id in the feed URL', () => {
+    it('should return nothing for a playlist id that holds another parameter', () => {
       const value = 'https://www.youtube.com/playlist?list=PL1%26x%3D2'
-      const expected = [
-        {
-          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL1%26x=2',
-          hint: { key: 'youtube:playlist', label: 'Playlist' },
-        },
-      ]
 
-      expect(youtubeHandler.resolve(value)).toEqual(expected)
+      expect(youtubeHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return empty array for a URL outside YouTube', () => {

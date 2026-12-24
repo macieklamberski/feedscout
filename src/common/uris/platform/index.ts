@@ -1,13 +1,6 @@
-import {
-  type ComposedUrlHooks,
-  isPresent,
-  type NormalizeOptions,
-  normalizeUrl,
-  parseMatchedUrl,
-  stripWww,
-} from 'trousse'
+import { type ComposedUrlHooks, isPresent, normalizeUrl, parseMatchedUrl, stripWww } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
-import { reportError } from '../../discover/utils.js'
+import { reportError, samePageOptions } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
   DiscoverOnErrorFn,
@@ -27,19 +20,6 @@ import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 // The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
 // against since match output only recognizes.
 type PlatformPage = Omit<DiscoverInputObject, 'status'> & { linkBaseUrl: string }
-
-// The same page answers under https, with www, with a trailing slash, without the fragment and
-// with the query reordered.
-const samePageOptions: NormalizeOptions = {
-  stripScheme: true,
-  stripWww: true,
-  stripTrailingSlash: true,
-  stripFragment: true,
-  sortQueryParams: true,
-  stripEmptyQuery: true,
-  stripAuthentication: true,
-  normalizeEncoding: true,
-}
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   try {
