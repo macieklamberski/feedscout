@@ -113,7 +113,7 @@ export const flickrHandler: PlatformHandler = {
       ]
     }
 
-    // Tag page: /photos/tags/{tag}
+    // Tag page: /photos/tags/{tag}.
     if (page.key === 'tag') {
       const values = { tags: page.values.tags }
 
@@ -141,7 +141,7 @@ export const flickrHandler: PlatformHandler = {
 
     const params = { id }
 
-    // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss
+    // Group pool or discussion: /groups/{nsid}, /groups/{nsid}/pool, /groups/{nsid}/discuss.
     if (page.key === 'group-discuss') {
       return [
         feeds.getFeedEntry('group-discuss', { values: params, format: 'atom' }),
