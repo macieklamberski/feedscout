@@ -15,6 +15,7 @@ import {
   type ReadLinkFn,
   readBaseUrl,
   readLinkAttribute,
+  trailingSlashRegex,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -26,7 +27,6 @@ export type PlonePage =
 
 const portalTypeRegex = /^portaltype-/
 const errorTemplateRegex = /^template-(?:default_)?error_message/
-const trailingSlashRegex = /\/$/
 
 // Content types that hold no items, so Plone serves no syndication feed for them.
 const itemPortalTypes = [

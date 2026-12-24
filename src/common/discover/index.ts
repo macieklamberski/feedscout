@@ -60,8 +60,8 @@ const runDiscover = async <TValid>(
     acceptHeader,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
-    concurrency = 3,
-    maxUris = 50,
+    concurrency,
+    maxUris,
     includeInvalid = false,
     onProgress,
     onStep,
@@ -117,12 +117,7 @@ const runDiscover = async <TValid>(
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
-      const result = await extractFn({
-        url: sourceInput.url,
-        content: sourceInput.content,
-        headers: sourceInput.headers,
-        status: sourceInput.status,
-      })
+      const result = await extractFn({ ...sourceInput, content: sourceInput.content })
 
       if (result.isValid) {
         return [result]
@@ -212,14 +207,12 @@ const runDiscover = async <TValid>(
   // Step 4: Normalize and deduplicate URIs per method group, deduping across groups.
   const seen = new Set<string>()
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
-  const readPageUrls = new Set(
-    [
-      sourceInput.content ? sourceInput.url : undefined,
-      siteInput?.content ? siteInput.url : undefined,
-    ]
-      .filter((url) => url !== undefined)
-      .map((url) => stripHash(hooks.unrepaired.matchUrl(url))),
-  )
+  const readPageUrls = [
+    sourceInput.content ? sourceInput.url : undefined,
+    siteInput?.content ? siteInput.url : undefined,
+  ]
+    .filter((url) => url !== undefined)
+    .map((url) => stripHash(hooks.unrepaired.matchUrl(url)))
   const methodGroups: Array<{
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks

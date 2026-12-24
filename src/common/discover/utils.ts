@@ -126,21 +126,35 @@ export const normalizeInput = async (
   return { url }
 }
 
-// An Atom link with no rel is an alternate link.
-// See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
-const getLinkOfType = (links: Array<Atom.Link<string>> | undefined, rel: string) => {
-  return links?.find((link) => isRelation(link.rel ?? 'alternate', rel))
-}
-
-export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
+// The links an Atom feed carries as its own, and an RSS or RDF feed through the Atom namespace.
+export const getFeedLinks = (parsed: FeedMethodData): Array<Atom.Link<string>> | undefined => {
   const { format, feed } = parsed
 
   switch (format) {
     case 'rss':
     case 'rdf':
-      return getLinkOfType(feed.atom?.links, 'alternate')?.href ?? feed.link
+      return feed.atom?.links
     case 'atom':
-      return getLinkOfType(feed.links, 'alternate')?.href
+      return feed.links
+    case 'json':
+      return
+  }
+}
+
+export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
+  const { format, feed } = parsed
+  // An Atom link with no rel is an alternate link.
+  // See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
+  const link = getFeedLinks(parsed)?.find((link) => {
+    return isRelation(link.rel ?? 'alternate', 'alternate')
+  })
+
+  switch (format) {
+    case 'rss':
+    case 'rdf':
+      return link?.href ?? feed.link
+    case 'atom':
+      return link?.href
     case 'json':
       return feed.home_page_url
   }
@@ -263,11 +277,11 @@ export const stripHash = (url: string): string => {
 // Drops the alternatives that point at a page already read. An entry left with none is dropped.
 export const omitReadPages = (
   entry: DiscoverUriEntry,
-  readPageUrls: Set<string>,
+  readPageUrls: Array<string>,
   readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
-  const unread = uris.filter((uri) => !readPageUrls.has(stripHash(readMatchUrl(uri))))
+  const unread = uris.filter((uri) => !readPageUrls.includes(stripHash(readMatchUrl(uri))))
 
   if (unread.length === 0) {
     return

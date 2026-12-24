@@ -4,12 +4,11 @@ import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/plat
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
-  findElement,
+  findScriptUrl,
   getCookieNames,
   getReadLink,
   hasMarker,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -36,13 +35,7 @@ const getScriptSrc = (
   srcRegex: RegExp,
   readLink: ReadLinkFn,
 ): ResolvedUrl | undefined => {
-  const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' && srcRegex.test(readLinkAttribute(element, 'src', readLink) ?? '')
-    )
-  })
-
-  return readLinkAttribute(script, 'src', readLink)
+  return findScriptUrl(content, readLink, (url) => srcRegex.test(url))
 }
 
 export const isVbulletinHtml = (
