@@ -117,7 +117,12 @@ const runDiscover = async <TValid>(
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
-      const result = await extractFn({ ...sourceInput, content: sourceInput.content })
+      const result = await extractFn({
+        url: sourceInput.url,
+        content: sourceInput.content,
+        headers: sourceInput.headers,
+        status: sourceInput.status,
+      })
 
       if (result.isValid) {
         return [result]
