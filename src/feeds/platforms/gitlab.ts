@@ -43,7 +43,8 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
     return { kind: 'namespace', namespace: page.values.namespace }
   }
 
-  if (page.key === 'platform') {
+  // A key with neither a namespace nor a project, such as `platform`, names no page with feeds.
+  if (page.key !== 'project' && page.key !== 'branch') {
     return
   }
 
