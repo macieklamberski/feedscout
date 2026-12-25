@@ -344,7 +344,7 @@ export const anchorPathSegments = [
   // A file extension only feeds use. `.rdf` is left out, as it mostly holds linked data.
   /\.(rss|atom)$/i,
   // A server script named for the feed it writes, such as `RSS.ashx` or `syndication.axd`.
-  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|jsp|php\d?|pl)$/i,
+  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|php)$/i,
 ]
 
 // A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links open an
