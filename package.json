@@ -24,6 +24,9 @@
     "feed-locator"
   ],
   "type": "module",
+  "bin": {
+    "feedscout": "bin/feedscout.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
@@ -56,7 +59,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "engines": {
     "node": ">=22"
@@ -66,7 +70,7 @@
   ],
   "scripts": {
     "prepare": "lefthook install",
-    "build": "tsdown --entry.index src/exports/index.ts --entry.feeds src/exports/feeds.ts --entry.blogrolls src/exports/blogrolls.ts --entry.favicons src/exports/favicons.ts --entry.hubs src/exports/hubs.ts --entry.methods src/exports/methods.ts --entry.platform src/exports/platform.ts --format esm --dts --clean --unbundle --root src",
+    "build": "tsdown --entry.index src/exports/index.ts --entry.feeds src/exports/feeds.ts --entry.blogrolls src/exports/blogrolls.ts --entry.favicons src/exports/favicons.ts --entry.hubs src/exports/hubs.ts --entry.methods src/exports/methods.ts --entry.platform src/exports/platform.ts --entry.cli src/exports/cli.ts --format esm --dts --clean --unbundle --root src",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs"
   },
