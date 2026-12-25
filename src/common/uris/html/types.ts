@@ -14,6 +14,8 @@ export type HtmlMethodOptions = {
   // Matched against anchorLabels, on the anchor and on every element inside it. An icon-only link
   // has no other signal, as Framer's `<div data-framer-name="RSS Icon">`.
   anchorAttributes?: Array<string>
+  // Matched against the alt text of an image inside an anchor, the only signal of a plain feed icon.
+  anchorImageLabels?: Array<Pattern>
 }
 
 export type HtmlMethodContext = {

@@ -107,6 +107,20 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+### Anchor Image Labels
+
+Specify patterns to match in the `alt` text of an image inside an anchor. This finds a feed icon that carries its label nowhere else, as in `<a href="/export"><img src="icon.png" alt="RSS"></a>`:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    html: {
+      anchorImageLabels: [/\b(rss|atom)\b/],
+    },
+  },
+})
+```
+
 ### Anchor Path Segments
 
 Specify patterns to match against the pathname of anchor `href` attributes. Only the pathname is checked, so a feed path inside a query string does not count:
@@ -115,7 +129,7 @@ Specify patterns to match against the pathname of anchor `href` attributes. Only
 const feeds = await discoverFeeds(url, {
   methods: {
     html: {
-      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//],
+      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//, /\.(rss|atom)$/],
     },
   },
 })
@@ -143,13 +157,14 @@ You can import the default HTML options:
 import { defaultHtmlOptions } from 'feedscout/feeds'
 ```
 
-The defaults include comprehensive anchor URIs and common feed-related labels. You can also import individual pieces:
+The defaults include comprehensive anchor URIs and common feed-related labels. They also match a link to a `.rss` or `.atom` file, to a script named for its feed such as `/rss.php`, and to a `feeds.` subdomain such as `feeds.example.com/news`. You can also import individual pieces:
 
 ```typescript
 import {
   linkSelectors,
   anchorLabels,
   anchorAttributes,
+  anchorImageLabels,
   anchorPathSegments,
   urisComprehensive,
   ignoredUris,

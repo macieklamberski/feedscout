@@ -1,7 +1,7 @@
 import type { Atom } from 'feedsmith'
 import { parseFeed } from 'feedsmith'
 import { isNonEmptyString, isRelation } from 'trousse'
-import { resolveFeedBaseUrl } from '../../common/discover/utils.js'
+import { getFeedLinks, resolveFeedBaseUrl } from '../../common/discover/utils.js'
 import type { ResolveUrlFn } from '../../common/types.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
@@ -35,8 +35,7 @@ export const discoverHubsFromFeed = (
       return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
     }
 
-    // Get links array based on format.
-    const links = format === 'atom' ? feed.links : feed.atom?.links
+    const links = getFeedLinks(parsed)
     const hubUris = getLinksWithRel(links, 'hub')
 
     if (hubUris.length > 0) {

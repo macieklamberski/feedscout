@@ -60,8 +60,8 @@ const runDiscover = async <TValid>(
     acceptHeader,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
-    concurrency = 3,
-    maxUris = 50,
+    concurrency,
+    maxUris,
     includeInvalid = false,
     onProgress,
     onStep,
@@ -205,14 +205,12 @@ const runDiscover = async <TValid>(
 
   const seen = new Set<string>()
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
-  const readPageUrls = new Set(
-    [
-      sourceInput.content ? sourceInput.url : undefined,
-      siteInput?.content ? siteInput.url : undefined,
-    ]
-      .filter((url) => url !== undefined)
-      .map((url) => stripHash(hooks.unrepaired.matchUrl(url))),
-  )
+  const readPageUrls = [
+    sourceInput.content ? sourceInput.url : undefined,
+    siteInput?.content ? siteInput.url : undefined,
+  ]
+    .filter((url) => url !== undefined)
+    .map((url) => stripHash(hooks.unrepaired.matchUrl(url)))
   const methodGroups: Array<{
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks

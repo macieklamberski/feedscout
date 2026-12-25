@@ -5,8 +5,6 @@ import type { HeadersMethodOptions } from './uris/headers/types.js'
 import type { HtmlMethodOptions } from './uris/html/types.js'
 import type { PlatformMethodOptions } from './uris/platform/types.js'
 
-export type Pattern = string | RegExp
-
 export type UriEntry = string | Array<string>
 
 export type DiscoverUriHint = {
@@ -33,7 +31,7 @@ export type LinkSelector = {
   types?: Array<string>
 }
 
-export type { MatchUrlFn, RepairUrlFn, ResolveUrlFn } from 'trousse'
+export type { MatchUrlFn, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
 
 /** @deprecated Use `RepairUrlFn`. Removed in 4.0.0. */
 export type DiscoverRepairUrlFn = RepairUrlFn

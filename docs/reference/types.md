@@ -187,7 +187,7 @@ type BlogrollResult = {
 Valid favicon results carry no extra properties yet:
 
 ```typescript
-type FaviconResult = {}
+type FaviconResult = object
 ```
 
 ### DiscoverRef
@@ -487,6 +487,7 @@ type HtmlMethodOptions = {
   anchorIgnoredUris: Array<Pattern>
   anchorLabels: Array<Pattern>
   anchorAttributes?: Array<string>
+  anchorImageLabels?: Array<Pattern>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
 }

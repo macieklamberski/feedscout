@@ -331,19 +331,36 @@ export const linkSelectors: Array<LinkSelector> = [
   { rel: 'feed' },
 ]
 
-export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
+export const anchorPathSegments = [
+  /\/rss\//i,
+  /\/atom\//i,
+  /\/feed\//i,
+  // A file extension only feeds use. `.rdf` is left out, as it mostly holds linked data.
+  /\.(rss|atom)$/i,
+  // A server script named for the feed it writes, such as `RSS.ashx` or `syndication.axd`.
+  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|php)$/i,
+]
+
+// A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links open an
+// article under `/~r/`, `/_/` or WordPress's `/1.0/`, so the path has to start with a letter.
+const feedHostRegex = /^(https?:)?\/\/feeds\.[^/?#.]+(\.[^/?#.]+)+\/[a-z]/i
 
 // Framer names its feed icon layer in `data-framer-name`. `class` would match too much, since a
 // label matches as a substring: "feed" in "feedback", "atom" in "atomic".
 export const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 
+// Labels matched against the alt text of an image inside an anchor. An alt text describes a picture
+// more often than a feed icon, so only the whole words count.
+export const anchorImageLabels = [/\b(rss|atom)\b/]
+
 export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   linkSelectors,
-  anchorUris: urisComprehensive.flat(),
+  anchorUris: [...urisComprehensive.flat(), feedHostRegex],
   anchorPathSegments,
   anchorIgnoredUris: ignoredUris,
   anchorLabels,
   anchorAttributes,
+  anchorImageLabels,
 }
 
 export const defaultHeadersOptions: Omit<HeadersMethodOptions, 'baseUrl'> = {
