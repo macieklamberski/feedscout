@@ -3,6 +3,21 @@ import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { flickrHandler } from './flickr.js'
 
 const feedsBase = 'https://www.flickr.com/services/feeds'
+const memberHtml = `
+  <script>
+    modelExport: {"photo-models":[{"data":{"ownerNsid":"12345678@N00","faveCount":161}}],
+    "person-relationship-models":[{"data":{"pathAlias":"alice","id":"87654321@N07"}}]}
+  </script>
+`
+const albumHtml = `
+  <link rel="canonical" href="https://www.flickr.com/photos/alice/albums/72157625096855580/">
+  <link rel="alternate" type="application/atom+xml" href="/services/feeds/photoset.gne?nsid&#x3D;87654321@N07&amp;set&#x3D;72157625096855580&amp;lang&#x3D;en-us&amp;format&#x3D;atom">
+  <a href="/photos/12345678@N00/">Bob</a>
+`
+const groupHtml = `
+  <link rel="alternate" type="application/atom+xml" href="https://www.flickr.com/services/feeds/groups_discuss.gne?id=16978849@N00&amp;lang=en-us&amp;format=atom">
+  <a href="/photos/12345678@N00/">Bob</a>
+`
 
 describe('flickrHandler', () => {
   describe('match', () => {
@@ -19,6 +34,24 @@ describe('flickrHandler', () => {
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(flickrHandler.match(url)).toBe(expected)
+    })
+
+    it('should return true for a member alias whose page names the NSID', () => {
+      const value = 'https://www.flickr.com/people/alice/'
+
+      expect(flickrHandler.match(value, { content: memberHtml })).toBe(true)
+    })
+
+    it('should return true for a group alias whose page names the NSID', () => {
+      const value = 'https://www.flickr.com/groups/blackandwhite/'
+
+      expect(flickrHandler.match(value, { content: groupHtml })).toBe(true)
+    })
+
+    it('should return false for an alias whose page names only another member', () => {
+      const value = 'https://www.flickr.com/people/carol/'
+
+      expect(flickrHandler.match(value, { content: memberHtml })).toBe(false)
     })
   })
 
@@ -117,6 +150,50 @@ describe('flickrHandler', () => {
       ]
 
       expect(flickrHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should build the photostream feed from the NSID beside the alias', async () => {
+      const value = 'https://www.flickr.com/people/alice/'
+      const expected: DiscoverUriEntry = {
+        uri: `${feedsBase}/photos_public.gne?id=87654321@N07`,
+        hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
+      }
+      const [photosFeed] = await flickrHandler.resolve(value, { content: memberHtml })
+
+      expect(photosFeed).toEqual(expected)
+    })
+
+    it('should match an alias the url writes in another case', async () => {
+      const value = 'https://www.flickr.com/photos/Alice/'
+      const expected: DiscoverUriEntry = {
+        uri: `${feedsBase}/photos_public.gne?id=87654321@N07`,
+        hint: { key: 'flickr:photos', label: 'Photostream', format: 'atom' },
+      }
+      const [photosFeed] = await flickrHandler.resolve(value, { content: memberHtml })
+
+      expect(photosFeed).toEqual(expected)
+    })
+
+    it('should build the album feed from the NSID of the feed the page links', async () => {
+      const value = 'https://www.flickr.com/photos/alice/albums/72157625096855580/'
+      const expected: DiscoverUriEntry = {
+        uri: `${feedsBase}/photoset.gne?nsid=87654321@N07&set=72157625096855580`,
+        hint: { key: 'flickr:photoset', label: 'Album', format: 'atom' },
+      }
+      const [albumFeed] = await flickrHandler.resolve(value, { content: albumHtml })
+
+      expect(albumFeed).toEqual(expected)
+    })
+
+    it('should build the group feeds from the NSID of the feed the page links', async () => {
+      const value = 'https://www.flickr.com/groups/blackandwhite/'
+      const expected: DiscoverUriEntry = {
+        uri: `${feedsBase}/groups_pool.gne?id=16978849@N00`,
+        hint: { key: 'flickr:group-pool', label: 'Group pool', format: 'atom' },
+      }
+      const [poolFeed] = await flickrHandler.resolve(value, { content: groupHtml })
+
+      expect(poolFeed).toEqual(expected)
     })
 
     it('should return photostream feed for an NSID photostream page', () => {
