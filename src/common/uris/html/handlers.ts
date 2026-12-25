@@ -86,6 +86,14 @@ export const handleOpenTag = (
       }
     }
   }
+
+  if (
+    context.currentAnchor.href &&
+    name === 'img' &&
+    includesAnyOf(attribs.alt, context.options.anchorImageLabels ?? [])
+  ) {
+    context.discoveredUris.add(context.currentAnchor.href)
+  }
 }
 
 export const handleText = (context: HtmlMethodContext, text: string): void => {

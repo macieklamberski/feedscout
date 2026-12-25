@@ -77,6 +77,32 @@ describe('defaultHtmlOptions matches feed path segments in the pathname only', (
   })
 })
 
+describe('defaultHtmlOptions reads the alt text of an image in a link', () => {
+  const feedLabels = ['RSS', 'Atom feed', 'Subscribe to our rss-feed']
+  const otherLabels = ['Karin Persson', 'Anatomy chart', 'Newsfeed', '']
+
+  it.each(feedLabels)('should discover a link whose image says "%s"', (alt) => {
+    const value = `<a href="https://example.com/export"><img src="/icon.png" alt="${alt}"></a>`
+    const expected = ['https://example.com/export']
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it.each(otherLabels)('should ignore a link whose image says "%s"', (alt) => {
+    const value = `<a href="https://example.com/export"><img src="/icon.png" alt="${alt}"></a>`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it('should ignore an image after the link has closed', () => {
+    const value = '<a href="https://example.com/about">About</a><img src="/icon.png" alt="RSS">'
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+})
+
 describe('defaultHtmlOptions does not treat "subscribe" alone as a feed label', () => {
   it('should ignore a "Subscribe" link to a podcast app or newsletter', () => {
     const value = '<a href="https://video.example.org/c/example">Subscribe</a>'

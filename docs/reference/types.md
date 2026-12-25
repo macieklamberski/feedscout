@@ -487,6 +487,7 @@ type HtmlMethodOptions = {
   anchorIgnoredUris: Array<Pattern>
   anchorLabels: Array<Pattern>
   anchorAttributes?: Array<string>
+  anchorImageLabels?: Array<Pattern>
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
 }
