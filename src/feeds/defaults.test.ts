@@ -92,3 +92,72 @@ describe('defaultHtmlOptions does not treat "subscribe" alone as a feed label', 
     expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
   })
 })
+
+describe('defaultHtmlOptions reads a feed link by the file its path names', () => {
+  const feedFiles = [
+    'https://example.com/services/contentfeed.news.landing.rss',
+    'https://example.com/categories/modeling.atom',
+    'https://example.com/projects/news.atom?key=abc123',
+    'https://example.com/RSS.ashx?c=BoardMinutes',
+    'https://example.com/syndication.axd',
+    'https://example.com/forum/feed.php?f=12',
+    'https://example.com/rss2.aspx',
+  ]
+  const otherFiles = [
+    'https://example.com/rec/conf/example.rdf',
+    'https://example.com/feedback.php',
+    'https://example.com/articles/enterprise_rss.php',
+    'https://example.com/download?file=news.rss',
+    'https://example.com/news.rss.html',
+  ]
+
+  it.each(feedFiles)('should discover %s', (href) => {
+    const value = `<a href="${href}">Politics</a>`
+    const expected = [href]
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it.each(otherFiles)('should ignore %s', (href) => {
+    const value = `<a href="${href}">Politics</a>`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+})
+
+describe('defaultHtmlOptions reads a feed link by its feeds subdomain', () => {
+  const feedHosts = [
+    'http://feeds.feedburner.com/ExampleBlog',
+    'https://feeds.acast.com/public/shows/example-show',
+    'https://feeds.example.co.uk/news',
+  ]
+  const otherHosts = [
+    'http://feeds.feedburner.com/~r/ExampleBlog/~3/abc123/',
+    'https://feeds.feedblitz.com/_/19/713282026/example',
+    'https://feeds.example.com/',
+    'https://feeds.example/pricing',
+    'https://example.com/go/feeds.example.com/news',
+  ]
+
+  it.each(feedHosts)('should discover %s', (href) => {
+    const value = `<a href="${href}">Follow</a>`
+    const expected = [href]
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it('should discover a feeds subdomain written without a scheme', () => {
+    const value = '<a href="//feeds.example.com/news">Follow</a>'
+    const expected = ['https://feeds.example.com/news']
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it.each(otherHosts)('should ignore %s', (href) => {
+    const value = `<a href="${href}">Follow</a>`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+})

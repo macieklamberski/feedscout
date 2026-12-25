@@ -115,7 +115,7 @@ Specify patterns to match against the pathname of anchor `href` attributes. Only
 const feeds = await discoverFeeds(url, {
   methods: {
     html: {
-      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//],
+      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//, /\.(rss|atom)$/],
     },
   },
 })
@@ -143,7 +143,7 @@ You can import the default HTML options:
 import { defaultHtmlOptions } from 'feedscout/feeds'
 ```
 
-The defaults include comprehensive anchor URIs and common feed-related labels. You can also import individual pieces:
+The defaults include comprehensive anchor URIs and common feed-related labels. They also match a link to a `.rss` or `.atom` file, to a script named for its feed such as `/rss.php`, and to a `feeds.` subdomain such as `feeds.example.com/news`. You can also import individual pieces:
 
 ```typescript
 import {
