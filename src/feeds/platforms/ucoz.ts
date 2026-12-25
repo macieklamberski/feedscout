@@ -36,11 +36,14 @@ export const parseUcozUrl = (url: string): UcozUrl | undefined => {
     return { kind: 'forumSection', sectionId: page.values.sectionId }
   }
 
-  if (page.key === 'home' || page.key === 'site') {
+  const feed = ucoz.feeds.rows.find((row) => row.key === page.key)
+
+  // Building a key the feed table does not hold throws, so a page without a feed reads as the home.
+  if (!feed || feed.key === 'forum-section') {
     return { kind: 'home' }
   }
 
-  return { kind: 'module', module: page.key }
+  return { kind: 'module', module: feed.key }
 }
 
 export const ucozHandler: PlatformHandler = {

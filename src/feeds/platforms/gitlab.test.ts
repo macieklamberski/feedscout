@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { gitlab } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import type { GitlabUrl } from './gitlab.js'
 import { gitlabHandler, isGitlabHeaders, isGitlabHtml, parseGitlabUrl } from './gitlab.js'
+
+type GitlabPage = ReturnType<typeof gitlab.pages.readUrl>
 
 const selfHostedHtml = `
   <html>
@@ -14,6 +17,10 @@ const selfHostedHtml = `
 `
 const siteNameHtml = '<html><head><meta property="og:site_name" content="GitLab"></head></html>'
 const selfHostedHeaders = new Headers({ 'x-gitlab-meta': '{"version":"1"}' })
+
+afterEach(() => {
+  mock.restore()
+})
 
 describe('isGitlabHtml', () => {
   it('should return true for the gon config and the webpack bundles', () => {
@@ -98,6 +105,15 @@ describe('parseGitlabUrl', () => {
 
   it('should return undefined for the homepage', () => {
     expect(parseGitlabUrl('https://gitlab.com/')).toBeUndefined()
+  })
+
+  it('should return undefined for a page key that names no project', () => {
+    const value = 'https://gitlab.com/explore/projects/topics/python'
+    const topicPage: object = { key: 'topic', values: { topic: 'python' } }
+
+    spyOn(gitlab.pages, 'readUrl').mockReturnValue(topicPage as GitlabPage)
+
+    expect(parseGitlabUrl(value)).toBeUndefined()
   })
 })
 
