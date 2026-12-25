@@ -1799,7 +1799,7 @@ Discovers the article feeds of a Webnode site. Detected by the classic editor's 
 
 ### Joomla
 
-Discovers the feed forms of a Joomla list view. Detected by the `Joomla!` generator meta tag or the `joomla-script-options` script every Joomla 3, 4 and 5 page ships.
+Discovers the feed forms of a Joomla list view. Detected by the `Joomla!` generator meta tag, the `joomla-script-options` script every Joomla 3, 4 and 5 page ships, or the `/includes/js/joomla.javascript.js` script Joomla 1.5 loads.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
