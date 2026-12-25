@@ -13,7 +13,7 @@ export const isSportsregionsHtml = (content: string): boolean => {
 }
 
 export const sportsregionsHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     const page = sportsregions.pages.readUrl(url)
 
     if (page && page.key !== 'portal') {
@@ -25,7 +25,7 @@ export const sportsregionsHandler: PlatformHandler = {
       return false
     }
 
-    return hasMarker(content, headers, { html: isSportsregionsHtml }, url)
+    return hasMarker(content, headers, { html: isSportsregionsHtml })
   },
 
   resolve: (url) => {

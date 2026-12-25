@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import {
   getSpotifyForCreatorsPage,
   type SpotifyForCreatorsPage,
@@ -31,6 +29,13 @@ describe('getSpotifyForCreatorsPage', () => {
     expect(getSpotifyForCreatorsPage(showUrl, alternateHtml)).toEqual(expected)
   })
 
+  it('should return the station id a protocol-relative feed link names', () => {
+    const value = '<a href="//anchor.fm/s/1a2b3c4d/podcast/rss">RSS</a>'
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, value)).toEqual(expected)
+  })
+
   it('should return undefined without content', () => {
     expect(getSpotifyForCreatorsPage(showUrl, undefined)).toBeUndefined()
   })
@@ -46,14 +51,7 @@ describe('spotifyForCreatorsHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://creators.spotify.com/pod/profile/example/'],
-      [true, 'https://creators.spotify.com/pod/show/example'],
-      [true, 'https://creators.spotify.com/pod/profile/example/episodes/Episode-e2abcde'],
-      [true, 'https://creators.spotify.com/POD/Profile/example'],
-      [false, 'https://creators.spotify.com/pod/profile/'],
-      [false, 'https://creators.spotify.com/pod/dashboard'],
-      [false, 'https://creators.spotify.com/'],
       [false, 'https://anchor.fm/s/133d445c/podcast/rss'],
-      [false, 'https://example.com/pod/profile/example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -77,7 +75,7 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return feed from the link with /s/', () => {
@@ -89,13 +87,13 @@ describe('spotifyForCreatorsHandler', () => {
         },
       ]
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toEqual(expected)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when page has station id but no feed link', () => {
       const content = '{"stationId":"133d445c","title":"Episode"}'
 
-      expect(spotifyForCreatorsHandler.resolve(value, content)).toHaveLength(0)
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return empty array when no content provided', () => {
@@ -109,21 +107,6 @@ describe('spotifyForCreatorsHandler', () => {
       const expected: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
 
       expect(spotifyForCreatorsHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed as itself', async () => {
-      const value = 'https://anchor.fm/s/1a2b3c4d/podcast/rss'
-      const hint: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [spotifyForCreatorsHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,6 +1,8 @@
+import { execOn } from 'trousse'
 import { ivoox } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
@@ -12,7 +14,11 @@ const partOfSeriesRegex = /"partOfSeries":\{[^{}]*?"(?:url|@id)":"([^"]+)"/
 
 const feeds = withHintLabels(ivoox.feeds)
 
-export const getIvooxPage = (url: string, content: string | undefined): IvooxPage | undefined => {
+export const getIvooxPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): IvooxPage | undefined => {
   const page = ivoox.pages.readUrl(url)
 
   if (!page) {
@@ -23,7 +29,8 @@ export const getIvooxPage = (url: string, content: string | undefined): IvooxPag
     return { kind: 'podcast', podcastId: page.values.podcastId }
   }
 
-  const seriesUrl = content?.match(partOfSeriesRegex)?.[1]
+  const seriesHref = execOn(partOfSeriesRegex, content)?.[1]
+  const seriesUrl = readLink(seriesHref)
   const series = ivoox.pages.readUrl(seriesUrl ?? '')
 
   if (series?.key !== 'podcast') {
@@ -38,8 +45,8 @@ export const ivooxHandler: PlatformHandler = {
     return ivoox.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getIvooxPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getIvooxPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

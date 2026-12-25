@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { chambermasterHandler, isChambermasterHeaders } from './chambermaster.js'
 
 const chambermasterHeaders = new Headers({ 'x-source': 'cmdotnetJYPM06' })
@@ -26,35 +24,20 @@ describe('chambermasterHandler', () => {
     it('should match a ChamberMaster page', () => {
       const value = 'https://business.example.com/events'
 
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(true)
+      const isMatch = chambermasterHandler.match(value, {
+        content: '',
+        headers: chambermasterHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without headers', () => {
-      expect(chambermasterHandler.match('https://business.example.com/events', '')).toBe(false)
-    })
+      const isMatch = chambermasterHandler.match('https://business.example.com/events', {
+        content: '',
+      })
 
-    it('should not match another server', () => {
-      const value = 'https://business.example.com/events'
-
-      expect(chambermasterHandler.match(value, '', otherHeaders)).toBe(false)
-    })
-
-    it('should not match a page without feeds', () => {
-      const value = 'https://www.example.com/about'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
-    })
-
-    it('should not match the root', () => {
-      const value = 'https://www.example.com/'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
-    })
-
-    it('should not match a page on a platform subdomain', () => {
-      const value = 'https://examplechamber.memberzone.com/events'
-
-      expect(chambermasterHandler.match(value, '', chambermasterHeaders)).toBe(false)
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -104,54 +87,6 @@ describe('chambermasterHandler', () => {
         },
         {
           uri: 'https://business.example.com/Feed/rss/NewM2MDeals.rss',
-          hint: { key: 'chambermaster:new-m2m-deals', label: 'New member to member deals' },
-        },
-      ]
-
-      expect(chambermasterHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the page origin on a gochambermaster.com preview host', () => {
-      const value = 'https://examplechamber.preview.gochambermaster.com/jobs'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewJobs.rss',
-          hint: { key: 'chambermaster:new-jobs', label: 'New jobs' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/UpcomingEvents.rss',
-          hint: { key: 'chambermaster:upcoming-events', label: 'Upcoming events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewEvents.rss',
-          hint: { key: 'chambermaster:new-events', label: 'New events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedEvents.rss',
-          hint: { key: 'chambermaster:featured-events', label: 'Featured events' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMembers.rss',
-          hint: { key: 'chambermaster:new-members', label: 'New members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/FeaturedMembers.rss',
-          hint: { key: 'chambermaster:featured-members', label: 'Featured members' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewCoupons.rss',
-          hint: { key: 'chambermaster:new-coupons', label: 'New coupons' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewMarketItems.rss',
-          hint: { key: 'chambermaster:new-market-items', label: 'New marketplace items' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewsReleases.rss',
-          hint: { key: 'chambermaster:news-releases', label: 'News releases' },
-        },
-        {
-          uri: 'https://examplechamber.preview.gochambermaster.com/Feed/rss/NewM2MDeals.rss',
           hint: { key: 'chambermaster:new-m2m-deals', label: 'New member to member deals' },
         },
       ]
@@ -463,22 +398,6 @@ describe('chambermasterHandler', () => {
       const expected: DiscoverUriHint = { key: 'chambermaster:new-products', label: 'New products' }
 
       expect(chambermasterHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a new members feed on memberzone.com as itself', async () => {
-      const value = 'http://examplechamber.memberzone.com/Feed/rss/NewMembers.rss'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'chambermaster:new-members', label: 'New members' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [chambermasterHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

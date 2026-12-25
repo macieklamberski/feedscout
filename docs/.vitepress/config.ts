@@ -78,9 +78,10 @@ export default defineConfig({
       { text: 'Discover Feeds', link: '/feeds' },
       { text: 'Customization', link: '/customization/data-fetching' },
       {
-        text: 'v2.x',
+        text: 'v3.x',
         items: [
-          { text: 'v2.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v3.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v2.x', link: 'https://v2.feedscout.dev', target: '_self' },
           { text: 'v1.x', link: 'https://v1.feedscout.dev', target: '_self' },
         ],
       },
@@ -140,7 +141,10 @@ export default defineConfig({
       },
       {
         text: 'Migration',
-        items: [{ text: 'From 1.x to 2.x', link: '/migration/v1-to-v2' }],
+        items: [
+          { text: 'From 2.x to 3.x', link: '/migration/v2-to-v3' },
+          { text: 'From 1.x to 2.x', link: '/migration/v1-to-v2' },
+        ],
       },
     ],
     search: {

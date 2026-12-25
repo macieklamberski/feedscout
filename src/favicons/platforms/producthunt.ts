@@ -1,6 +1,6 @@
-import { producthunt as producthuntFavicons } from 'urlatlas/favicons'
+import { producthunt as producthuntIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import { type ProducthuntUrl, parseProducthuntUrl } from '../../feeds/platforms/producthunt.js'
 
 const braceRegex = /[{}]/
@@ -22,7 +22,7 @@ const findLogoUuid = (content: string, slug: string): string | undefined => {
     }
 
     const nameEnd = fields.indexOf('"', slugIndex + slugField.length)
-    const logoUuid = fields.slice(nameEnd + 1).match(logoUuidRegex)?.groups?.logoUuid
+    const logoUuid = logoUuidRegex.exec(fields.slice(nameEnd + 1))?.groups?.logoUuid
 
     if (nameEnd !== -1 && logoUuid) {
       return logoUuid
@@ -41,15 +41,19 @@ export const producthuntHandler: PlatformHandler = {
     return handledKinds.includes(parsed.kind)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const parsed = parseProducthuntUrl(url)
 
     if (parsed?.kind === 'topic') {
       // The topic image comes in any shape, and imgix crops it to a square. The topics index and a
       // missing topic carry the generic share image, which reads as a placeholder.
-      const uri = producthuntFavicons.getMainFaviconUrl(
-        getMetaContent(content ?? '', 'og:image') ?? '',
-      )
+      const image = getMetaLink(content ?? '', 'og:image', getReadLink(url, context))
+
+      if (!image || producthuntIcons.readUrl(image)?.row.isPlaceholder) {
+        return []
+      }
+
+      const uri = producthuntIcons.getMainUrl(image)
 
       if (!uri) {
         return []
@@ -63,7 +67,7 @@ export const producthuntHandler: PlatformHandler = {
     }
 
     const logoUuid = findLogoUuid(content, parsed.slug)
-    const uri = producthuntFavicons.getFaviconUrl('icon', { values: { logoUuid } })
+    const uri = producthuntIcons.buildUrl('product', { logoUuid })
 
     if (!uri) {
       return []

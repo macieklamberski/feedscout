@@ -22,30 +22,10 @@ export type ItchioUrl =
 
 type SortValues = { sort?: string }
 
-// The table reads a sort or a section in any case, and the feed is built in the list's spelling.
-const sections = [
-  'tools',
-  'game-assets',
-  'soundtracks',
-  'physical-games',
-  'books',
-  'comics',
-  'misc',
-]
-const sorts = [
-  'newest',
-  'top-rated',
-  'top-sellers',
-  'on-sale',
-  'free',
-  'released',
-  'in-development',
-]
-
 const feeds = withHintLabels(itchio.feeds)
 
 const getSort = (values: SortValues): string | undefined => {
-  return getAnyOf(values.sort, sorts)
+  return getAnyOf(values.sort, itchio.values.sort)
 }
 
 export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
@@ -96,7 +76,7 @@ export const parseItchioUrl = (url: string): ItchioUrl | undefined => {
     // The table checks the section against the same list, so the list always holds it.
     return {
       kind: 'section',
-      section: getAnyOf(page.values.section, sections) ?? page.values.section,
+      section: getAnyOf(page.values.section, itchio.values.section) ?? page.values.section,
     }
   }
 

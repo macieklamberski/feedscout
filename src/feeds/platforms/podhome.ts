@@ -1,8 +1,13 @@
-import { parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf } from 'trousse'
 import { podhome } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElements } from '../../common/utils.js'
+import {
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,7 +19,10 @@ const assetPath = 'cdn.podhome.fm/servesite'
 
 const feeds = withHintLabels(podhome.feeds)
 
-const getPodhomePage = (url: string, content: string | undefined): PodhomePage | undefined => {
+const getPodhomePage = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): PodhomePage | undefined => {
   if (!content?.includes(assetPath)) {
     return
   }
@@ -22,14 +30,14 @@ const getPodhomePage = (url: string, content: string | undefined): PodhomePage |
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
-      Boolean(element.attribs.href)
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+      readLinkAttribute(element, 'href', readLink) !== undefined
     )
   })
   const feedIds: Array<string> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)?.href ?? ''
+    const feedUrl = readLinkAttribute(link, 'href', readLink) ?? ''
     const feedId = podhome.feeds.readUrl(feedUrl)?.values.feedId
 
     if (feedId) {
@@ -45,12 +53,16 @@ const getPodhomePage = (url: string, content: string | undefined): PodhomePage |
 }
 
 export const podhomeHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getPodhomePage(url, content) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getPodhomePage(content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getPodhomePage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPodhomePage(content, getReadLink(url, context))
 
     if (!page) {
       return []

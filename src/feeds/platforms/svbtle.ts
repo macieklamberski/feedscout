@@ -15,14 +15,14 @@ export const isSvbtleHtml = (content: string): boolean => {
 }
 
 export const svbtleHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     // `www.svbtle.com/feed` answers 200 with an HTML page, and `svbtle.com/{user}/feed` does not
     // exist.
     if (svbtle.pages.readUrl(url)?.key === 'platform') {
       return false
     }
 
-    return hasMarker(content, headers, { html: isSvbtleHtml }, url)
+    return hasMarker(content, headers, { html: isSvbtleHtml })
   },
 
   resolve: (url) => {

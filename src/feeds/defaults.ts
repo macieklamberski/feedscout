@@ -87,7 +87,6 @@ import { githubHandler } from './platforms/github.js'
 import { githubGistHandler } from './platforms/githubGist.js'
 import { gitlabHandler } from './platforms/gitlab.js'
 import { gnuboardHandler } from './platforms/gnuboard.js'
-import { goodreadsHandler } from './platforms/goodreads.js'
 import { goopeHandler } from './platforms/goope.js'
 import { gravHandler } from './platforms/grav.js'
 import { greasyForkHandler } from './platforms/greasyFork.js'
@@ -206,14 +205,12 @@ import { pypiHandler } from './platforms/pypi.js'
 import { qiitaHandler } from './platforms/qiita.js'
 import { rakutenBlogHandler } from './platforms/rakutenBlog.js'
 import { redcircleHandler } from './platforms/redcircle.js'
-import { redditHandler } from './platforms/reddit.js'
 import { redmineHandler } from './platforms/redmine.js'
 import { reformalHandler } from './platforms/reformal.js'
 import { royalroadHandler } from './platforms/royalroad.js'
 import { rssComHandler } from './platforms/rssCom.js'
 import { rubygemsHandler } from './platforms/rubygems.js'
 import { sakuraBlogHandler } from './platforms/sakuraBlog.js'
-import { sapoBlogsHandler } from './platforms/sapoBlogs.js'
 import { seesaaHandler } from './platforms/seesaa.js'
 import { sermonNetHandler } from './platforms/sermonNet.js'
 import { shaarliHandler } from './platforms/shaarli.js'
@@ -231,7 +228,6 @@ import { sourcehutHandler } from './platforms/sourcehut.js'
 import { spipHandler } from './platforms/spip.js'
 import { sportadminHandler } from './platforms/sportadmin.js'
 import { sportsregionsHandler } from './platforms/sportsregions.js'
-import { spotifyForCreatorsHandler } from './platforms/spotifyForCreators.js'
 import { spreakerHandler } from './platforms/spreaker.js'
 import { squarespaceHandler } from './platforms/squarespace.js'
 import { stackExchangeHandler } from './platforms/stackExchange.js'
@@ -340,8 +336,20 @@ export const linkSelectors: Array<LinkSelector> = [
   { rel: 'feed' },
 ]
 
-// Path segments that indicate feed URLs when found in an anchor href's pathname.
-export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
+// Parts of an anchor href's pathname that indicate a feed URL.
+export const anchorPathSegments = [
+  /\/rss\//i,
+  /\/atom\//i,
+  /\/feed\//i,
+  // A file extension only feeds use. `.rdf` is left out, as it mostly holds linked data.
+  /\.(rss|atom)$/i,
+  // A server script named for the feed it writes, such as `RSS.ashx` or `syndication.axd`.
+  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|php)$/i,
+]
+
+// A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links open an
+// article under `/~r/`, `/_/` or WordPress's `/1.0/`, so the path has to start with a letter.
+const feedHostRegex = /^(https?:)?\/\/feeds\.[^/?#.]+(\.[^/?#.]+)+\/[a-z]/i
 
 // Descendant attributes scanned for feed labels on icon-only anchors that carry no text or label
 // of their own. Framer names its feed-icon layer with data-framer-name (e.g. "RSS Icon"), which is
@@ -349,14 +357,19 @@ export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
 // so labels collide with ordinary class names ("feed" in "feedback", "atom" in "atomic").
 export const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 
+// Labels matched against the alt text of an image inside an anchor. An alt text describes a picture
+// more often than a feed icon, so only the whole words count.
+export const anchorImageLabels = [/\b(rss|atom)\b/]
+
 // Default options for HTML method.
 export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   linkSelectors,
-  anchorUris: urisComprehensive.flat(),
+  anchorUris: [...urisComprehensive.flat(), feedHostRegex],
   anchorPathSegments,
   anchorIgnoredUris: ignoredUris,
   anchorLabels,
   anchorAttributes,
+  anchorImageLabels,
 }
 
 // Default options for Headers method.
@@ -470,7 +483,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     githubGistHandler,
     gitlabHandler,
     gnuboardHandler,
-    goodreadsHandler,
     goopeHandler,
     gravHandler,
     greasyForkHandler,
@@ -589,14 +601,12 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     qiitaHandler,
     rakutenBlogHandler,
     redcircleHandler,
-    redditHandler,
     redmineHandler,
     reformalHandler,
     royalroadHandler,
     rssComHandler,
     rubygemsHandler,
     sakuraBlogHandler,
-    sapoBlogsHandler,
     seesaaHandler,
     sermonNetHandler,
     shaarliHandler,
@@ -614,7 +624,6 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     spipHandler,
     sportadminHandler,
     sportsregionsHandler,
-    spotifyForCreatorsHandler,
     spreakerHandler,
     squarespaceHandler,
     stackExchangeHandler,

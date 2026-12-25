@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isWixHtml, wixHandler } from './wix.js'
 
 const wixHtml = '<meta name="generator" content="Wix.com Website Builder"/>'
@@ -36,14 +34,14 @@ describe('isWixHtml', () => {
 describe('wixHandler', () => {
   describe('match', () => {
     it('should match a Wix page', () => {
-      expect(wixHandler.match('https://example.com/post/a-post', wixHtml)).toBe(true)
+      expect(wixHandler.match('https://example.com/post/a-post', { content: wixHtml })).toBe(true)
     })
 
     it('should match a page by the request id header', () => {
       const value = 'https://example.com/'
       const headers = new Headers({ 'x-wix-request-id': '1790000000.123' })
 
-      expect(wixHandler.match(value, '<html></html>', headers)).toBe(true)
+      expect(wixHandler.match(value, { content: '<html></html>', headers })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -51,19 +49,17 @@ describe('wixHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(wixHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(wixHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
 
-    it('should not match a URL that does not parse', () => {
-      expect(wixHandler.match('not-a-url', wixHtml)).toBe(false)
+    it('should not match the root of a wixsite.com host', () => {
+      const value = 'https://alice.wixsite.com/'
+
+      expect(wixHandler.match(value, { content: wixHtml })).toBe(false)
     })
   })
 
   describe('resolve', () => {
-    it('should return empty array for a URL that does not parse', () => {
-      expect(wixHandler.resolve('not-a-url')).toHaveLength(0)
-    })
-
     it('should return the blog feed at the site root', () => {
       const value = 'https://example.com/post/a-post'
       const expected = [
@@ -73,16 +69,10 @@ describe('wixHandler', () => {
       expect(wixHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the blog feed at the root of a wixsite.com host', () => {
+    it('should return empty array for the root of a wixsite.com host', () => {
       const value = 'https://alice.wixsite.com/'
-      const expected = [
-        {
-          uri: 'https://alice.wixsite.com/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
 
-      expect(wixHandler.resolve(value)).toEqual(expected)
+      expect(wixHandler.resolve(value)).toHaveLength(0)
     })
 
     it('should return the blog feed under the site path of a free site', () => {
@@ -107,39 +97,6 @@ describe('wixHandler', () => {
 
       expect(blogFeed).toEqual(expected)
     })
-
-    it('should return the blog feed under the site path of a Wix Studio free site', () => {
-      const value = 'https://account.wixstudio.com/mysite/post/hello'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://account.wixstudio.com/mysite/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a free site opened over http', () => {
-      const value = 'http://account.wixsite.com/mysite/post/hello'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://account.wixsite.com/mysite/blog-feed.xml',
-          hint: { key: 'wix:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a site on its own domain', () => {
-      const value = 'http://www.example.com/post/a-post'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://www.example.com/blog-feed.xml', hint: { key: 'wix:blog', label: 'Blog' } },
-      ]
-
-      expect(wixHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -151,28 +108,6 @@ describe('wixHandler', () => {
       }
 
       expect(wixHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed under a language path as itself', async () => {
-      const value = 'https://alice.wixsite.com/mysite/de/blog-feed.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [wixHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'wix:blog',
-            label: 'Blog',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

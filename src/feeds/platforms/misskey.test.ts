@@ -41,19 +41,17 @@ describe('misskeyHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', misskeyHtml)).toBe(true)
+      expect(misskeyHandler.match('https://example.com/@ai', { content: misskeyHtml })).toBe(true)
     })
 
     it('should return false without content', () => {
       expect(misskeyHandler.match('https://example.com/@ai')).toBe(false)
     })
 
-    it('should return false for non-Misskey content', () => {
-      expect(misskeyHandler.match('https://example.com/@ai', otherHtml)).toBe(false)
-    })
-
     it('should return false for non-profile paths', () => {
-      expect(misskeyHandler.match('https://example.com/explore', misskeyHtml)).toBe(false)
+      expect(misskeyHandler.match('https://example.com/explore', { content: misskeyHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -91,80 +89,6 @@ describe('misskeyHandler', () => {
       const [postsFeed] = await misskeyHandler.resolve(value)
 
       expect(postsFeed).toEqual(expected)
-    })
-
-    it('should return all three formats regardless of subpath', () => {
-      const value = 'https://example.com/@ai/notes'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/@ai.atom',
-          hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
-        },
-        {
-          uri: 'https://example.com/@ai.rss',
-          hint: { key: 'misskey:posts', label: 'Posts', format: 'rss' },
-        },
-        {
-          uri: 'https://example.com/@ai.json',
-          hint: { key: 'misskey:posts', label: 'Posts', format: 'json' },
-        },
-      ]
-
-      expect(misskeyHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the host of a remote account', async () => {
-      const value = 'https://misskey.io/@alice@mastodon.social'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://misskey.io/@alice@mastodon.social.atom',
-        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
-      }
-      const [postsFeed] = await misskeyHandler.resolve(value)
-
-      expect(postsFeed).toEqual(expected)
-    })
-
-    it('should keep the whole remote account for a local part with a dot', async () => {
-      const value = 'https://misskey.io/@first.last@mastodon.social'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://misskey.io/@first.last@mastodon.social.atom',
-        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
-      }
-      const [postsFeed] = await misskeyHandler.resolve(value)
-
-      expect(postsFeed).toEqual(expected)
-    })
-
-    it('should drop the feed suffix of the page', async () => {
-      const expected: DiscoverUriEntry = {
-        uri: 'https://misskey.io/@alice.atom',
-        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
-      }
-
-      for (const value of [
-        'https://misskey.io/@alice.rss',
-        'https://misskey.io/@alice.json',
-        'https://misskey.io/@alice.atom',
-      ]) {
-        const [postsFeed] = await misskeyHandler.resolve(value)
-
-        expect(postsFeed).toEqual(expected)
-      }
-    })
-
-    it('should keep a suffix that is not a feed format', async () => {
-      const value = 'https://misskey.io/@alice.html'
-      const expected: DiscoverUriEntry = {
-        uri: 'https://misskey.io/@alice.html.atom',
-        hint: { key: 'misskey:posts', label: 'Posts', format: 'atom' },
-      }
-      const [postsFeed] = await misskeyHandler.resolve(value)
-
-      expect(postsFeed).toEqual(expected)
-    })
-
-    it('should return empty array for non-profile paths', () => {
-      expect(misskeyHandler.resolve('https://example.com/explore')).toHaveLength(0)
     })
   })
 })

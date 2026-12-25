@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createPageReadLink, createReadLink } from '../../common/utils.js'
 import { getPlonePage, isPloneHtml, type PlonePage, ploneHandler } from './plone.js'
 
 const collectionHtml = `
@@ -160,12 +161,12 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, html)).toEqual(expected)
   })
 
-  it('should return the portal of a Plone 4 search page from a search link in uppercase', () => {
+  it('should match the search rel in another case', () => {
     const value = 'https://example.org/varietytrials/barley/search?SearchableText=barley'
     const html = `
       <head>
         <base href="https://example.org/varietytrials/barley/" />
-        <link rel="search" href="https://example.org/varietytrials/@@Search" title="Search this site" />
+        <link rel="Search" href="https://example.org/varietytrials/@@search" title="Search this site" />
       </head>
       <body class="template-search portaltype-topic site-variety-trials userrole-anonymous">
     `
@@ -195,17 +196,6 @@ describe('getPlonePage', () => {
     expect(getPlonePage(value, html)).toEqual(expected)
   })
 
-  it('should return an empty query for a search page without one', () => {
-    const value = 'https://example.org/varietytrials/@@search'
-    const expected: PlonePage = {
-      kind: 'search',
-      site: { scheme: 'https', host: 'example.org', base: ['varietytrials'] },
-      query: '',
-    }
-
-    expect(getPlonePage(value, plone4SearchHtml)).toEqual(expected)
-  })
-
   it('should return the site for its root with a default page', () => {
     const value = 'https://example.org/'
     const expected: PlonePage = {
@@ -224,6 +214,20 @@ describe('getPlonePage', () => {
     }
 
     expect(getPlonePage(value, subPathSiteHtml)).toEqual(expected)
+  })
+
+  it('should return the site for a root under a sub-path with a protocol-relative portal url', () => {
+    const value = 'https://example.org/agency'
+    const html = subPathSiteHtml.replace(
+      'data-portal-url="https://example.org/agency"',
+      'data-portal-url="//example.org/agency"',
+    )
+    const expected: PlonePage = {
+      kind: 'site',
+      site: { scheme: 'https', host: 'example.org', base: ['agency'] },
+    }
+
+    expect(getPlonePage(value, html)).toEqual(expected)
   })
 
   it('should return the site for a view of the root context', () => {
@@ -262,6 +266,41 @@ describe('getPlonePage', () => {
     const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
 
     expect(getPlonePage(value, plone4FolderHtml)).toEqual(expected)
+  })
+
+  it('should return the context of a Plone 4 folder for a reader without the base flag', () => {
+    const value = 'https://example.org/impact/events/folder_listing'
+    const readLink = createReadLink(value, undefined)
+    const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
+
+    expect(getPlonePage(value, plone4FolderHtml, readLink)).toEqual(expected)
+  })
+
+  it('should return the context of a relative Plone 4 base whose doubled read the hooks refuse', () => {
+    const value = 'https://example.org/impact/view'
+    const content = plone4FolderHtml.replace(
+      '<base href="https://example.org/impact/events/" />',
+      '<base href="events/" />',
+    )
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      const resolvedUrl = new URL(url, baseUrl).href
+
+      return resolvedUrl.includes('/events/events/') ? undefined : resolvedUrl
+    }
+    const readLink = createPageReadLink(value, content, resolveUrlFn)
+    const expected: PlonePage = { kind: 'folder', folderUrl: 'https://example.org/impact/events' }
+
+    expect(getPlonePage(value, content, readLink)).toEqual(expected)
+  })
+
+  it('should return undefined for a paginated listing under an empty Plone 4 base', () => {
+    const value = 'https://example.org/impact/events/?b_start=20'
+    const content = plone4FolderHtml.replace(
+      '<base href="https://example.org/impact/events/" />',
+      '<base href="" />',
+    )
+
+    expect(getPlonePage(value, content)).toBeUndefined()
   })
 
   it('should return the site for a Plone 4 root', () => {
@@ -315,19 +354,19 @@ describe('ploneHandler', () => {
     it('should match a Plone collection page', () => {
       const value = 'https://example.org/news/region-news'
 
-      expect(ploneHandler.match(value, collectionHtml)).toBe(true)
+      expect(ploneHandler.match(value, { content: collectionHtml })).toBe(true)
     })
 
     it('should not match a Plone document page', () => {
       const value = 'https://example.org/news'
 
-      expect(ploneHandler.match(value, documentHtml)).toBe(false)
+      expect(ploneHandler.match(value, { content: documentHtml })).toBe(false)
     })
 
     it('should not match a Volto page', () => {
       const value = 'https://example.org/news'
 
-      expect(ploneHandler.match(value, voltoHtml)).toBe(false)
+      expect(ploneHandler.match(value, { content: voltoHtml })).toBe(false)
     })
   })
 
@@ -341,19 +380,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
-    })
-
-    it('should return the search feed without a query for a search page without one', async () => {
-      const value = 'https://example.org/agency/@@search'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.org/agency/search_rss',
-          hint: { key: 'plone:search', label: 'Search' },
-        },
-      ]
-
-      expect(await ploneHandler.resolve(value, searchHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: searchHtml })).toEqual(expected)
     })
 
     it('should return the site feeds', async () => {
@@ -373,7 +400,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, siteHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: siteHtml })).toEqual(expected)
     })
 
     it('should return the folder feeds', async () => {
@@ -393,7 +420,7 @@ describe('ploneHandler', () => {
         },
       ]
 
-      expect(await ploneHandler.resolve(value, collectionHtml)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content: collectionHtml })).toEqual(expected)
     })
 
     it('should keep the plus of a folder path as the page writes it', async () => {
@@ -406,26 +433,107 @@ describe('ploneHandler', () => {
         uri: 'https://example.org/news/r+d/RSS',
         hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
       }
-      const [folderFeed] = await ploneHandler.resolve(value, content)
+      const [folderFeed] = await ploneHandler.resolve(value, { content })
 
       expect(folderFeed).toEqual(expected)
     })
 
-    it('should return nothing for a folder whose context URL is not absolute', async () => {
+    it('should resolve a relative folder context URL against the page', async () => {
       const value = 'https://example.org/news/region-news'
       const content = collectionHtml.replace(
         'data-base-url="https://example.org/news/region-news"',
         'data-base-url="news/region-news"',
       )
-      const expected: Array<DiscoverUriEntry> = []
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/news/news/region-news/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/news/news/region-news/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/news/news/region-news/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
 
-      expect(await ploneHandler.resolve(value, content)).toEqual(expected)
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should resolve a relative Plone 4 base against the page once', async () => {
+      const value = 'https://example.org/news/region-news/view'
+      const content = plone4FolderHtml.replace(
+        '<base href="https://example.org/impact/events/" />',
+        '<base href="events/" />',
+      )
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/news/region-news/events/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/news/region-news/events/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/news/region-news/events/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
+
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should resolve a root-relative Plone 4 base against the page origin', async () => {
+      const value = 'https://example.org/impact/events/view'
+      const content = plone4FolderHtml.replace(
+        '<base href="https://example.org/impact/events/" />',
+        '<base href="/impact/events/" />',
+      )
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/impact/events/RSS',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rdf' },
+        },
+        {
+          uri: 'https://example.org/impact/events/rss.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'rss' },
+        },
+        {
+          uri: 'https://example.org/impact/events/atom.xml',
+          hint: { key: 'plone:folder', label: 'Folder', format: 'atom' },
+        },
+      ]
+
+      expect(await ploneHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return nothing for a view name under an empty Plone 4 base', async () => {
+      const value = 'https://example.org/impact/events/folder_listing'
+      const content = plone4FolderHtml.replace(
+        '<base href="https://example.org/impact/events/" />',
+        '<base href="" />',
+      )
+
+      expect(await ploneHandler.resolve(value, { content })).toHaveLength(0)
+    })
+
+    it('should return nothing for a Plone 4 folder whose base the hooks refuse', async () => {
+      const value = 'https://example.org/news/region-news/view'
+      const content = plone4FolderHtml.replace(
+        '<base href="https://example.org/impact/events/" />',
+        '<base href="mailto:editor@example.org" />',
+      )
+
+      expect(await ploneHandler.resolve(value, { content })).toHaveLength(0)
     })
 
     it('should return nothing for a document page', async () => {
       const value = 'https://example.org/news'
 
-      expect(await ploneHandler.resolve(value, documentHtml)).toHaveLength(0)
+      expect(await ploneHandler.resolve(value, { content: documentHtml })).toHaveLength(0)
     })
   })
 })

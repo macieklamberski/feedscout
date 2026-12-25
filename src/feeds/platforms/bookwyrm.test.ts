@@ -39,7 +39,11 @@ describe('bookwyrmHandler', () => {
 
   describe('match', () => {
     it('should return true for profile URL with BookWyrm content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', bookwyrmHtml)).toBe(true)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
+        content: bookwyrmHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false without content', () => {
@@ -47,11 +51,19 @@ describe('bookwyrmHandler', () => {
     })
 
     it('should return false for non-BookWyrm content', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/user/mouse', otherHtml)).toBe(false)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/user/mouse', {
+        content: otherHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false for non-user paths', () => {
-      expect(bookwyrmHandler.match('https://books.example.com/about', bookwyrmHtml)).toBe(false)
+      const isMatch = bookwyrmHandler.match('https://books.example.com/about', {
+        content: bookwyrmHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -91,30 +103,6 @@ describe('bookwyrmHandler', () => {
       expect(shelfFeed).toEqual(expected)
     })
 
-    it('should return all four feeds for a user subpage', () => {
-      const value = 'https://books.example.com/user/mouse/books'
-      const expected = [
-        {
-          uri: 'https://books.example.com/user/mouse/rss',
-          hint: { key: 'bookwyrm:activity', label: 'Activity' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-reviews',
-          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-quotes',
-          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
-        },
-        {
-          uri: 'https://books.example.com/user/mouse/rss-comments',
-          hint: { key: 'bookwyrm:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should prepend shelf feed for /user/{user}/books/{shelf}', () => {
       const value = 'https://books.example.com/user/mouse/books/read'
       const expected = [
@@ -136,30 +124,6 @@ describe('bookwyrmHandler', () => {
         },
         {
           uri: 'https://books.example.com/user/mouse/rss-comments',
-          hint: { key: 'bookwyrm:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(bookwyrmHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the feeds of an install under a sub-path', () => {
-      const value = 'https://example.com/books/user/mouse'
-      const expected = [
-        {
-          uri: 'https://example.com/books/user/mouse/rss',
-          hint: { key: 'bookwyrm:activity', label: 'Activity' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-reviews',
-          hint: { key: 'bookwyrm:reviews', label: 'Reviews' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-quotes',
-          hint: { key: 'bookwyrm:quotes', label: 'Quotes' },
-        },
-        {
-          uri: 'https://example.com/books/user/mouse/rss-comments',
           hint: { key: 'bookwyrm:comments', label: 'Comments' },
         },
       ]

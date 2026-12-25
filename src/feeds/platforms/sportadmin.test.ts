@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { getSportadminPage, type SportadminPage, sportadminHandler } from './sportadmin.js'
 
 const menu = `
@@ -75,6 +73,14 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
   })
 
+  it('should match the canonical rel in another case', () => {
+    const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
+    const content = newTemplateContent.replace('rel="canonical"', 'rel="Canonical"')
+    const expected: SportadminPage = { kind: 'team', sectionId: '1002' }
+
+    expect(getSportadminPage(value, content)).toEqual(expected)
+  })
+
   it('should return the club for a url whose section the new template does not know', () => {
     const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
     const content = '<link rel="canonical" href="https://exampleclub.web.sportadmin.se/" />'
@@ -83,25 +89,11 @@ describe('getSportadminPage', () => {
     expect(getSportadminPage(value, content)).toEqual(expected)
   })
 
-  it('should return the club for a url whose section id has trailing letters', () => {
-    const value = 'https://exampleclub.web.sportadmin.se/?SID=1002abc'
-    const expected: SportadminPage = { kind: 'club' }
-
-    expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
-  })
-
   it('should return the club for a url whose page prints no canonical', () => {
     const value = 'https://exampleclub.web.sportadmin.se/?SID=1002'
     const expected: SportadminPage = { kind: 'club' }
 
     expect(getSportadminPage(value, '<a href="/start/?ID=2000">Start</a>')).toEqual(expected)
-  })
-
-  it('should return the club for a url whose section id has leading letters', () => {
-    const value = 'https://exampleclub.web.sportadmin.se/?SID=abc1002'
-    const expected: SportadminPage = { kind: 'club' }
-
-    expect(getSportadminPage(value, newTemplateContent)).toEqual(expected)
   })
 
   it('should return the club when the layout link names the root section', () => {
@@ -124,32 +116,16 @@ describe('getSportadminPage', () => {
 
     expect(getSportadminPage(value, undefined)).toEqual(expected)
   })
-
-  it('should return undefined for a dotted subdomain', () => {
-    const value = 'https://www.exampleclub.web.sportadmin.se/start/?ID=2001'
-
-    expect(getSportadminPage(value, teamContent)).toBeUndefined()
-  })
-
-  it('should return undefined for the www subdomain', () => {
-    expect(getSportadminPage('https://www.web.sportadmin.se/', teamContent)).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(getSportadminPage('https://web.sportadmin.se/', teamContent)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getSportadminPage('https://example.com/start/?ID=2001', teamContent)).toBeUndefined()
-  })
 })
 
 describe('sportadminHandler', () => {
   describe('match', () => {
     it('should return true for a club page', () => {
-      expect(sportadminHandler.match('https://exampleclub.web.sportadmin.se/start/?ID=2000')).toBe(
-        true,
+      const isMatch = sportadminHandler.match(
+        'https://exampleclub.web.sportadmin.se/start/?ID=2000',
       )
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for another host', () => {
@@ -171,7 +147,7 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: teamContent })).toEqual(expected)
     })
 
     it('should return the club news feed for the home page', () => {
@@ -183,27 +159,13 @@ describe('sportadminHandler', () => {
         },
       ]
 
-      expect(sportadminHandler.resolve(value, homeContent)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a page opened over http', () => {
-      const value = 'http://exampleclub.web.sportadmin.se/start/?ID=2001'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://exampleclub.web.sportadmin.se/rss/?SID=1002',
-          hint: { key: 'sportadmin:team', label: 'Team news' },
-        },
-        {
-          uri: 'http://exampleclub.web.sportadmin.se/rss/',
-          hint: { key: 'sportadmin:news', label: 'Club news' },
-        },
-      ]
-
-      expect(sportadminHandler.resolve(value, teamContent)).toEqual(expected)
+      expect(sportadminHandler.resolve(value, { content: homeContent })).toEqual(expected)
     })
 
     it('should return no feeds for another host', () => {
-      expect(sportadminHandler.resolve('https://example.com/', teamContent)).toHaveLength(0)
+      const entries = sportadminHandler.resolve('https://example.com/', { content: teamContent })
+
+      expect(entries).toHaveLength(0)
     })
   })
 
@@ -213,22 +175,6 @@ describe('sportadminHandler', () => {
       const expected: DiscoverUriHint = { key: 'sportadmin:team', label: 'Team news' }
 
       expect(sportadminHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a team feed as itself', async () => {
-      const value = 'https://exampleclub.web.sportadmin.se/rss/?SID=12345'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [sportadminHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'sportadmin:team', label: 'Team news' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

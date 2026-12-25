@@ -1,4 +1,4 @@
-import { isAnyOf, isHttpUrl, isString, parseUrl, resolveUrl } from 'trousse'
+import { anyWordMatchesAnyOf, isAnyOf, isString, parseJson } from 'trousse'
 import { dspace } from 'urlatlas'
 import {
   type PlatformSite,
@@ -8,12 +8,17 @@ import {
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   composeHint,
+  defaultReadLink,
   findElement,
   findElements,
   getMetaContent,
+  getReadLink,
   getScriptText,
   hasElementWithId,
   hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -40,6 +45,7 @@ export type DspacePage =
 
 const transferStateEntityRegex = /&([aglqs]);/g
 const generatorRegex = /^DSpace\b/
+const hostUrlRegex = /^(?:[a-z][\d+.a-z-]*:|\/\/)/i
 
 // Angular before 16 escapes the transfer state with these entities, and later versions print JSON.
 const transferStateEntities: Record<string, string> = {
@@ -81,19 +87,24 @@ export const isDspaceHtml = (content: string): boolean => {
 // The JSPUI of DSpace 4 to 6 links this stylesheet from its page header template. Older JSPUI
 // releases carry only the generator meta, which is opt-in, so the DSpace feed links the page must
 // carry are the second marker.
-export const isLegacyDspaceHtml = (content: string, url?: string): boolean => {
-  const stylesheet = findElement(content, (element) => {
-    if (element.name !== 'link') {
-      return false
+export const isLegacyDspaceHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  if (hasRowText(content, readLink, dspace.pages, 'asset')) {
+    const stylesheet = findElement(content, (element) => {
+      if (element.name !== 'link') {
+        return false
+      }
+
+      const stylesheetUrl = readLinkAttribute(element, 'href', readLink)
+
+      return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
+    })
+
+    if (stylesheet) {
+      return true
     }
-
-    const stylesheetUrl = resolveUrl(element.attribs.href ?? '', url)
-
-    return dspace.pages.readUrl(stylesheetUrl ?? '', { isAnyHost: true })?.key === 'asset'
-  })
-
-  if (stylesheet) {
-    return true
   }
 
   return generatorRegex.test(getMetaContent(content, 'generator') ?? '')
@@ -106,16 +117,16 @@ export const isLegacyDspaceHeaders = (headers: Headers): boolean => {
 }
 
 // DSpace 6 and older links its feeds on the home, community and collection pages.
-const getLegacyLinks = (url: string, content: string): Array<LegacyLink> => {
+const getLegacyLinks = (content: string, readLink: ReadLinkFn): Array<LegacyLink> => {
   const links = findElements(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
   const legacyLinks: Array<LegacyLink> = []
 
   for (const link of links) {
     // The table reads a printed link in any case, and its main URL is lowercase, the spelling
     // legacy installs serve.
-    const href = parseUrl(link.attribs.href, url)?.href ?? ''
+    const href = readLinkAttribute(link, 'href', readLink) ?? ''
     const feed = dspace.feeds.readUrl(href, { isAnyHost: true })
     const format = feed?.row.variant === 'legacy' ? feed.row.format : undefined
     const uri = format && dspace.feeds.getMainFeedUrl(href, { isAnyHost: true })
@@ -154,43 +165,54 @@ const isNotFoundHtml = (content: string | undefined): boolean => {
 
 // The REST API, which serves the feeds, can sit on another host than the UI, so the page's
 // config names it. A page rendered without its config takes the table's default `/server`.
-const getRestSite = (content: string | undefined): PlatformSite | undefined => {
+const getRestSite = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): PlatformSite | undefined => {
   const text = content ? getScriptText(content, 'dspace-angular-state') : undefined
 
-  if (text) {
-    try {
-      const json = text.replace(transferStateEntityRegex, (entity, code) => {
-        return transferStateEntities[code] ?? entity
-      })
-      const state: TransferState = JSON.parse(json)
-      const baseUrl = state.APP_CONFIG_STATE?.rest?.baseUrl
-
-      if (isString(baseUrl) && isHttpUrl(baseUrl)) {
-        let end = baseUrl.length
-
-        // A regex for the trailing slashes rescans every slash run in a page-supplied value.
-        while (baseUrl.endsWith('/', end)) {
-          end--
-        }
-
-        return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
-      }
-    } catch {}
-  }
-}
-
-export const getDspacePage = (url: string, content: string | undefined): DspacePage | undefined => {
-  if (!parseUrl(url)) {
+  if (!text) {
     return
   }
 
-  const legacyLinks = content && !isDspaceHtml(content) ? getLegacyLinks(url, content) : []
+  const json = text.replace(transferStateEntityRegex, (entity, code) => {
+    return transferStateEntities[code] ?? entity
+  })
+  const value = parseJson<TransferState>(json)?.APP_CONFIG_STATE?.rest?.baseUrl
+
+  // A REST url with no scheme and no host names no API host, so the page takes the default.
+  if (!isString(value) || !hostUrlRegex.test(value)) {
+    return
+  }
+
+  const baseUrl = readLink(value)
+
+  if (!baseUrl) {
+    return
+  }
+
+  let end = baseUrl.length
+
+  // A regex for the trailing slashes rescans every slash run in a page-supplied value.
+  while (baseUrl.endsWith('/', end)) {
+    end--
+  }
+
+  return readPlatformSite(dspace.pages, baseUrl.slice(0, end))
+}
+
+export const getDspacePage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): DspacePage | undefined => {
+  const legacyLinks = content && !isDspaceHtml(content) ? getLegacyLinks(content, readLink) : []
 
   if (content && legacyLinks.length > 0) {
     return getLegacyPage(content, legacyLinks)
   }
 
-  const rest = getRestSite(content)
+  const rest = getRestSite(content, readLink)
   const urlPage = dspace.pages.readUrl(url, { isAnyHost: true })
 
   if (!urlPage || urlPage.key === 'home' || urlPage.key === 'asset' || isNotFoundHtml(content)) {
@@ -201,24 +223,24 @@ export const getDspacePage = (url: string, content: string | undefined): DspaceP
 }
 
 export const dspaceHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (hasMarker(content, headers, { html: isDspaceHtml }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (hasMarker(content, headers, { html: isDspaceHtml })) {
       return true
     }
 
     const legacyMarkers = { html: isLegacyDspaceHtml, headers: isLegacyDspaceHeaders }
 
-    if (!content || !hasMarker(content, headers, legacyMarkers, url)) {
+    if (!content || !hasMarker(content, headers, legacyMarkers, getReadLink(url, context))) {
       return false
     }
 
-    const page = getDspacePage(url, content)
+    const page = getDspacePage(url, content, getReadLink(url, context))
 
     return page !== undefined && 'feeds' in page
   },
 
-  resolve: (url, content) => {
-    const page = getDspacePage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getDspacePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

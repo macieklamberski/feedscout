@@ -2,12 +2,10 @@ import { producthunt } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Unmeasured, bot wall.
 
 export type ProducthuntUrl =
-  | { kind: 'product'; slug: string }
-  | { kind: 'topic'; topic: string }
-  | { kind: 'home' }
+  { kind: 'product'; slug: string } | { kind: 'topic'; topic: string } | { kind: 'home' }
 
 const feeds = withHintLabels(producthunt.feeds)
 

@@ -1,8 +1,13 @@
-import { resolveUrl } from 'trousse'
 import { eklablog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  createReadLink,
+  defaultReadLink,
+  findScriptUrl,
+  hasMarker,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -12,17 +17,16 @@ export type EklablogUrl = { kind: 'blog' } | { kind: 'customDomain' }
 
 const feeds = withHintLabels(eklablog.feeds)
 
-const isConnectScript = (src: string | undefined): boolean => {
-  return eklablog.pages.readUrl(resolveUrl(src ?? '') ?? '')?.key === 'connect'
-}
-
 // Every blog page loads the login ping script from connect.eklablog.com, on a custom domain too.
-export const isEklablogHtml = (content: string): boolean => {
-  const script = findElement(content, (element) => {
-    return element.name === 'script' && isConnectScript(element.attribs.src)
+export const isEklablogHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return eklablog.pages.readUrl(url)?.key === 'connect'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {
@@ -42,11 +46,14 @@ export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {
 }
 
 export const eklablogHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers, ...context } = {}) => {
     const parsed = parseEklablogUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isEklablogHtml }, url)
+      // The asset links are absolute, so they are read with no page to resolve against.
+      const readLink = createReadLink(undefined, context.resolveUrlFn)
+
+      return hasMarker(content, headers, { html: isEklablogHtml }, readLink)
     }
 
     return parsed !== undefined

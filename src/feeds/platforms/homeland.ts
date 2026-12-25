@@ -18,8 +18,8 @@ export const isHomelandHeaders = (headers: Headers): boolean => {
 }
 
 export const homelandHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isHomelandHtml, headers: isHomelandHeaders })) {
       return false
     }
 

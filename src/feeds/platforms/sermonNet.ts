@@ -8,8 +8,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export type SermonNetUrl = { kind: 'church' } | { kind: 'channel'; channel: string }
 export type SermonNetPage =
-  | { kind: 'church'; channels: Array<string> }
-  | { kind: 'channel'; channel: string }
+  { kind: 'church'; channels: Array<string> } | { kind: 'channel'; channel: string }
 
 // The page links no feed. It embeds the channels and series of its media centre as JSON, and each
 // one the church owns serves a feed.
@@ -68,7 +67,7 @@ export const sermonNetHandler: PlatformHandler = {
     return parseSermonNetUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getSermonNetPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

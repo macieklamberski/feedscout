@@ -1,8 +1,15 @@
-import { resolveUrl } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, isString, parseJson } from 'trousse'
 import { mediawiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: recent-changes.
@@ -16,46 +23,59 @@ const namespaceNumberRegex = /"wgNamespaceNumber":(-?\d+)/
 const feeds = withHintLabels(mediawiki.feeds)
 
 // Core prints the RSD link to `api.php` in every page head, whatever the skin.
-const getRsdUrl = (content: string | undefined, url: string | undefined): string | undefined => {
+const getRsdUrl = (content: string | undefined, readLink: ReadLinkFn): string | undefined => {
   const link = findElement(content, (element) => {
-    if (element.name !== 'link' || element.attribs.rel !== 'EditURI') {
+    if (element.name !== 'link' || !anyWordMatchesAnyOf(element.attribs.rel ?? '', ['EditURI'])) {
       return false
     }
 
-    const rsdUrl = resolveUrl(element.attribs.href ?? '', url)
+    const rsdUrl = readLinkAttribute(element, 'href', readLink)
 
     return mediawiki.pages.readUrl(rsdUrl ?? '', { isAnyHost: true })?.key === 'rsd'
   })
 
-  return resolveUrl(link?.attribs.href ?? '', url)
+  return readLinkAttribute(link, 'href', readLink)
 }
 
-export const isMediawikiHtml = (content: string, url?: string): boolean => {
-  return getRsdUrl(content, url) !== undefined
+export const isMediawikiHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  return getRsdUrl(content, readLink) !== undefined
 }
 
 // Core prints the page's config into `RLCONF` in every page head, whatever the URL rewriting.
 // Special (-1) and Media (-2) are virtual namespaces with no revisions, so no history feed.
 const getPageName = (content: string | undefined): string | undefined => {
-  const namespaceNumber = content?.match(namespaceNumberRegex)?.[1]
+  const namespaceNumber = execOn(namespaceNumberRegex, content)?.[1]
 
   if (namespaceNumber && Number(namespaceNumber) < 0) {
     return
   }
 
-  const pageName = content?.match(pageNameRegex)?.[1]
+  const pageName = execOn(pageNameRegex, content)?.[1]
 
   if (!pageName) {
     return
   }
 
-  return JSON.parse(pageName)
+  // The regex also takes an escape JSON refuses, such as `\x`.
+  const parsed = parseJson(pageName)
+
+  if (isString(parsed)) {
+    return parsed
+  }
 }
 
-const getMediawikiPage = (url: string, content: string | undefined): MediawikiPage | undefined => {
+const getMediawikiPage = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): MediawikiPage | undefined => {
   // The RSD link is often protocol-relative and names the wiki's canonical server, so only its
   // path is kept.
-  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, url) ?? '', { isAnyHost: true })
+  const rsd = mediawiki.pages.readUrl(getRsdUrl(content, readLink) ?? '', {
+    isAnyHost: true,
+  })
 
   if (!rsd) {
     return
@@ -65,12 +85,16 @@ const getMediawikiPage = (url: string, content: string | undefined): MediawikiPa
 }
 
 export const mediawikiHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isMediawikiHtml }, url)
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    return hasMarker(content, headers, { html: isMediawikiHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, content) => {
-    const page = getMediawikiPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getMediawikiPage(content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

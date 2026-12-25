@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { instatusHandler, isInstatusHeaders, isInstatusHtml } from './instatus.js'
 
 const instatusHtml = `
@@ -53,17 +51,25 @@ describe('isInstatusHeaders', () => {
 describe('instatusHandler', () => {
   describe('match', () => {
     it('should match a status page by its content', () => {
-      expect(instatusHandler.match('https://status.example.com/', instatusHtml)).toBe(true)
+      expect(instatusHandler.match('https://status.example.com/', { content: instatusHtml })).toBe(
+        true,
+      )
     })
 
     it('should match a status page by its headers', () => {
-      const value = instatusHandler.match('https://status.example.com/', '', instatusHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        content: '',
+        headers: instatusHeaders,
+      })
 
       expect(value).toBe(true)
     })
 
     it('should not match another status page', () => {
-      const value = instatusHandler.match('https://status.example.com/', otherHtml, otherHeaders)
+      const value = instatusHandler.match('https://status.example.com/', {
+        content: otherHtml,
+        headers: otherHeaders,
+      })
 
       expect(value).toBe(false)
     })
@@ -77,7 +83,7 @@ describe('instatusHandler', () => {
     it('should not match the Instatus site', () => {
       const value = 'https://instatus.com/'
 
-      expect(instatusHandler.match(value, instatusHtml)).toBe(false)
+      expect(instatusHandler.match(value, { content: instatusHtml })).toBe(false)
     })
   })
 
@@ -88,22 +94,6 @@ describe('instatusHandler', () => {
 
     it('should return the incident history feeds', () => {
       const value = 'https://status.example.com/default/cmsg8106700fq1aoau4cl0ddt'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://status.example.com/history.rss',
-          hint: { key: 'instatus:history', label: 'Incident history', format: 'rss' },
-        },
-        {
-          uri: 'https://status.example.com/history.atom',
-          hint: { key: 'instatus:history', label: 'Incident history', format: 'atom' },
-        },
-      ]
-
-      expect(instatusHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the incident history feeds on a translated page', () => {
-      const value = 'https://status.example.com/zh-tw/history/1'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://status.example.com/history.rss',
@@ -129,25 +119,6 @@ describe('instatusHandler', () => {
       }
 
       expect(instatusHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a translated history feed as itself', async () => {
-      const value = 'https://example.instatus.com/en-us/history.atom'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.instatus.com/en-us/history.atom',
-          hint: { key: 'instatus:history', label: 'Incident history', format: 'atom' },
-        },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [instatusHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

@@ -1,30 +1,30 @@
-import { isHttpUrl, parseUrl } from 'trousse'
-import { attempt } from '../common/discover/utils.js'
-import type { DiscoverOnErrorFn, DiscoverResolveUrlFn } from '../common/types.js'
+import { isPresent } from 'trousse'
+import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
 // A hub is announced for the document's self URL, or for the document itself when it names none.
+// The first self URL that resolves is the topic, and when none does the hubs are dropped, since
+// their topic is unknown. The links are read as written, so each is repaired once, before it is
+// joined to the page's <base href>, the feed's xml:base or the document's URL.
 export const toHubResults = (
   hubUris: Array<string>,
-  selfUri: string | undefined,
+  selfUris: Array<string>,
   baseUrl: string,
-  resolveUrlFn: DiscoverResolveUrlFn,
-  onError?: DiscoverOnErrorFn,
+  resolveUrlFn: ResolveUrlFn,
+  linkBaseUrl: string | undefined = baseUrl,
 ): Array<HubResult> => {
-  const resolve = (uri: string): string => {
-    return attempt(() => resolveUrlFn(uri, baseUrl), uri, 'resolveUrlFn', onError)
+  const resolve = (uri: string): string | undefined => {
+    return resolveUrlFn(uri, linkBaseUrl)
   }
 
-  // A hub with another scheme, such as a `javascript:` link, cannot be subscribed to. One that does
-  // not parse is kept as discovered, as a resolver that answers nothing leaves it.
-  const isSubscribable = (hub: string): boolean => {
-    return !parseUrl(hub) || isHttpUrl(hub)
-  }
+  const topic = selfUris.length > 0 ? selfUris.map(resolve).find(isPresent) : baseUrl
 
-  const topic = selfUri ? resolve(selfUri) : baseUrl
+  if (!topic) {
+    return []
+  }
 
   return hubUris
     .map(resolve)
-    .filter(isSubscribable)
+    .filter(isPresent)
     .map((hub) => ({ hub, topic }))
 }

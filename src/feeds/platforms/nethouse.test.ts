@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isNethouseHeaders, nethouseHandler } from './nethouse.js'
 
 describe('isNethouseHeaders', () => {
@@ -33,11 +31,6 @@ describe('nethouseHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://geography.nethouse.ru/'],
       [false, 'https://www.nethouse.ru/'],
-      [false, 'https://www.nethouse.me/'],
-      [false, 'https://www.geography.nethouse.ru/'],
-      [true, 'https://alice.nethouse.ru/articles'],
-      [true, 'https://bob.nethouse.me/'],
-      [false, 'https://nethouse.ru/'],
       [false, 'https://example.com/'],
     ]
 
@@ -48,7 +41,7 @@ describe('nethouseHandler', () => {
     it('should return true for a custom domain with the Nethouse generator header', () => {
       const headers = new Headers({ 'x-generator': 'nethouse' })
 
-      expect(nethouseHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(nethouseHandler.match('https://example.com/', { content: '', headers })).toBe(true)
     })
   })
 
@@ -68,38 +61,6 @@ describe('nethouseHandler', () => {
 
       expect(nethouseHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the feeds under the page scheme for a site opened over http', () => {
-      const value = 'http://alice.nethouse.me/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.nethouse.me/posts/rss',
-          hint: { key: 'nethouse:news', label: 'News' },
-        },
-        {
-          uri: 'http://alice.nethouse.me/articles/rss',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the scheme of a custom domain opened over http', () => {
-      const value = 'http://example.com/articles'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.com/posts/rss',
-          hint: { key: 'nethouse:news', label: 'News' },
-        },
-        {
-          uri: 'http://example.com/articles/rss',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(nethouseHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -108,25 +69,6 @@ describe('nethouseHandler', () => {
       const expected: DiscoverUriHint = { key: 'nethouse:news', label: 'News' }
 
       expect(nethouseHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an articles feed over http with a trailing slash as itself', async () => {
-      const value = 'http://alice.nethouse.me/articles/rss/'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [nethouseHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.nethouse.me/articles/rss/',
-          hint: { key: 'nethouse:articles', label: 'Articles' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

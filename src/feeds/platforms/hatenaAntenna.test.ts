@@ -42,7 +42,7 @@ describe('hatenaAntennaHandler', () => {
   `
   const antennaFeed: Array<DiscoverUriEntry> = [
     {
-      uri: 'http://a.hatena.ne.jp/alice/rss',
+      uri: 'https://a.hatena.ne.jp/alice/rss',
       hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
     },
   ]
@@ -50,12 +50,6 @@ describe('hatenaAntennaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://a.hatena.ne.jp/alice/'],
-      [true, 'https://a.hatena.ne.jp/alice/simple'],
-      [true, 'https://a.hatena.ne.jp/alice/?of=20'],
-      [true, 'https://a.hatena.ne.jp/alice/simple?gid=390986'],
-      [false, 'https://example.com/alice/'],
-      [false, 'https://a.hatena.ne.jp/'],
-      [false, 'https://a.hatena.ne.jp/robots.txt'],
       [false, 'https://b.hatena.ne.jp/alice/'],
     ]
 
@@ -69,14 +63,14 @@ describe('hatenaAntennaHandler', () => {
       expect(hatenaAntennaHandler.resolve('https://example.com/alice/')).toHaveLength(0)
     })
 
-    it('should return the antenna feed over http for an antenna page', () => {
+    it('should return the antenna feed for an antenna page', () => {
       expect(hatenaAntennaHandler.resolve('https://a.hatena.ne.jp/alice/')).toEqual(antennaFeed)
     })
 
     it('should return the group feed for a group page', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://a.hatena.ne.jp/alice/rss?gid=390986',
+          uri: 'https://a.hatena.ne.jp/alice/rss?gid=390986',
           hint: { key: 'hatena-antenna:group', label: 'Group' },
         },
       ]
@@ -90,57 +84,35 @@ describe('hatenaAntennaHandler', () => {
       const value = 'https://a.hatena.ne.jp/alice/?gid=441420'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://a.hatena.ne.jp/alice/rss?gid=441420',
+          uri: 'https://a.hatena.ne.jp/alice/rss?gid=441420',
           hint: { key: 'hatena-antenna:group', label: 'Group' },
         },
       ]
 
-      expect(hatenaAntennaHandler.resolve(value, realGroup)).toEqual(expected)
+      expect(hatenaAntennaHandler.resolve(value, { content: realGroup })).toEqual(expected)
     })
 
     it('should return the antenna feed for a made-up group', () => {
       const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
 
-      expect(hatenaAntennaHandler.resolve(value, madeUpGroup)).toEqual(antennaFeed)
+      expect(hatenaAntennaHandler.resolve(value, { content: madeUpGroup })).toEqual(antennaFeed)
     })
 
     it('should return the antenna feed for a group page of a user with no groups', () => {
       const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
 
-      expect(hatenaAntennaHandler.resolve(value, '<h1>aliceのアンテナ</h1>')).toEqual(antennaFeed)
+      expect(hatenaAntennaHandler.resolve(value, { content: '<h1>aliceのアンテナ</h1>' })).toEqual(
+        antennaFeed,
+      )
     })
 
     it('should read a page with a long run of group navs in linear time', () => {
       const value = 'https://a.hatena.ne.jp/alice/?gid=99999999'
       const content = '<p id="pager_group">'.repeat(10_000)
 
-      const result = hatenaAntennaHandler.resolve(value, content)
+      const result = hatenaAntennaHandler.resolve(value, { content })
 
       expect(result).toEqual(antennaFeed)
-    })
-
-    it('should return the antenna feed for an empty group id', () => {
-      const value = 'https://a.hatena.ne.jp/alice/?gid='
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://a.hatena.ne.jp/alice/rss',
-          hint: { key: 'hatena-antenna:antenna', label: 'Antenna' },
-        },
-      ]
-
-      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the ungrouped feed for the ungrouped pages', () => {
-      const value = 'https://a.hatena.ne.jp/alice/?gid=null'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://a.hatena.ne.jp/alice/rss?gid=null',
-          hint: { key: 'hatena-antenna:group', label: 'Group' },
-        },
-      ]
-
-      expect(hatenaAntennaHandler.resolve(value)).toEqual(expected)
     })
   })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { isMediawikiHtml, mediawikiHandler } from './mediawiki.js'
 
 const pageUrl = 'https://example.com/wiki/Main_Page'
@@ -7,13 +8,19 @@ const rsdLink = '<link rel="EditURI" type="application/rsd+xml" href="/w/api.php
 
 describe('isMediawikiHtml', () => {
   it('should return true for the RSD link to api.php', () => {
-    expect(isMediawikiHtml(rsdLink, pageUrl)).toBe(true)
+    expect(isMediawikiHtml(rsdLink, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for the RSD link spelled in uppercase', () => {
     const value = '<link rel="EditURI" type="application/rsd+xml" href="/w/API.php?ACTION=RSD">'
 
-    expect(isMediawikiHtml(value, pageUrl)).toBe(true)
+    expect(isMediawikiHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
+  })
+
+  it('should match the EditURI rel in another case', () => {
+    const value = '<link rel="edituri" type="application/rsd+xml" href="/w/API.php?ACTION=RSD">'
+
+    expect(isMediawikiHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for the WordPress RSD link', () => {
@@ -40,7 +47,11 @@ describe('isMediawikiHtml', () => {
 describe('mediawikiHandler', () => {
   describe('match', () => {
     it('should match a page carrying the RSD link to api.php', () => {
-      expect(mediawikiHandler.match('https://example.org/wiki/Main_Page', rsdLink)).toBe(true)
+      const isMatch = mediawikiHandler.match('https://example.org/wiki/Main_Page', {
+        content: rsdLink,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -52,13 +63,7 @@ describe('mediawikiHandler', () => {
     it('should return empty array for an RSD href that does not parse', () => {
       const content = rsdLink.replace('/w/api.php', 'https://exa mple.org/w/api.php')
 
-      expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', content)).toHaveLength(0)
-    })
-
-    it('should return empty array for a page URL that does not parse', () => {
-      const value = 'not-a-url'
-
-      expect(mediawikiHandler.resolve(value, rsdLink)).toHaveLength(0)
+      expect(mediawikiHandler.resolve('https://example.org/wiki/Atom', { content })).toHaveLength(0)
     })
 
     it('should return the history and recent changes feeds for an article', () => {
@@ -78,7 +83,7 @@ describe('mediawikiHandler', () => {
         },
       ]
 
-      expect(mediawikiHandler.resolve(value, content)).toEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the history feed of a page in a namespace', () => {
@@ -92,7 +97,7 @@ describe('mediawikiHandler', () => {
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
-      expect(mediawikiHandler.resolve(value, content)).toContainEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content })).toContainEqual(expected)
     })
 
     it('should decode escapes in the page name', () => {
@@ -106,7 +111,23 @@ describe('mediawikiHandler', () => {
         hint: { key: 'mediawiki:history', label: 'Page history', format: 'atom' },
       }
 
-      expect(mediawikiHandler.resolve(value, content)).toContainEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content })).toContainEqual(expected)
+    })
+
+    it('should return only the recent changes feed for a page name JSON refuses', () => {
+      const value = 'https://example.org/wiki/Main_Page'
+      const content = `
+        ${rsdLink}
+        <script>RLCONF={"wgPageName":"Main\\x_Page"};</script>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.org/w/index.php?title=Special:RecentChanges&feed=atom',
+          hint: { key: 'mediawiki:recent-changes', label: 'Recent changes', format: 'atom' },
+        },
+      ]
+
+      expect(mediawikiHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the recent changes feed for a special page', () => {
@@ -122,7 +143,7 @@ describe('mediawikiHandler', () => {
         },
       ]
 
-      expect(mediawikiHandler.resolve(value, content)).toEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the recent changes feed without a page name', () => {
@@ -134,7 +155,7 @@ describe('mediawikiHandler', () => {
         },
       ]
 
-      expect(mediawikiHandler.resolve(value, rsdLink)).toEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content: rsdLink })).toEqual(expected)
     })
 
     it('should keep the page origin when the RSD link names another server', () => {
@@ -153,11 +174,15 @@ describe('mediawikiHandler', () => {
         },
       ]
 
-      expect(mediawikiHandler.resolve(value, content)).toEqual(expected)
+      expect(mediawikiHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return no feeds without the RSD link', () => {
-      expect(mediawikiHandler.resolve('https://example.org/wiki/Main_Page', '')).toHaveLength(0)
+      const entries = mediawikiHandler.resolve('https://example.org/wiki/Main_Page', {
+        content: '',
+      })
+
+      expect(entries).toHaveLength(0)
     })
   })
 })

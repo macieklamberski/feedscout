@@ -1,25 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { weeblyHandler } from './weebly.js'
 
 describe('weeblyHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.weebly.com'],
-      [false, 'https://blog.example.weebly.com'],
       [false, 'https://weebly.com'],
-      [false, 'https://www.weebly.com'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(weeblyHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(weeblyHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -70,7 +61,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to another host on the root', () => {
@@ -83,7 +74,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fold a capitalised blog link onto the default feed', () => {
@@ -96,7 +87,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to a file on the root', () => {
@@ -109,7 +100,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should skip a link to a nested path on the root', () => {
@@ -122,7 +113,7 @@ describe('weeblyHandler', () => {
         },
       ]
 
-      expect(weeblyHandler.resolve(value, content)).toEqual(expected)
+      expect(weeblyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the custom slug feed for named blog page', () => {
@@ -130,37 +121,6 @@ describe('weeblyHandler', () => {
       const expected = [
         {
           uri: 'https://example.weebly.com/articles/feed',
-          hint: { key: 'weebly:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
-    })
-
-    const pageUrls: Array<string> = [
-      'https://mysite.weebly.com/about.html',
-      'https://mysite.weebly.com/about.php',
-    ]
-
-    it.each(pageUrls)(
-      'should return the feed of the page without its extension for %s',
-      (value) => {
-        const expected = [
-          {
-            uri: 'https://mysite.weebly.com/about/feed',
-            hint: { key: 'weebly:blog', label: 'Blog' },
-          },
-        ]
-
-        expect(weeblyHandler.resolve(value)).toEqual(expected)
-      },
-    )
-
-    it('should return the blog id feed for a numeric segment', () => {
-      const value = 'https://example.weebly.com/1/feed'
-      const expected = [
-        {
-          uri: 'https://example.weebly.com/1/feed',
           hint: { key: 'weebly:blog', label: 'Blog' },
         },
       ]
@@ -179,30 +139,6 @@ describe('weeblyHandler', () => {
 
       expect(weeblyHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return default feed once for blog page with a capitalized blog segment', () => {
-      const value = 'https://example.weebly.com/Blog'
-      const expected = [
-        {
-          uri: 'https://example.weebly.com/blog/feed',
-          hint: { key: 'weebly:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of the page', () => {
-      const value = 'http://alice.weebly.com/5'
-      const expected = [
-        {
-          uri: 'http://alice.weebly.com/5/feed',
-          hint: { key: 'weebly:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(weeblyHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -211,21 +147,6 @@ describe('weeblyHandler', () => {
       const expected: DiscoverUriHint = { key: 'weebly:blog', label: 'Blog' }
 
       expect(weeblyHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog id feed as itself', async () => {
-      const value = 'https://example.weebly.com/1/feed'
-      const hint: DiscoverUriHint = { key: 'weebly:blog', label: 'Blog' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [weeblyHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

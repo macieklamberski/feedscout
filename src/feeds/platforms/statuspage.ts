@@ -16,13 +16,8 @@ export const isStatuspageHeaders = (headers: Headers): boolean => {
 }
 
 export const statuspageHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(
-      content,
-      headers,
-      { html: isStatuspageHtml, headers: isStatuspageHeaders },
-      url,
-    )
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isStatuspageHtml, headers: isStatuspageHeaders })
   },
 
   // Every page of a status page, an incident included, advertises the page's incident history.

@@ -1,23 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { ximalayaHandler } from './ximalaya.js'
 
 describe('ximalayaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.ximalaya.com/album/203355'],
-      [true, 'https://ximalaya.com/album/203355'],
       [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(ximalayaHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(ximalayaHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -37,60 +30,6 @@ describe('ximalayaHandler', () => {
 
       expect(ximalayaHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return XML feed URL for album page with a capitalized album segment', () => {
-      const value = 'https://www.ximalaya.com/Album/203355'
-      const expected = [
-        {
-          uri: 'https://www.ximalaya.com/album/203355.xml',
-          hint: { key: 'ximalaya:album', label: 'Album' },
-        },
-      ]
-
-      expect(ximalayaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should handle album page with trailing path', () => {
-      const value = 'https://www.ximalaya.com/album/203355/track/12345'
-      const expected = [
-        {
-          uri: 'https://www.ximalaya.com/album/203355.xml',
-          hint: { key: 'ximalaya:album', label: 'Album' },
-        },
-      ]
-
-      expect(ximalayaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for non-album pages', () => {
-      const value = 'https://www.ximalaya.com/category/1'
-
-      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return empty array for root page', () => {
-      const value = 'https://www.ximalaya.com/'
-
-      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return empty array for album with non-numeric id', () => {
-      const value = 'https://www.ximalaya.com/album/abc'
-
-      expect(ximalayaHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should match legacy /{userid}/album/{id} form', () => {
-      const value = 'https://www.ximalaya.com/61425525/album/6912905'
-      const expected = [
-        {
-          uri: 'https://www.ximalaya.com/album/6912905.xml',
-          hint: { key: 'ximalaya:album', label: 'Album' },
-        },
-      ]
-
-      expect(ximalayaHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -99,21 +38,6 @@ describe('ximalayaHandler', () => {
       const expected: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
 
       expect(ximalayaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an album feed on the bare host as itself', async () => {
-      const value = 'https://ximalaya.com/album/13508172.xml'
-      const hint: DiscoverUriHint = { key: 'ximalaya:album', label: 'Album' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ximalayaHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

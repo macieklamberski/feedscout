@@ -6,7 +6,17 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { type Element, findElement, hasMarker } from '../../common/utils.js'
+import {
+  type Element,
+  findElement,
+  getReadLink,
+  hasEmptyBaseHref,
+  hasMarker,
+  type ReadLinkFn,
+  readBaseUrl,
+  readLinkAttribute,
+  trailingSlashRegex,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -17,7 +27,6 @@ export type PlonePage =
 
 const portalTypeRegex = /^portaltype-/
 const errorTemplateRegex = /^template-(?:default_)?error_message/
-const trailingSlashRegex = /\/$/
 
 // Content types that hold no items, so Plone serves no syndication feed for them.
 const itemPortalTypes = [
@@ -46,17 +55,19 @@ export const isPloneHtml = (content: string): boolean => {
 const getPortalUrl = (
   content: string | undefined,
   body: Element | undefined,
+  readLink: ReadLinkFn,
 ): string | undefined => {
-  const portalUrl = body?.attribs['data-portal-url']
+  const portalUrl = readLinkAttribute(body, 'data-portal-url', readLink)
 
   if (portalUrl) {
     return portalUrl
   }
 
   const searchLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'search'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['search'])
   })
-  const searchPage = plone.pages.readUrl(searchLink?.attribs.href ?? '', { isAnyHost: true })
+  const searchHref = readLinkAttribute(searchLink, 'href', readLink)
+  const searchPage = plone.pages.readUrl(searchHref ?? '', { isAnyHost: true })
 
   if (searchPage?.key !== 'search') {
     return
@@ -68,7 +79,12 @@ const getPortalUrl = (
 // Plone 5 and later print the context URL on the body, Plone 4 as `<base>`. The search page links
 // `search_rss` with its own query string, and a folder or collection links its syndication feeds
 // under the context URL, which a default page or a view name leaves out.
-export const getPlonePage = (url: string, content: string | undefined): PlonePage | undefined => {
+export const getPlonePage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, { content }),
+): PlonePage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
@@ -76,11 +92,11 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
   }
 
   const body = findBody(content)
-  const baseElement = findElement(content, (element) => {
-    return element.name === 'base'
-  })
-  const portalUrl = getPortalUrl(content, body)
-  const contextUrl = (body?.attribs['data-base-url'] ?? baseElement?.attribs.href)?.replace(
+  const portalUrl = getPortalUrl(content, body, readLink)?.replace(trailingSlashRegex, '')
+  // The `<base>` the reader accepted is the context. A refused or empty base names the page url,
+  // view name and query included, which is no context.
+  const baseUrl = hasEmptyBaseHref(content) ? undefined : readBaseUrl(readLink, content)
+  const contextUrl = (readLinkAttribute(body, 'data-base-url', readLink) ?? baseUrl)?.replace(
     trailingSlashRegex,
     '',
   )
@@ -119,16 +135,20 @@ export const getPlonePage = (url: string, content: string | undefined): PlonePag
 }
 
 export const ploneHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPloneHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isPloneHtml })) {
       return false
     }
 
-    return getPlonePage(url, content) !== undefined
+    return getPlonePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getPlonePage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPlonePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
@@ -155,6 +175,7 @@ export const ploneHandler: PlatformHandler = {
     // The whole context path is the folder, so it is read as the site base and built as its path.
     const folder = plone.pages.readUrl(page.folderUrl, {
       isAnyHost: true,
+      // biome-ignore lint/plugin/noUrlHookBypass: The folder url is a link read through the url hooks with its trailing slash trimmed.
       base: parseUrl(page.folderUrl)?.pathname,
     })
 

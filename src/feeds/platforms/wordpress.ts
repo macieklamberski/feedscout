@@ -1,13 +1,20 @@
-import { getAnyOf, isPresent } from 'trousse'
+import { anyWordMatchesAnyOf, getAnyOf, isPresent } from 'trousse'
 import { wordpress } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import {
+  type PlatformFeedOptions,
   type PlatformFeedParams,
   type PlatformFeedTable,
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { digitsRegex, findElement, hasClass } from '../../common/utils.js'
+import {
+  digitsRegex,
+  findElement,
+  getReadLink,
+  hasClass,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: author, category, comments, post-comments, posts, tag.
@@ -58,6 +65,28 @@ const dropHint = (entry: DiscoverUriEntry): DiscoverUriEntry => {
   return { uri: entry.uri }
 }
 
+// WordPress marks its front page with the `home` body class. An install under a sub-path, as
+// `/resources/`, has its front page there, and urlatlas reads that path as a post.
+const isFrontPage = (content: string | undefined): boolean => {
+  const body = findElement(content, (element) => element.name === 'body')
+
+  return hasClass(body, 'home')
+}
+
+// The site-wide feeds, which every page gets after its own.
+const composeSiteFeeds = (
+  pageFeeds: PlatformFeedTable<WordpressFeedKey>,
+  options: PlatformFeedOptions,
+): Array<DiscoverUriEntry | undefined> => {
+  return [
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'rss' }),
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'atom' }),
+    pageFeeds.getFeedSpellings('posts', { ...options, format: 'rdf' }),
+    pageFeeds.getFeedSpellings('comments', { ...options, format: 'rss' }),
+    pageFeeds.getFeedSpellings('comments', { ...options, format: 'atom' }),
+  ]
+}
+
 export const composeWordpressFeeds = (
   pageFeeds: PlatformFeedTable<WordpressFeedKey>,
   page: WordpressPage,
@@ -66,14 +95,7 @@ export const composeWordpressFeeds = (
   const { key, values, rawValues } = page
   const archiveKey = getAnyOf(key, archiveKeys)
 
-  // The site-wide feeds, which every page gets after its own.
-  const siteFeeds = [
-    pageFeeds.getFeedSpellings('posts', { values, format: 'rss' }),
-    pageFeeds.getFeedSpellings('posts', { values, format: 'atom' }),
-    pageFeeds.getFeedSpellings('posts', { values, format: 'rdf' }),
-    pageFeeds.getFeedSpellings('comments', { values, format: 'rss' }),
-    pageFeeds.getFeedSpellings('comments', { values, format: 'atom' }),
-  ]
+  const siteFeeds = composeSiteFeeds(pageFeeds, { values })
 
   if (archiveKey) {
     return [
@@ -82,6 +104,14 @@ export const composeWordpressFeeds = (
       pageFeeds.getFeedSpellings(archiveKey, { values, rawValues, format: 'rdf' }),
       ...siteFeeds,
     ]
+  }
+
+  // The path of the front page is the install's root, so its feeds are the site feeds under it.
+  if (key === 'post' && isFrontPage(content)) {
+    return composeSiteFeeds(pageFeeds, {
+      values: { ...values, base: values.post },
+      variant: 'site',
+    })
   }
 
   if (key === 'post') {
@@ -109,24 +139,29 @@ const readWordpressPage = (url: string) => {
 }
 
 export const wordpressHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, context = {}) => {
+    const { content } = context
+
     if (!readWordpressPage(url)) {
       return false
     }
 
     // An unregistered {name}.home.blog redirects to home.blog, whose every page links its feed.
+    const readLink = getReadLink(url, context)
     const platformFeedLink = findElement(content, (element) => {
+      const href = readLinkAttribute(element, 'href', readLink)
+
       return (
         element.name === 'link' &&
-        element.attribs.rel === 'alternate' &&
-        wordpress.pages.readUrl(element.attribs.href ?? '')?.key === 'platform-feed'
+        anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+        wordpress.pages.readUrl(href ?? '')?.key === 'platform-feed'
       )
     })
 
     return platformFeedLink === undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = readWordpressPage(url)
 
     if (!page) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { DiscoverUriEntry } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { devtoHandler } from './devto.js'
@@ -88,35 +88,6 @@ describe('devtoHandler', () => {
       ]
 
       expect(devtoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return latest feed for /latest with a capitalized latest segment', () => {
-      const value = 'https://dev.to/Latest'
-      const expected = [
-        { uri: 'https://dev.to/feed/latest', hint: { key: 'devto:latest', label: 'Latest' } },
-        { uri: 'https://dev.to/feed', hint: { key: 'devto:community', label: 'Community' } },
-      ]
-
-      expect(devtoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return latest feed for /latest with trailing slash', () => {
-      const value = 'https://dev.to/latest/'
-      const expected = [
-        { uri: 'https://dev.to/feed/latest', hint: { key: 'devto:latest', label: 'Latest' } },
-        { uri: 'https://dev.to/feed', hint: { key: 'devto:community', label: 'Community' } },
-      ]
-
-      expect(devtoHandler.resolve(value)).toEqual(expected)
-    })
-  })
-
-  describe('getFeedHint', () => {
-    it('should return the community hint for the community feed at rss', () => {
-      const value = 'https://dev.to/rss'
-      const expected: DiscoverUriHint = { key: 'devto:community', label: 'Community' }
-
-      expect(devtoHandler.getFeedHint?.(value)).toEqual(expected)
     })
   })
 

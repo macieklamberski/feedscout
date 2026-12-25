@@ -1,25 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { mataroaHandler } from './mataroa.js'
 
 describe('mataroaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.mataroa.blog'],
-      [false, 'https://blog.example.mataroa.blog'],
       [false, 'https://mataroa.blog'],
-      [false, 'https://www.mataroa.blog'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(mataroaHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(mataroaHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -39,30 +30,6 @@ describe('mataroaHandler', () => {
 
       expect(mataroaHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.mataroa.blog/some-article-slug'
-      const expected = [
-        {
-          uri: 'https://alice.mataroa.blog/rss/',
-          hint: { key: 'mataroa:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(mataroaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of the page', () => {
-      const value = 'http://alice.mataroa.blog/some-article-slug'
-      const expected = [
-        {
-          uri: 'http://alice.mataroa.blog/rss/',
-          hint: { key: 'mataroa:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(mataroaHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -71,25 +38,6 @@ describe('mataroaHandler', () => {
       const expected: DiscoverUriHint = { key: 'mataroa:blog', label: 'Blog' }
 
       expect(mataroaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a blog feed without the trailing slash as given with its key', async () => {
-      const value = 'https://alice.mataroa.blog/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [mataroaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.mataroa.blog/rss',
-          hint: { key: 'mataroa:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,22 +1,33 @@
-import { isLooseMatch, parseUrl } from 'trousse'
+import { isLooseMatch } from 'trousse'
 import { letterboxd } from 'urlatlas'
-import { gravatar as gravatarFavicons, letterboxd as letterboxdFavicons } from 'urlatlas/favicons'
+import { gravatar as gravatarIcons, letterboxd as letterboxdIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findDescendant, findElement, hasClass } from '../../common/utils.js'
+import {
+  findDescendant,
+  findElement,
+  getReadLink,
+  hasClass,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'letterboxd'
 
 // Member pages link the member's own avatar to their profile, while avatars of other members on
 // the same page link to theirs.
-const getAvatarSrc = (content: string, username: string, url: string): string | undefined => {
+const getAvatarSrc = (
+  content: string,
+  username: string,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const link = findElement(content, (element) => {
     if (element.name !== 'a' || !hasClass(element, 'avatar')) {
       return false
     }
 
-    const page = letterboxd.pages.readUrl(parseUrl(element.attribs.href, url)?.href ?? '')
+    const page = letterboxd.pages.readUrl(readLinkAttribute(element, 'href', readLink) ?? '')
 
     return page?.key === 'member' && isLooseMatch(page.values.username, username)
   })
@@ -27,16 +38,16 @@ const getAvatarSrc = (content: string, username: string, url: string): string | 
 
   const image = findDescendant(link, (element) => element.name === 'img')
 
-  return image?.attribs.src
+  return readLinkAttribute(image, 'src', readLink)
 }
 
 // A Gravatar is upsized with a `default` that answers 404 when it is missing.
 const getLargeAvatarUri = (src: string): string | undefined => {
-  if (letterboxdFavicons.readUrl(src)?.key === 'placeholder') {
+  if (letterboxdIcons.readUrl(src)?.row.isPlaceholder) {
     return
   }
 
-  return letterboxdFavicons.getMainFaviconUrl(src) ?? gravatarFavicons.getMainFaviconUrl(src) ?? src
+  return letterboxdIcons.getMainUrl(src) ?? gravatarIcons.getMainUrl(src) ?? src
 }
 
 export const letterboxdHandler: PlatformHandler = {
@@ -44,7 +55,7 @@ export const letterboxdHandler: PlatformHandler = {
     return letterboxd.pages.readUrl(url)?.key === 'member'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = letterboxd.pages.readUrl(url)
 
     if (page?.key !== 'member') {
@@ -55,7 +66,7 @@ export const letterboxdHandler: PlatformHandler = {
 
     // The profile root and the diary answer 403 to non-browser clients, so their content
     // carries no avatar.
-    const src = content ? getAvatarSrc(content, username, url) : undefined
+    const src = content ? getAvatarSrc(content, username, getReadLink(url, context)) : undefined
 
     if (!src) {
       return [{ platform, id: username, url }]
@@ -85,7 +96,11 @@ export const letterboxdEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(filmsUrl)
 
-  const src = getAvatarSrc(getResponseText(response), ref.id, filmsUrl)
+  const src = getAvatarSrc(
+    getResponseText(response),
+    ref.id,
+    getResponseReadLink(response, context),
+  )
   const uri = src ? getLargeAvatarUri(src) : undefined
 
   if (uri) {

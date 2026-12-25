@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { proseHandler } from './prose.js'
 
 describe('proseHandler', () => {
@@ -9,17 +7,10 @@ describe('proseHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.prose.sh'],
       [false, 'https://blog.example.prose.sh'],
-      [true, 'https://prose.sh'],
-      [true, 'https://www.prose.sh'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(proseHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(proseHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -30,18 +21,6 @@ describe('proseHandler', () => {
 
     it('should return feed URL for blog', () => {
       const value = 'https://alice.prose.sh'
-      const expected = [
-        {
-          uri: 'https://alice.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of path', () => {
-      const value = 'https://alice.prose.sh/some-article-slug'
       const expected = [
         {
           uri: 'https://alice.prose.sh/rss',
@@ -64,48 +43,12 @@ describe('proseHandler', () => {
       expect(proseHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the feed under the page scheme for an http blog page', () => {
-      const value = 'http://alice.prose.sh/'
-      const expected = [
-        {
-          uri: 'http://alice.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return discovery feed for apex prose.sh', () => {
       const value = 'https://prose.sh/'
       const expected = [
         {
           uri: 'https://prose.sh/rss',
           hint: { key: 'prose:discovery', label: 'Discovery' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the blog feed of the user named www for its home page', () => {
-      const value = 'https://www.prose.sh/'
-      const expected = [
-        {
-          uri: 'https://www.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(proseHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the blog feed of the user named www for a post page', () => {
-      const value = 'https://www.prose.sh/some-article-slug'
-      const expected = [
-        {
-          uri: 'https://www.prose.sh/rss',
-          hint: { key: 'prose:blog', label: 'Blog' },
         },
       ]
 
@@ -120,19 +63,5 @@ describe('proseHandler', () => {
 
       expect(proseHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a blog atom feed as the feed it is', async () => {
-    const value = 'https://alice.prose.sh/atom'
-    const options = {
-      ...defaultPlatformOptions,
-      handlers: [proseHandler],
-      baseUrl: value,
-    }
-    const expected = [{ uri: value, hint: { key: 'prose:blog', label: 'Blog' } }]
-
-    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 })

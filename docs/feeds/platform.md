@@ -59,7 +59,7 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 | `youtube.com/channel/{id}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `music.youtube.com/channel/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `youtube.com/@{handle}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
-| `youtube.com/user/{name}` | All uploads · videos<sup>†</sup> · shorts<sup>?</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>?</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
+| `youtube.com/user/{name}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
 | `youtube.com/c/{custom}` | All uploads · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>†</sup>* |
 | `youtube.com/watch?v={id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
 | `youtu.be/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
@@ -78,6 +78,10 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 ### Reddit
 
 Discovers Atom feeds for subreddits, users, multireddits, wikis, searches, and domains.
+
+::: warning Deprecated
+Reddit retired its feeds, every subreddit feed answers 404. `redditHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -159,7 +163,7 @@ Discovers feeds for WP Engine-hosted WordPress sites. Uses the same feed structu
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{site}.wpenginepowered.com` | Posts (RSS + Atom<sup>†</sup> + RDF<sup>†</sup>) · comments (RSS + Atom<sup>†</sup>) |
-| `{site}.wpengine.com` | Posts (RSS + Atom + RDF<sup>†</sup>) · comments (RSS + Atom<sup>†</sup>) |
+| `{site}.wpengine.com` | Posts (RSS + Atom<sup>†</sup> + RDF<sup>†</sup>) · comments (RSS + Atom<sup>†</sup>) |
 | `{site}.wpengine.com/category/{category}` or `{site}.wpenginepowered.com/category/{category}` | Category (RSS + Atom + RDF), plus the feeds above |
 | `{site}.wpengine.com/category/{parent}/{category}` or `{site}.wpenginepowered.com/category/{parent}/{category}` | Nested category (RSS + Atom + RDF), plus the feeds above |
 | `{site}.wpengine.com/tag/{tag}` or `{site}.wpenginepowered.com/tag/{tag}` | Tag (RSS + Atom + RDF), plus the feeds above |
@@ -224,6 +228,10 @@ Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
 
 Discovers RSS feeds for Goodreads user activity and bookshelves.
 
+::: warning Deprecated
+Goodreads retired its feeds, every list_rss url answers 404. `goodreadsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
+
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `goodreads.com/user/show/{id}` | User updates<sup>?</sup> · reviews<sup>?</sup> |
@@ -271,7 +279,7 @@ Discovers Atom feeds for GitHub Gist users, starred gists, forked gists, and the
 
 ### Gitea
 
-Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, branch commits and file history, one entry per format. Codeberg and `gitea.com` are matched by host; any other instance is matched by the session cookie Gitea sets on a repository page. An install under a sub-path gets its feeds there, read from `appSubUrl` in the page config.
+Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, branch commits and file history, one entry per format. Codeberg and `gitea.com` are matched by host. Any other Gitea or Forgejo instance is matched by the window config its pages print, or by the session cookie Gitea sets on a repository page. An install under a sub-path gets its feeds there, read from `appSubUrl` in the page config.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -283,9 +291,6 @@ Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, bran
 | `{root}/{user}/{repo}/commits/branch/{branch}/{path}` | File history<sup>†</sup>, plus the feeds above |
 
 <sup>†</sup> *Found only by the Platform method.*
-
-> [!NOTE]
-> A self-hosted Forgejo instance sets no cookie on an anonymous request and is not matched; Codeberg, which runs Forgejo, is covered by the host list.
 
 ### GitLab
 
@@ -408,17 +413,15 @@ Discovers RSS feeds for Tumblr blogs and tagged posts.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{blog}.tumblr.com` | Blog posts · theme posts · podcast |
+| `{blog}.tumblr.com` | Blog posts · theme posts<sup>†</sup> · podcast<sup>†</sup> |
 | `{blog}.tumblr.com/tagged/{tag}` | Tagged posts<sup>†</sup> |
-| `www.tumblr.com/{blog}` | Blog posts · theme posts<sup>?</sup> · podcast<sup>?</sup> |
+| `www.tumblr.com/{blog}` | Blog posts · theme posts<sup>†</sup> · podcast<sup>†</sup> |
 | `www.tumblr.com/blog/view/{blog}` | Blog posts · theme posts · podcast |
 | `www.tumblr.com/{blog}/tagged/{tag}` | Tagged posts |
 
 > Every tag page above also gets the blog posts, theme posts and podcast after its own feeds.
 
 <sup>†</sup> *Found only by the Platform method.*
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Behance
 
@@ -587,7 +590,9 @@ Discovers RSS feeds for Paragraph blogs (successor to Mirror.xyz).
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `paragraph.com/@{username}` | Blog |
+| `paragraph.com/@{username}` | Blog<sup>†</sup> |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Hatena Antenna
 
@@ -862,7 +867,7 @@ Discovers RSS feeds for MyAnimeList user lists and site-wide news.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `myanimelist.net/profile/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog (RSS) |
+| `myanimelist.net/profile/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/animelist/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/mangalist/{user}` | Anime list<sup>†</sup> · Manga list<sup>†</sup> · Recently watched<sup>†</sup> · Recently read<sup>†</sup> · Blog<sup>†</sup> (RSS) |
 | `myanimelist.net/history/{user}` | (same as above) |
@@ -995,14 +1000,12 @@ Discovers the RSS feed of an Ausha show by reading its feed id from the page con
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `podcast.ausha.co/{show}` | Podcast<sup>†</sup> (RSS)* |
-| `podcast.ausha.co/{show}/{episode}` | Podcast<sup>†</sup> (RSS)* |
+| `podcast.ausha.co/{show}` | Podcast (RSS)* |
+| `podcast.ausha.co/{show}/{episode}` | Podcast (RSS)* |
 | `smartlink.ausha.co/{show}` | Podcast (RSS)* |
 | `smartlink.ausha.co/{show}/{episode}` | Podcast (RSS)* |
 
 \* *Requires HTML content to extract the feed id.*
-
-<sup>†</sup> *Found only by the Platform method.*
 
 ### BookWyrm
 
@@ -1237,12 +1240,10 @@ Discovers RSS and Atom feeds for LiveJournal blogs.
 |-------------|-----------------|
 | `{user}.livejournal.com` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `www.livejournal.com/users/{user}`, `www.livejournal.com/~{user}`, `users.livejournal.com/{user}` or `community.livejournal.com/{user}` | Posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
-| `{user}.livejournal.com/tag/{tag}` | Tag (RSS<sup>?</sup> + Atom<sup>?</sup>) · posts<sup>†</sup> (RSS + Atom) · userpics<sup>?</sup> (Atom) |
+| `{user}.livejournal.com/tag/{tag}` | Tag (RSS + Atom<sup>†</sup>) · posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 | `www.livejournal.com/users/{user}/tag/{tag}`, `users.livejournal.com/{user}/tag/{tag}` or `community.livejournal.com/{user}/tag/{tag}` | Tag (RSS + Atom) · posts (RSS + Atom) · userpics<sup>†</sup> (Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Mataroa
 
@@ -1448,6 +1449,10 @@ Discovers RSS 2.0 and RDF feeds for Sakura blog.
 
 Discovers the posts, comments and tag feeds of a blog on `*.blogs.sapo.pt`. Comment feeds are served from `blogs.sapo.pt`.
 
+::: warning Deprecated
+SAPO Blogs closed and answers 410 on every page. `sapoBlogsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
+
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{blog}.blogs.sapo.pt` | Posts (RSS + Atom) · comments<sup>†</sup> |
@@ -1505,6 +1510,10 @@ Discovers RSS, Atom and RDF feeds for Shinobi Blog. A blog on any other domain i
 ### Spotify for Creators
 
 Discovers RSS feeds for Spotify for Creators (formerly Anchor) podcasts by extracting the station ID from the page content.
+
+::: warning Deprecated
+Spotify for Creators pages redirect to open.spotify.com, which links no feed. `spotifyForCreatorsHandler` is not in the default handlers. Pass it in `handlers` to use it.
+:::
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2001,12 +2010,12 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{board}/viewtopic.php?t={id}` | Topic · forum<sup>†</sup>, plus the board feeds (Atom) |
+| `{board}/viewtopic.php?t={id}` | Topic · forum<sup>?</sup>, plus the board feeds (Atom) |
 | `{board}/viewtopic.php?p={id}` | Topic from the page's canonical link, plus the board feeds (Atom) |
-| `{board}/viewforum.php?f={id}` | Forum, plus the board feeds (Atom) |
-| Any other page | Board: all posts · news<sup>†</sup> · new topics · active topics · forums (Atom) |
+| `{board}/viewforum.php?f={id}` | Forum<sup>?</sup>, plus the board feeds (Atom) |
+| Any other page | Board: all posts · news<sup>?</sup> · new topics · active topics<sup>?</sup> · forums<sup>?</sup> (Atom) |
 
-<sup>†</sup> *Found only by the Platform method.*
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > A board is routinely mounted under a sub-path, so the feed is built from the directory holding the script. Each feed is an administrator toggle, so a board serves any subset of them.
@@ -2130,10 +2139,12 @@ Discovers the RSS feed of a Funkwhale channel. Detected by the `Funkwhale` gener
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{root}/channels/{handle}` | Channel (RSS) |
-| `{root}/channels/{handle}@{domain}` | Channel (RSS) on the channel's own instance |
+| `{root}/channels/{handle}@{domain}` | Channel<sup>?</sup> (RSS) on the channel's own instance |
 
 > [!NOTE]
 > The v1 API path is emitted rather than v2, which one instance advertises in its own link tag while another answers 404 for it. An unknown channel answers 404 carrying an RSS content type and an `<rss>` root.
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Art19
 
@@ -2307,7 +2318,7 @@ Discovers the recent changes feeds of a DokuWiki wiki. Detected by the `DokuWiki
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| A page inside a namespace | Namespace recent changes<sup>†</sup> · namespace pages · recent changes |
+| A page inside a namespace | Namespace recent changes<sup>†</sup> · namespace pages<sup>†</sup> · recent changes |
 | Any other page | Recent changes |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2321,10 +2332,10 @@ Discovers the page history and recent changes feeds of a MediaWiki wiki. Detecte
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page with a title | Page history<sup>†</sup> · recent changes |
-| A special page | Recent changes |
+| Any page with a title | Page history<sup>?</sup> · recent changes<sup>?</sup> |
+| A special page | Recent changes<sup>?</sup> |
 
-<sup>†</sup> *Found only by the Platform method.*
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Gancio
 
@@ -2490,11 +2501,13 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 | `{root}/forumdisplay.php?f={id}` | Forum · site (RSS) |
 | `{root}/forumdisplay.php?{id}-{title}` | Forum · site (RSS) |
 | Any other page | Site (RSS) |
-| Any vBulletin 5 or 6 channel page | Channel · site (RSS) |
+| Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
 
 > [!NOTE]
 > The forum root is read from the core script's URL, or the page's `<base>` on vBulletin 5 and 6, so a forum under a sub-path or behind rewritten page URLs gets its feeds there. A vBulletin 3 or 4 forum with feeds turned off answers these URLs with an empty page.
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Omeka
 
@@ -2513,12 +2526,14 @@ Discovers the feeds of a Koha library catalogue. Detected by the `/opac-tmpl/` a
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{root}/cgi-bin/koha/opac-search.pl?q={query}` | Search results, newest acquisitions first (RSS) · news<sup>†</sup> (RSS) |
+| `{root}/cgi-bin/koha/opac-search.pl?q={query}` | Search results<sup>?</sup>, newest acquisitions first (RSS) · news<sup>†</sup> (RSS) |
 | `{root}/cgi-bin/koha/opac-shelves.pl?op=view&shelfnumber={id}` | List<sup>†</sup> (RSS) · news<sup>†</sup> (RSS) |
 | `{root}/cgi-bin/koha/opac-showreviews.pl` | Recent comments (RSS) · news<sup>†</sup> (RSS) |
 | Any other `{root}/cgi-bin/koha/opac-{page}.pl`, as `opac-main.pl` | News<sup>†</sup> (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### public-inbox
 
@@ -2788,8 +2803,10 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
+| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Eklablog
 
@@ -3531,12 +3548,12 @@ const feeds = await discoverFeeds('https://github.com/macieklamberski/feedsmith'
 Handlers are checked in order, the ones that match by the URL alone first. The first matching handler that generates feeds wins:
 
 ```typescript
-import { githubHandler, redditHandler, youtubeHandler } from 'feedscout/platform'
+import { githubHandler, mastodonHandler, youtubeHandler } from 'feedscout/platform'
 
 const feeds = await discoverFeeds(url, {
   methods: {
     platform: {
-      handlers: [youtubeHandler, githubHandler, redditHandler],
+      handlers: [youtubeHandler, githubHandler, mastodonHandler],
     },
   },
 })
@@ -3637,7 +3654,6 @@ import {
   githubGistHandler,
   gitlabHandler,
   gnuboardHandler,
-  goodreadsHandler,
   goopeHandler,
   gravHandler,
   greasyForkHandler,
@@ -3756,14 +3772,12 @@ import {
   qiitaHandler,
   rakutenBlogHandler,
   redcircleHandler,
-  redditHandler,
   redmineHandler,
   reformalHandler,
   royalroadHandler,
   rssComHandler,
   rubygemsHandler,
   sakuraBlogHandler,
-  sapoBlogsHandler,
   seesaaHandler,
   sermonNetHandler,
   shaarliHandler,
@@ -3781,7 +3795,6 @@ import {
   spipHandler,
   sportadminHandler,
   sportsregionsHandler,
-  spotifyForCreatorsHandler,
   spreakerHandler,
   squarespaceHandler,
   stackExchangeHandler,
@@ -3904,13 +3917,28 @@ You can create handlers for platforms not included by default.
 A `PlatformHandler` has two methods and an optional third:
 
 ```typescript
+type PlatformMatchContext = {
+  content?: string
+  headers?: Headers
+  resolveUrlFn?: ResolveUrlFn
+  readLink?: ReadLinkFn
+}
+
+type ReadLinkFn = {
+  (value: string | undefined): ResolvedUrl | undefined
+  baseUrl?: string // The url relative links resolve against
+  pageUrl?: string // The url of the page the links are on, when a <base href> moves baseUrl off it
+}
+
+type PlatformResolveContext = PlatformMatchContext & {
+  fetchFn?: FetchFn
+}
+
 type PlatformHandler = {
-  match: (url: string, content?: string, headers?: Headers) => boolean
+  match: (url: string, context?: PlatformMatchContext) => boolean
   resolve: (
     url: string,
-    content?: string,
-    headers?: Headers,
-    fetchFn?: FetchFn,
+    context?: PlatformResolveContext,
   ) => MaybePromise<Array<DiscoverUriEntry | DiscoverRef | undefined>>
   getFeedHint?: (url: string) => DiscoverUriHint | undefined
 }
@@ -3918,11 +3946,15 @@ type PlatformHandler = {
 
 | Member | Description |
 |--------|-------------|
-| `match(url, content?, headers?)` | Returns `true` if this handler should process the URL |
-| `resolve(url, content?, headers?, fetchFn?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
+| `match(url, context?)` | Returns `true` if this handler should process the URL |
+| `resolve(url, context?)` | Returns an array of [`DiscoverUriEntry`](/reference/types#discoverurientry) objects for the given page URL. A favicon handler can also return a [`DiscoverRef`](/reference/types#discoverref) for an icon that takes an extra request. See [Enriching Platform Icons](/other/favicons#enriching-platform-icons) |
 | `getFeedHint(url)` | Returns the [hint](/reference/types#discoverurihint) of the feed the URL is, when it is one of the feeds the handler builds. The Platform method returns such a URL as given with that hint, and the [Guess method](/feeds/guess) drops a guessed one |
 
-`guessExclusionRegex` is a deprecated field, kept so a handler that sets it still type-checks. It is ignored: the Guess method drops a guessed URL through `getFeedHint`, so declare the handler's feeds as in [Declaring Feeds](#declaring-feeds).
+The context holds what the Platform method knows about the page beside its URL: the page `content`, the response `headers`, `resolveUrlFn`, `readLink` and, for `resolve`, `fetchFn`. The context is optional. The Platform method first calls `match` with the URL alone, to try the handlers that need no page first, and code that calls a handler with no page passes nothing. A handler that reads the context destructures it with a default, `(url, { content, headers } = {}) =>`, and reads every field as optional.
+
+`resolveUrlFn` repairs and resolves a link the handler reads from the page, with the caller's [URL hooks](/customization/url-resolution). It returns `undefined` for a link that names no http(s) URL.
+
+`readLink` reads a link from the page against the page's first `<base href>`, or the URL the page was fetched under when it has none, through the same hooks, so a `matchUrlFn` that rewrites the page URL changes no link. A base the hooks refuse counts as no base. The Platform method builds it once per page, so a handler calls `readLink(link.attribs.href)` and passes no base. It returns `undefined` for a missing or empty link and for one `resolveUrlFn` refuses. A link it returns is a `ResolvedUrl`, trousse's type for a url the hooks resolved.
 
 ### Declaring Feeds
 
@@ -4019,13 +4051,13 @@ const profileHandler: PlatformHandler = {
 
 ### Using Page Content
 
-When feed URLs can only be found in the HTML, use the `content` parameter:
+When feed URLs can only be found in the HTML, read `content` from the context:
 
 ```typescript
 const contentHandler: PlatformHandler = {
   match: (url) => new URL(url).hostname === 'example.com',
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     if (!content) {
       return []
     }

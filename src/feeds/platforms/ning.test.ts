@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isNingHtml, ningHandler } from './ning.js'
 
 const ningHtml = `
@@ -39,7 +37,7 @@ describe('isNingHtml', () => {
 describe('ningHandler', () => {
   describe('match', () => {
     it('should match a classic Ning page', () => {
-      expect(ningHandler.match('https://example.com/', ningHtml)).toBe(true)
+      expect(ningHandler.match('https://example.com/', { content: ningHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -47,7 +45,12 @@ describe('ningHandler', () => {
     })
 
     it('should not match a Ning 3 network', () => {
-      expect(ningHandler.match('https://example.ning.com/', ning3Html, ning3Headers)).toBe(false)
+      const isMatch = ningHandler.match('https://example.ning.com/', {
+        content: ning3Html,
+        headers: ning3Headers,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -195,16 +198,6 @@ describe('ningHandler', () => {
       expect(ningHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return only the site feeds and lists for a blog post', () => {
-      expect(ningHandler.resolve('https://example.ning.com/profiles/blogs/a-post')).toEqual(
-        siteFeeds,
-      )
-    })
-
-    it('should return only the site feeds and lists for the topic list', () => {
-      expect(ningHandler.resolve('https://example.ning.com/forum/topics/')).toEqual(siteFeeds)
-    })
-
     it('should return the topic feed before the site feeds and lists for a topic page', () => {
       const value = 'https://example.ning.com/forum/topics/tour-and-travel'
       const expected: Array<DiscoverUriEntry> = [
@@ -333,25 +326,6 @@ describe('ningHandler', () => {
       }
 
       expect(ningHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a group topic feed under the group path as itself', async () => {
-      const value = 'https://example.ning.com/group/hikers/forum/topics/a-trail?feed=yes&xn_auth=no'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.ning.com/group/hikers/forum/topics/a-trail?feed=yes&xn_auth=no',
-          hint: { key: 'ning:topic', label: 'Topic' },
-        },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ningHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

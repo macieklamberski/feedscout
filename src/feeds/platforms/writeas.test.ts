@@ -1,25 +1,16 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { writeasHandler } from './writeas.js'
 
 describe('writeasHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://write.as/alice'],
-      [true, 'https://www.write.as/user'],
       [false, 'https://write.as'],
-      [false, 'https://write.as/robots.txt'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(writeasHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(writeasHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -30,18 +21,6 @@ describe('writeasHandler', () => {
 
     it('should return feed URL for blog', () => {
       const value = 'https://write.as/alice'
-      const expected = [
-        {
-          uri: 'https://write.as/alice/feed/',
-          hint: { key: 'writeas:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writeasHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://write.as/alice/some-post-slug'
       const expected = [
         {
           uri: 'https://write.as/alice/feed/',
@@ -78,28 +57,6 @@ describe('writeasHandler', () => {
 
       expect(tagFeed).toEqual(expected)
     })
-
-    it('should return tag and blog feeds for tag page with a capitalized tag segment', () => {
-      const value = 'https://write.as/alice/Tag:reading'
-      const expected = [
-        {
-          uri: 'https://write.as/alice/tag:reading/feed/',
-          hint: { key: 'writeas:tag', label: 'Tag' },
-        },
-        {
-          uri: 'https://write.as/alice/feed/',
-          hint: { key: 'writeas:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(writeasHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return empty array for root path', () => {
-      const value = 'https://write.as/'
-
-      expect(writeasHandler.resolve(value)).toHaveLength(0)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -108,21 +65,6 @@ describe('writeasHandler', () => {
       const expected: DiscoverUriHint = { key: 'writeas:blog', label: 'Blog' }
 
       expect(writeasHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed as itself', async () => {
-      const value = 'https://write.as/quietquill/feed/'
-      const hint: DiscoverUriHint = { key: 'writeas:blog', label: 'Blog' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [writeasHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

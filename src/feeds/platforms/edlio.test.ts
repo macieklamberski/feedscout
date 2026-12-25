@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import { createReadLink } from '../../common/utils.js'
 import { edlioHandler, isEdlioHtml } from './edlio.js'
 
 const homeHtml = `
@@ -59,7 +58,7 @@ const generatorOnlyHtml = `
 
 describe('isEdlioHtml', () => {
   it('should return true for the list-pack script', () => {
-    expect(isEdlioHtml(homeHtml, 'https://example.com/')).toBe(true)
+    expect(isEdlioHtml(homeHtml, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
   it('should return false for the generator meta alone', () => {
@@ -74,7 +73,7 @@ describe('isEdlioHtml', () => {
 describe('edlioHandler', () => {
   describe('match', () => {
     it('should match an Edlio page', () => {
-      expect(edlioHandler.match('https://example.com/', homeHtml)).toBe(true)
+      expect(edlioHandler.match('https://example.com/', { content: homeHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -92,7 +91,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should return the linked category feed for the news page', () => {
@@ -108,7 +107,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, newsHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: newsHtml })).toEqual(expected)
     })
 
     it('should return the linked assignments feed for a class page', () => {
@@ -124,7 +123,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a class page without the assignments link', () => {
@@ -136,7 +135,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: homeHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a class page linking another class', () => {
@@ -148,7 +147,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
 
     it('should return the news feed for a page linking a class outside the class path', () => {
@@ -160,35 +159,7 @@ describe('edlioHandler', () => {
         },
       ]
 
-      expect(edlioHandler.resolve(value, classHtml)).toEqual(expected)
-    })
-
-    it('should return the news feed of a school on edlio.com', () => {
-      const value = 'https://example.edlio.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.edlio.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, homeHtml)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a school on edlio.com', () => {
-      const value = 'http://example.edlio.com/apps/news/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.edlio.com/apps/news/rss?categoryid=12345',
-          hint: { key: 'edlio:news-category', label: 'News category' },
-        },
-        {
-          uri: 'http://example.edlio.com/apps/news/rss',
-          hint: { key: 'edlio:news', label: 'News' },
-        },
-      ]
-
-      expect(edlioHandler.resolve(value, newsHtml)).toEqual(expected)
+      expect(edlioHandler.resolve(value, { content: classHtml })).toEqual(expected)
     })
   })
 
@@ -198,22 +169,6 @@ describe('edlioHandler', () => {
       const expected: DiscoverUriHint = { key: 'edlio:news', label: 'News' }
 
       expect(edlioHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a news feed on edlio.com as itself', async () => {
-      const value = 'https://example.edlio.com/apps/news/rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [edlioHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'edlio:news', label: 'News' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

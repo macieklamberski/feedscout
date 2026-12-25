@@ -1,7 +1,9 @@
-import type { LinkSelector, Pattern } from '../../types.js'
+import type { LinkSelector, Pattern, RepairUrlFn, ResolveUrlFn } from '../../types.js'
 
 export type HtmlMethodOptions = {
   baseUrl?: string
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
   linkSelectors: Array<LinkSelector>
   anchorUris: Array<Pattern>
   // Matched against the href's pathname only (not the query), so a feed path embedded in a
@@ -14,6 +16,8 @@ export type HtmlMethodOptions = {
   // attribute rather than visible text — title, aria-label, or a layer name such as the one Framer
   // emits for the feed icon (<div data-framer-name="RSS Icon">).
   anchorAttributes?: Array<string>
+  // Matched against the alt text of an image inside an anchor, the only signal of a plain feed icon.
+  anchorImageLabels?: Array<Pattern>
 }
 
 export type HtmlMethodContext = {
@@ -22,6 +26,8 @@ export type HtmlMethodContext = {
     href: string
     text: string
   }
+  isInsideRawText: boolean
   baseHref?: string
+  repairUrlFn?: RepairUrlFn // The repair an anchor is matched after
   options: HtmlMethodOptions
 }

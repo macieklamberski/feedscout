@@ -1,14 +1,14 @@
 import { exblog } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseText } from '../utils.js'
+import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'exblog'
 
 // A blog without a logo omits the meta, so no generic image reaches it.
-const parseLogo = (html: string): Array<string> => {
-  const logo = getMetaContent(html, 'exblog:logo_url')
+const parseLogo = (html: string, readLink: ReadLinkFn): Array<string> => {
+  const logo = getMetaLink(html, 'exblog:logo_url', readLink)
 
   if (!logo) {
     return []
@@ -22,7 +22,7 @@ export const exblogHandler: PlatformHandler = {
     return exblog.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = exblog.pages.readUrl(url)
 
     if (!page) {
@@ -33,7 +33,7 @@ export const exblogHandler: PlatformHandler = {
       return [{ platform, id: page.values.blog, url }]
     }
 
-    return parseLogo(content).map((uri) => ({ uri }))
+    return parseLogo(content, getReadLink(url, context)).map((uri) => ({ uri }))
   },
 }
 
@@ -51,5 +51,5 @@ export const exblogEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(blogUrl)
 
-  return parseLogo(getResponseText(response))
+  return parseLogo(getResponseText(response), getResponseReadLink(response, context))
 }

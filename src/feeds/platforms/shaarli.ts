@@ -40,11 +40,11 @@ const getShaarliPage = (url: string, content: string | undefined): ShaarliPage |
 }
 
 export const shaarliHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isShaarliHtml, headers: isShaarliHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isShaarliHtml, headers: isShaarliHeaders })
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getShaarliPage(url, content)
 
     if (!page) {

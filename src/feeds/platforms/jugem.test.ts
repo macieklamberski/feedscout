@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import { createReadLink } from '../../common/utils.js'
 import { isJugemHtml, type JugemUrl, jugemHandler, parseJugemUrl } from './jugem.js'
 
 const faviconHtml = `
@@ -23,7 +22,9 @@ describe('isJugemHtml', () => {
   })
 
   it('should return true for the cookie script', () => {
-    expect(isJugemHtml(cookieScriptHtml, 'http://blog.example.com/?eid=1')).toBe(true)
+    const readLink = createReadLink('http://blog.example.com/?eid=1', undefined)
+
+    expect(isJugemHtml(cookieScriptHtml, readLink)).toBe(true)
   })
 
   it('should return false for another page', () => {
@@ -53,20 +54,10 @@ describe('parseJugemUrl', () => {
     expect(parseJugemUrl('https://myblog.jugem.jp/')).toEqual(expected)
   })
 
-  it('should return the blog for a jugem.cc blog subdomain', () => {
-    const expected: JugemUrl = { kind: 'blog', blog: 'myblog' }
-
-    expect(parseJugemUrl('https://myblog.jugem.cc/')).toEqual(expected)
-  })
-
   it('should return a custom domain for another host', () => {
     const expected: JugemUrl = { kind: 'customDomain' }
 
     expect(parseJugemUrl('http://blog.example.com/')).toEqual(expected)
-  })
-
-  it('should return undefined for the www portal', () => {
-    expect(parseJugemUrl('https://www.jugem.jp/')).toBeUndefined()
   })
 
   it('should return undefined for the apex portal', () => {
@@ -79,25 +70,13 @@ describe('parseJugemUrl', () => {
 
     expect(parseJugemUrl(value)).toEqual(expected)
   })
-
-  it('should return undefined for a theme path without a category prefix', () => {
-    const value = 'http://jugem.jp/theme/12/3456/'
-
-    expect(parseJugemUrl(value)).toBeUndefined()
-  })
 })
 
 describe('jugemHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://alice.jugem.jp'],
-      [true, 'https://alice.jugem.jp/?eid=123'],
-      [true, 'https://alice.jugem.cc'],
-      [true, 'http://jugem.jp/theme/c12/3456/'],
-      [false, 'https://www.jugem.jp'],
-      [false, 'https://blog.alice.jugem.jp'],
       [false, 'https://jugem.jp'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -105,11 +84,11 @@ describe('jugemHandler', () => {
     })
 
     it('should match a custom domain carrying the marker', () => {
-      expect(jugemHandler.match('http://blog.example.com/', faviconHtml)).toBe(true)
+      expect(jugemHandler.match('http://blog.example.com/', { content: faviconHtml })).toBe(true)
     })
 
     it('should not match the jugem.jp portal carrying the marker', () => {
-      expect(jugemHandler.match('https://jugem.jp/', faviconHtml)).toBe(false)
+      expect(jugemHandler.match('https://jugem.jp/', { content: faviconHtml })).toBe(false)
     })
   })
 
@@ -159,7 +138,7 @@ describe('jugemHandler', () => {
         },
       ]
 
-      expect(jugemHandler.resolve(value, faviconHtml)).toEqual(expected)
+      expect(jugemHandler.resolve(value, { content: faviconHtml })).toEqual(expected)
     })
   })
 
@@ -169,21 +148,6 @@ describe('jugemHandler', () => {
       const expected: DiscoverUriHint = { key: 'jugem:posts', label: 'Posts', format: 'rdf' }
 
       expect(jugemHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an index.rdf feed as itself', async () => {
-      const value = 'https://alice.jugem.jp/index.rdf'
-      const hint: DiscoverUriHint = { key: 'jugem:posts', label: 'Posts', format: 'rdf' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [jugemHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

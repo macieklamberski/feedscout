@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'bun:test'
-import { defaultResolveUrlFn } from '../../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
+import { composeDiscoverHooks } from '../../common/discover/defaults.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromHeaders } from './index.js'
 
 describe('discoverHubsFromHeaders', () => {
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
+
   it('should discover hub and self from Link headers', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed.xml>; rel="self"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -27,11 +25,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="hub"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -46,11 +40,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://example.com/>; rel="alternate", <https://hub.example.com/>; rel="hub", <https://example.com/feed.xml>; rel="self"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -65,22 +55,14 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://example.com/feed.xml>; rel="self"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
 
   it('should return empty array when no Link header present', () => {
     const headers = new Headers()
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -89,11 +71,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="HUB", <https://example.com/feed.xml>; rel="SELF"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -108,11 +86,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub1.example.com/>; rel="hub", <https://hub2.example.com/>; rel="hub"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub1.example.com/',
@@ -131,11 +105,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: 'invalid-link-header',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
 
     expect(value).toHaveLength(0)
   })
@@ -144,11 +114,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="hub"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -163,11 +129,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel=hub',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',
@@ -204,11 +166,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '</hub>; rel="hub"',
     })
-    const value = discoverHubsFromHeaders(
-      headers,
-      'https://example.com/feed.xml',
-      defaultResolveUrlFn,
-    )
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/feed.xml', resolveUrlFn)
     const expected = [
       {
         hub: 'https://example.com/hub',
@@ -219,18 +177,22 @@ describe('discoverHubsFromHeaders', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should keep raw hub and topic when resolveUrlFn returns undefined', () => {
+  it('should drop the hub when resolveUrlFn returns undefined', () => {
     const headers = new Headers({
       link: '</hub>; rel="hub", </feed.xml>; rel="self"',
     })
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveNothingFn)
-    const expected = [
-      {
-        hub: '/hub',
-        topic: '/feed.xml',
-      },
-    ]
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should take the first self link that resolves as the topic', () => {
+    const headers = new Headers({
+      link: '<https://hub.example.com/>; rel="hub", <mailto:author@example.com>; rel="self", <https://example.com/feed.xml>; rel="self"',
+    })
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveUrlFn)
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
 
     expect(value).toEqual(expected)
   })
@@ -239,7 +201,7 @@ describe('discoverHubsFromHeaders', () => {
     const headers = new Headers({
       link: '<https://hub.example.com/>; rel="hub", <https://example.com/first.xml>; rel="self", <https://example.com/second.xml>; rel="self"',
     })
-    const value = discoverHubsFromHeaders(headers, 'https://example.com/', defaultResolveUrlFn)
+    const value = discoverHubsFromHeaders(headers, 'https://example.com/', resolveUrlFn)
     const expected = [
       {
         hub: 'https://hub.example.com/',

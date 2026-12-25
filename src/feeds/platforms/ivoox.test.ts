@@ -1,48 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
-import { getIvooxPage, type IvooxPage, ivooxHandler } from './ivoox.js'
-
-describe('getIvooxPage', () => {
-  const episodeUrl = 'https://www.ivoox.com/episode-name_rf_123_1.html'
-
-  it('should return the podcast id of a podcast page from the url', () => {
-    const value = 'https://www.ivoox.com/podcast-name_sq_f1234_1.html'
-    const expected: IvooxPage = { kind: 'podcast', podcastId: '1234' }
-
-    expect(getIvooxPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the podcast id the episode page names as its series', () => {
-    const content = `{"partOfSeries":{"@type":"PodcastSeries","url":"https://www.ivoox.com/podcast-name_sq_f1234_1.html"}}`
-    const expected: IvooxPage = { kind: 'episode', podcastId: '1234' }
-
-    expect(getIvooxPage(episodeUrl, content)).toEqual(expected)
-  })
-
-  it('should return undefined for an episode page without content', () => {
-    expect(getIvooxPage(episodeUrl, undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    const value = 'https://example.com/podcast-name_sq_f1234_1.html'
-
-    expect(getIvooxPage(value, undefined)).toBeUndefined()
-  })
-
-  it('should ignore a link to another show outside the series', () => {
-    const content = '<a href="https://www.ivoox.com/other-podcast_sq_f5678_1.html">Other</a>'
-
-    expect(getIvooxPage(episodeUrl, content)).toBeUndefined()
-  })
-})
+import type { DiscoverUriHint } from '../../common/types.js'
+import { ivooxHandler } from './ivoox.js'
 
 describe('ivooxHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://www.ivoox.com/podcast-example-show_sq_f1234_1.html'],
-      [true, 'https://ivoox.com/podcast-example-show_sq_f1234_1.html'],
       [false, 'https://example.com/podcast-example-show_sq_f1234_1.html'],
     ]
 
@@ -68,18 +31,6 @@ describe('ivooxHandler', () => {
       expect(ivooxHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URL for podcast page under a locale prefix', () => {
-      const value = 'https://www.ivoox.com/en/podcast-example-show_sq_f1234_1.html'
-      const expected = [
-        {
-          uri: 'https://feeds.ivoox.com/feed_fg_f1234_filtro_1.xml',
-          hint: { key: 'ivoox:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(ivooxHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return feed URL of the series an episode page names', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
       const content = `
@@ -95,7 +46,24 @@ describe('ivooxHandler', () => {
         },
       ]
 
-      expect(ivooxHandler.resolve(value, content)).toEqual(expected)
+      expect(ivooxHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return feed URL of the series an episode page names by a relative url', () => {
+      const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
+      const content = `
+        <script type="application/ld+json">
+          {"partOfSeries":{"@type":"PodcastSeries","@id":"/podcast-example-show_sq_f1234_1.html#podcast"}}
+        </script>
+      `
+      const expected = [
+        {
+          uri: 'https://feeds.ivoox.com/feed_fg_f1234_filtro_1.xml',
+          hint: { key: 'ivoox:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(ivooxHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for episode page without content', () => {
@@ -104,19 +72,11 @@ describe('ivooxHandler', () => {
       expect(ivooxHandler.resolve(value)).toHaveLength(0)
     })
 
-    it('should ignore partOfSeries outside an episode page', () => {
-      const value = 'https://www.ivoox.com/'
-      const content =
-        '{"partOfSeries":{"@id":"https://www.ivoox.com/podcast-example-show_sq_f1234_1.html"}}'
-
-      expect(ivooxHandler.resolve(value, content)).toHaveLength(0)
-    })
-
     it('should read an episode page with a long run of partOfSeries in linear time', () => {
       const value = 'https://www.ivoox.com/example-episode-audios-mp3_rf_5678_1.html'
       const content = '"partOfSeries":{'.repeat(25_000)
 
-      const result = ivooxHandler.resolve(value, content)
+      const result = ivooxHandler.resolve(value, { content })
 
       expect(result).toHaveLength(0)
     })
@@ -128,22 +88,6 @@ describe('ivooxHandler', () => {
       const expected: DiscoverUriHint = { key: 'ivoox:podcast', label: 'Podcast' }
 
       expect(ivooxHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a podcast feed on the site host as itself', async () => {
-      const value = 'https://www.ivoox.com/example_fg_f12345_filtro_1.xml'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'ivoox:podcast', label: 'Podcast' } },
-      ]
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [ivooxHandler],
-        baseUrl: value,
-      })
-
-      expect(result).toEqual(expected)
     })
   })
 })

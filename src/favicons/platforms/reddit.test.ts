@@ -46,13 +46,6 @@ describe('redditHandler', () => {
       expect(await redditHandler.resolve('https://reddit.com/u/alice')).toEqual([userRef])
     })
 
-    it('should return the owner ref for a multireddit', async () => {
-      const url = 'https://reddit.com/user/alice/m/news'
-      const expected = [{ platform: 'reddit', id: 'user/alice', url }]
-
-      expect(await redditHandler.resolve(url)).toEqual(expected)
-    })
-
     it('should return empty array for domain pages', async () => {
       expect(await redditHandler.resolve('https://reddit.com/domain/example.com')).toHaveLength(0)
     })

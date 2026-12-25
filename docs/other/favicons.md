@@ -64,8 +64,8 @@ The Platform method extracts avatars and icons directly from known platforms usi
 | Dev.to | Profile or organization image, also on article pages | Public API, through an [enricher](#enriching-platform-icons) |
 | DeviantArt | User avatar | URL pattern |
 | Exblog | Blog logo | Page HTML, or the blog's top page through an [enricher](#enriching-platform-icons) |
-| Flickr | User buddyicon, also on favorites, albums and galleries pages | Page HTML |
-| Gitea (Codeberg, gitea.com, self-hosted) | User avatar | URL pattern |
+| Flickr | User buddyicon, also on favorites, albums, galleries and profile pages | Page HTML |
+| Gitea (Codeberg, gitea.com, self-hosted) | User avatar | URL pattern, on a self-hosted Gitea or Forgejo instance once its window config or Gitea's session cookie marks the page |
 | GitHub | User avatar | URL pattern |
 | GitHub Gist | User avatar | URL pattern |
 | GitLab | User or group avatar | Public API, through an [enricher](#enriching-platform-icons) |
@@ -83,13 +83,13 @@ The Platform method extracts avatars and icons directly from known platforms usi
 | Nebula | Channel avatar | Page HTML, or the content API through an [enricher](#enriching-platform-icons) |
 | note | User avatar, or the magazine or article owner's avatar | Page HTML, Public API through an [enricher](#enriching-platform-icons) |
 | Observable | User avatar, or the collection or notebook owner's avatar | Public API, through an [enricher](#enriching-platform-icons) |
-| Odysee | Channel avatar | Public API, through an [enricher](#enriching-platform-icons) |
+| Odysee | Channel avatar | Public API, through a deprecated [enricher](#enriching-platform-icons) not in the defaults |
 | PeerTube (self-hosted) | Channel or account avatar | Page HTML, or the public API through an [enricher](#enriching-platform-icons) |
 | Pinterest | Profile avatar | Page HTML, or the profile page through an [enricher](#enriching-platform-icons) for board and other user pages |
 | Pixelfed (self-hosted) | Profile avatar | Page HTML, or the public API through an [enricher](#enriching-platform-icons) when the page has no avatar |
 | Postype | Channel avatar | Page HTML, or the channel page through an [enricher](#enriching-platform-icons) for post pages and channel subdomains |
 | Product Hunt | Product logo, or topic image cropped to a square | Page HTML |
-| Reddit | Subreddit icon or user avatar | Public API, through an [enricher](#enriching-platform-icons) |
+| Reddit | Subreddit icon or user avatar | Public API, through a deprecated [enricher](#enriching-platform-icons) not in the defaults |
 | SoundCloud | User avatar | Page HTML |
 | SourceForge | Project icon | URL pattern |
 | SourceHut | User avatar, or the owner's avatar on repository pages | Page HTML, the owner's page through an [enricher](#enriching-platform-icons) |
@@ -111,6 +111,14 @@ const favicons = await discoverFavicons(url, {
   enrichFn: false,
 })
 ```
+
+::: warning Deprecated
+Odysee's avatar takes a POST to its API, which no urlatlas icons table describes. `odyseeHandler` is not in the default handlers and `odyseeEnricher` is not in `defaultFaviconEnrichers`. Pass the handler in `handlers` and the enricher to `createEnrichFaviconFn` to use them.
+:::
+
+::: warning Deprecated
+Reddit answers 403 to an anonymous client of its about.json. `redditHandler` is not in the default handlers and `redditEnricher` is not in `defaultFaviconEnrichers`. Pass the handler in `handlers` and the enricher to `createEnrichFaviconFn` to use them.
+:::
 
 To pick the enrichers, build the function with `createEnrichFaviconFn` and the enrichers you want. Each built-in enricher is exported on its own, such as `mastodonEnricher`. A function you build this way makes its requests through the `fetchFn` you pass it, not discovery's, so pass the same one to both:
 

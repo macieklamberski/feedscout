@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { diaspora } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -29,7 +30,7 @@ const getDiasporaPage = (url: string, content: string | undefined): DiasporaPage
     return { username: urlPage.values.username }
   }
 
-  const linkedUsername = content?.match(diasporaIdRegex)?.[1]
+  const linkedUsername = execOn(diasporaIdRegex, content)?.[1]
 
   if (!linkedUsername) {
     return { username: urlPage.values.username }
@@ -40,15 +41,15 @@ const getDiasporaPage = (url: string, content: string | undefined): DiasporaPage
 }
 
 export const diasporaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isDiasporaHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isDiasporaHtml })) {
       return false
     }
 
     return diaspora.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getDiasporaPage(url, content)
     const pageFeeds = feeds.forSite(url)
 

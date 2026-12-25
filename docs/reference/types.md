@@ -15,7 +15,9 @@ import type {
   DiscoverProgress,
   FetchFn,
   DiscoverExtractFn,
-  DiscoverResolveUrlFn,
+  RepairUrlFn,
+  ResolveUrlFn,
+  MatchUrlFn,
   DiscoverResolveSiteUrlFn,
   DiscoverOnProgressFn,
   DiscoverStep,
@@ -31,7 +33,12 @@ import type { FeedResult } from 'feedscout/feeds'
 import type { BlogrollResult } from 'feedscout/blogrolls'
 import type { FaviconResult } from 'feedscout/favicons'
 import type { HubResult, DiscoverHubsOptions } from 'feedscout/hubs'
-import type { PlatformHandler, PlatformMethodOptions } from 'feedscout/platform'
+import type {
+  PlatformHandler,
+  PlatformMatchContext,
+  PlatformMethodOptions,
+  PlatformResolveContext,
+} from 'feedscout/platform'
 ```
 
 Apart from `PlatformMethodOptions`, the [method option types](#method-option-types) and `LinkSelector` are not exported by name. They are listed here to describe the shapes that `methods` accepts.
@@ -66,7 +73,9 @@ type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> =
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
@@ -116,7 +125,9 @@ Options for `discoverHubs`:
 type DiscoverHubsOptions = {
   methods?: DiscoverHubsMethodsConfig
   fetchFn?: FetchFn
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   onError?: DiscoverOnErrorFn
 }
 
@@ -176,7 +187,7 @@ type BlogrollResult = {
 Valid favicon results carry no extra properties yet:
 
 ```typescript
-type FaviconResult = {}
+type FaviconResult = object
 ```
 
 ### DiscoverRef
@@ -336,7 +347,7 @@ type DiscoverErrorContext = {
 
 - `fetchInput`: Fetching the input URL failed. Methods that need its content or headers are skipped, and discovery continues with the rest, so Platform and Guess still run on a host that is down. A fetch that worked is different, and so is an input object you pass in: a method left without content or headers there is a usage error and throws.
 - `resolveSiteUrl`: Fetching the site URL taken from a feed failed. Discovery continues with the original input.
-- `resolveUrlFn`: The URL resolution function threw. The URL is kept as discovered.
+- `resolveUrlFn`: The URL repair or resolution function threw. A throwing repair hands the URL as discovered on to resolution. A throwing resolution keeps the repaired URL when it is an absolute http(s) URL, and drops it otherwise.
 - `resolveSiteUrlFn`: The site URL resolution function threw. Discovery continues with the original input.
 - `extractFn`: The extractor threw on the input content. The input is not returned as a result, and the methods run.
 - `platformHandler`: A platform handler threw from its `match` or `resolve`. That handler is skipped and the next one is tried. The URL is the page's.
@@ -344,7 +355,7 @@ type DiscoverErrorContext = {
 - `onProgress`: The progress callback threw, or returned a promise that rejected. The result it was called for is kept.
 - `onStep`: The step callback threw, or returned a promise that rejected. Discovery continues.
 
-A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. The default `resolveUrlFn` is reported the same way as a custom one, for example when a page links to a malformed absolute URL. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
+A function you pass in never ends discovery by throwing. The phases above are reported here. A throw from `fetchFn` or `extractFn` on a candidate URL is not: it marks that result as invalid and lands in its `error` field, which you see with `includeInvalid`. `resolveUrlFn` and `resolveSiteUrlFn` are synchronous: one that returns a promise is treated as returning nothing, and a rejection is reported. An error thrown from `onError` itself is ignored, and so is a promise it returns that rejects.
 
 ## Fetch Types
 
@@ -372,8 +383,6 @@ type FetchFnResponse = {
 }
 ```
 
-`DiscoverFetchFn`, `DiscoverFetchFnOptions` and `DiscoverFetchFnResponse` are deprecated names for the same types.
-
 ## Extractor Types
 
 ### DiscoverExtractFn
@@ -393,22 +402,41 @@ The `status` is the HTTP status of the fetched URL. It is not set when the extra
 
 ## URL Resolution Types
 
-### DiscoverResolveUrlFn
+### RepairUrlFn
 
-Custom URL resolution function type. Return `undefined` to keep the URL as discovered:
+`RepairUrlFn`, `ResolveUrlFn` and `MatchUrlFn` come from [trousse](https://github.com/macieklamberski/trousse), so every feed package takes the same hooks. `DiscoverRepairUrlFn`, `DiscoverResolveUrlFn` and `DiscoverMatchUrlFn` are deprecated names for them.
+
+Custom URL repair function type. It runs before `resolveUrlFn` and returns the repaired URL:
 
 ```typescript
-type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+type RepairUrlFn = (url: string, baseUrl?: string) => string
+```
+
+### ResolveUrlFn
+
+Custom URL resolution function type. It receives the repaired URL and only resolves it. Return `undefined` to drop the URL. A result that is not an absolute http(s) URL counts as `undefined`:
+
+```typescript
+type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
+```
+
+### MatchUrlFn
+
+Gives platform handlers the page URL they match. See [Platform Matching](/customization/url-resolution#platform-matching):
+
+```typescript
+type MatchUrlFn = (url: string) => string
 ```
 
 ### DiscoverResolveSiteUrlFn
 
-Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed and falls back to the origin of the feed URL. Return `undefined` to scan the input as is:
+Resolves the site URL to scan when the input is a feed. Used by `discoverBlogrolls` and `discoverFavicons`, where the default reads the site link from the feed, or its author's page on a platform, and falls back to the origin of the feed URL. A platform's feed can link the platform's blog or front page, so the default returns the page the feed belongs to when the feed URL names it. Return `undefined` to scan the input as is:
 
 ```typescript
 type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 ```
 
@@ -424,10 +452,13 @@ type PlatformMethodOptions = {
   requestedUrl?: string
   handlers: Array<PlatformHandler>
   enrichFn?: DiscoverEnrichFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
 }
 ```
 
-`requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
+`matchUrlFn` gives the handlers the page URL they match, see [MatchUrlFn](#discovermatchurlfn). `requestedUrl` is the URL you asked for, when the fetch ended on another one. The handlers run on it without the content and headers when none of them generates feeds for `baseUrl`. `enrichFn` resolves the [refs](#discoverref) a handler returns, see [DiscoverEnrichFn](#discoverenrichfn).
 
 ### FeedMethodOptions
 
@@ -456,6 +487,9 @@ type HtmlMethodOptions = {
   anchorIgnoredUris: Array<Pattern>
   anchorLabels: Array<Pattern>
   anchorAttributes?: Array<string>
+  anchorImageLabels?: Array<Pattern>
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 
 type Pattern = string | RegExp
@@ -489,5 +523,7 @@ type GuessMethodOptions = {
   maxAncestorDepth?: number
   content?: string
   sectionNames?: Array<string>
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
 }
 ```

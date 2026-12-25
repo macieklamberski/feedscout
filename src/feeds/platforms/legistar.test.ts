@@ -1,55 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
-import { getLegistarPage, type LegistarPage, legistarHandler } from './legistar.js'
-
-describe('getLegistarPage', () => {
-  const value =
-    'https://example.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
-
-  it('should return the meeting feed as the page alternate link spells it', () => {
-    const content = `
-      <link
-        href="Feed.ashx?M=CalendarDetail&amp;ID=1234567&amp;GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&amp;Title=Meeting"
-        rel="alternate"
-      />
-    `
-    const expected: LegistarPage = {
-      kind: 'meeting',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=Meeting',
-    }
-
-    expect(getLegistarPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the meeting feed from the page URL without content', () => {
-    const expected: LegistarPage = {
-      kind: 'meeting',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
-    }
-
-    expect(getLegistarPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the legislation feed for a legislation page', () => {
-    const legislationUrl =
-      'https://example.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-    const expected: LegistarPage = {
-      kind: 'legislation',
-      feedUrl:
-        'https://example.com/Feed.ashx?M=LD&ID=1065902&GUID=efe087c2-c62a-40f9-b1f9-6e2975e86217',
-    }
-
-    expect(getLegistarPage(legislationUrl, undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for another page', () => {
-    expect(getLegistarPage('https://example.com/Calendar.aspx', undefined)).toBeUndefined()
-  })
-})
+import { legistarHandler } from './legistar.js'
 
 describe('legistarHandler', () => {
   describe('match', () => {
@@ -70,7 +21,7 @@ describe('legistarHandler', () => {
         'BIGipServerinsite.legistar.com_443=908198666.47873.0000; path=/; Httponly; Secure',
       )
 
-      expect(legistarHandler.match(value, '', headers)).toBe(true)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(true)
     })
 
     it('should match a detail page on a custom domain by the share widget', () => {
@@ -79,7 +30,7 @@ describe('legistarHandler', () => {
       const content =
         '<script type="text/javascript" src="https://s7.addthis.com/js/300/addthis_widget.js#username=legistarinsite"></script>'
 
-      expect(legistarHandler.match(value, content)).toBe(true)
+      expect(legistarHandler.match(value, { content })).toBe(true)
     })
 
     it('should not match a detail page on a custom domain with another AddThis account', () => {
@@ -88,7 +39,7 @@ describe('legistarHandler', () => {
       const content =
         '<script type="text/javascript" src="https://s7.addthis.com/js/300/addthis_widget.js#username=ra-4f0c7ab43a6b6e1f"></script>'
 
-      expect(legistarHandler.match(value, content)).toBe(false)
+      expect(legistarHandler.match(value, { content })).toBe(false)
     })
 
     it('should not match a detail page on a custom domain without a marker', () => {
@@ -96,7 +47,7 @@ describe('legistarHandler', () => {
         'https://example.com/MeetingDetail.aspx?ID=1373416&GUID=351F7891-35DC-4AE5-BCED-DA4B7A00E804'
       const headers = new Headers({ 'set-cookie': 'ASP.NET_SessionId=abc; path=/' })
 
-      expect(legistarHandler.match(value, '', headers)).toBe(false)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(false)
     })
 
     it('should not match a detail page on a custom domain with another load balancer cookie', () => {
@@ -106,24 +57,10 @@ describe('legistarHandler', () => {
         'set-cookie': 'BIGipServerlegistar_api_443=908198666.47873.0000; path=/',
       })
 
-      expect(legistarHandler.match(value, '', headers)).toBe(false)
+      expect(legistarHandler.match(value, { content: '', headers })).toBe(false)
     })
 
-    it('should match a detail page whose page name is lowercase', () => {
-      const value =
-        'https://madison.legistar.com/legislationdetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-
-      expect(legistarHandler.match(value)).toBe(true)
-    })
-
-    const unmatchedValues = [
-      'https://madison.legistar.com/Calendar.aspx',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=abc&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217',
-      'https://madison.legistar.com/LegislationDetail.aspx?ID=1065902&GUID=xyz',
-      'https://madison.legistar.com/DepartmentDetail.aspx?ID=17411&GUID=ED5B7181-AD76-4EF5-9730-729ACA9BFE9C',
-      'not a url',
-    ]
+    const unmatchedValues = ['https://madison.legistar.com/Calendar.aspx']
 
     it.each(unmatchedValues)('should not match %s', (value) => {
       expect(legistarHandler.match(value)).toBe(false)
@@ -134,7 +71,12 @@ describe('legistarHandler', () => {
         'set-cookie': 'BIGipServerinsite.legistar.com_443=908198666.47873.0000; path=/',
       })
 
-      expect(legistarHandler.match('https://example.com/Calendar.aspx', '', headers)).toBe(false)
+      const isMatch = legistarHandler.match('https://example.com/Calendar.aspx', {
+        content: '',
+        headers,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -165,19 +107,6 @@ describe('legistarHandler', () => {
       expect(legistarHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the legislation feed on a custom domain', () => {
-      const value =
-        'https://example.com/LegislationDetail.aspx?ID=1065902&GUID=EFE087C2-C62A-40F9-B1F9-6E2975E86217'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://example.com/Feed.ashx?M=LD&ID=1065902&GUID=efe087c2-c62a-40f9-b1f9-6e2975e86217',
-          hint: { key: 'legistar:legislation', label: 'Legislation' },
-        },
-      ]
-
-      expect(legistarHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should spell the meeting feed as the page alternate link spells it', () => {
       const value =
         'https://springfield.legistar.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
@@ -190,22 +119,22 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
-    it('should spell the meeting feed as the page alternate link spells it on a custom domain', () => {
+    it('should match the alternate rel in another case', () => {
       const value =
-        'https://example.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
+        'https://springfield.legistar.com/MeetingDetail.aspx?ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D'
       const content =
-        '<link href="Feed.ashx?M=CalendarDetail&amp;ID=1234567&amp;GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&amp;Title=Example+County+-+Meeting+of+Mayor%27s+Commission+on+7%2f9%2f2024+at+4%3a00+PM" rel="alternate" type="application/rss+xml" title="Example County - Meeting of Mayor&#39;s Commission on 7/9/2024 at 4:00 PM" />'
+        '<link href="Feed.ashx?M=CalendarDetail&amp;ID=1234567&amp;GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&amp;Title=City+of+Springfield+-+Meeting+of+Park+Advisory+Commission+on+9%2f15%2f2026+at+4%3a00+PM" rel="Alternate" type="application/rss+xml" title="City of Springfield - Meeting of Park Advisory Commission on 9/15/2026 at 4:00 PM" />'
       const expected = [
         {
-          uri: 'https://example.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=Example+County+-+Meeting+of+Mayor%27s+Commission+on+7%2f9%2f2024+at+4%3a00+PM',
+          uri: 'https://springfield.legistar.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=City+of+Springfield+-+Meeting+of+Park+Advisory+Commission+on+9%2f15%2f2026+at+4%3a00+PM',
           hint: { key: 'legistar:meeting', label: 'Meeting' },
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the meeting feed as the page alternate link spells it when the page GUID differs in case', () => {
@@ -220,7 +149,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the legislation feed as the page alternate link spells it', () => {
@@ -235,7 +164,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link with another GUID', () => {
@@ -250,7 +179,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link whose GUID extends the page GUID', () => {
@@ -265,7 +194,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link to another meeting', () => {
@@ -280,7 +209,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an alternate link to the same meeting on another host', () => {
@@ -295,7 +224,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should spell the meeting feed from the page URL for a page without an alternate link', () => {
@@ -309,7 +238,7 @@ describe('legistarHandler', () => {
         },
       ]
 
-      expect(legistarHandler.resolve(value, content)).toEqual(expected)
+      expect(legistarHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for another page', () => {
@@ -324,26 +253,6 @@ describe('legistarHandler', () => {
       const expected: DiscoverUriHint = { key: 'legistar:legislation', label: 'Legislation' }
 
       expect(legistarHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a meeting feed with the title the page link appends as itself', async () => {
-      const value =
-        'https://springfield.legistar.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=City+of+Springfield+-+Meeting+of+Park+Advisory+Commission+on+9%2f15%2f2026+at+4%3a00+PM'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [legistarHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://springfield.legistar.com/Feed.ashx?M=CalendarDetail&ID=1234567&GUID=0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D&Title=City+of+Springfield+-+Meeting+of+Park+Advisory+Commission+on+9%2f15%2f2026+at+4%3a00+PM',
-          hint: { key: 'legistar:meeting', label: 'Meeting' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

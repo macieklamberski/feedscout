@@ -1,129 +1,41 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriHint, FetchFn } from './types.js'
+import { resolveUrl } from 'trousse'
+import type { DiscoverUriHint, FetchFn, FetchFnResponse, ResolveUrlFn } from './types.js'
 import {
   composeHint,
+  createPageReadLink,
+  createReadLink,
   type Element,
+  findBaseElement,
   findDescendant,
   findElement,
   findElements,
-  getBrandDomainRegex,
+  findTextUrlValue,
   getCookieNames,
-  getHostOrigin,
   getJsonLd,
   getMetaContent,
-  getNumericId,
+  getMetaLink,
+  getReadLink,
   getScriptDirectory,
   getScriptText,
-  getTenantSubdomain,
   hasAnyMeta,
   hasClass,
   hasElementWithId,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   isOfAllowedMimeType,
   isRootOfPage,
   matchesAnyOfLinkSelectors,
   normalizeMimeType,
   type PageMarkers,
   processConcurrently,
+  readLinkAttribute,
+  readPageUrl,
   releaseParsedPage,
   toPositiveInteger,
   withTextBody,
 } from './utils.js'
-
-const idRegex = /\/topic\/(?<id>[^/]+)/
-const exampleDomainRegex = /^example\.(?:com|co\.[a-z]{2}|[a-z]{2})$/
-
-describe('getNumericId', () => {
-  it('should return an id of digits', () => {
-    expect(getNumericId('/topic/123', idRegex)).toBe('123')
-  })
-
-  it('should return undefined for an id with a letter', () => {
-    expect(getNumericId('/topic/123abc', idRegex)).toBeUndefined()
-  })
-
-  it('should return undefined when the regex does not match', () => {
-    expect(getNumericId('/category/123', idRegex)).toBeUndefined()
-  })
-
-  it('should return undefined for an undefined value', () => {
-    expect(getNumericId(undefined, idRegex)).toBeUndefined()
-  })
-})
-
-describe('getBrandDomainRegex', () => {
-  const regex = getBrandDomainRegex('example')
-
-  it('should match the brand under a two-letter country domain', () => {
-    const value = 'example.de'
-
-    expect(regex.test(value)).toBe(true)
-  })
-
-  it('should match the brand under a longer top-level domain', () => {
-    const value = 'example.cat'
-
-    expect(regex.test(value)).toBe(true)
-  })
-
-  it('should match the brand under a co. country second level', () => {
-    const value = 'example.co.uk'
-
-    expect(regex.test(value)).toBe(true)
-  })
-
-  it('should match the brand under a com. country second level', () => {
-    const value = 'example.com.br'
-
-    expect(regex.test(value)).toBe(true)
-  })
-
-  it('should not match a one-letter top-level domain', () => {
-    const value = 'example.x'
-
-    expect(regex.test(value)).toBe(false)
-  })
-
-  it('should not match a second level other than co. or com.', () => {
-    const value = 'example.org.uk'
-
-    expect(regex.test(value)).toBe(false)
-  })
-
-  it('should not match the brand as the end of a longer label', () => {
-    const value = 'myexample.com'
-
-    expect(regex.test(value)).toBe(false)
-  })
-
-  it('should not match the brand under a subdomain', () => {
-    const value = 'alice.example.com'
-
-    expect(regex.test(value)).toBe(false)
-  })
-
-  it('should match a brand with a hyphen', () => {
-    const hyphenRegex = getBrandDomainRegex('my-example')
-    const value = 'my-example.fr'
-
-    expect(hyphenRegex.test(value)).toBe(true)
-  })
-
-  it('should read a dot in the brand as a literal dot', () => {
-    const dotRegex = getBrandDomainRegex('example.blog')
-    const value = 'examplexblog.fr'
-
-    expect(dotRegex.test(value)).toBe(false)
-  })
-
-  it('should give the tenant subdomain under a country second level', () => {
-    const value = 'https://alice.example.com.br/'
-    const expected = 'alice'
-
-    expect(getTenantSubdomain(value, [regex])).toBe(expected)
-  })
-})
 
 describe('composeHint', () => {
   it('should return hint with key and label for valid key', () => {
@@ -672,77 +584,6 @@ describe('getCookieNames', () => {
   })
 })
 
-describe('getTenantSubdomain', () => {
-  const domains = ['example.com']
-
-  it('should return the subdomain of a tenant', () => {
-    expect(getTenantSubdomain('https://alice.example.com/', domains)).toBe('alice')
-  })
-
-  it('should return undefined for the bare domain', () => {
-    expect(getTenantSubdomain('https://example.com/', domains)).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(getTenantSubdomain('https://blog.alice.example.com/', domains)).toBeUndefined()
-  })
-
-  it('should return undefined for www in any case', () => {
-    expect(getTenantSubdomain('https://WWW.example.com/', domains)).toBeUndefined()
-  })
-
-  it('should return a service-like label as the tenant', () => {
-    expect(getTenantSubdomain('https://api.example.com/', domains)).toBe('api')
-  })
-
-  it('should return undefined for another domain', () => {
-    expect(getTenantSubdomain('https://alice.example.org/', domains)).toBeUndefined()
-  })
-
-  describe('with a domain pattern', () => {
-    const patternDomains = ['example.net', exampleDomainRegex]
-
-    it('should return the subdomain under a domain the pattern matches', () => {
-      const value = 'https://alice.example.co.uk/'
-      const expected = 'alice'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
-    })
-
-    it('should return the subdomain under a plain domain beside the pattern', () => {
-      const value = 'https://alice.example.net/'
-      const expected = 'alice'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
-    })
-
-    it('should return the subdomain on a port', () => {
-      const value = 'https://alice.example.de:8080/'
-      const expected = 'alice'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBe(expected)
-    })
-
-    it('should return undefined for www', () => {
-      const value = 'https://www.example.co.uk/'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
-    })
-
-    it('should return undefined for the apex', () => {
-      const value = 'https://example.co.uk/'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
-    })
-
-    it('should return undefined for a nested subdomain', () => {
-      const value = 'https://blog.alice.example.co.uk/'
-
-      expect(getTenantSubdomain(value, patternDomains)).toBeUndefined()
-    })
-  })
-})
-
 describe('isRootOfPage', () => {
   it('should return true for a root at the origin', () => {
     expect(isRootOfPage('https://example.com', 'https://example.com/a-post/')).toBe(true)
@@ -777,71 +618,33 @@ describe('isRootOfPage', () => {
   })
 })
 
-describe('getHostOrigin', () => {
-  it('should return the origin of a host', () => {
-    expect(getHostOrigin('alice.example.com')).toBe('https://alice.example.com')
+describe('readPageUrl', () => {
+  it('should return the page url when a base href moves the links elsewhere', () => {
+    const content = '<base href="https://cdn.example.net/assets/">'
+    const readLink = createPageReadLink('https://example.com/blog/a-post', content, undefined)
+    const value = readPageUrl('https://example.com/blog/a-post', readLink)
+    const expected = 'https://example.com/blog/a-post'
+
+    expect<string | undefined>(value).toBe(expected)
   })
 
-  it('should return the origin of a host in any case', () => {
-    expect(getHostOrigin('Alice.example.com')).toBe('https://alice.example.com')
+  it('should return the page url as resolveUrlFn reads it', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => {
+      return url.replace('https://www.', 'https://')
+    }
+    const url = 'https://www.example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
+    const expected = 'https://example.com/blog/'
+
+    expect<string | undefined>(value).toBe(expected)
   })
 
-  it('should return undefined for a value with a path in it', () => {
-    expect(getHostOrigin('open/x')).toBeUndefined()
-  })
+  it('should return the page url as given when resolveUrlFn refuses it', () => {
+    const resolveUrlFn: ResolveUrlFn = () => undefined
+    const url = 'https://example.com/blog/'
+    const value = readPageUrl(url, createPageReadLink(url, undefined, resolveUrlFn))
 
-  it('should return undefined for a value with userinfo in it', () => {
-    expect(getHostOrigin('alice@example.org.example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a value with a port in it', () => {
-    expect(getHostOrigin('alice:8080')).toBeUndefined()
-  })
-
-  it('should return undefined for a host with an empty label', () => {
-    expect(getHostOrigin('...example.com')).toBeUndefined()
-  })
-
-  it('should return undefined for a value the URL parser refuses', () => {
-    expect(getHostOrigin('a b.example.com')).toBeUndefined()
-  })
-
-  it('should return the origin of a tenant label ending with a hyphen', () => {
-    const value = 'alice-.livejournal.com'
-    const expected = 'https://alice-.livejournal.com'
-
-    expect(getHostOrigin(value)).toBe(expected)
-  })
-
-  it('should return the origin of a tenant label starting with a hyphen', () => {
-    const value = '-alice.tumblr.com'
-    const expected = 'https://-alice.tumblr.com'
-
-    expect(getHostOrigin(value)).toBe(expected)
-  })
-
-  it('should return undefined for a label longer than 63 characters', () => {
-    const value = `${'a'.repeat(64)}.example.com`
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a comma in a label', () => {
-    const value = 'alice,bob.example.com'
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a tilde in a label', () => {
-    const value = 'alice~bob.example.com'
-
-    expect(getHostOrigin(value)).toBeUndefined()
-  })
-
-  it('should return undefined for a domain with a final dot', () => {
-    const value = 'social.example.com.'
-
-    expect(getHostOrigin(value)).toBeUndefined()
+    expect<string | undefined>(value).toBe(url)
   })
 })
 
@@ -1158,6 +961,58 @@ describe('getMetaContent', () => {
   })
 })
 
+describe('findTextUrlValue', () => {
+  const feedPrefix = 'https://feeds.example.com/'
+
+  const readFeedId = (url: string): string | undefined => {
+    if (!url.startsWith(feedPrefix)) {
+      return
+    }
+
+    return url.slice(feedPrefix.length)
+  }
+
+  it('should return the value read from a URL in an attribute', () => {
+    const value = '<a href="https://feeds.example.com/abc123">RSS</a>'
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should return the value read from a URL in a JSON value', () => {
+    const value = '{"key":"rss","url":"https://feeds.example.com/abc123","position":0}'
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should skip a URL the read refuses', () => {
+    const value = `
+      <a href="https://example.com/feed">RSS</a>
+      <a href="https://feeds.example.com/abc123">RSS</a>
+    `
+    const expected = 'abc123'
+
+    expect(findTextUrlValue(value, readFeedId)).toBe(expected)
+  })
+
+  it('should return undefined when the read refuses every URL', () => {
+    const value = '<a href="https://example.com/feed">RSS</a>'
+
+    expect(findTextUrlValue(value, readFeedId)).toBeUndefined()
+  })
+
+  it('should return undefined without content', () => {
+    expect(findTextUrlValue(undefined, readFeedId)).toBeUndefined()
+  })
+
+  it('should read a long run of slashes in linear time', () => {
+    const value = `https:${'/'.repeat(200_000)}`
+
+    expect(findTextUrlValue(value, readFeedId)).toBeUndefined()
+  })
+})
+
 describe('findDescendant', () => {
   const value = '<div id="card"><span><img src="nested.png"></span></div><img src="outside.png">'
 
@@ -1186,6 +1041,112 @@ describe('releaseParsedPage', () => {
     releaseParsedPage()
 
     expect(findElement(value, (element) => element.attribs.id === 'card')).not.toBe(cached)
+  })
+})
+
+describe('hasRowText', () => {
+  const table = {
+    rows: [
+      { key: 'asset', main: '{scheme}://{host}{/base*}/user/themes{/tail*}' },
+      {
+        key: 'asset',
+        main: '{scheme}://{host}/app/main.js',
+        aliases: ['https://cdn.example.net/{file}'],
+      },
+      { key: 'site', main: '{scheme}://{host}{/tail*}' },
+    ],
+  }
+  const readLink = createReadLink('https://example.com/blog/', undefined)
+
+  it('should return true for a page that holds the fixed text of a row of the key', () => {
+    const value = '<link href="/user/themes/quark/css/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written in another case', () => {
+    const value = '<link href="/USER/THEMES/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return true for fixed text written with a run of slashes', () => {
+    const value = '<link href="/user//themes/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds the words of the fixed text apart', () => {
+    const value = '<link href="/user/plugins/themes/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for the fixed host of an alias', () => {
+    const value = '<script src="https://CDN.example.net/app.js"></script>'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for a page that holds none of the fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for a key whose row writes no fixed text', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'site')).toBe(true)
+  })
+
+  it('should return true for a key with no rows', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'missing')).toBe(true)
+  })
+
+  it('should return true for a link a url hook rewrites into a url of the key', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet">'
+    const rewriteLink: ResolveUrlFn = () => {
+      return 'https://example.com/user/themes/quark/site.css'
+    }
+
+    const rewritingReadLink = createReadLink('https://example.com/', rewriteLink)
+
+    expect(hasRowText(value, rewritingReadLink, table, 'asset')).toBe(true)
+  })
+
+  it('should return false for fixed text outside a link', () => {
+    const value = '<p>Files live in /user/themes/quark.</p><link href="/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(false)
+  })
+
+  it('should return true for fixed text written with a percent escape', () => {
+    const value = '<link href="/user/%74hemes/quark/site.css" rel="stylesheet">'
+
+    expect(hasRowText(value, readLink, table, 'asset')).toBe(true)
+  })
+
+  it('should read each link of a page once for every key tested', () => {
+    const value = '<link href="/assets/site.css" rel="stylesheet"><script src="/app.js"></script>'
+    const values: Array<string> = []
+    const recordLink: ResolveUrlFn = (url, base) => {
+      values.push(url)
+
+      return resolveUrl(url, base)
+    }
+    const recordingReadLink = createReadLink('https://example.com/', recordLink)
+
+    hasRowText(value, recordingReadLink, table, 'asset')
+    hasRowText(value, recordingReadLink, table, 'asset')
+
+    expect(values).toEqual(['/assets/site.css', '/app.js'])
+  })
+
+  it('should return false for no content', () => {
+    expect(hasRowText(undefined, readLink, table, 'asset')).toBe(false)
   })
 })
 
@@ -1247,6 +1208,48 @@ describe('findElement', () => {
 
   it('should return undefined for undefined content', () => {
     expect(findElement(undefined, () => true)).toBeUndefined()
+  })
+})
+
+describe('findBaseElement', () => {
+  it('should return the first base with an href', () => {
+    const value = `
+      <base href="https://example.com/first/">
+      <base href="https://example.com/second/">
+    `
+    const expected = 'https://example.com/first/'
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should skip a base without an href', () => {
+    const value = `
+      <base target="_blank">
+      <base href="https://example.com/blog/">
+    `
+    const expected = 'https://example.com/blog/'
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should stop at a base whose href is empty', () => {
+    const value = `
+      <base href="">
+      <base href="https://example.com/blog/">
+    `
+    const expected = ''
+
+    const base = findBaseElement(value)
+
+    expect(base?.attribs.href).toBe(expected)
+  })
+
+  it('should return undefined for undefined content', () => {
+    expect(findBaseElement(undefined)).toBeUndefined()
   })
 })
 
@@ -1360,6 +1363,13 @@ describe('getJsonLd', () => {
     expect(getJsonLd(value)).toEqual(expected)
   })
 
+  it('should read a block that starts with a byte order mark', () => {
+    const value = '<script type="application/ld+json">\ufeff{"@type":"Person"}</script>'
+    const expected = [{ '@type': 'Person' }]
+
+    expect(getJsonLd(value)).toEqual(expected)
+  })
+
   it('should read a block with other attributes in any order', () => {
     const value = `
       <script
@@ -1466,11 +1476,143 @@ describe('withTextBody', () => {
     })
   })
 
+  it('should keep the url, headers and status of a native Response', async () => {
+    const response = new Response('<rss></rss>', { headers: { etag: '"1"' }, status: 203 })
+    Object.defineProperty(response, 'url', { value: 'https://example.com/final.xml' })
+    const value = withTextBody(() => response as FetchFnResponse)
+    const expected = {
+      url: 'https://example.com/final.xml',
+      body: '<rss></rss>',
+      status: 203,
+    }
+    const answer = await value('https://example.com/feed.xml')
+
+    expect(answer).toMatchObject(expected)
+    expect(answer.headers.get('etag')).toBe('"1"')
+  })
+
   it('should pass a string body through', async () => {
     const value = withTextBody(createFetchFn('<rss></rss>'))
 
     expect(await value('https://example.com/feed.xml')).toMatchObject({
       body: '<rss></rss>',
     })
+  })
+})
+
+describe('createReadLink', () => {
+  it('should resolve a relative link against the base', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+    const expected = 'https://example.com/blog/feed.xml'
+
+    expect<string | undefined>(readLink('feed.xml')).toBe(expected)
+  })
+
+  it('should resolve through the caller resolveUrlFn', () => {
+    const resolveUrlFn: ResolveUrlFn = (url, base) => {
+      return `https://proxy.example.net/?url=${encodeURIComponent(resolveUrl(url, base) ?? url)}`
+    }
+    const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
+    const expected = 'https://proxy.example.net/?url=https%3A%2F%2Fexample.com%2Ffeed.xml'
+
+    expect<string | undefined>(readLink('/feed.xml')).toBe(expected)
+  })
+
+  it('should return undefined for a relative link the caller resolveUrlFn leaves relative', () => {
+    const resolveUrlFn: ResolveUrlFn = (url) => url
+    const readLink = createReadLink('https://example.com/blog/post', resolveUrlFn)
+
+    expect(readLink('/feed.xml')).toBeUndefined()
+  })
+
+  it('should return undefined for a missing link', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+
+    expect(readLink(undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for an empty link', () => {
+    const readLink = createReadLink('https://example.com/blog/post', undefined)
+
+    expect(readLink('')).toBeUndefined()
+  })
+})
+
+describe('getReadLink', () => {
+  it('should return the reader the context holds', () => {
+    const readLink = createReadLink('https://example.org/blog/', undefined)
+    const value = getReadLink('https://example.com/alice', { readLink })
+    const expected = 'https://example.org/blog/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against the page url when the context holds no reader', () => {
+    const value = getReadLink('https://example.com/alice/', undefined)
+    const expected = 'https://example.com/alice/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should return one reader for every call on the same page and hook', () => {
+    const first = getReadLink('https://example.com/alice/', undefined)
+    const second = getReadLink('https://example.com/alice/', undefined)
+
+    expect(second).toBe(first)
+  })
+
+  it('should read through a hook passed after a call on the same page without one', () => {
+    const rewriteLink: ResolveUrlFn = () => {
+      return 'https://example.org/mirror/feed.xml'
+    }
+    getReadLink('https://example.com/alice/', undefined)
+    const value = getReadLink('https://example.com/alice/', { resolveUrlFn: rewriteLink })
+    const expected = 'https://example.org/mirror/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against a page url that differs from the last call', () => {
+    getReadLink('https://example.com/alice/', undefined)
+    const value = getReadLink('https://example.com/bob/', undefined)
+    const expected = 'https://example.com/bob/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+
+  it('should read against the base href of a page content that differs from the last call', () => {
+    getReadLink('https://example.com/alice/', { content: '<base href="https://example.org/a/">' })
+    const value = getReadLink('https://example.com/alice/', {
+      content: '<base href="https://example.org/b/">',
+    })
+    const expected = 'https://example.org/b/feed.xml'
+
+    expect<string | undefined>(value('feed.xml')).toBe(expected)
+  })
+})
+
+describe('readLinkAttribute', () => {
+  it('should read an attribute as a link of the page', () => {
+    const value = findElement('<img src="/avatars/alice.png">', (element) => element.name === 'img')
+    const readLink = createReadLink('https://example.com/alice', undefined)
+    const expected = 'https://example.com/avatars/alice.png'
+
+    expect<string | undefined>(readLinkAttribute(value, 'src', readLink)).toBe(expected)
+  })
+
+  it('should return undefined for a missing element', () => {
+    const readLink = createReadLink('https://example.com/alice', undefined)
+
+    expect(readLinkAttribute(undefined, 'src', readLink)).toBeUndefined()
+  })
+})
+
+describe('getMetaLink', () => {
+  it('should read a meta content as a link of the page', () => {
+    const value = '<meta property="og:image" content="/avatars/alice.png">'
+    const readLink = createReadLink('https://example.com/alice', undefined)
+    const expected = 'https://example.com/avatars/alice.png'
+
+    expect<string | undefined>(getMetaLink(value, 'og:image', readLink)).toBe(expected)
   })
 })

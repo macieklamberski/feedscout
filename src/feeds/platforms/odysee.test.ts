@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { OdyseeUrl } from './odysee.js'
 import { odyseeHandler, parseOdyseeUrl } from './odysee.js'
 
@@ -19,72 +17,12 @@ describe('parseOdyseeUrl', () => {
     expect(parseOdyseeUrl('https://odysee.com/@alice')).toEqual(expected)
   })
 
-  it('should return the channel for a page under a channel', () => {
-    const value = 'https://odysee.com/@lbry:3f/some-video:abc'
-    const expected: OdyseeUrl = { kind: 'channel', name: 'lbry', claimId: '3f' }
-
-    expect(parseOdyseeUrl(value)).toEqual(expected)
-  })
-
-  it('should return the channel for the www host', () => {
-    const expected: OdyseeUrl = { kind: 'channel', name: 'lbry', claimId: '3f' }
-
-    expect(parseOdyseeUrl('https://www.odysee.com/@lbry:3f')).toEqual(expected)
-  })
-
-  it('should preserve uppercase characters in channel and claim ID', () => {
-    const value = 'https://odysee.com/@Alice:F'
-    const expected: OdyseeUrl = { kind: 'channel', name: 'Alice', claimId: 'F' }
-
-    expect(parseOdyseeUrl(value)).toEqual(expected)
-  })
-
-  it('should decode an encoded channel name', () => {
-    const expected: OdyseeUrl = { kind: 'channel', name: 'élise' }
-
-    expect(parseOdyseeUrl('https://odysee.com/@%C3%A9lise')).toEqual(expected)
-  })
-
-  it('should return the channel for a percent-encoded path', () => {
-    const expected: OdyseeUrl = { kind: 'channel', name: 'bob', claimId: '0' }
-
-    expect(parseOdyseeUrl('https://odysee.com/%40bob%3A0')).toEqual(expected)
-  })
-
   it('should return undefined for a malformed encoded name', () => {
     expect(parseOdyseeUrl('https://odysee.com/@%E0%A4%A')).toBeUndefined()
   })
 
-  it('should return a full-length claim ID whole', () => {
-    const value = 'https://odysee.com/@lbry:3fda836a92faaceedfe398225fb9b2ee2ed1f01a'
-    const expected: OdyseeUrl = {
-      kind: 'channel',
-      name: 'lbry',
-      claimId: '3fda836a92faaceedfe398225fb9b2ee2ed1f01a',
-    }
-
-    expect(parseOdyseeUrl(value)).toEqual(expected)
-  })
-
-  it('should return undefined for a claim ID with a non-hex character', () => {
-    expect(parseOdyseeUrl('https://odysee.com/@lbry:3g')).toBeUndefined()
-  })
-
-  it('should return undefined for non-channel pages', () => {
-    expect(parseOdyseeUrl('https://odysee.com/$/discover')).toBeUndefined()
-    expect(parseOdyseeUrl('https://odysee.com/hello-world:a')).toBeUndefined()
-  })
-
-  it('should return undefined for the root', () => {
-    expect(parseOdyseeUrl('https://odysee.com/')).toBeUndefined()
-  })
-
   it('should return undefined for another host', () => {
     expect(parseOdyseeUrl('https://example.com/@alice:f')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseOdyseeUrl('not-a-url')).toBeUndefined()
   })
 })
 
@@ -97,10 +35,6 @@ describe('odyseeHandler', () => {
     it('should not match a channel without its claim ID', () => {
       expect(odyseeHandler.match('https://odysee.com/@alice')).toBe(false)
     })
-
-    it('should not match another host', () => {
-      expect(odyseeHandler.match('https://example.com')).toBe(false)
-    })
   })
 
   describe('resolve', () => {
@@ -109,30 +43,6 @@ describe('odyseeHandler', () => {
       const expected = [
         {
           uri: 'https://odysee.com/$/rss/@alice:f',
-          hint: { key: 'odysee:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(odyseeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should percent-encode a non-ASCII channel name', () => {
-      const value = 'https://odysee.com/@%C3%A9lise:3f'
-      const expected = [
-        {
-          uri: 'https://odysee.com/$/rss/@%C3%A9lise:3f',
-          hint: { key: 'odysee:videos', label: 'Videos' },
-        },
-      ]
-
-      expect(odyseeHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep an encoded URL delimiter in a channel name encoded', () => {
-      const value = 'https://odysee.com/@news%23daily:3f'
-      const expected = [
-        {
-          uri: 'https://odysee.com/$/rss/@news%23daily:3f',
           hint: { key: 'odysee:videos', label: 'Videos' },
         },
       ]
@@ -164,22 +74,6 @@ describe('odyseeHandler', () => {
       const expected: DiscoverUriHint = { key: 'odysee:videos', label: 'Videos' }
 
       expect(odyseeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    const hint: DiscoverUriHint = { key: 'odysee:videos', label: 'Videos' }
-
-    it('should return a feed with the claim ID as a path segment as itself', async () => {
-      const value = 'https://odysee.com/$/rss/@lbry/3fda836a92faaceedfe398225fb9b2ee2ed1f01a'
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [odyseeHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

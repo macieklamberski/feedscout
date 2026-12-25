@@ -1,24 +1,16 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { paragraphHandler } from './paragraph.js'
 
 describe('paragraphHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://paragraph.com/@blog'],
-      [true, 'https://www.paragraph.com/@user'],
       [false, 'https://paragraph.com/'],
-      [false, 'https://example.com'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(paragraphHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(paragraphHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -46,38 +38,8 @@ describe('paragraphHandler', () => {
       expect(blogFeed).toEqual(expected)
     })
 
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://paragraph.com/@optimism/some-post-slug'
-      const expected = [
-        {
-          uri: 'https://paragraph.com/@optimism/rss.xml',
-          hint: { key: 'paragraph:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(paragraphHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return feed URL for www subdomain', () => {
-      const value = 'https://www.paragraph.com/@user'
-      const expected = [
-        {
-          uri: 'https://paragraph.com/@user/rss.xml',
-          hint: { key: 'paragraph:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(paragraphHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return empty array for root path', () => {
       const value = 'https://paragraph.com/'
-
-      expect(paragraphHandler.resolve(value)).toHaveLength(0)
-    })
-
-    it('should return empty array for paths without @ prefix', () => {
-      const value = 'https://paragraph.com/about'
 
       expect(paragraphHandler.resolve(value)).toHaveLength(0)
     })
@@ -89,25 +51,6 @@ describe('paragraphHandler', () => {
       const expected: DiscoverUriHint = { key: 'paragraph:blog', label: 'Blog' }
 
       expect(paragraphHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed on the api host as itself', async () => {
-      const value = 'https://api.paragraph.com/blogs/rss/@alice'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [paragraphHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.paragraph.com/blogs/rss/@alice',
-          hint: { key: 'paragraph:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

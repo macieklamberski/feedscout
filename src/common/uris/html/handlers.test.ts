@@ -9,6 +9,7 @@ const createMockContext = (): HtmlMethodContext => {
       href: '',
       text: '',
     },
+    isInsideRawText: false,
     options: {
       linkSelectors: [
         { rel: 'alternate', types: ['application/rss+xml', 'application/atom+xml'] },
@@ -240,12 +241,22 @@ describe('handleOpenTag', () => {
     expect(value.baseHref).toBe('https://example.com/sub/')
   })
 
-  it('should ignore an empty <base href>', () => {
+  it('should keep an empty <base href> as the base', () => {
     const value = createMockContext()
 
     handleOpenTag(value, 'base', { href: '' })
+    handleOpenTag(value, 'base', { href: '/second/' })
 
-    expect(value.baseHref).toBeUndefined()
+    expect(value.baseHref).toBe('')
+  })
+
+  it('should skip a <base> without an href', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { target: '_blank' })
+    handleOpenTag(value, 'base', { href: '/second/' })
+
+    expect(value.baseHref).toBe('/second/')
   })
 
   it('should keep the first <base href> when multiple are present', () => {
@@ -377,6 +388,15 @@ describe('handleOpenTag', () => {
 
     expect(value.discoveredUris.has('https://provider.example/fd/abc123.xml')).toBe(false)
   })
+
+  it('should not read an image alt when no image labels are configured', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: 'https://example.com/export' })
+    handleOpenTag(value, 'img', { src: '/icon.png', alt: 'RSS' })
+
+    expect(value.discoveredUris.has('https://example.com/export')).toBe(false)
+  })
 })
 
 describe('handleText', () => {
@@ -423,6 +443,30 @@ describe('handleText', () => {
     handleText(value, '')
 
     expect(value.currentAnchor.text).toBe('')
+  })
+
+  it('should ignore text inside a style element', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: '/blogs/post' })
+    handleOpenTag(value, 'style', {})
+    handleText(value, '.feed-blog-icon{fill:#72166a}')
+    handleCloseTag(value, 'style')
+    handleText(value, 'Post title')
+
+    expect(value.currentAnchor.text).toBe('Post title')
+  })
+
+  it('should ignore text inside a script element', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: '/cart' })
+    handleOpenTag(value, 'script', {})
+    handleText(value, 'window.cartFeed = []')
+    handleCloseTag(value, 'script')
+    handleText(value, 'Cart')
+
+    expect(value.currentAnchor.text).toBe('Cart')
   })
 })
 
@@ -511,6 +555,19 @@ describe('handleCloseTag', () => {
     const value = createMockContext()
     value.currentAnchor.href = '/custom-feed'
     value.currentAnchor.text = 'RSS Feed'
+
+    handleCloseTag(value, 'a')
+    const expected = {
+      href: '',
+      text: '',
+    }
+
+    expect(value.currentAnchor).toEqual(expected)
+  })
+
+  it('should clear currentAnchor when the anchor collected no text', () => {
+    const value = createMockContext()
+    value.currentAnchor.href = '/'
 
     handleCloseTag(value, 'a')
     const expected = {

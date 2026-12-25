@@ -1,9 +1,9 @@
 import { spotifyForCreators } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Unmeasured, handler emits no feed.
 
 export type SpotifyForCreatorsPage = { kind: 'show'; stationId: string }
 
@@ -22,14 +22,15 @@ const readStationId = (href: string | undefined): string | undefined => {
 export const getSpotifyForCreatorsPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): SpotifyForCreatorsPage | undefined => {
   // The alternate link omits `/s/` and ends on HTML, and a show without RSS answers 404 on `/s/`.
   // Only 2 of the 4 shows measured also show a visible `/s/` link, which generic discovery reads,
   // so the block above holds for those shows alone.
   const feedLink = findElement(content, (element) => {
-    return readStationId(element.attribs.href) !== undefined
+    return readStationId(readLinkAttribute(element, 'href', readLink)) !== undefined
   })
-  const stationId = readStationId(feedLink?.attribs.href)
+  const stationId = readStationId(readLinkAttribute(feedLink, 'href', readLink))
 
   if (spotifyForCreators.pages.readUrl(url)?.key !== 'show' || !stationId) {
     return
@@ -38,13 +39,16 @@ export const getSpotifyForCreatorsPage = (
   return { kind: 'show', stationId }
 }
 
+/** @deprecated Spotify for Creators pages redirect to open.spotify.com, which links no feed. */
 export const spotifyForCreatorsHandler: PlatformHandler = {
   match: (url) => {
     return spotifyForCreators.pages.readUrl(url)?.key === 'show'
   },
 
-  resolve: (url, content) => {
-    const page = getSpotifyForCreatorsPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getSpotifyForCreatorsPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

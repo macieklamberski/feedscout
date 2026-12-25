@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { parseFeed } from 'feedsmith'
-import { type MaybePromise, parseUrl } from 'trousse'
+import { type MaybePromise, parseUrl, resolveUrl } from 'trousse'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
-  DiscoverResolveUrlFn,
   FetchFn,
   FetchFnOptions,
+  MatchUrlFn,
+  ResolveUrlFn,
 } from '../types.js'
-import { defaultFetchFn, defaultResolveSiteUrlFn, defaultResolveUrlFn } from './defaults.js'
+import { composeDiscoverHooks, defaultFetchFn, defaultResolveSiteUrlFn } from './defaults.js'
 import {
   attempt,
   getFeedSiteUrl,
@@ -22,7 +23,7 @@ import {
 } from './utils.js'
 
 describe('defaultFetchFn', () => {
-  type MockResponse = Pick<Response, 'headers' | 'text' | 'url' | 'status' | 'statusText'>
+  type MockResponse = Pick<Response, 'headers' | 'text' | 'url' | 'status'>
 
   type MockFetchImplementation = (url: string, options?: RequestInit) => MaybePromise<MockResponse>
 
@@ -42,15 +43,12 @@ describe('defaultFetchFn', () => {
       text: partial.text ?? (async () => ''),
       url: partial.url ?? '',
       status: partial.status ?? 200,
-      statusText: partial.statusText ?? 'OK',
     }
   }
 
   const fetchSpy = spyOn(globalThis, 'fetch')
 
-  afterEach(() => {
-    fetchSpy.mockReset()
-  })
+  afterEach(() => fetchSpy.mockReset())
 
   it('should call native fetch with correct URL', async () => {
     fetchSpy.mockImplementation(
@@ -189,7 +187,6 @@ describe('defaultFetchFn', () => {
           text: async () => 'feed content',
           url: 'https://example.com/feed.xml',
           status: 200,
-          statusText: 'OK',
         })
       }),
     )
@@ -246,7 +243,6 @@ describe('defaultFetchFn', () => {
       createFetchMock(() => {
         return createMockResponse({
           status: 404,
-          statusText: 'Not Found',
         })
       }),
     )
@@ -262,13 +258,13 @@ describe('defaultFetchFn', () => {
 })
 
 describe('normalizeInput', () => {
+  const hooks = composeDiscoverHooks({})
   const fetchFn: FetchFn = (url) => {
     return Promise.resolve({
       headers: new Headers({ 'content-type': 'text/html' }),
       body: '<html>content</html>',
       url,
       status: 200,
-      statusText: 'OK',
     })
   }
 
@@ -280,7 +276,7 @@ describe('normalizeInput', () => {
       status: 200,
     }
 
-    expect(await normalizeInput('https://example.com', fetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', fetchFn, hooks)).toEqual(expected)
   })
 
   it('should preserve redirected URL from fetch response', async () => {
@@ -290,7 +286,6 @@ describe('normalizeInput', () => {
         body: '<html>content</html>',
         url: 'https://example.com/redirected',
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -300,7 +295,7 @@ describe('normalizeInput', () => {
       status: 200,
     }
 
-    expect(await normalizeInput('https://example.com', redirectFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', redirectFetchFn, hooks)).toEqual(expected)
   })
 
   it('should fetch the page with an HTML accept header', async () => {
@@ -311,7 +306,7 @@ describe('normalizeInput', () => {
       return fetchFn(url)
     }
 
-    await normalizeInput('https://example.com', recordingFetchFn)
+    await normalizeInput('https://example.com', recordingFetchFn, hooks)
 
     expect(new Headers(receivedOptions?.headers).get('accept')).toStartWith('text/html')
   })
@@ -325,7 +320,46 @@ describe('normalizeInput', () => {
     }
     const expected = ['https://alice.simplecast.com/']
 
-    await normalizeInput('https://alice.simplecast.fm/', recordingFetchFn)
+    await normalizeInput('https://alice.simplecast.fm/', recordingFetchFn, hooks)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should not fetch the main URL of a retired platform host when resolveUrlFn refuses it', async () => {
+    const refuseMainUrlFn: ResolveUrlFn = (url, baseUrl) => {
+      const resolvedUrl = resolveUrl(url, baseUrl)
+
+      if (resolvedUrl === 'https://alice.simplecast.com/') {
+        return
+      }
+
+      return resolvedUrl
+    }
+    const refusingHooks = composeDiscoverHooks({ resolveUrlFn: refuseMainUrlFn })
+    const value = await normalizeInput('https://alice.simplecast.fm/', fetchFn, refusingHooks)
+
+    expect(value).toBeUndefined()
+  })
+
+  const platformFeedUrls = [
+    'https://gist.github.com/discover.atom',
+    'https://www.postype.com/@example/rss',
+    'https://www.reddit.com/r/programming/search.rss?q=rust&restrict_sr=on',
+    'https://b.hatena.ne.jp/q/rss?mode=rss',
+    'https://goodreads.com/review/list_rss/1',
+    'https://old.reddit.com/r/programming/.rss',
+  ]
+
+  it.each(platformFeedUrls)('should fetch the platform feed %s as it is', async (value) => {
+    const receivedUrls: Array<string> = []
+    const recordingFetchFn: FetchFn = (url) => {
+      receivedUrls.push(url)
+
+      return fetchFn(url)
+    }
+    const expected = [value]
+
+    await normalizeInput(value, recordingFetchFn, hooks)
 
     expect(receivedUrls).toEqual(expected)
   })
@@ -339,7 +373,7 @@ describe('normalizeInput', () => {
     }
     const expected = ['https://example.com/rss.xml']
 
-    await normalizeInput('feed://example.com/rss.xml', recordingFetchFn)
+    await normalizeInput('feed://example.com/rss.xml', recordingFetchFn, hooks)
 
     expect(receivedUrls).toEqual(expected)
   })
@@ -353,7 +387,7 @@ describe('normalizeInput', () => {
     }
     const expected = ['http://example.com/rss.xml']
 
-    await normalizeInput('feed:http://example.com/rss.xml', recordingFetchFn)
+    await normalizeInput('feed:http://example.com/rss.xml', recordingFetchFn, hooks)
 
     expect(receivedUrls).toEqual(expected)
   })
@@ -367,7 +401,7 @@ describe('normalizeInput', () => {
     }
     const expected = ['https://example.com/podcast.xml']
 
-    await normalizeInput('itpc://example.com/podcast.xml', recordingFetchFn)
+    await normalizeInput('itpc://example.com/podcast.xml', recordingFetchFn, hooks)
 
     expect(receivedUrls).toEqual(expected)
   })
@@ -378,7 +412,9 @@ describe('normalizeInput', () => {
     }
     const expected = { url: 'https://example.com/rss.xml' }
 
-    expect(await normalizeInput('feed://example.com/rss.xml', failingFetchFn)).toEqual(expected)
+    expect(await normalizeInput('feed://example.com/rss.xml', failingFetchFn, hooks)).toEqual(
+      expected,
+    )
   })
 
   it('should handle ReadableStream body by returning undefined content', async () => {
@@ -388,7 +424,6 @@ describe('normalizeInput', () => {
         body: new ReadableStream(),
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -397,7 +432,7 @@ describe('normalizeInput', () => {
       status: 200,
     }
 
-    expect(await normalizeInput('https://example.com', streamFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', streamFetchFn, hooks)).toEqual(expected)
   })
 
   it('should preserve headers from fetch response', async () => {
@@ -408,7 +443,6 @@ describe('normalizeInput', () => {
         body: '<html></html>',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -418,7 +452,7 @@ describe('normalizeInput', () => {
       status: 200,
     }
 
-    expect(await normalizeInput('https://example.com', headersFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', headersFetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input as-is', async () => {
@@ -428,7 +462,7 @@ describe('normalizeInput', () => {
       headers: new Headers({ 'content-type': 'text/html' }),
     }
 
-    expect(await normalizeInput(value, fetchFn)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
   })
 
   it('should return object input with only url', async () => {
@@ -436,7 +470,7 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
     }
 
-    expect(await normalizeInput(value, fetchFn)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
   })
 
   it('should return object input with url and content', async () => {
@@ -445,31 +479,15 @@ describe('normalizeInput', () => {
       content: '<html></html>',
     }
 
-    expect(await normalizeInput(value, fetchFn)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
   })
 
-  it('should not treat null as object input', async () => {
-    const expected = {
-      url: null,
-      content: '<html>content</html>',
-      headers: expect.any(Headers),
-      status: 200,
-    }
-
-    // null reports typeof 'object'; it must take the fetch path, not be returned as-is.
-    expect((await normalizeInput(null as never, fetchFn)) as unknown).toEqual(expected)
+  it('should return nothing for null, which reports typeof object', async () => {
+    expect(await normalizeInput(null as never, fetchFn, hooks)).toBeUndefined()
   })
 
-  it('should not treat an array as object input', async () => {
-    const expected = {
-      url: [],
-      content: '<html>content</html>',
-      headers: expect.any(Headers),
-      status: 200,
-    }
-
-    // Arrays report typeof 'object'; they must take the fetch path, not be returned as-is.
-    expect((await normalizeInput([] as never, fetchFn)) as unknown).toEqual(expected)
+  it('should return nothing for an array, which reports typeof object', async () => {
+    expect(await normalizeInput([] as never, fetchFn, hooks)).toBeUndefined()
   })
 
   it('should return object input with url and headers', async () => {
@@ -479,7 +497,7 @@ describe('normalizeInput', () => {
       headers,
     }
 
-    expect(await normalizeInput(value, fetchFn)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
   })
 
   it('should return object input with all fields', async () => {
@@ -490,7 +508,7 @@ describe('normalizeInput', () => {
       headers,
     }
 
-    expect(await normalizeInput(value, fetchFn)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
   })
 
   it('should handle empty string content from fetch', async () => {
@@ -500,7 +518,6 @@ describe('normalizeInput', () => {
         body: '',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const expected = {
@@ -510,7 +527,7 @@ describe('normalizeInput', () => {
       status: 200,
     }
 
-    expect(await normalizeInput('https://example.com', emptyFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', emptyFetchFn, hooks)).toEqual(expected)
   })
 
   it('should not call fetchFn when object input provided', async () => {
@@ -522,7 +539,6 @@ describe('normalizeInput', () => {
         body: '<html></html>',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const value = {
@@ -530,7 +546,7 @@ describe('normalizeInput', () => {
       content: '<html>existing</html>',
     }
 
-    await normalizeInput(value, trackingFetchFn)
+    await normalizeInput(value, trackingFetchFn, hooks)
 
     expect(fetchCalled).toBe(false)
   })
@@ -542,7 +558,6 @@ describe('normalizeInput', () => {
         body: '<html>content</html>',
         url,
         status: 301,
-        statusText: 'Moved Permanently',
       })
     }
     const expected = {
@@ -552,7 +567,7 @@ describe('normalizeInput', () => {
       status: 301,
     }
 
-    expect(await normalizeInput('https://example.com', statusFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', statusFetchFn, hooks)).toEqual(expected)
   })
 
   it('should return url-only object when fetchFn throws for string input', async () => {
@@ -561,7 +576,7 @@ describe('normalizeInput', () => {
     }
     const expected = { url: 'https://example.com' }
 
-    expect(await normalizeInput('https://example.com', throwingFetchFn)).toEqual(expected)
+    expect(await normalizeInput('https://example.com', throwingFetchFn, hooks)).toEqual(expected)
   })
 })
 
@@ -1395,11 +1410,38 @@ describe('getFeedSiteUrl', () => {
     expect(getFeedSiteUrl(value)).toBe(expected)
   })
 
+  it('should return site URL from RSS feed with atom:link without rel', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><atom:link href="https://example.com"/></channel></rss>',
+    )
+    const expected = 'https://example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
   it('should prefer atom:link alternate over channel link in RSS', () => {
     const value = parseFeed(
       '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><link>https://fallback.example.com</link><atom:link rel="alternate" href="https://preferred.example.com"/></channel></rss>',
     )
     const expected = 'https://preferred.example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
+  it('should return site URL from Atom feed with link without rel', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link href="https://example.com"/></feed>',
+    )
+    const expected = 'https://example.com'
+
+    expect(getFeedSiteUrl(value)).toBe(expected)
+  })
+
+  it('should return site URL from Atom feed with alternate link in another case', () => {
+    const value = parseFeed(
+      '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><link rel="Alternate" href="https://example.com"/></feed>',
+    )
+    const expected = 'https://example.com'
 
     expect(getFeedSiteUrl(value)).toBe(expected)
   })
@@ -1465,73 +1507,15 @@ describe('getFeedSiteUrl', () => {
   })
 })
 
-describe('defaultResolveUrlFn', () => {
-  it('should resolve relative URL with base URL', () => {
-    const value = '/feed.xml'
-    const baseUrl = 'https://example.com'
-    const expected = 'https://example.com/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
-
-  it('should resolve relative URL with base URL containing path', () => {
-    const value = 'feed.xml'
-    const baseUrl = 'https://example.com/blog/'
-    const expected = 'https://example.com/blog/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
-
-  it('should preserve absolute URL when base URL provided', () => {
-    const value = 'https://other.example.com/feed.xml'
-    const baseUrl = 'https://example.com'
-    const expected = 'https://other.example.com/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
-
-  it('should throw when base URL is undefined and URL is relative', () => {
-    const throwing = () => defaultResolveUrlFn('/feed.xml', undefined)
-
-    expect(throwing).toThrow()
-  })
-
-  it('should throw on a malformed absolute URL', () => {
-    const throwing = () => defaultResolveUrlFn('http://exa mple.com/feed', 'https://example.com')
-
-    expect(throwing).toThrow()
-  })
-
-  it('should return absolute URL when base URL is undefined', () => {
-    const value = 'https://example.com/feed.xml'
-    const baseUrl = undefined
-    const expected = 'https://example.com/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
-
-  it('should handle protocol-relative URLs', () => {
-    const value = '//cdn.example.com/feed.xml'
-    const baseUrl = 'https://example.com'
-    const expected = 'https://cdn.example.com/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
-
-  it('should handle parent directory references', () => {
-    const value = '../feed.xml'
-    const baseUrl = 'https://example.com/blog/posts/'
-    const expected = 'https://example.com/blog/feed.xml'
-
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
-  })
+describe('composeDiscoverHooks', () => {
+  const resolveUrlFn: ResolveUrlFn = composeDiscoverHooks({}).resolveUrl
 
   it('should decode an HTML entity in the URL', () => {
     const value = '/feed?format=rss&amp;lang=en'
     const baseUrl = 'https://example.com'
     const expected = 'https://example.com/feed?format=rss&lang=en'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
   it('should convert a feed protocol to https', () => {
@@ -1539,7 +1523,7 @@ describe('defaultResolveUrlFn', () => {
     const baseUrl = 'https://example.com'
     const expected = 'https://example.com/rss.xml'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
   })
 
   it('should repair a malformed http protocol', () => {
@@ -1547,12 +1531,212 @@ describe('defaultResolveUrlFn', () => {
     const baseUrl = 'https://example.com'
     const expected = 'http://example.com/feed.xml'
 
-    expect(defaultResolveUrlFn(value, baseUrl)).toBe(expected)
+    expect(resolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should drop a URL of another scheme', () => {
+    const value = 'javascript:void(0)'
+    const baseUrl = 'https://example.com'
+
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should drop a relative URL a custom resolveUrlFn returns', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      resolveUrlFn: (url) => url,
+    }).resolveUrl
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should repair with the default repairUrlFn before a custom resolveUrlFn', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
+    }).resolveUrl
+    const value = '/feed?format=rss&amp;lang=en'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed?format=rss&lang=en'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should repair before a custom resolveUrlFn when a repairUrlFn is given', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      repairUrlFn: (url) => url.replaceAll('&amp;', '&'),
+      resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href,
+    }).resolveUrl
+    const value = '/feed?format=rss&amp;lang=en'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed?format=rss&lang=en'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should run a custom repairUrlFn before the default resolveUrlFn', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      repairUrlFn: (url) => url,
+    }).resolveUrl
+    const value = 'feed://example.com/rss.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should resolve the URL as it arrived when repairUrlFn throws', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      repairUrlFn: () => {
+        throw new Error('Repair URL error')
+      },
+    }).resolveUrl
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+    const expected = 'https://example.com/feed.xml'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should report a repairUrlFn throw to onError with the URL', () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Repair URL error')
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      repairUrlFn: () => {
+        throw error
+      },
+      onError: (error, context) => {
+        reported.push([error, context])
+      },
+    }).resolveUrl
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'resolveUrlFn', url: '/feed.xml' }],
+    ]
+
+    customResolveUrlFn('/feed.xml', 'https://example.com')
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should keep an absolute repaired URL when resolveUrlFn throws', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      repairUrlFn: (url) => url.replace('htp://', 'http://'),
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    }).resolveUrl
+    const value = 'htp://example.com/feed.xml'
+    const baseUrl = 'https://example.com'
+    const expected = 'http://example.com/feed.xml'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBe(expected)
+  })
+
+  it('should drop a relative repaired URL when resolveUrlFn throws', () => {
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      resolveUrlFn: () => {
+        throw new Error('Resolve URL error')
+      },
+    }).resolveUrl
+    const value = '/feed.xml'
+    const baseUrl = 'https://example.com'
+
+    expect(customResolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should report a resolveUrlFn throw to onError with the URL', () => {
+    const reported: Array<[unknown, DiscoverErrorContext]> = []
+    const error = new Error('Resolve URL error')
+    const customResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      resolveUrlFn: () => {
+        throw error
+      },
+      onError: (error, context) => {
+        reported.push([error, context])
+      },
+    }).resolveUrl
+    const expected: Array<[unknown, DiscoverErrorContext]> = [
+      [error, { phase: 'resolveUrlFn', url: '/feed.xml' }],
+    ]
+
+    customResolveUrlFn('/feed.xml', 'https://example.com')
+
+    expect(reported).toEqual(expected)
+  })
+
+  it('should report a promise from resolveUrlFn to onError and drop the URL', () => {
+    const contexts: Array<DiscoverErrorContext> = []
+    const errors: Array<unknown> = []
+    // @ts-expect-error: This is for testing purposes.
+    const asyncResolveUrlFn: ResolveUrlFn = () => {
+      return Promise.resolve('https://example.com/feed.xml')
+    }
+    const resolveUrlFn: ResolveUrlFn = composeDiscoverHooks({
+      resolveUrlFn: asyncResolveUrlFn,
+      onError: (error, context) => {
+        errors.push(error)
+        contexts.push(context)
+      },
+    }).resolveUrl
+    const expectedContexts: Array<DiscoverErrorContext> = [
+      { phase: 'resolveUrlFn', url: '/feed.xml' },
+    ]
+
+    expect(resolveUrlFn('/feed.xml', 'https://example.com')).toBeUndefined()
+    expect(contexts).toEqual(expectedContexts)
+    expect(errors[0]).toBeInstanceOf(TypeError)
+  })
+
+  it('should report a promise from matchUrlFn to onError and keep the URL', () => {
+    const contexts: Array<DiscoverErrorContext> = []
+    // @ts-expect-error: This is for testing purposes.
+    const asyncMatchUrlFn: MatchUrlFn = () => {
+      return Promise.resolve('https://example.com/')
+    }
+    const matchUrl: MatchUrlFn = composeDiscoverHooks({
+      matchUrlFn: asyncMatchUrlFn,
+      onError: (_error, context) => {
+        contexts.push(context)
+      },
+    }).matchUrl
+    const expectedContexts: Array<DiscoverErrorContext> = [
+      { phase: 'platformHandler', url: 'https://example.com/page' },
+    ]
+
+    expect(matchUrl('https://example.com/page')).toBe('https://example.com/page')
+    expect(contexts).toEqual(expectedContexts)
+  })
+
+  it('should read nothing for a link that repairs to blank', () => {
+    const value = '&#32;'
+    const baseUrl = 'https://example.com/page'
+
+    expect(resolveUrlFn(value, baseUrl)).toBeUndefined()
+  })
+
+  it('should report nothing for a malformed link the default resolve refuses', () => {
+    const reported: Array<unknown> = []
+    const { resolveUrl } = composeDiscoverHooks({
+      onError: (error) => {
+        reported.push(error)
+      },
+    })
+
+    resolveUrl('http://[malformed', 'https://example.com/page')
+
+    expect(reported).toHaveLength(0)
+  })
+
+  it('should not repair a URL the server answered with', () => {
+    const { resolveUrl } = composeDiscoverHooks({}).unrepaired
+    const value = 'https://example.com/feed?a=1&amp;b=2'
+    const expected = 'https://example.com/feed?a=1&amp;b=2'
+
+    expect<string | undefined>(resolveUrl(value)).toBe(expected)
   })
 })
 
 describe('defaultResolveSiteUrlFn', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
 
@@ -1650,7 +1834,7 @@ describe('defaultResolveSiteUrlFn', () => {
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBeUndefined()
   })
 
-  it('should fall back to origin when the site link is malformed and resolveUrlFn throws', () => {
+  it('should fall back to origin when the site link is malformed', () => {
     const value = {
       url: 'https://example.com/blog/feed.xml',
       content: `
@@ -1664,7 +1848,7 @@ describe('defaultResolveSiteUrlFn', () => {
     }
     const expected = 'https://example.com'
 
-    expect(defaultResolveSiteUrlFn(value, defaultResolveUrlFn)).toBe(expected)
+    expect(defaultResolveSiteUrlFn(value, resolveUrl)).toBe(expected)
   })
 
   it('should return undefined for content that passes detection and does not parse', () => {
@@ -1673,7 +1857,7 @@ describe('defaultResolveSiteUrlFn', () => {
       content: '<rss version="2.0"><channel><title>Unclosed</channel></rss>',
     }
 
-    expect(defaultResolveSiteUrlFn(value, defaultResolveUrlFn)).toBeUndefined()
+    expect(defaultResolveSiteUrlFn(value, resolveUrl)).toBeUndefined()
   })
 
   it('should return undefined for malformed JSON content', () => {
@@ -1862,6 +2046,444 @@ describe('defaultResolveSiteUrlFn', () => {
 
     expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
   })
+
+  const gistFeedPages: Array<[string, string]> = [
+    ['https://gist.github.com/discover.atom', 'https://gist.github.com/discover'],
+    ['https://gist.github.com/defunkt.atom', 'https://gist.github.com/defunkt'],
+    ['https://gist.github.com/defunkt.atom/', 'https://gist.github.com/defunkt'],
+    ['https://gist.github.com/defunkt/starred.atom', 'https://gist.github.com/defunkt/starred'],
+    ['https://gist.github.com/defunkt/forked.atom', 'https://gist.github.com/defunkt/forks'],
+    ['https://gist.github.com/defunkt/public.atom', 'https://gist.github.com/defunkt'],
+  ]
+
+  it.each(gistFeedPages)(
+    'should return the Gist page of %s, which links the GitHub blog',
+    (url, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <link rel="alternate" type="text/html" href="https://github.blog"/>
+          </feed>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should keep the GitHub blog as the site of a feed from another platform', () => {
+    const value = {
+      url: 'https://feeds.feedburner.com/github',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" type="text/html" href="https://github.blog"/>
+        </feed>
+      `,
+    }
+    const expected = 'https://github.blog/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  const frontPageFeeds: Array<[string, string, string]> = [
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=by:yuumei+sort:time+meta:all',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei',
+      'https://www.deviantart.com/',
+      'https://www.deviantart.com/yuumei/favourites',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=favby:yuumei/1195411',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei/favourites',
+    ],
+    [
+      'https://backend.deviantart.com/rss.xml?q=gallery:yuumei+sort:time',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/yuumei',
+    ],
+    ['https://lobste.rs/~pushcx/stories.rss', 'https://lobste.rs/', 'https://lobste.rs/~pushcx'],
+    [
+      'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:landscape',
+      'https://www.deviantart.com',
+      'https://www.deviantart.com/tag/landscape',
+    ],
+    [
+      'https://lobste.rs/domains/github.com.rss',
+      'https://lobste.rs/',
+      'https://lobste.rs/domains/github.com',
+    ],
+    [
+      'https://sourceforge.net/p/lzmautils/news/feed.rss',
+      'http://www.sourceforge.net',
+      'https://sourceforge.net/p/lzmautils/news',
+    ],
+    [
+      'https://sourceforge.net/projects/filezilla/rss',
+      'https://sourceforge.net/',
+      'https://sourceforge.net/projects/filezilla',
+    ],
+  ]
+
+  it.each(frontPageFeeds)(
+    'should return the own page of %s, which links %s',
+    (url, siteUrl, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0">
+            <channel>
+              <link>${siteUrl}</link>
+            </channel>
+          </rss>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should keep the front page of a SourceForge feed that names no project', () => {
+    const value = {
+      url: 'https://sourceforge.net/api/file/index/project-id/1922577/mtime/desc/limit/20/rss',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://sourceforge.net/</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://sourceforge.net/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should keep a site link below the front page', () => {
+    const value = {
+      url: 'https://sourceforge.net/p/lzmautils/discussion/708858/feed.rss',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <link>https://sourceforge.net/p/lzmautils/discussion/</link>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://sourceforge.net/p/lzmautils/discussion/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  const authorPageFeeds: Array<[string, string]> = [
+    [
+      'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      'https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw',
+    ],
+    ['https://feed.cnblogs.com/blog/u/118754/rss/', 'https://www.cnblogs.com/vamei/'],
+  ]
+
+  it.each(authorPageFeeds)(
+    'should return the author page of %s, which has no site link',
+    (url, expected) => {
+      const value = {
+        url,
+        content: `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <author>
+              <uri>${expected}</uri>
+            </author>
+          </feed>
+        `,
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    },
+  )
+
+  it('should fall back to origin for an RSS feed that names no site', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <title>Example</title>
+          </channel>
+        </rss>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should prefer the site link of a platform feed over its author page', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?user=LinusTechTips',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <link rel="alternate" href="https://www.youtube.com/user/LinusTechTips"/>
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com/user/LinusTechTips'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should return the first author page that is on the platform', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/</uri>
+          </author>
+          <author>
+            <uri>https://www.cnblogs.com/vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.cnblogs.com/vamei/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should resolve a relative author page against the xml:base of the feed', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://www.cnblogs.com/">
+          <author>
+            <uri>vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.cnblogs.com/vamei/'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when resolveUrlFn refuses the author page', () => {
+    const value = {
+      url: 'https://feed.cnblogs.com/blog/u/118754/rss/',
+      content: `
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://www.cnblogs.com/vamei/</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const refuseUrlFn: ResolveUrlFn = () => undefined
+    const expected = 'https://feed.cnblogs.com'
+
+    expect(defaultResolveSiteUrlFn(value, refuseUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a self-hosted feed names an author page on a platform', () => {
+    const value = {
+      url: 'https://example.com/feed.xml',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://example.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  it('should fall back to origin when a platform feed names an author page elsewhere', () => {
+    const value = {
+      url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+      content: `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <author>
+            <uri>https://example.com/about</uri>
+          </author>
+        </feed>
+      `,
+    }
+    const expected = 'https://www.youtube.com'
+
+    expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+  })
+
+  describe('with a matchUrlFn', () => {
+    const matchUrlFn: MatchUrlFn = (url) => {
+      return url.split('?')[0] ?? url
+    }
+
+    const content = `
+      <rss version="2.0">
+        <channel>
+          <link>https://example.com/feed</link>
+        </channel>
+      </rss>
+    `
+
+    it('should return the origin when the site link matches the feed URL', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const expected = 'https://example.com'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    it('should return the origin when the site link matches the feed URL only in match form', () => {
+      const value = {
+        url: 'https://example.com/feed',
+        content: content.replace('https://example.com/feed', 'https://example.com/feed?ref=site'),
+      }
+      const expected = 'https://example.com'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    it('should return undefined when only the match form of the origin is the feed URL', () => {
+      const value = {
+        url: 'https://example.com/?feed=rss2',
+        content: content.replace('https://example.com/feed', 'https://example.com/'),
+      }
+      const matchOriginUrlFn: MatchUrlFn = (url) => {
+        return parseUrl(url)?.origin ?? url
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchOriginUrlFn)).toBeUndefined()
+    })
+
+    it('should return undefined when the origin matches the feed URL too', () => {
+      const value = {
+        url: 'https://example.com/?feed=rss2',
+        content: content.replace('https://example.com/feed', 'https://example.com/'),
+      }
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBeUndefined()
+    })
+
+    it('should return a site link that does not match the feed URL as written', () => {
+      const value = {
+        url: 'https://example.com/feed',
+        content: content.replace('https://example.com/feed', 'https://example.com/blog?lang=en'),
+      }
+      const expected = 'https://example.com/blog?lang=en'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, matchUrlFn)).toBe(expected)
+    })
+
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return parseUrl(url)?.searchParams.get('to') ?? url
+    }
+
+    it('should return the page of a platform feed it reads out of a wrapper', () => {
+      const value = {
+        url: 'https://example.org/go?to=https://lobste.rs/~alice/stories.rss',
+        content: content.replace(
+          'https://example.com/feed',
+          'https://example.org/go?to=https://lobste.rs/',
+        ),
+      }
+      const expected = 'https://lobste.rs/~alice'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, unwrapUrlFn)).toBe(expected)
+    })
+
+    it('should compare the match forms of a front page', () => {
+      const moveBlogFn: MatchUrlFn = (url) => {
+        return url.replace('github.blog', 'blog.example.com')
+      }
+      const value = {
+        url: 'https://gist.github.com/defunkt.atom',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <link rel="alternate" href="https://github.blog/"/>
+          </feed>
+        `,
+      }
+      const expected = 'https://gist.github.com/defunkt'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, moveBlogFn)).toBe(expected)
+    })
+
+    it('should return the author page it reads out of a wrapper as written', () => {
+      const value = {
+        url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFXuqSBlHAE6Xw-yeJA0Tunw',
+        content: `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <author>
+              <uri>https://example.org/go?to=https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw</uri>
+            </author>
+          </feed>
+        `,
+      }
+      const expected =
+        'https://example.org/go?to=https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, unwrapUrlFn)).toBe(expected)
+    })
+
+    it('should keep the site link when the page of the feed matches the feed URL', () => {
+      const value = {
+        url: 'https://gist.github.com/defunkt.atom',
+        content: content.replace('https://example.com/feed', 'https://github.blog/'),
+      }
+      const stripAtomUrlFn: MatchUrlFn = (url) => {
+        return url.replace('.atom', '')
+      }
+      const expected = 'https://github.blog/'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, stripAtomUrlFn)).toBe(expected)
+    })
+
+    it('should compare the URLs as they are without one', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const expected = 'https://example.com/feed'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn)).toBe(expected)
+    })
+
+    it('should compare the URLs as they are when it throws', () => {
+      const value = {
+        url: 'https://example.com/feed?utm_source=mail',
+        content,
+      }
+      const throwingMatchUrlFn: MatchUrlFn = () => {
+        throw new Error('Match failed')
+      }
+      const expected = 'https://example.com/feed'
+
+      expect(defaultResolveSiteUrlFn(value, resolveUrlFn, throwingMatchUrlFn)).toBe(expected)
+    })
+  })
 })
 
 describe('reportError', () => {
@@ -2020,9 +2642,10 @@ describe('attempt', () => {
 })
 
 describe('normalizeUriEntry', () => {
-  const resolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return parseUrl(url, baseUrl)?.href
   }
+  const composedResolveUrlFn: ResolveUrlFn = composeDiscoverHooks({}).resolveUrl
 
   it('should normalize string entry', () => {
     const value = { uri: '/feed.xml' }
@@ -2105,32 +2728,26 @@ describe('normalizeUriEntry', () => {
   it('should return undefined for a uri with a non-http scheme', () => {
     const value = { uri: 'javascript:subscribe()' }
 
-    expect(normalizeUriEntry(value, defaultResolveUrlFn, 'https://example.com/')).toBeUndefined()
+    expect(normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/')).toBeUndefined()
   })
 
   it('should drop alternatives with a non-http scheme', () => {
     const value = { uri: ['mailto:rss@example.com', '/feed.xml'] }
     const expected = { uri: ['https://example.com/feed.xml'] }
 
-    expect(normalizeUriEntry(value, defaultResolveUrlFn, 'https://example.com/')).toEqual(expected)
+    expect(normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/')).toEqual(expected)
   })
 
   it('should return undefined when no alternative has an http scheme', () => {
     const value = { uri: ['javascript:subscribe()', 'mailto:rss@example.com'] }
 
-    expect(normalizeUriEntry(value, defaultResolveUrlFn, 'https://example.com/')).toBeUndefined()
+    expect(normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/')).toBeUndefined()
   })
 
   it('should return undefined for a file with an ignored extension', () => {
     const value = { uri: 'https://example.com/rss/episode.mp3' }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toBeUndefined()
   })
@@ -2140,13 +2757,7 @@ describe('normalizeUriEntry', () => {
       uri: 'https://prefix.example.com/e/tracker.example.com/redirect.mp3/prefix.example.org/e/tracker.example.org/rss/p/media.example.net/show/episode.mp3',
     }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toBeUndefined()
   })
@@ -2154,13 +2765,7 @@ describe('normalizeUriEntry', () => {
   it('should return undefined for an ignored file with a query string', () => {
     const value = { uri: 'https://example.com/episode.MP3?ref=feed' }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toBeUndefined()
   })
@@ -2169,12 +2774,41 @@ describe('normalizeUriEntry', () => {
     const value = { uri: ['/episode.mp3', '/feed.xml'] }
     const expected = { uri: ['https://example.com/feed.xml'] }
 
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should drop the alternatives whose match form is an ignored file', () => {
+    const value = {
+      uri: ['https://example.org/go?to=https://example.com/1.mp3', 'https://example.com/feed.xml'],
+    }
+    const unwrapUrlFn: MatchUrlFn = (url) => {
+      return parseUrl(url)?.searchParams.get('to') ?? url
+    }
+    const expected = { uri: ['https://example.com/feed.xml'] }
+
     const result = normalizeUriEntry(
       value,
-      defaultResolveUrlFn,
+      composedResolveUrlFn,
       'https://example.com/',
-      undefined,
       ['mp3'],
+      unwrapUrlFn,
+    )
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should drop an ignored alternative whose match form is a key with no scheme', () => {
+    const value = { uri: ['https://example.com/1.mp3', 'https://example.com/feed.xml'] }
+    const expected = { uri: ['https://example.com/feed.xml'] }
+
+    const result = normalizeUriEntry(
+      value,
+      composedResolveUrlFn,
+      'https://example.com/',
+      ['mp3'],
+      (url) => url.replace('https://', ''),
     )
 
     expect(result).toEqual(expected)
@@ -2184,13 +2818,7 @@ describe('normalizeUriEntry', () => {
     const value = { uri: 'https://example.com/favicon.png' }
     const expected = { uri: 'https://example.com/favicon.png' }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toEqual(expected)
   })
@@ -2199,20 +2827,14 @@ describe('normalizeUriEntry', () => {
     const value = { uri: 'https://example.com/episode.mp3' }
     const expected = { uri: 'https://example.com/episode.mp3' }
 
-    expect(normalizeUriEntry(value, defaultResolveUrlFn, 'https://example.com/')).toEqual(expected)
+    expect(normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/')).toEqual(expected)
   })
 
   it('should keep a path segment named after an ignored extension', () => {
     const value = { uri: 'https://example.com/feed/mp3/' }
     const expected = { uri: 'https://example.com/feed/mp3/' }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toEqual(expected)
   })
@@ -2221,13 +2843,7 @@ describe('normalizeUriEntry', () => {
     const value = { uri: 'https://example.com/feed.php?file=episode.mp3' }
     const expected = { uri: 'https://example.com/feed.php?file=episode.mp3' }
 
-    const result = normalizeUriEntry(
-      value,
-      defaultResolveUrlFn,
-      'https://example.com/',
-      undefined,
-      ['mp3'],
-    )
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'https://example.com/', ['mp3'])
 
     expect(result).toEqual(expected)
   })
@@ -2235,39 +2851,53 @@ describe('normalizeUriEntry', () => {
   it('should return undefined for a relative uri resolved against a file base', () => {
     const value = { uri: '/feed.xml' }
 
-    const result = normalizeUriEntry(value, defaultResolveUrlFn, 'file:///Users/alice/saved.html')
+    const result = normalizeUriEntry(value, composedResolveUrlFn, 'file:///Users/alice/saved.html')
 
     expect(result).toBeUndefined()
   })
 
-  it('should keep original string uri when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
+  it('should return undefined for a relative uri when resolveUrlFn returns undefined', () => {
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = { uri: '/feed.xml' }
-    const expected = { uri: '/feed.xml' }
 
-    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toEqual(expected)
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
   })
 
-  it('should keep original array uris when resolveUrlFn returns undefined', () => {
-    const resolveNothingFn: DiscoverResolveUrlFn = () => undefined
-    const value = { uri: ['/feed/', '?feed=rss'] }
-    const expected = { uri: ['/feed/', '?feed=rss'] }
+  it('should return undefined for an absolute uri when resolveUrlFn returns undefined', () => {
+    const resolveNothingFn: ResolveUrlFn = () => undefined
+    const value = { uri: 'https://example.com/feed.xml' }
 
-    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toEqual(expected)
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for array uris when resolveUrlFn returns undefined', () => {
+    const resolveNothingFn: ResolveUrlFn = () => undefined
+    const value = { uri: ['/feed/', '?feed=rss'] }
+
+    expect(normalizeUriEntry(value, resolveNothingFn, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a relative uri the default cannot resolve with no base', () => {
+    const value = { uri: '/feed.xml' }
+
+    expect(normalizeUriEntry(value, composedResolveUrlFn, undefined)).toBeUndefined()
   })
 })
 
 describe('omitReadPages', () => {
-  const readPageUrls = new Set(['https://example.com/'])
+  const readPageUrls = ['https://example.com/']
+  const readUrlAsIs = (url: string) => url
 
   it('should return the entry when no alternative points at a read page', () => {
     const value = { uri: ['https://example.com/feed', 'https://example.com/rss'] }
 
-    expect(omitReadPages(value, readPageUrls)).toBe(value)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toBe(value)
   })
 
   it('should return undefined when the entry points at a read page with a hash', () => {
-    expect(omitReadPages({ uri: 'https://example.com/#feeds' }, readPageUrls)).toBeUndefined()
+    const value = { uri: 'https://example.com/#feeds' }
+
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toBeUndefined()
   })
 
   it('should drop only the alternatives that point at a read page', () => {
@@ -2277,7 +2907,7 @@ describe('omitReadPages', () => {
     }
     const expected = { uri: 'https://example.com/feed' }
 
-    expect(omitReadPages(value, readPageUrls)).toEqual(expected)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toEqual(expected)
   })
 
   it('should keep several alternatives as an array', () => {
@@ -2286,6 +2916,6 @@ describe('omitReadPages', () => {
     }
     const expected = { uri: ['https://example.com/feed', 'https://example.com/rss'] }
 
-    expect(omitReadPages(value, readPageUrls)).toEqual(expected)
+    expect(omitReadPages(value, readPageUrls, readUrlAsIs)).toEqual(expected)
   })
 })

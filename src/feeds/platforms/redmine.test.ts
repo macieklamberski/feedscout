@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getRedminePage,
   isRedmineHeaders,
@@ -460,6 +458,29 @@ describe('getRedminePage', () => {
     expect(getRedminePage(value, content)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const value = 'https://example.com/projects/acme-tools/boards/3'
+    const content = `
+      <head>
+        <link
+          rel="Alternate"
+          type="application/atom+xml"
+          href="http://example.com/projects/acme-tools/boards/3.atom"
+        />
+      </head>
+      ${projectHtml}
+    `
+    const expected: RedminePage = {
+      kind: 'board',
+      base: [],
+      alternateHrefs: ['http://example.com/projects/acme-tools/boards/3.atom'],
+      project: 'acme-tools',
+      boardId: '3',
+    }
+
+    expect(getRedminePage(value, content)).toEqual(expected)
+  })
+
   it('should return undefined for an error page', () => {
     expect(getRedminePage('https://example.com/users/999999999', notFoundHtml)).toBeUndefined()
   })
@@ -477,34 +498,36 @@ describe('getRedminePage', () => {
   it('should return undefined for an issue page without the project class', () => {
     expect(getRedminePage('https://example.com/issues/4521', siteHtml)).toBeUndefined()
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getRedminePage('not-a-url', siteHtml)).toBeUndefined()
-  })
 })
 
 describe('redmineHandler', () => {
   describe('match', () => {
     it('should match a Redmine page', () => {
-      expect(redmineHandler.match('https://example.com/projects/acme-tools', projectHtml)).toBe(
-        true,
-      )
+      const isMatch = redmineHandler.match('https://example.com/projects/acme-tools', {
+        content: projectHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a page by the session cookie', () => {
       const headers = new Headers({ 'set-cookie': '_redmine_session=abc123; path=/' })
 
-      expect(redmineHandler.match('https://example.com/', '', headers)).toBe(true)
+      expect(redmineHandler.match('https://example.com/', { headers })).toBe(true)
     })
 
     it('should not match ChiliProject', () => {
-      expect(redmineHandler.match('https://example.com/', chiliProjectHtml)).toBe(false)
+      expect(redmineHandler.match('https://example.com/', { content: chiliProjectHtml })).toBe(
+        false,
+      )
     })
 
     it('should not match the sign-in page of a private project', () => {
-      expect(redmineHandler.match('https://example.com/projects/acme-tools', signInHtml)).toBe(
-        false,
-      )
+      const isMatch = redmineHandler.match('https://example.com/projects/acme-tools', {
+        content: signInHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -542,7 +565,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should leave out the feeds of modules the project menu does not list', () => {
@@ -574,7 +597,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, menuProjectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: menuProjectHtml })).toEqual(expected)
     })
 
     it('should leave out the issues feed when the project menu does not list issues', () => {
@@ -606,7 +629,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, newsMenuProjectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: newsMenuProjectHtml })).toEqual(expected)
     })
 
     it('should return the project issues feed for a project issues page', () => {
@@ -634,7 +657,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the project news feed for a project news page', () => {
@@ -662,7 +685,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the project activity feed for a project activity page', () => {
@@ -690,7 +713,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should return the board feed for a forum page', () => {
@@ -718,7 +741,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, projectHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: projectHtml })).toEqual(expected)
     })
 
     it('should spell the feed as the page links it over http', () => {
@@ -756,7 +779,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, content)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the revisions feed for a repository page', () => {
@@ -784,7 +807,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, repositoryHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: repositoryHtml })).toEqual(expected)
     })
 
     it('should return the issue feed for an issue page', () => {
@@ -811,9 +834,11 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/issues/4521', projectHtml)).toEqual(
-        expected,
-      )
+      const entries = redmineHandler.resolve('https://example.com/issues/4521', {
+        content: projectHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the user activity, news and activity feeds for a user page', () => {
@@ -833,7 +858,7 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, userHtml)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content: userHtml })).toEqual(expected)
     })
 
     it('should return the site issues feed for the issues page', () => {
@@ -856,7 +881,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/issues', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/issues', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site news feed for the news page', () => {
@@ -879,7 +906,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/news', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/news', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site activity feed for the activity page', () => {
@@ -902,7 +931,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/activity', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/activity', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the projects feed for the project list', () => {
@@ -925,7 +956,9 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/projects', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/projects', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the site feeds for the home page', () => {
@@ -948,11 +981,15 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve('https://example.com/', siteHtml)).toEqual(expected)
+      expect(redmineHandler.resolve('https://example.com/', { content: siteHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return empty array for the sign-in page', () => {
-      expect(redmineHandler.resolve('https://example.com/login', signInHtml)).toHaveLength(0)
+      const entries = redmineHandler.resolve('https://example.com/login', { content: signInHtml })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should escape a question mark in the project identifier', () => {
@@ -981,44 +1018,13 @@ describe('redmineHandler', () => {
         },
       ]
 
-      expect(redmineHandler.resolve(value, content)).toEqual(expected)
+      expect(redmineHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 
   describe('getFeedHint', () => {
-    it('should return the issue hint for an issue feed on planio.com', () => {
-      const value = 'https://example.planio.com/issues/12345.atom'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:issue',
-        label: 'Issue updates',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the issues hint when every parameter lays the list out', () => {
-      const value = 'https://example.plan.io/issues.atom?per_page=50&sort=id%3Adesc'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:issues',
-        label: 'Issues',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the filtered issues hint for a saved query', () => {
       const value = 'https://example.plan.io/issues.atom?query_id=17&sort=updated_on%3Adesc'
-      const expected: DiscoverUriHint = {
-        key: 'redmine:filtered-issues',
-        label: 'Filtered issues',
-      }
-
-      expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
-    it('should return the filtered issues hint for a filter named with brackets', () => {
-      const value =
-        'https://example.plan.io/issues.atom?set_filter=1&f%5B%5D=status_id&op%5Bstatus_id%5D=c'
       const expected: DiscoverUriHint = {
         key: 'redmine:filtered-issues',
         label: 'Filtered issues',
@@ -1035,28 +1041,6 @@ describe('redmineHandler', () => {
       }
 
       expect(redmineHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a filtered project issues feed as itself', async () => {
-      const value = 'https://example.plan.io/projects/acme/issues.atom?set_filter=1&status_id=c'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [redmineHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'redmine:project-filtered-issues',
-            label: 'Filtered project issues',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

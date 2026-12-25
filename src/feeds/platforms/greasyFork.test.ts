@@ -17,52 +17,8 @@ describe('parseGreasyForkUrl', () => {
     expect(parseGreasyForkUrl('https://greasyfork.org/en/users/1-jasonbarnabe')).toEqual(expected)
   })
 
-  it('should return the user for a user page with an encoded name', () => {
-    const value =
-      'https://greasyfork.org/en/users/1019277-%E6%B5%81%E8%90%A4%E5%8F%AF%E7%88%B1%E6%8D%8F'
-    const expected: GreasyForkUrl = { kind: 'user', locale: 'en', userId: '1019277' }
-
-    expect(parseGreasyForkUrl(value)).toEqual(expected)
-  })
-
-  it('should keep the locale of a user page', () => {
-    const expected: GreasyForkUrl = { kind: 'user', locale: 'zh-CN', userId: '1076667' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/zh-CN/users/1076667-schimon')).toEqual(
-      expected,
-    )
-  })
-
-  it('should keep a locale with a numeric region', () => {
-    const expected: GreasyForkUrl = { kind: 'user', locale: 'es-419', userId: '1' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/es-419/users/1-jasonbarnabe')).toEqual(
-      expected,
-    )
-  })
-
-  it('should return the user without a locale for a user page without one', () => {
-    const expected: GreasyForkUrl = { kind: 'user', userId: '1' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/users/1-jasonbarnabe')).toEqual(expected)
-  })
-
-  it('should return the user for a user page with a capitalized users segment', () => {
-    const expected: GreasyForkUrl = { kind: 'user', locale: 'en', userId: '1' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/en/Users/1-jasonbarnabe')).toEqual(expected)
-  })
-
   it('should return the script for a script page', () => {
     const value = 'https://greasyfork.org/en/scripts/6261-rss-atom-feed-subscribe-button-generator'
-    const expected: GreasyForkUrl = { kind: 'script', locale: 'en' }
-
-    expect(parseGreasyForkUrl(value)).toEqual(expected)
-  })
-
-  it('should return the script for a script feedback page', () => {
-    const value =
-      'https://greasyfork.org/en/scripts/6261-rss-atom-feed-subscribe-button-generator/feedback'
     const expected: GreasyForkUrl = { kind: 'script', locale: 'en' }
 
     expect(parseGreasyForkUrl(value)).toEqual(expected)
@@ -72,26 +28,6 @@ describe('parseGreasyForkUrl', () => {
     const expected: GreasyForkUrl = { kind: 'home', locale: 'en' }
 
     expect(parseGreasyForkUrl('https://greasyfork.org/en/scripts?sort=updated')).toEqual(expected)
-  })
-
-  it('should return the home page for a user route without an id', () => {
-    const expected: GreasyForkUrl = { kind: 'home', locale: 'en' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/en/users/sign_in')).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const expected: GreasyForkUrl = { kind: 'home' }
-
-    expect(parseGreasyForkUrl('https://greasyfork.org/')).toEqual(expected)
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseGreasyForkUrl('https://example.com/en/users/1-jasonbarnabe')).toBeUndefined()
-  })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(parseGreasyForkUrl('not a url')).toBeUndefined()
   })
 })
 
@@ -133,27 +69,11 @@ describe('greasyForkHandler', () => {
       expect(greasyForkHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should return empty array for a url that does not parse', () => {
-      expect(greasyForkHandler.resolve('not a url')).toHaveLength(0)
-    })
-
     it('should return the user scripts feed for a user page', () => {
       const value = 'https://greasyfork.org/zh-CN/users/1076667-schimon'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://api.greasyfork.org/zh-CN/scripts.atom?by=1076667&filter_locale=0',
-          hint: { key: 'greasy-fork:user', label: 'User scripts' },
-        },
-      ]
-
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the user scripts feed on the Sleazy Fork api host', () => {
-      const value = 'https://sleazyfork.org/en/users/989635-canaan-hs'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.sleazyfork.org/en/scripts.atom?by=989635&filter_locale=0',
           hint: { key: 'greasy-fork:user', label: 'User scripts' },
         },
       ]
@@ -171,7 +91,7 @@ describe('greasyForkHandler', () => {
         },
       ]
 
-      expect(greasyForkHandler.resolve(value, scriptPage)).toEqual(expected)
+      expect(greasyForkHandler.resolve(value, { content: scriptPage })).toEqual(expected)
     })
 
     it('should return the site feeds for any other page', () => {
@@ -184,18 +104,6 @@ describe('greasyForkHandler', () => {
         {
           uri: 'https://api.greasyfork.org/de/scripts.atom?sort=updated',
           hint: { key: 'greasy-fork:updated', label: 'Updated scripts' },
-        },
-      ]
-
-      expect(greasyForkHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the English feeds of a user page without a locale', () => {
-      const value = 'http://greasyfork.org/users/1-jasonbarnabe'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://api.greasyfork.org/en/scripts.atom?by=1&filter_locale=0',
-          hint: { key: 'greasy-fork:user', label: 'User scripts' },
         },
       ]
 

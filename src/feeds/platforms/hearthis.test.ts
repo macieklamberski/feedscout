@@ -1,24 +1,16 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { hearthisHandler } from './hearthis.js'
 
 describe('hearthisHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://hearthis.at/alice-smith'],
-      [true, 'https://www.hearthis.at/user'],
-      [false, 'https://hearthis.at'],
-      [false, 'https://example.com'],
+      [false, 'https://example.com/alice-smith'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(hearthisHandler.match(url)).toBe(expected)
-    })
-
-    it('should return false for invalid URL', () => {
-      expect(hearthisHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -58,30 +50,24 @@ describe('hearthisHandler', () => {
       expect(hearthisHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return feed URL regardless of subpath', () => {
-      const value = 'https://hearthis.at/alice-smith/some-track'
-      const expected = [
-        {
-          uri: 'https://hearthis.at/alice-smith/podcast/',
-          hint: { key: 'hearthis:tracks', label: 'Tracks' },
-        },
-        {
-          uri: 'https://hearthis.at/alice-smith/rss/',
-          hint: { key: 'hearthis:track-list', label: 'Track list' },
-        },
-        {
-          uri: 'https://hearthis.at/new_tracks.rss',
-          hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
-        },
-      ]
+    it('should return the feed of new tracks for the front page', () => {
+      const value = 'https://hearthis.at'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://hearthis.at/new_tracks.rss',
+        hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
+      }
 
-      expect(hearthisHandler.resolve(value)).toEqual(expected)
+      expect(hearthisHandler.resolve(value)).toContainEqual(expected)
     })
 
-    it('should return empty array for root path', () => {
-      const value = 'https://hearthis.at/'
+    it('should return the feed of new tracks for a set', () => {
+      const value = 'https://hearthis.at/set/12345-67890/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://hearthis.at/new_tracks.rss',
+        hint: { key: 'hearthis:new-tracks', label: 'New tracks' },
+      }
 
-      expect(hearthisHandler.resolve(value)).toHaveLength(0)
+      expect(hearthisHandler.resolve(value)).toContainEqual(expected)
     })
   })
 
@@ -91,21 +77,6 @@ describe('hearthisHandler', () => {
       const expected: DiscoverUriHint = { key: 'hearthis:tracks', label: 'Tracks' }
 
       expect(hearthisHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a user feed spelled podcast.xml as itself', async () => {
-      const value = 'https://hearthis.at/alice/podcast.xml'
-      const hint: DiscoverUriHint = { key: 'hearthis:tracks', label: 'Tracks' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [hearthisHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

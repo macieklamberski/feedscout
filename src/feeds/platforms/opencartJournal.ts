@@ -1,4 +1,3 @@
-import { parseUrl } from 'trousse'
 import { opencartJournal } from 'urlatlas'
 import {
   type PlatformSite,
@@ -6,7 +5,13 @@ import {
   withHintLabels,
 } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readBaseUrl,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog.
@@ -18,6 +23,9 @@ export type OpencartJournalPage = {
 }
 
 const feeds = withHintLabels(opencartJournal.feeds)
+
+// The last path segment of a url, with its query and fragment.
+const fileTailRegex = /[^/?#]*(?:[?#].*)?$/
 
 // Journal prints its version on the `<html>` element of every page: `data-j2v` on Journal 2,
 // `data-jv` on Journal 3. Other scripts put `data-jv` on form fields, never on `<html>`.
@@ -41,6 +49,7 @@ export const isOpencartJournalHtml = (content: string): boolean => {
 export const getOpencartJournalPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, { content }),
 ): OpencartJournalPage | undefined => {
   if (!content) {
     return
@@ -52,15 +61,10 @@ export const getOpencartJournalPage = (
     return
   }
 
-  const base = findElement(content, (element) => element.name === 'base')
-  // The store is the base's directory: an empty base would otherwise keep the page's own query.
-  const baseUrl = parseUrl(base?.attribs.href ?? '/', url) ?? parseUrl('/', url)
-
-  if (!baseUrl) {
-    return
-  }
-
-  const site = readPlatformSite(opencartJournal.pages, parseUrl('.', baseUrl)?.href ?? '')
+  // The store is the folder of the page's base, and the origin when the reader has no base.
+  const baseUrl = readBaseUrl(readLink, content)
+  const storeUrl = readLink(baseUrl ? baseUrl.replace(fileTailRegex, '') : '/')
+  const site = readPlatformSite(opencartJournal.pages, storeUrl ?? '')
 
   if (!site) {
     return
@@ -70,12 +74,14 @@ export const getOpencartJournalPage = (
 }
 
 export const opencartJournalHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isOpencartJournalHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isOpencartJournalHtml })
   },
 
-  resolve: (url, content) => {
-    const page = getOpencartJournalPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getOpencartJournalPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

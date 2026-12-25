@@ -14,13 +14,13 @@ export const isColorMeShopHeaders = (headers: Headers): boolean => {
 }
 
 export const colorMeShopHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     // A nested subdomain like blog.{shop}.shop-pro.jp is a JUGEM blog, not a shop.
     if (colorMeShop.pages.readUrl(url)) {
       return true
     }
 
-    return hasMarker(content, headers, { headers: isColorMeShopHeaders }, url)
+    return hasMarker(content, headers, { headers: isColorMeShopHeaders })
   },
 
   resolve: (url) => {

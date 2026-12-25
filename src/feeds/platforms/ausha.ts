@@ -1,19 +1,30 @@
 import { ausha } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import {
+  createReadLink,
+  defaultReadLink,
+  findTextUrlValue,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
-// Discoverability: Partially discoverable without handler.
-// Handler needed for: podcast.
+// Discoverability: Discoverable without handler.
 
 export type AushaPage = { kind: 'show'; feedId: string }
 
-// The feed id is opaque: show and episode pages carry it only in the markup.
-const feedIdRegex = /feed\.ausha\.co\/(\w+)/i
-
 const feeds = withHintLabels(ausha.feeds)
 
-export const getAushaPage = (url: string, content: string | undefined): AushaPage | undefined => {
-  const feedId = content?.match(feedIdRegex)?.[1]
+export const getAushaPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = defaultReadLink,
+): AushaPage | undefined => {
+  // The feed id is opaque: show and episode pages carry it only in the markup.
+  const feedId = findTextUrlValue(
+    content,
+    (href) => ausha.feeds.readUrl(href)?.values.feedId,
+    readLink,
+  )
 
   if (!ausha.pages.readUrl(url) || !feedId) {
     return
@@ -27,8 +38,10 @@ export const aushaHandler: PlatformHandler = {
     return ausha.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getAushaPage(url, content)
+  resolve: (url, context = {}) => {
+    // The feed links are absolute, so they are read with no page to resolve against.
+    const readLink = createReadLink(undefined, context.resolveUrlFn)
+    const page = getAushaPage(url, context.content, readLink)
 
     if (!page) {
       return []

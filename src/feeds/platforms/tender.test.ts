@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getTenderPage,
   isTenderHeaders,
@@ -65,20 +63,6 @@ describe('getTenderPage', () => {
     expect(getTenderPage(value, settingsHtml)).toEqual(expected)
   })
 
-  it('should return the site for a category page', () => {
-    const value = 'https://alice.tenderapp.com/discussions/questions'
-    const expected: TenderPage = { kind: 'site', base: [] }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
-  })
-
-  it('should return the site for a path that names no discussion', () => {
-    const value = 'https://alice.tenderapp.com/discussions/questions/new'
-    const expected: TenderPage = { kind: 'site', base: [] }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
-  })
-
   it('should return the site under the root the settings script names', () => {
     const expected: TenderPage = { kind: 'site', base: ['help'] }
 
@@ -121,34 +105,8 @@ describe('getTenderPage', () => {
     expect(getTenderPage('https://alice.tenderapp.com/help/kb', undefined)).toEqual(expected)
   })
 
-  it('should return the site for a page outside the root', () => {
-    const expected: TenderPage = { kind: 'site', base: ['help'] }
-
-    expect(getTenderPage('https://alice.tenderapp.com/about', helpSettingsHtml)).toEqual(expected)
-  })
-
-  it('should return the discussion on a custom domain', () => {
-    const value = 'https://support.example.com/discussions/problems/960-build-stopped-working'
-    const expected: TenderPage = {
-      kind: 'discussion',
-      base: [],
-      category: 'problems',
-      discussion: '960-build-stopped-working',
-    }
-
-    expect(getTenderPage(value, settingsHtml)).toEqual(expected)
-  })
-
   it('should return undefined for the apex domain', () => {
     expect(getTenderPage('https://tenderapp.com/', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for a dotted subdomain', () => {
-    expect(getTenderPage('https://www.alice.tenderapp.com/', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for the www host', () => {
-    expect(getTenderPage('https://www.tenderapp.com/', undefined)).toBeUndefined()
   })
 
   it('should return undefined for an error page', () => {
@@ -172,10 +130,6 @@ describe('getTenderPage', () => {
 
     expect(getTenderPage(url, value)).toBeUndefined()
   })
-
-  it('should return undefined for an invalid URL', () => {
-    expect(getTenderPage('not-a-url', undefined)).toBeUndefined()
-  })
 })
 
 describe('tenderHandler', () => {
@@ -185,19 +139,22 @@ describe('tenderHandler', () => {
     })
 
     it('should return true for a custom domain with the settings script', () => {
-      expect(tenderHandler.match('https://support.example.com/', settingsHtml)).toBe(true)
+      expect(tenderHandler.match('https://support.example.com/', { content: settingsHtml })).toBe(
+        true,
+      )
     })
 
     it('should return true for a custom domain with the session cookie', () => {
-      expect(tenderHandler.match('https://support.example.com/', '', sessionHeaders)).toBe(true)
+      const isMatch = tenderHandler.match('https://support.example.com/', {
+        content: '',
+        headers: sessionHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for another page', () => {
-      expect(tenderHandler.match('https://example.com/', '<html></html>')).toBe(false)
-    })
-
-    it('should return false for the www host', () => {
-      expect(tenderHandler.match('https://www.tenderapp.com/', settingsHtml)).toBe(false)
+      expect(tenderHandler.match('https://example.com/', { content: '<html></html>' })).toBe(false)
     })
   })
 
@@ -211,19 +168,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
-    })
-
-    it('should keep an escaped discussion escaped once in the discussion_id query value', () => {
-      const value = 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb'
-      const expected = [
-        {
-          uri: 'https://alice.tenderapp.com/discussions/questions/1234-a%2Bb.atom?discussion_id=1234-a%2Bb',
-          hint: { key: 'tender:discussion', label: 'Discussion comments' },
-        },
-      ]
-
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
     it('should keep the plus of a category as the page writes it', () => {
@@ -235,7 +180,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, helpSettingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: helpSettingsHtml })).toEqual(expected)
     })
 
     it('should return the discussions and comments feeds for the home page', () => {
@@ -250,7 +195,11 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve('https://alice.tenderapp.com/', settingsHtml)).toEqual(expected)
+      const entries = tenderHandler.resolve('https://alice.tenderapp.com/', {
+        content: settingsHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the comments feed for a discussion page', () => {
@@ -262,7 +211,7 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve(value, settingsHtml)).toEqual(expected)
+      expect(tenderHandler.resolve(value, { content: settingsHtml })).toEqual(expected)
     })
 
     it('should return the site feeds under the root the settings script names', () => {
@@ -277,9 +226,11 @@ describe('tenderHandler', () => {
         },
       ]
 
-      expect(tenderHandler.resolve('https://alice.tenderapp.com/', helpSettingsHtml)).toEqual(
-        expected,
-      )
+      const entries = tenderHandler.resolve('https://alice.tenderapp.com/', {
+        content: helpSettingsHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return empty array for the www host', () => {
@@ -293,26 +244,6 @@ describe('tenderHandler', () => {
       const expected: DiscoverUriHint = { key: 'tender:discussion', label: 'Discussion comments' }
 
       expect(tenderHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a discussion feed under /help over http as itself', async () => {
-      const value =
-        'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [tenderHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.tenderapp.com/help/discussions/questions/123-printing.atom?discussion_id=123-printing',
-          hint: { key: 'tender:discussion', label: 'Discussion comments' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

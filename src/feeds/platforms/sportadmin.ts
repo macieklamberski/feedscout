@@ -1,8 +1,8 @@
-import { parseUrl, resolveUrl } from 'trousse'
+import { anyWordMatchesAnyOf, execOn, parseResolvedUrl } from 'trousse'
 import { sportadmin } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news.
@@ -15,12 +15,12 @@ const nextGameRegex = /wNextGame\.asp\?SID=(\d+)/i
 
 const feeds = withHintLabels(sportadmin.feeds)
 
-const readLayoutSectionId = (href: string | undefined, url: string): string | undefined => {
+const readLayoutSectionId = (href: string | undefined): string | undefined => {
   if (!href) {
     return
   }
 
-  const page = sportadmin.pages.readUrl(resolveUrl(href, url) ?? '')
+  const page = sportadmin.pages.readUrl(href)
 
   if (page?.key !== 'layout') {
     return
@@ -30,27 +30,38 @@ const readLayoutSectionId = (href: string | undefined, url: string): string | un
 }
 
 // The link to the other layout, "Gå till Webbversion" or its app counterpart.
-const findLayoutSectionId = (url: string, content: string | undefined): string | undefined => {
+const findLayoutSectionId = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const link = findElement(content, (element) => {
-    return element.name === 'a' && readLayoutSectionId(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'a' &&
+      readLayoutSectionId(readLinkAttribute(element, 'href', readLink)) !== undefined
+    )
   })
 
-  return readLayoutSectionId(link?.attribs.href, url)
+  return readLayoutSectionId(readLinkAttribute(link, 'href', readLink))
 }
 
 // The new template answers an unknown section with the club home page, whose canonical is the
 // root, and its feed then serves the club news items.
-const getUrlSectionId = (url: string, content: string | undefined): string | undefined => {
+const getUrlSectionId = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const page = sportadmin.pages.readUrl(url)
-  const canonical = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'canonical'
-  })?.attribs.href
+  const canonicalLink = findElement(content, (element) => {
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['canonical'])
+  })
+  const canonical = readLinkAttribute(canonicalLink, 'href', readLink)
 
   if (!canonical || (page?.key !== 'section' && page?.key !== 'layout')) {
     return
   }
 
-  if (parseUrl(canonical, url)?.pathname === '/') {
+  if (parseResolvedUrl(canonical)?.pathname === '/') {
     return
   }
 
@@ -60,6 +71,7 @@ const getUrlSectionId = (url: string, content: string | undefined): string | und
 export const getSportadminPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): SportadminPage | undefined => {
   if (!sportadmin.pages.readUrl(url)) {
     return
@@ -67,11 +79,12 @@ export const getSportadminPage = (
 
   // On the classic template a team url redirects to `/start/?ID={page}`, so the layout link names
   // the team. The new template prints no layout link and keeps `/?SID={id}` in the url.
-  const sectionId = findLayoutSectionId(url, content) ?? getUrlSectionId(url, content)
+  const sectionId =
+    findLayoutSectionId(content, readLink) ?? getUrlSectionId(url, content, readLink)
 
   // On the club home page the layout link names the root section, whose feed serves the club
   // news items.
-  if (!sectionId || sectionId === content?.match(nextGameRegex)?.[1]) {
+  if (!sectionId || sectionId === execOn(nextGameRegex, content)?.[1]) {
     return { kind: 'club' }
   }
 
@@ -79,12 +92,16 @@ export const getSportadminPage = (
 }
 
 export const sportadminHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getSportadminPage(url, content) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getSportadminPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getSportadminPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getSportadminPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

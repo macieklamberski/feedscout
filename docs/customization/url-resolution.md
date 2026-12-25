@@ -4,7 +4,7 @@ title: "Customization: URL Resolution"
 
 # Customize URL Resolution
 
-Feedscout resolves discovered URLs before validation to ensure consistent results. You can provide a custom resolution function to change this behavior.
+Feedscout repairs each discovered URL with `repairUrlFn`, then resolves it with `resolveUrlFn`. Platform handlers recognize the page by the URL `matchUrlFn` gives them. You can replace any of the three.
 
 ## Default Behavior
 
@@ -20,7 +20,9 @@ By default, Feedscout resolves relative URLs against the base URL:
 // Resolved: https://example.com/rss
 ```
 
-It also repairs URLs a page often gets wrong:
+An absolute URL is kept as written, so `https://Example.com/feed` does not become `https://example.com/feed`.
+
+Before that, the default `repairUrlFn`, trousse's `repairUrl`, repairs URLs a page often gets wrong:
 
 ```typescript
 // HTML entities are decoded
@@ -36,26 +38,45 @@ It also repairs URLs a page often gets wrong:
 // Resolved: http://example.com/feed.xml
 ```
 
-An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is kept as discovered and reported to `onError`.
+An entity is decoded only with its trailing semicolon, so a query such as `?id=1&copy=2` stays as it is. A URL the default cannot parse is dropped.
+
+## Custom Repair
+
+Provide a `repairUrlFn` to change the repairs, or `(url) => url` to turn them off:
+
+```typescript
+import type { RepairUrlFn } from 'feedscout'
+import { repairUrl } from 'trousse'
+
+const customRepair: RepairUrlFn = (url, baseUrl) => {
+  return repairUrl(url.replace('/feeds/legacy/', '/feeds/'), baseUrl)
+}
+
+const feeds = await discoverFeeds(url, {
+  repairUrlFn: customRepair,
+})
+```
+
+```typescript
+type RepairUrlFn = (url: string, baseUrl?: string) => string
+```
 
 ## Custom Resolution
 
-Provide a `resolveUrlFn` to customize URL resolution:
+Provide a `resolveUrlFn` to customize URL resolution. It receives the repaired URL and resolves it, nothing else: return the absolute URL, or `undefined` to drop it. This one drops links into a site's admin area:
 
 ```typescript
-import type { DiscoverResolveUrlFn } from 'feedscout'
+import type { ResolveUrlFn } from 'feedscout'
+import { parseUrl, resolveUrl } from 'trousse'
 
-const customResolve: DiscoverResolveUrlFn = (url, baseUrl) => {
-  // Resolve relative URLs
-  const resolved = new URL(url, baseUrl).href
+const customResolve: ResolveUrlFn = (url, baseUrl) => {
+  const resolved = resolveUrl(url, baseUrl)
 
-  // Remove tracking parameters
-  const parsed = new URL(resolved)
-  parsed.searchParams.delete('utm_source')
-  parsed.searchParams.delete('utm_medium')
-  parsed.searchParams.delete('utm_campaign')
+  if (parseUrl(resolved)?.pathname.startsWith('/wp-admin/')) {
+    return
+  }
 
-  return parsed.href
+  return resolved
 }
 
 const feeds = await discoverFeeds(url, {
@@ -69,84 +90,110 @@ const hubs = await discoverHubs(url, {
 })
 ```
 
+A resolver also reads every link a platform handler takes from the page, so a resolver that rewrites URLs changes which platform a page is recognized as. Cleaning and comparing have their own places, below.
+
 ## Interface
 
 ```typescript
-type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 ```
 
-Return `undefined` when the URL cannot be resolved. Feedscout then keeps the URL as discovered. The same happens when the function throws, and the error is reported to `onError`, so a malformed `href` on a page does not stop discovery.
+Return `undefined` when the URL cannot be resolved. Feedscout then drops the URL. An empty URL names nothing, so the default resolution drops it too. A function that throws counts as one that returned its input: the error is reported to `onError`, so a malformed `href` on a page does not stop discovery, and the repaired URL goes on to the check below, which keeps it only when it is already absolute. A throw from `repairUrlFn` is reported the same way, under the `resolveUrlFn` phase, and the URL goes on to `resolveUrlFn` as discovered.
 
-A resolved URL with a scheme other than `http` or `https`, such as a `javascript:` or `mailto:` link, is dropped, since it cannot be fetched. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
+A result that is not an absolute `http` or `https` URL counts as no result. A `javascript:` or `mailto:` link is then dropped, since it cannot be fetched.
+
+`repairUrlFn` and `resolveUrlFn` also read the links a platform handler takes from the page, the image and API URLs a favicon handler reads, the links under a `<base href>`, the section links the Guess method follows, and the site link of a feed, which becomes its `siteUrl`.
+
+`repairUrlFn` also runs on the URL you pass in, before Feedscout fetches it. With the default repairs, `example.com/blog` and `//example.com/blog` are both fetched as `https://example.com/blog`.
+
+A URL can go through `repairUrlFn` and `resolveUrlFn` more than once, so a second run must change nothing.
+
+The default repairs run before a custom `resolveUrlFn` too. Pass `repairUrlFn: (url) => url` to turn them off. The Guess method finds nothing on a page without an http origin, such as a saved `file:` page, since the URLs it builds start from that origin.
 
 ## Use Cases
 
-### Removing Query Parameters
+### Cleaning the Results
 
-Strip unnecessary query parameters:
+Clean the URLs Feedscout returns, such as stripping tracking parameters, on the results. A cleaned URL is one Feedscout never fetched, so it is yours to decide on:
 
 ```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
+import { parseUrl } from 'trousse'
 
-  // Keep only essential parameters
-  const essentialParams = ['format', 'type']
-  const params = new URLSearchParams()
+const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign']
 
-  for (const key of essentialParams) {
-    const value = resolved.searchParams.get(key)
-    if (value) params.set(key, value)
+const stripTracking = (url: string): string => {
+  const parsed = parseUrl(url)
+
+  if (!parsed) {
+    return url
   }
 
-  resolved.search = params.toString()
-  return resolved.href
-}
-```
-
-### Forcing HTTPS
-
-Upgrade HTTP URLs to HTTPS:
-
-```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-  resolved.protocol = 'https:'
-  return resolved.href
-}
-```
-
-### Removing Trailing Slashes
-
-Remove trailing slashes from paths:
-
-```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-  resolved.pathname = resolved.pathname.replace(/\/+$/, '')
-  return resolved.href
-}
-```
-
-### Custom Domain Handling
-
-Rewrite URLs for specific domains:
-
-```typescript
-const resolveUrl: DiscoverResolveUrlFn = (url, baseUrl) => {
-  const resolved = new URL(url, baseUrl)
-
-  // Use feeds subdomain for specific sites
-  if (resolved.hostname === 'example.com') {
-    resolved.hostname = 'feeds.example.com'
+  for (const param of trackingParams) {
+    parsed.searchParams.delete(param)
   }
 
-  return resolved.href
+  return parsed.href
 }
+
+const feeds = await discoverFeeds(url)
+const cleanFeeds = feeds.map((feed) => ({ ...feed, url: stripTracking(feed.url) }))
 ```
+
+### Comparing URLs
+
+Two spellings of one feed, such as with and without a trailing slash, are told apart by `matchUrlFn`, not by rewriting them in `resolveUrlFn`. Feedscout then fetches them once and still fetches the URL as the page wrote it:
+
+```typescript
+import { normalizeUrl } from 'trousse'
+
+const feeds = await discoverFeeds(url, {
+  matchUrlFn: (url) => normalizeUrl(url, { stripTrailingSlash: true }),
+})
+```
+
+## Platform Matching
+
+Platform handlers recognize a page by its URL. `matchUrlFn` has no default, so without one they see the URL as discovered. Provide a `matchUrlFn` to change the URL they see. This one collapses repeated slashes in the path and trims whitespace around path segments and query values, so `https://example.com/r//programming` matches as `https://example.com/r/programming`:
+
+```typescript
+import { normalizeUrl, trimUrlValues } from 'trousse'
+
+const feeds = await discoverFeeds(url, {
+  matchUrlFn: (url) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
+})
+```
+
+```typescript
+type MatchUrlFn = (url: string) => string
+```
+
+The URL `matchUrlFn` returns is never fetched. A handler reads the page by it, so the feeds it builds start from that URL: a page URL unwrapped in `matchUrlFn` gives the feeds of the unwrapped page. A relative link on the page still resolves against the URL the page was fetched under. A handler recognizes its own feed URLs by it too, so a feed URL unwrapped in `matchUrlFn` is returned as that handler's feed, and a guessed URL a handler claims that way is dropped. Results compare by it as well: two URLs `matchUrlFn` gives as one are fetched once, two fetches that end at URLs it gives as one count as one result, and a link back to the page already read is skipped. When `matchUrlFn` throws, the error is reported to `onError` under the `platformHandler` phase, and the URL is matched as discovered. `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons` and `discoverHubs` compare their results by `matchUrlFn`: two hubs it gives as one, announced for topics it gives as one, are returned once, with the hub and topic URLs as found. Handlers see it only in `discoverFeeds` and `discoverFavicons`, the discoverers with the Platform method.
 
 ## Combining with Other Options
 
-URL resolution works with `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons`, and `discoverHubs`:
+A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn`. `defaultExtractFn` resolves `siteUrl` with the default hooks:
+
+```typescript
+import { createExtractFn } from 'feedscout/feeds'
+
+const extractFeed = createExtractFn(customResolve)
+
+const feeds = await discoverFeeds(url, {
+  resolveUrlFn: customResolve,
+  extractFn: async (input) => {
+    const result = await extractFeed(input)
+
+    // Skip feeds without a title.
+    if (result.isValid && !result.title) {
+      return { url: result.url, isValid: false }
+    }
+
+    return result
+  },
+})
+```
+
+`repairUrlFn` and `resolveUrlFn` work with `discoverFeeds`, `discoverBlogrolls`, `discoverFavicons`, and `discoverHubs`:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

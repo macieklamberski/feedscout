@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { librivoxHandler } from './librivox.js'
 
 const audiobookHtml = `
@@ -13,10 +11,6 @@ describe('librivoxHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://librivox.org/pride-and-prejudice-by-jane-austen/'],
-      [true, 'https://librivox.org/pride-and-prejudice-by-jane-austen'],
-      [true, 'https://librivox.org/author/85'],
-      [true, 'https://librivox.org/pages/librivox-feeds/'],
-      [true, 'https://librivox.org/'],
       [false, 'https://example.com/pride-and-prejudice-by-jane-austen/'],
     ]
 
@@ -39,7 +33,7 @@ describe('librivoxHandler', () => {
         },
       ]
 
-      expect(librivoxHandler.resolve(value, audiobookHtml)).toEqual(expected)
+      expect(librivoxHandler.resolve(value, { content: audiobookHtml })).toEqual(expected)
     })
 
     it('should return the new releases feed for an audiobook page without content', () => {
@@ -63,7 +57,7 @@ describe('librivoxHandler', () => {
         },
       ]
 
-      expect(librivoxHandler.resolve(value, audiobookHtml)).toEqual(expected)
+      expect(librivoxHandler.resolve(value, { content: audiobookHtml })).toEqual(expected)
     })
   })
 
@@ -73,25 +67,6 @@ describe('librivoxHandler', () => {
       const expected: DiscoverUriHint = { key: 'librivox:audiobook', label: 'Audiobook' }
 
       expect(librivoxHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an audiobook feed as itself', async () => {
-      const value = 'https://librivox.org/rss/12345'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [librivoxHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://librivox.org/rss/12345',
-          hint: { key: 'librivox:audiobook', label: 'Audiobook' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

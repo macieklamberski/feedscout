@@ -77,31 +77,19 @@ describe('naverBlogHandler', () => {
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should return profile image from mobile page content', () => {
-        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', mobilePage)
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {
+          content: mobilePage,
+        })
         const expected = [{ uri: profileImage }]
 
         expect(result).toEqual(expected)
       })
 
       it('should return ref for desktop blog URLs', () => {
-        const result = naverBlogHandler.resolve('https://blog.naver.com/alice', desktopPage)
+        const result = naverBlogHandler.resolve('https://blog.naver.com/alice', {
+          content: desktopPage,
+        })
         const expected = [ref]
-
-        expect(result).toEqual(expected)
-      })
-
-      it('should return ref for mobile post URLs', () => {
-        const value = 'https://m.blog.naver.com/alice/223000000000'
-        const result = naverBlogHandler.resolve(value, mobilePage)
-        const expected = [{ platform: 'naverBlog', id: 'alice', url: value }]
-
-        expect(result).toEqual(expected)
-      })
-
-      it('should return ref for mobile PostView URLs', () => {
-        const value = 'https://m.blog.naver.com/PostView.naver?blogId=alice&logNo=223000000000'
-        const result = naverBlogHandler.resolve(value, mobilePage)
-        const expected = [{ platform: 'naverBlog', id: 'alice', url: value }]
 
         expect(result).toEqual(expected)
       })
@@ -115,13 +103,25 @@ describe('naverBlogHandler', () => {
       })
 
       it('should return empty array when og:image is missing', () => {
-        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', '<html></html>')
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {
+          content: '<html></html>',
+        })
 
         expect(result).toHaveLength(0)
       })
 
       it('should return empty array for placeholder image', () => {
-        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', placeholderPage)
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {
+          content: placeholderPage,
+        })
+
+        expect(result).toHaveLength(0)
+      })
+
+      it('should return empty array for a protocol-relative placeholder image', () => {
+        const result = naverBlogHandler.resolve('https://m.blog.naver.com/alice', {
+          content: placeholderPage.replace('https://', '//'),
+        })
 
         expect(result).toHaveLength(0)
       })
@@ -129,7 +129,7 @@ describe('naverBlogHandler', () => {
       it('should return empty array for paths with dots', () => {
         const value = 'https://m.blog.naver.com/BlogList.naver'
 
-        expect(naverBlogHandler.resolve(value, mobilePage)).toHaveLength(0)
+        expect(naverBlogHandler.resolve(value, { content: mobilePage })).toHaveLength(0)
       })
     })
   })

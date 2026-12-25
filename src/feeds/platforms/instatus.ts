@@ -20,14 +20,14 @@ export const isInstatusHeaders = (headers: Headers): boolean => {
 }
 
 export const instatusHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     const page = instatus.pages.readUrl(url)
 
     if (page) {
       return page.key === 'status'
     }
 
-    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders }, url)
+    return hasMarker(content, headers, { html: isInstatusHtml, headers: isInstatusHeaders })
   },
 
   resolve: (url) => {

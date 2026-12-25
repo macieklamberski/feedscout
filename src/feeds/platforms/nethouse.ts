@@ -12,12 +12,12 @@ export const isNethouseHeaders = (headers: Headers): boolean => {
 }
 
 export const nethouseHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (nethouse.isOwnHost(url)) {
       return nethouse.pages.readUrl(url)?.key === 'site'
     }
 
-    return hasMarker(content, headers, { headers: isNethouseHeaders }, url)
+    return hasMarker(content, headers, { headers: isNethouseHeaders })
   },
 
   resolve: (url) => {

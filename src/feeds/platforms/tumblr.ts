@@ -3,8 +3,8 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic covers blog, wwwBlog (html).
-// Handler needed for: tagged.
+// Generic finds: posts.
+// Handler needed for: podcast, tag, theme-posts.
 
 export type TumblrUrl = { kind: 'blog'; blog: string } | { kind: 'tag'; blog: string; tag: string }
 

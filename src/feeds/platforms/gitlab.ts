@@ -59,7 +59,7 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 }
 
 export const gitlabHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!parseGitlabUrl(url)) {
       return false
     }
@@ -71,7 +71,7 @@ export const gitlabHandler: PlatformHandler = {
       return ownPage.key !== 'platform'
     }
 
-    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders }, url)
+    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders })
   },
 
   resolve: (url) => {

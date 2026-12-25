@@ -1,11 +1,9 @@
-import type { MaybePromise } from 'trousse'
+import type { MatchUrlFn, MaybePromise, RepairUrlFn, ResolveUrlFn } from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
 import type { HtmlMethodOptions } from './uris/html/types.js'
 import type { PlatformMethodOptions } from './uris/platform/types.js'
-
-export type Pattern = string | RegExp
 
 export type UriEntry = string | Array<string>
 
@@ -33,11 +31,29 @@ export type LinkSelector = {
   types?: Array<string>
 }
 
-export type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+export type { MatchUrlFn, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
+
+/** @deprecated Use `RepairUrlFn`. Removed in 4.0.0. */
+export type DiscoverRepairUrlFn = RepairUrlFn
+
+/** @deprecated Use `ResolveUrlFn`. Removed in 4.0.0. */
+export type DiscoverResolveUrlFn = ResolveUrlFn
+
+/** @deprecated Use `MatchUrlFn`. Removed in 4.0.0. */
+export type DiscoverMatchUrlFn = MatchUrlFn
+
+// The url hooks, and the onError a throwing hook is reported to.
+export type DiscoverUrlHooks = {
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
+  onError?: DiscoverOnErrorFn
+}
 
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 
 export type FetchFnOptions = {
@@ -57,15 +73,6 @@ export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
   url: string,
   options?: FetchFnOptions,
 ) => MaybePromise<TResponse>
-
-/** @deprecated Use `FetchFnOptions`. */
-export type DiscoverFetchFnOptions = FetchFnOptions
-
-/** @deprecated Use `FetchFnResponse`. */
-export type DiscoverFetchFnResponse = FetchFnResponse & { statusText?: string }
-
-/** @deprecated Use `FetchFn`. */
-export type DiscoverFetchFn = FetchFn<DiscoverFetchFnResponse>
 
 export type DiscoverProgress<TValid = object> = {
   tested: number
@@ -181,6 +188,7 @@ export type DiscoverMethodsConfigInternal = {
   }
   feed?: {
     content: string
+    baseUrl?: string // The url of the feed, which its relative links resolve against
     options: FeedMethodOptions
   }
   html?: {
@@ -201,7 +209,9 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
@@ -217,8 +227,11 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
+  answeredUrls?: Array<string> // The urls of the answers so far, shared with an enrichFn
   extractFn: DiscoverExtractFn<TValid>
-  resolveUrlFn: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
   acceptHeader: string

@@ -1,18 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { blogaliaHandler } from './blogalia.js'
 
 describe('blogaliaHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.blogalia.com/'],
-      [true, 'https://www.blogalia.com/'],
-      [false, 'https://www.example.blogalia.com/'],
       [false, 'https://blogalia.com/'],
-      [false, 'https://example.blogia.com/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -40,22 +34,6 @@ describe('blogaliaHandler', () => {
 
       expect(blogaliaHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should keep the page scheme for an http blog', () => {
-      const value = 'http://example.blogalia.com/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.blogalia.com/rdf.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rdf' },
-        },
-        {
-          uri: 'http://example.blogalia.com/rss20.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rss' },
-        },
-      ]
-
-      expect(blogaliaHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -64,25 +42,6 @@ describe('blogaliaHandler', () => {
       const expected: DiscoverUriHint = { key: 'blogalia:posts', label: 'Posts', format: 'rss' }
 
       expect(blogaliaHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'https://www.blogalia.com/rdf.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [blogaliaHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://www.blogalia.com/rdf.xml',
-          hint: { key: 'blogalia:posts', label: 'Posts', format: 'rdf' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

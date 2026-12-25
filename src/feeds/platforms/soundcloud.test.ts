@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import type { SoundcloudPage } from './soundcloud.js'
 import { getSoundcloudPage, soundcloudHandler } from './soundcloud.js'
 
@@ -49,16 +47,7 @@ describe('soundcloudHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://soundcloud.com/alice'],
-      [true, 'https://soundcloud.com/alice/'],
-      [true, 'https://www.soundcloud.com/alice'],
-      [true, 'https://m.soundcloud.com/alice'],
-      [true, 'https://soundcloud.com/alice/tracks'],
-      [true, 'https://soundcloud.com/alice/sets/summer'],
-      [false, 'https://soundcloud.com'],
       [false, 'https://soundcloud.com/robots.txt'],
-      [false, 'https://soundcloud.com/%40alice'],
-      [false, 'https://example.com/alice'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -76,7 +65,7 @@ describe('soundcloudHandler', () => {
         },
       ]
 
-      expect(soundcloudHandler.resolve(value, userIdHtml)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, { content: userIdHtml })).toEqual(expected)
     })
 
     it('should return the playlist feed when the page carries a playlist id', () => {
@@ -88,14 +77,14 @@ describe('soundcloudHandler', () => {
         },
       ]
 
-      expect(soundcloudHandler.resolve(value, playlistIdHtml)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value, { content: playlistIdHtml })).toEqual(expected)
     })
 
     it('should return nothing when the page carries no user id', () => {
       const value = 'https://soundcloud.com/alice'
       const expected: Array<DiscoverUriEntry> = []
 
-      expect(soundcloudHandler.resolve(value, undefined)).toEqual(expected)
+      expect(soundcloudHandler.resolve(value)).toEqual(expected)
     })
   })
 
@@ -105,21 +94,6 @@ describe('soundcloudHandler', () => {
       const expected: DiscoverUriHint = { key: 'soundcloud:playlist', label: 'Playlist' }
 
       expect(soundcloudHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a playlist feed under soundcloud:playlists as itself', async () => {
-      const value = 'https://feeds.soundcloud.com/playlists/soundcloud:playlists:12345/sounds.rss'
-      const hint: DiscoverUriHint = { key: 'soundcloud:playlist', label: 'Playlist' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [soundcloudHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

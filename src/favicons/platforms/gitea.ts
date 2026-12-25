@@ -1,21 +1,19 @@
-import { gitea as giteaFavicons } from 'urlatlas/favicons'
+import { gitea as giteaIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getGiteaPage, giteaHandler as giteaFeedHandler } from '../../feeds/platforms/gitea.js'
 
 export const giteaHandler: PlatformHandler = {
   match: giteaFeedHandler.match,
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGiteaPage(url, content)
-    const pageFavicons = giteaFavicons.forSite(url)
+    const pageIcons = giteaIcons.forSite(url)
 
-    if (!page || !pageFavicons) {
+    if (!page || !pageIcons) {
       return []
     }
 
-    const uri = pageFavicons.getFaviconUrl('icon', {
-      values: { base: page.base, owner: page.owner },
-    })
+    const uri = pageIcons.buildUrl('user', { base: page.base, owner: page.owner })
 
     if (!uri) {
       return []

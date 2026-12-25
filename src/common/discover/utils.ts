@@ -1,16 +1,19 @@
 import type { Atom } from 'feedsmith'
 import {
+  type ComposedUrlHooks,
+  callQuietly,
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
   htmlMimeTypes,
   isAnyOf,
-  isFunction,
-  isHttpUrl,
   isObject,
+  isPresent,
+  isRelation,
   isString,
+  isThenable,
+  type NormalizeOptions,
   parseUrl,
-  resolveFeedScheme,
 } from 'trousse'
 import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
@@ -22,53 +25,98 @@ import type {
   DiscoverMethodsConfigDefaults,
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
-  DiscoverResolveUrlFn,
   DiscoverUriEntry,
   FetchFn,
+  ResolveUrlFn,
 } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
+import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
 
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
+// The same page answers under https, with www, with a trailing slash, without the fragment and
+// with the query reordered.
+export const samePageOptions: NormalizeOptions = {
+  stripScheme: true,
+  stripWww: true,
+  stripTrailingSlash: true,
+  stripFragment: true,
+  sortQueryParams: true,
+  stripEmptyQuery: true,
+  stripAuthentication: true,
+  normalizeEncoding: true,
+}
+
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its
-// main URL and the old host is never fetched. A URL no platform reads is fetched as it is.
-export const resolveInputUrl = (input: string): string => {
-  const url = resolveFeedScheme(input)
+// main URL and the old host is never fetched. A page table reads the platform's feed URLs too,
+// so a feed is fetched as it is, or its page would replace it.
+export const resolveInputUrl = (input: string, hooks: ComposedUrlHooks): string | undefined => {
+  const url = hooks.resolveTypedUrl(input)
+
+  if (!url) {
+    return
+  }
+
+  if (defaultPlatforms.some((platform) => platform.feeds.getFeedHint(url))) {
+    return url
+  }
 
   for (const platform of defaultPlatforms) {
     const mainUrl = platform.pages.getMainUrl(url)
 
     if (mainUrl) {
-      return mainUrl
+      return hooks.resolveUrl(mainUrl)
     }
   }
 
   return url
 }
 
+// A page under the url the server answered with. Its own url is resolved already and may keep the
+// spelling of a server, so it is requested unrepaired.
+export const fetchPage = async (
+  url: string,
+  fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
+  acceptHeader = htmlAcceptHeader,
+): Promise<DiscoverInputObject> => {
+  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
+  const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
+
+  return {
+    url: response.url,
+    content: isString(response.body) ? response.body : undefined,
+    headers: response.headers,
+    status: response.status,
+  }
+}
+
+// The page of an input, or nothing when the hooks refuse its url. An object input brings its own
+// page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
   input: DiscoverInput,
   fetchFn: FetchFn,
+  hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
-  acceptHeader = htmlAcceptHeader,
-): Promise<DiscoverInputObject> => {
+  acceptHeader?: string,
+): Promise<DiscoverInputObject | undefined> => {
   if (isObject(input)) {
-    return input
+    return {
+      ...input,
+      url: hooks.resolveTypedUrl(input.url) ?? input.url,
+    }
   }
 
-  // A feed or podcast scheme, such as feed:// or itpc://, names an https URL. A JavaScript caller
-  // can still pass null or an array here, which goes to the fetch as it is.
-  const url = isString(input) ? resolveInputUrl(input) : input
+  const url = resolveInputUrl(input, hooks)
+
+  if (!url) {
+    reportError(onError, createRefusedUrlError(input), { phase: 'fetchInput', url: input })
+
+    return
+  }
 
   try {
-    const response = await fetchFn(url, { headers: { Accept: acceptHeader } })
-
-    return {
-      url: response.url,
-      content: isString(response.body) ? response.body : undefined,
-      headers: response.headers,
-      status: response.status,
-    }
+    return await fetchPage(url, fetchFn, hooks, acceptHeader)
   } catch (error) {
     reportError(onError, error, { phase: 'fetchInput', url })
   }
@@ -78,43 +126,60 @@ export const normalizeInput = async (
   return { url }
 }
 
-const getLinkOfType = (links: Array<Atom.Link<string>> | undefined, rel: string) => {
-  return links?.find((link) => link.rel === rel)
-}
-
-export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
+// The links an Atom feed carries as its own, and an RSS or RDF feed through the Atom namespace.
+export const getFeedLinks = (parsed: FeedMethodData): Array<Atom.Link<string>> | undefined => {
   const { format, feed } = parsed
 
   switch (format) {
     case 'rss':
     case 'rdf':
-      return getLinkOfType(feed.atom?.links, 'alternate')?.href ?? feed.link
+      return feed.atom?.links
     case 'atom':
-      return getLinkOfType(feed.links, 'alternate')?.href
+      return feed.links
+    case 'json':
+      return
+  }
+}
+
+export const getFeedSiteUrl = (parsed: FeedMethodData): string | undefined => {
+  const { format, feed } = parsed
+  // An Atom link with no rel is an alternate link.
+  // See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
+  const link = getFeedLinks(parsed)?.find((link) => {
+    return isRelation(link.rel ?? 'alternate', 'alternate')
+  })
+
+  switch (format) {
+    case 'rss':
+    case 'rdf':
+      return link?.href ?? feed.link
+    case 'atom':
+      return link?.href
     case 'json':
       return feed.home_page_url
   }
 }
 
-const isThenable = (value: unknown): value is PromiseLike<unknown> => {
-  return isObject(value) && 'then' in value && isFunction(value.then)
+// The url a feed's links resolve against: the xml:base of its root element, or the url of the feed.
+// See: https://www.rfc-editor.org/rfc/rfc4287#section-2.
+export const resolveFeedBaseUrl = (
+  parsed: FeedMethodData,
+  feedUrl: string | undefined,
+  resolveUrlFn: ResolveUrlFn,
+): string | undefined => {
+  const xmlBase = parsed.format === 'json' ? undefined : parsed.feed.xml?.base
+
+  return resolveBaseHref(xmlBase, feedUrl, resolveUrlFn)
 }
 
-// onError is where failures get reported, so an error thrown from it has nowhere to go. It is
-// swallowed, so that a broken callback cannot end discovery.
+// onError is where failures get reported, so a throw or a rejection from it has nowhere to go
+// and a broken callback cannot end discovery.
 export const reportError = (
   onError: DiscoverOnErrorFn | undefined,
   error: unknown,
   context: DiscoverErrorContext,
 ): void => {
-  try {
-    const result: unknown = onError?.(error, context)
-
-    // A function typed as sync can still be async. Its rejection has nowhere to go either.
-    if (isThenable(result)) {
-      void Promise.resolve(result).catch(() => {})
-    }
-  } catch {}
+  callQuietly(onError, error, context)
 }
 
 // Runs a user-supplied function. A throw never ends discovery: it is reported through onError
@@ -153,38 +218,34 @@ export const attempt = <TValue, TFallback>(
 
 const fileExtensionRegex = /\.([^./]+)$/
 
-// A URI that parses with another scheme, such as a `javascript:` or `mailto:` link, cannot be
-// fetched. One that does not parse is kept as discovered, as a resolver that answers nothing
-// leaves it. A file with an ignored extension is skipped, as validating it downloads the whole file.
+// A file with an ignored extension is skipped, as validating it downloads the whole file.
 const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean => {
-  const url = parseUrl(uri)
-
-  if (!url) {
-    return true
-  }
-
-  if (!isHttpUrl(uri)) {
-    return false
-  }
-
-  const extension = url.pathname.match(fileExtensionRegex)?.[1]
+  // biome-ignore lint/plugin/noUrlHookBypass: The uri is a resolved url or its match form, typed as a plain string.
+  const pathname = parseUrl(uri)?.pathname ?? ''
+  const extension = fileExtensionRegex.exec(pathname)?.[1]
 
   return !isAnyOf(extension, ignoredExtensions)
 }
 
 export const normalizeUriEntry = (
   entry: DiscoverUriEntry,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
-  onError?: DiscoverOnErrorFn,
   ignoredExtensions: Array<string> = [],
+  readMatchUrl: (url: string) => string = (url) => url,
 ): DiscoverUriEntry | undefined => {
   const { uri } = entry
+  // The match form can name the file a wrapper hides, or be a key that names no url at all.
+  const isFetchable = (resolvedUri: string): boolean => {
+    return [resolvedUri, readMatchUrl(resolvedUri)].every((url) => {
+      return isFetchableUri(url, ignoredExtensions)
+    })
+  }
 
   if (isString(uri)) {
-    const resolvedUri = attempt(() => resolveUrlFn(uri, baseUrl), uri, 'resolveUrlFn', onError)
+    const resolvedUri = resolveUrlFn(uri, baseUrl)
 
-    if (!isFetchableUri(resolvedUri, ignoredExtensions)) {
+    if (!resolvedUri || !isFetchable(resolvedUri)) {
       return
     }
 
@@ -194,12 +255,10 @@ export const normalizeUriEntry = (
     }
   }
 
-  const resolvedUris = uri.map((alternative) => {
-    return attempt(() => resolveUrlFn(alternative, baseUrl), alternative, 'resolveUrlFn', onError)
-  })
-  const fetchableUris = resolvedUris.filter((resolvedUri) => {
-    return isFetchableUri(resolvedUri, ignoredExtensions)
-  })
+  const resolvedUris = uri
+    .map((alternative) => resolveUrlFn(alternative, baseUrl))
+    .filter(isPresent)
+  const fetchableUris = resolvedUris.filter(isFetchable)
 
   if (fetchableUris.length === 0) {
     return
@@ -218,10 +277,11 @@ export const stripHash = (url: string): string => {
 // Drops the alternatives that point at a page already read. An entry left with none is dropped.
 export const omitReadPages = (
   entry: DiscoverUriEntry,
-  readPageUrls: Set<string>,
+  readPageUrls: Array<string>,
+  readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
-  const unread = uris.filter((uri) => !readPageUrls.has(stripHash(uri)))
+  const unread = uris.filter((uri) => !readPageUrls.includes(stripHash(readMatchUrl(uri))))
 
   if (unread.length === 0) {
     return

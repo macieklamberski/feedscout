@@ -54,7 +54,7 @@ const playlistKeys: Array<YoutubeFeedKey> = ['all', 'playlist', ...channelPlayli
 
 const feeds = withHintLabels(youtube.feeds)
 
-const extractChannelIdFromContent = (content: string): string | undefined => {
+const getContentChannelId = (content: string): string | undefined => {
   for (const regex of channelIdRegexes) {
     const match = content.match(regex)
 
@@ -78,7 +78,7 @@ const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> 
       // The bare UU list is the channel's uploads, the second spelling of the channel feed.
       uri: [
         feeds.getFeedUrl('all', { values: { channelId } }),
-        getPlaylistEntry(`UU${channel}`)?.uri,
+        feeds.getFeedUrl('all', { values: { channel } }),
       ].filter(isString),
       hint: composeHint('youtube:all'),
     },
@@ -149,7 +149,7 @@ export const getYoutubePage = (
   }
 
   // Handle, legacy user, custom URL and video pages carry the channel ID only in their content.
-  const channelId = content ? extractChannelIdFromContent(content) : undefined
+  const channelId = content ? getContentChannelId(content) : undefined
 
   return { ...parsed, channelId }
 }
@@ -159,7 +159,7 @@ export const youtubeHandler: PlatformHandler = {
     return parseYoutubeUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getYoutubePage(url, content)
 
     if (!page) {

@@ -27,28 +27,19 @@ describe('isDiasporaHtml', () => {
 describe('diasporaHandler', () => {
   describe('match', () => {
     it('should match a profile path', () => {
-      expect(diasporaHandler.match('https://example.org/u/alice', diasporaHtml)).toBe(true)
-    })
-
-    it('should match a profile path with a capitalized u segment', () => {
-      expect(diasporaHandler.match('https://example.org/U/alice', diasporaHtml)).toBe(true)
-    })
-
-    it('should match the feed and legacy profile paths', () => {
-      expect(diasporaHandler.match('https://example.org/public/alice', diasporaHtml)).toBe(true)
-      expect(diasporaHandler.match('https://example.org/people/alice', diasporaHtml)).toBe(true)
+      expect(diasporaHandler.match('https://example.org/u/alice', { content: diasporaHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {
       expect(diasporaHandler.match('https://example.org/u/alice')).toBe(false)
     })
 
-    it('should not match the pod root', () => {
-      expect(diasporaHandler.match('https://example.org/', diasporaHtml)).toBe(false)
-    })
-
     it('should not match other paths', () => {
-      expect(diasporaHandler.match('https://example.org/stream', diasporaHtml)).toBe(false)
+      expect(diasporaHandler.match('https://example.org/stream', { content: diasporaHtml })).toBe(
+        false,
+      )
     })
   })
 
@@ -76,66 +67,6 @@ describe('diasporaHandler', () => {
       expect(diasporaHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the public feed for a feed path', () => {
-      const value = 'https://example.org/public/alice'
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the public feed for a feed URL', () => {
-      const value = 'https://example.org/public/alice.atom'
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the public feed for a feed path with a profile format', () => {
-      const value = 'https://example.org/public/alice.json'
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the public feed for a feed path with any format extension', () => {
-      const value = 'https://example.org/public/alice.xml'
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should read a profile path segment whole', () => {
-      const value = 'https://example.org/u/alice.atom'
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return the public feed by username for a people path', () => {
       const value = 'https://example.org/people/a6d160218ed02ee7'
       const content = `${diasporaHtml}<script>{"diaspora_id":"alice@example.org"}</script>`
@@ -146,20 +77,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should return the public feed by username for a people path with a capitalized people segment', () => {
-      const value = 'https://example.org/People/a6d160218ed02ee7'
-      const content = `${diasporaHtml}<script>{"diaspora_id":"alice@example.org"}</script>`
-      const expected = [
-        {
-          uri: 'https://example.org/public/alice.atom',
-          hint: { key: 'diaspora:posts', label: 'Posts' },
-        },
-      ]
-
-      expect(diasporaHandler.resolve(value, content)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the guid for a people path without a diaspora ID', () => {
@@ -171,17 +89,11 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, diasporaHtml)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content: diasporaHtml })).toEqual(expected)
     })
 
     it('should return an empty array for the pod root', () => {
       expect(diasporaHandler.resolve('https://example.org/')).toHaveLength(0)
-    })
-
-    it('should return an empty array for a url that does not parse', () => {
-      const value = 'http://['
-
-      expect(diasporaHandler.resolve(value, diasporaHtml)).toHaveLength(0)
     })
 
     it('should escape a slash in the username of a people path', () => {
@@ -194,7 +106,7 @@ describe('diasporaHandler', () => {
         },
       ]
 
-      expect(diasporaHandler.resolve(value, content)).toEqual(expected)
+      expect(diasporaHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 })

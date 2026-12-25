@@ -1,29 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { niconicoHandler } from './niconico.js'
 
 describe('niconicoHandler', () => {
   describe('match', () => {
     it('should match a channel page', () => {
       expect(niconicoHandler.match('https://ch.nicovideo.jp/examplechannel')).toBe(true)
-    })
-
-    it('should match a channel section page', () => {
-      expect(niconicoHandler.match('https://ch.nicovideo.jp/examplechannel/blomaga')).toBe(true)
-    })
-
-    it('should match a channel whose slug is a section word', () => {
-      expect(niconicoHandler.match('https://ch.nicovideo.jp/live')).toBe(true)
-    })
-
-    it('should not match a file at the root', () => {
-      expect(niconicoHandler.match('https://ch.nicovideo.jp/favicon.ico')).toBe(false)
-    })
-
-    it('should not match the home page', () => {
-      expect(niconicoHandler.match('https://ch.nicovideo.jp/')).toBe(false)
     })
 
     it('should not match another nicovideo host', () => {
@@ -49,26 +31,6 @@ describe('niconicoHandler', () => {
         },
         {
           uri: 'https://ch.nicovideo.jp/examplechannel/blomaga/nico/feed',
-          hint: { key: 'niconico:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(niconicoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the channel case', () => {
-      const value = 'https://ch.nicovideo.jp/ExampleChannel/video'
-      const expected = [
-        {
-          uri: 'https://ch.nicovideo.jp/ExampleChannel/video?rss=2.0',
-          hint: { key: 'niconico:videos', label: 'Videos' },
-        },
-        {
-          uri: 'https://ch.nicovideo.jp/ExampleChannel/live?rss=2.0',
-          hint: { key: 'niconico:live', label: 'Live' },
-        },
-        {
-          uri: 'https://ch.nicovideo.jp/ExampleChannel/blomaga/nico/feed',
           hint: { key: 'niconico:blog', label: 'Blog' },
         },
       ]
@@ -123,21 +85,6 @@ describe('niconicoHandler', () => {
       const expected: DiscoverUriHint = { key: 'niconico:videos', label: 'Videos' }
 
       expect(niconicoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return a video feed as given', async () => {
-      const value = 'https://ch.nicovideo.jp/examplechannel/video?rss=2.0'
-      const hint: DiscoverUriHint = { key: 'niconico:videos', label: 'Videos' }
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [niconicoHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

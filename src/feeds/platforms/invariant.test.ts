@@ -228,6 +228,7 @@ const cases: Array<Case> = [
     '<link rel="stylesheet" href="/custom_css"><script src="/gancio-events.es.js"></script>',
   ],
   ['gcsWeb', gcsWebHandler, '<link href="/sites/g/files/knoqqb12345/files/css/css_abc.css">'],
+  ['gitea', giteaHandler, "<script>window.config = { appUrl: '', appSubUrl: '' };</script>"],
   ['gitea', giteaHandler, '', new Headers({ 'set-cookie': 'i_like_gitea=abc; Path=/' })],
   [
     'gitlab',
@@ -427,13 +428,13 @@ describe('platform handler invariant', () => {
         for (const path of paths) {
           const url = `${host}${path}`
 
-          if (!handler.match(url, value, headers)) {
+          if (!handler.match(url, { content: value, headers })) {
             continue
           }
 
           matched++
 
-          const uris = await handler.resolve(url, value, headers)
+          const uris = await handler.resolve(url, { content: value, headers })
 
           if (uris.length === 0) {
             violations.push(url)
@@ -457,7 +458,7 @@ describe('platform handler invariant', () => {
       for (const path of paths) {
         const url = `https://example.org${path}`
         const matching = defaultPlatformOptions.handlers.filter((handler) => {
-          return handler.match(url, value, headers)
+          return handler.match(url, { content: value, headers })
         })
 
         if (matching.length > 1) {
@@ -475,10 +476,10 @@ describe('platform handler invariant', () => {
     const violations: Array<string> = []
 
     for (const path of paths) {
-      const url = `https://example.org${path}`
+      const value = `https://example.org${path}`
 
-      if (defaultPlatformOptions.handlers.some((handler) => handler.match(url))) {
-        violations.push(url)
+      if (defaultPlatformOptions.handlers.some((handler) => handler.match(value))) {
+        violations.push(value)
       }
     }
 
@@ -489,11 +490,12 @@ describe('platform handler invariant', () => {
     const value = '<a href="https://github.com/bookwyrm-social/bookwyrm">BookWyrm</a>'
     const options = {
       ...defaultPlatformOptions,
-      baseUrl: 'https://www.reddit.com/user/alice',
+      baseUrl: 'https://github.com/alice',
     }
+
     const entries = await discoverUrisFromPlatform(value, undefined, options)
     const keys = entries.map((entry) => entry.hint?.key)
 
-    expect(keys).toEqual(['reddit:user'])
+    expect(keys).toEqual(['github:activity'])
   })
 })

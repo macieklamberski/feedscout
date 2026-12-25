@@ -70,7 +70,7 @@
   ],
   "scripts": {
     "prepare": "lefthook install",
-    "build": "tsdown src/exports/index.ts src/exports/feeds.ts src/exports/blogrolls.ts src/exports/favicons.ts src/exports/hubs.ts src/exports/methods.ts src/exports/platform.ts src/exports/cli.ts --format esm --dts --clean --unbundle",
+    "build": "tsdown --entry.index src/exports/index.ts --entry.feeds src/exports/feeds.ts --entry.blogrolls src/exports/blogrolls.ts --entry.favicons src/exports/favicons.ts --entry.hubs src/exports/hubs.ts --entry.methods src/exports/methods.ts --entry.platform src/exports/platform.ts --entry.cli src/exports/cli.ts --format esm --dts --clean --unbundle --root src",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs"
   },
@@ -78,19 +78,19 @@
     "entities": "^9.0.0",
     "htmlparser2": "^12.0.0",
     "http-link-header": "^2.0.0",
-    "urlatlas": "^1.4.1"
+    "urlatlas": "^1.11.0"
   },
   "peerDependencies": {
     "feedsmith": "^3.1.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/http-link-header": "^1.0.7",
     "feedsmith": "^3.1.0",
-    "kvalita": "^1.47.2",
-    "ogier": "^1.8.1",
-    "trousse": "^3.21.1",
-    "tsdown": "0.23.8",
+    "kvalita": "^1.54.1",
+    "ogier": "^1.8.2",
+    "trousse": "^5.2.1",
+    "tsdown": "0.23.11",
     "vitepress": "^2.0.0-alpha.21"
   }
 }

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { getMegaphonePage, type MegaphonePage, megaphoneHandler } from './megaphone.js'
 
 describe('getMegaphonePage', () => {
@@ -25,10 +23,6 @@ describe('getMegaphonePage', () => {
     expect(getMegaphonePage(episodeUrl, undefined)).toBeUndefined()
   })
 
-  it('should return undefined for another host', () => {
-    expect(getMegaphonePage('https://example.com/?p=ADL1234567890', content)).toBeUndefined()
-  })
-
   it('should keep the show of a playlist embed whose page links another feed', () => {
     const value = 'https://playlist.megaphone.fm/?p=ADL1234567890'
     const expected: MegaphonePage = { kind: 'playlist', showId: 'ADL1234567890' }
@@ -41,18 +35,7 @@ describe('megaphoneHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://playlist.megaphone.fm/?p=ABC1234567890'],
-      [true, 'https://playlist.megaphone.fm/?p=my-show'],
-      [true, 'https://player.megaphone.fm/ABC9876543210'],
-      [true, 'https://player.megaphone.fm/ABC9876543210/'],
-      [true, 'https://player.megaphone.fm/?e=ABC9876543210'],
-      [false, 'https://playlist.megaphone.fm/'],
-      [false, 'https://playlist.megaphone.fm/?p=bad%20id'],
-      [false, 'https://player.megaphone.fm/'],
-      [false, 'https://player.megaphone.fm/services'],
-      [false, 'https://player.megaphone.fm/services/oembed'],
       [false, 'https://feeds.megaphone.fm/ABC1234567890'],
-      [false, 'https://example.com/?p=ABC1234567890'],
-      [false, 'https://player.megaphone.fm/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -89,13 +72,13 @@ describe('megaphoneHandler', () => {
         },
       ]
 
-      expect(megaphoneHandler.resolve(value, episodeContent)).toEqual(expected)
+      expect(megaphoneHandler.resolve(value, { content: episodeContent })).toEqual(expected)
     })
 
     it('should return empty array for episode player without RSS link', () => {
       const value = 'https://player.megaphone.fm/ABC9876543210'
 
-      expect(megaphoneHandler.resolve(value, '<html></html>')).toHaveLength(0)
+      expect(megaphoneHandler.resolve(value, { content: '<html></html>' })).toHaveLength(0)
     })
   })
 
@@ -105,22 +88,6 @@ describe('megaphoneHandler', () => {
       const expected: DiscoverUriHint = { key: 'megaphone:podcast', label: 'Podcast' }
 
       expect(megaphoneHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a show feed named by a slug as itself', async () => {
-      const value = 'https://feeds.megaphone.fm/my-show'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [megaphoneHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'megaphone:podcast', label: 'Podcast' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

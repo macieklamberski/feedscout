@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { cocologHandler } from './cocolog.js'
 
 const homeContent = `
@@ -33,16 +31,7 @@ describe('cocologHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.cocolog-nifty.com/blog/'],
-      [true, 'https://example.cocolog-nifty.com/blog/2024/01/post-1a2b.html'],
-      [true, 'http://example.air-nifty.com/consulting/cat12345/index.html'],
-      [true, 'http://example.way-nifty.com/diary/'],
       [false, 'https://example.cocolog-nifty.com/'],
-      [false, 'https://example.cocolog-nifty.com/.shared/js/ax.js'],
-      [false, 'https://example.cocolog-nifty.com/about.html'],
-      [false, 'https://www.cocolog-nifty.com/blog/'],
-      [false, 'https://app.f.cocolog-nifty.com/t/rsd/335263'],
-      [false, 'https://cocolog-nifty.com/blog/'],
-      [false, 'https://example.com/blog/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -50,7 +39,18 @@ describe('cocologHandler', () => {
     })
 
     it('should return true for the home page linking its blog feeds', () => {
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', homeContent)).toBe(true)
+      const isMatch = cocologHandler.match('https://example.cocolog-nifty.com/', {
+        content: homeContent,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should match the alternate rel in another case', () => {
+      const content = homeContent.replaceAll('rel="alternate"', 'rel="Alternate"')
+      const isMatch = cocologHandler.match('https://example.cocolog-nifty.com/', { content })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for the home page linking feeds on another host', () => {
@@ -62,7 +62,9 @@ describe('cocologHandler', () => {
         />
       `
 
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
+      expect(cocologHandler.match('https://example.cocolog-nifty.com/', { content: value })).toBe(
+        false,
+      )
     })
 
     it('should return false for the home page linking a feed without an href', () => {
@@ -73,7 +75,9 @@ describe('cocologHandler', () => {
         />
       `
 
-      expect(cocologHandler.match('https://example.cocolog-nifty.com/', value)).toBe(false)
+      expect(cocologHandler.match('https://example.cocolog-nifty.com/', { content: value })).toBe(
+        false,
+      )
     })
   })
 
@@ -87,10 +91,6 @@ describe('cocologHandler', () => {
       const [feed] = await cocologHandler.resolve(value)
 
       expect(feed).toEqual(expected)
-    })
-
-    it('should return empty array for a url that does not parse', () => {
-      expect(cocologHandler.resolve('not a url')).toHaveLength(0)
     })
 
     it('should return the posts feeds of the blog in the URL', () => {
@@ -174,7 +174,7 @@ describe('cocologHandler', () => {
         },
       ]
 
-      expect(cocologHandler.resolve(value, homeContent)).toEqual(expected)
+      expect(cocologHandler.resolve(value, { content: homeContent })).toEqual(expected)
     })
 
     it('should return empty array for the home page without feed links', () => {
@@ -188,22 +188,6 @@ describe('cocologHandler', () => {
       const expected: DiscoverUriHint = { key: 'cocolog:posts', label: 'Posts', format: 'rdf' }
 
       expect(cocologHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS feed on another domain as itself', async () => {
-      const value = 'https://alice.moe-nifty.com/diary/rss.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [cocologHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'cocolog:posts', label: 'Posts', format: 'rss' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

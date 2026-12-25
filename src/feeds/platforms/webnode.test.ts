@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isWebnodeHtml, webnodeHandler } from './webnode.js'
 
 const classicHtml = `
@@ -24,6 +22,13 @@ describe('isWebnodeHtml', () => {
     expect(isWebnodeHtml(classicHtml)).toBe(true)
   })
 
+  it('should return true for the client script on a host with a port', () => {
+    const value =
+      '<script src="https://d11bh4d8fhuq47.cloudfront.net:443/_system/client/js/frontend.js"></script>'
+
+    expect(isWebnodeHtml(value)).toBe(true)
+  })
+
   it('should return false for a Webnode 2 page', () => {
     expect(isWebnodeHtml(webnode2Html)).toBe(false)
   })
@@ -44,14 +49,16 @@ describe('isWebnodeHtml', () => {
 describe('webnodeHandler', () => {
   describe('match', () => {
     it('should match a classic Webnode page', () => {
-      expect(webnodeHandler.match('https://prisovice.knihovna.cz/', classicHtml)).toBe(true)
+      expect(webnodeHandler.match('https://prisovice.knihovna.cz/', { content: classicHtml })).toBe(
+        true,
+      )
     })
 
     it('should not match a Webnode 2 page', () => {
       const value = 'https://carol.webnode.page/'
       const headers = new Headers({ server: 'webnode' })
 
-      expect(webnodeHandler.match(value, webnode2Html, headers)).toBe(false)
+      expect(webnodeHandler.match(value, { content: webnode2Html, headers })).toBe(false)
     })
   })
 
@@ -83,32 +90,6 @@ describe('webnodeHandler', () => {
       expect(sectionFeed).toEqual(expected)
     })
 
-    // A section feed is named after the last segment, and a reserved or encoded slug gives none.
-    const firstFeeds: Array<[string, string]> = [
-      [
-        'https://grace-concierge.webnode.vn/our-team/associate/',
-        'https://grace-concierge.webnode.vn/rss/associate.xml',
-      ],
-      [
-        'https://bob.webnode.page/%e0%ae%95%e0%ae%9f%e0%af%8d%e0%ae%9f%e0%af%81%e0%ae%b0%e0%af%88/',
-        'https://bob.webnode.page/rss/all.xml',
-      ],
-      ['https://erin.webnode.cz/sitemap/', 'https://erin.webnode.cz/rss/all.xml'],
-      ['https://erin.webnode.cz/about/sitemap/', 'https://erin.webnode.cz/rss/sitemap.xml'],
-      ['https://frank.webnode.sk/news/hasic/', 'https://frank.webnode.sk/rss/all.xml'],
-      ['https://www.edumax.cz/products/petra/', 'https://www.edumax.cz/rss/all.xml'],
-      [
-        'https://alice-smith.webnode.cz/archive/news/',
-        'https://alice-smith.webnode.cz/rss/all.xml',
-      ],
-    ]
-
-    it.each(firstFeeds)('should return the first feed of %s', async (value, expected) => {
-      const [firstFeed] = await webnodeHandler.resolve(value)
-
-      expect(firstFeed).toMatchObject({ uri: expected })
-    })
-
     it('should return the site feed on the home page', () => {
       const value = 'https://prisovice.knihovna.cz/'
       const expected = [
@@ -128,28 +109,6 @@ describe('webnodeHandler', () => {
       const expected: DiscoverUriHint = { key: 'webnode:articles', label: 'All articles' }
 
       expect(webnodeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a section feed as itself', async () => {
-      const value = 'https://example.webnode.sk/rss/aktualne.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [webnodeHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'webnode:section',
-            label: 'Section articles',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

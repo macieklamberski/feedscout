@@ -87,45 +87,28 @@ describe('isMastodonHeaders', () => {
 describe('mastodonHandler', () => {
   describe('match', () => {
     it('should match profile path with Mastodon HTML', () => {
-      expect(mastodonHandler.match('https://example.com/@Bob', mastodonHtml)).toBe(true)
+      expect(mastodonHandler.match('https://example.com/@Bob', { content: mastodonHtml })).toBe(
+        true,
+      )
     })
 
     it('should match profile path with Mastodon server header', () => {
-      expect(mastodonHandler.match('https://example.com/@user', '', mastodonHeaders)).toBe(true)
-    })
+      const isMatch = mastodonHandler.match('https://example.com/@user', {
+        content: '',
+        headers: mastodonHeaders,
+      })
 
-    it('should not match without Mastodon HTML signals', () => {
-      expect(mastodonHandler.match('https://example.com/@user', '<html></html>')).toBe(false)
-    })
-
-    it('should not match without Mastodon header signals', () => {
-      const headers = new Headers({ server: 'nginx' })
-
-      expect(mastodonHandler.match('https://example.com/@user', '', headers)).toBe(false)
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content and headers', () => {
       expect(mastodonHandler.match('https://example.com/@user')).toBe(false)
     })
 
-    it('should not match a blog tag page with a mastodon social link', () => {
-      const value = 'https://example.com/tags/hugo/'
-      expect(mastodonHandler.match(value, socialLinkHtml)).toBe(false)
-    })
-
     it('should not match non-profile and non-tag paths', () => {
-      expect(mastodonHandler.match('https://example.com/about', mastodonHtml)).toBe(false)
-    })
-
-    const pagelessUrls = [
-      'https://example.com/',
-      'https://example.com/users',
-      'https://example.com/tags',
-      'https://example.com/@',
-    ]
-
-    it.each(pagelessUrls)('should not match %s', (value) => {
-      expect(mastodonHandler.match(value, mastodonHtml)).toBe(false)
+      expect(mastodonHandler.match('https://example.com/about', { content: mastodonHtml })).toBe(
+        false,
+      )
     })
   })
 

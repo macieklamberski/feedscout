@@ -3,8 +3,8 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: faves, group-discuss, group-geo, group-pool, photos.
-// Handler needed for: forum, group-photos, recent, recent-geo, tag.
+// Generic finds: faves, group-discuss, group-pool, photos.
+// Handler needed for: forum, group-geo, group-photos, recent, recent-geo, tag.
 
 const feeds = withHintLabels(flickr.feeds)
 
@@ -17,10 +17,14 @@ export const flickrHandler: PlatformHandler = {
       return false
     }
 
-    // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias the
-    // account picked.
+    // The feeds take only the NSID, such as 12345678@N00, and answer 404 for the path alias an
+    // account or a group picked.
     if ('userId' in page.values) {
       return isFlickrNsid(page.values.userId)
+    }
+
+    if ('id' in page.values) {
+      return isFlickrNsid(page.values.id)
     }
 
     return true
@@ -29,7 +33,7 @@ export const flickrHandler: PlatformHandler = {
   resolve: (url) => {
     const page = flickr.pages.readUrl(url)
 
-    if (!page || page.key === 'tags') {
+    if (!page || page.key === 'tags' || ('id' in page.values && !isFlickrNsid(page.values.id))) {
       return []
     }
 

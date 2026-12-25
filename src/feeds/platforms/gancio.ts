@@ -1,8 +1,15 @@
-import { getOrigin, isAnyOf, parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getOrigin } from 'trousse'
 import { gancio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import {
+  findElement,
+  findScriptUrl,
+  getReadLink,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -12,30 +19,41 @@ export type GancioPage =
 
 const feeds = withHintLabels(gancio.feeds)
 
-const readAssetUrl = (url: string, assetUrl: string | undefined) => {
-  return gancio.pages.readUrl(parseUrl(assetUrl, url)?.href ?? '', { isAnyHost: true })
+const readAssetUrl = (assetUrl: string | undefined) => {
+  return gancio.pages.readUrl(assetUrl ?? '', { isAnyHost: true })
 }
 
 // The default layout prints the `custom_css` stylesheet in every page head, at the install's root.
-const getGancioPage = (url: string, content: string | undefined): GancioPage | undefined => {
+const getGancioPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): GancioPage | undefined => {
+  if (
+    !hasRowText(content, readLink, gancio.pages, 'stylesheet') ||
+    !hasRowText(content, readLink, gancio.pages, 'script')
+  ) {
+    return
+  }
+
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      isAnyOf(element.attribs.rel, 'stylesheet') &&
-      readAssetUrl(url, element.attribs.href)?.key === 'stylesheet'
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['stylesheet']) &&
+      readAssetUrl(readLinkAttribute(element, 'href', readLink))?.key === 'stylesheet'
     )
   })
 
   // The layout also loads the events web component, which a theme cannot drop.
-  const script = findElement(content, (element) => {
-    return element.name === 'script' && readAssetUrl(url, element.attribs.src)?.key === 'script'
-  })
+  const scriptUrl = findScriptUrl(content, readLink, (url) => readAssetUrl(url)?.key === 'script')
 
-  if (!link || !script || getOrigin(parseUrl(link.attribs.href, url)) !== getOrigin(url)) {
+  const linkUrl = readLinkAttribute(link, 'href', readLink)
+
+  if (!link || !scriptUrl || getOrigin(linkUrl) !== getOrigin(readLink('/'))) {
     return
   }
 
-  const base = readAssetUrl(url, link.attribs.href)?.values.base ?? []
+  const base = readAssetUrl(linkUrl)?.values.base ?? []
   // The stylesheet counts only when its root holds the page.
   const page = gancio.pages.readUrl(url, { isAnyHost: true, base })
 
@@ -60,12 +78,12 @@ const getGancioPage = (url: string, content: string | undefined): GancioPage | u
 }
 
 export const gancioHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getGancioPage(url, content) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getGancioPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getGancioPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGancioPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

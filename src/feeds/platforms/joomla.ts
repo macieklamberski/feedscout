@@ -16,8 +16,8 @@ export const isJoomlaHtml = (content: string): boolean => {
 }
 
 export const joomlaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isJoomlaHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isJoomlaHtml })) {
       return false
     }
 

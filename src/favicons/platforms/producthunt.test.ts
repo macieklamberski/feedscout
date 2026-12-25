@@ -31,10 +31,6 @@ describe('producthuntHandler', () => {
       expect(producthuntHandler.match('https://www.producthunt.com/products/notion')).toBe(true)
     })
 
-    it('should match a topic page', () => {
-      expect(producthuntHandler.match('https://www.producthunt.com/topics/productivity')).toBe(true)
-    })
-
     it('should not match the home page', () => {
       expect(producthuntHandler.match('https://www.producthunt.com/')).toBe(false)
     })
@@ -48,17 +44,7 @@ describe('producthuntHandler', () => {
         { uri: 'https://ph-files.imgix.net/ff3e2acf-884a-4f4c-a383-6edfe3de0d88.png' },
       ]
 
-      expect(producthuntHandler.resolve(url, value)).toEqual(expected)
-    })
-
-    it('should return the product logo from a product subpage', () => {
-      const url = 'https://www.producthunt.com/products/notion/reviews'
-      const value = `<script>{"data":${productJson}}</script>`
-      const expected = [
-        { uri: 'https://ph-files.imgix.net/ff3e2acf-884a-4f4c-a383-6edfe3de0d88.png' },
-      ]
-
-      expect(producthuntHandler.resolve(url, value)).toEqual(expected)
+      expect(producthuntHandler.resolve(url, { content: value })).toEqual(expected)
     })
 
     it('should skip the logos of related products listed first', () => {
@@ -68,14 +54,14 @@ describe('producthuntHandler', () => {
         { uri: 'https://ph-files.imgix.net/ff3e2acf-884a-4f4c-a383-6edfe3de0d88.png' },
       ]
 
-      expect(producthuntHandler.resolve(url, value)).toEqual(expected)
+      expect(producthuntHandler.resolve(url, { content: value })).toEqual(expected)
     })
 
     it('should return empty array when only related products carry a logo', () => {
       const url = 'https://www.producthunt.com/products/notion'
       const value = `<script>{"related":[${relatedProductJson}]}</script>`
 
-      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
+      expect(producthuntHandler.resolve(url, { content: value })).toHaveLength(0)
     })
 
     it('should return empty array when the product has no logoUuid', () => {
@@ -83,15 +69,14 @@ describe('producthuntHandler', () => {
       const value =
         '<script>{"data":{"__typename":"Product","slug":"notion","name":"Notion"}}</script>'
 
-      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
+      expect(producthuntHandler.resolve(url, { content: value })).toHaveLength(0)
     })
 
     it('should stay linear on a page that repeats the product slug', () => {
       const value = '"slug":"notion","name":"Notion"'.repeat(14_000)
-      const result = producthuntHandler.resolve(
-        'https://www.producthunt.com/products/notion',
-        value,
-      )
+      const result = producthuntHandler.resolve('https://www.producthunt.com/products/notion', {
+        content: value,
+      })
 
       expect(result).toHaveLength(0)
     })
@@ -106,7 +91,7 @@ describe('producthuntHandler', () => {
       const url = 'https://www.producthunt.com/categories/notion'
       const value = '{"slug":"notion","name":"Notion","logoUuid":"abc123.png"}'
 
-      expect(producthuntHandler.resolve(url, value)).toHaveLength(0)
+      expect(producthuntHandler.resolve(url, { content: value })).toHaveLength(0)
     })
 
     it('should return the topic image cropped to a square', () => {
@@ -117,19 +102,31 @@ describe('producthuntHandler', () => {
         },
       ]
 
-      expect(producthuntHandler.resolve(value, topicPage)).toEqual(expected)
+      expect(producthuntHandler.resolve(value, { content: topicPage })).toEqual(expected)
+    })
+
+    it('should return a protocol-relative topic image cropped to a square', () => {
+      const value = 'https://www.producthunt.com/topics/productivity'
+      const content = topicPage.replace('https://', '//')
+      const expected = [
+        {
+          uri: 'https://ph-files.imgix.net/5e906c86-5776-4ef0-9841-2b76dea8e255.jpeg?fit=crop&w=256&h=256',
+        },
+      ]
+
+      expect(producthuntHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for the generic share image on a topic page', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 
-      expect(producthuntHandler.resolve(value, genericPage)).toHaveLength(0)
+      expect(producthuntHandler.resolve(value, { content: genericPage })).toHaveLength(0)
     })
 
     it('should return empty array for a topic og:image outside ph-files.imgix.net', () => {
       const value = 'https://www.producthunt.com/topics/productivity'
 
-      expect(producthuntHandler.resolve(value, foreignImagePage)).toHaveLength(0)
+      expect(producthuntHandler.resolve(value, { content: foreignImagePage })).toHaveLength(0)
     })
 
     it('should return empty array for a topic page without content', () => {

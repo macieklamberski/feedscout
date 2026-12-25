@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { type RepairUrlFn, type ResolveUrlFn, resolveUrl } from 'trousse'
 import type { UriEntry } from '../../types.js'
 import {
   extractSectionBaseUrls,
@@ -428,10 +429,62 @@ describe('extractSectionBaseUrls', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should repair a section link with the given repairUrlFn', () => {
+    const html = '<a href="/weblog">Blog</a>'
+    const repairUrlFn: RepairUrlFn = (url) => url.replace('/weblog', '/blog')
+    const value = extractSectionBaseUrls(
+      html,
+      'https://example.com/',
+      sectionNames,
+      undefined,
+      repairUrlFn,
+    )
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should resolve relative section links against the page <base href>', () => {
+    const html = '<head><base href="https://example.com/"></head><a href="blog">Blog</a>'
+    const value = extractSectionBaseUrls(html, 'https://example.com/2024/post.html', sectionNames)
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should skip a section link a <base href> on another host moves off the page', () => {
+    const html = '<head><base href="https://cdn.example.net/"></head><a href="blog">Blog</a>'
+    const value = extractSectionBaseUrls(html, 'https://example.com/2024/post.html', sectionNames)
+
+    expect(value).toHaveLength(0)
+  })
+
   it('should handle absolute same-origin links', () => {
     const html = '<a href="https://example.com/news">News</a>'
     const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames)
     const expected = ['https://example.com/news/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should read section links through resolveUrlFn', () => {
+    const html = '<a href="https://example.org/blog">Blog</a>'
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      return resolveUrl(url.replace('https://example.org/', '/'), baseUrl)
+    }
+    const value = extractSectionBaseUrls(html, 'https://example.com/', sectionNames, resolveUrlFn)
+    const expected = ['https://example.com/blog/']
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a section link when resolveUrlFn moves the page to https', () => {
+    const html = '<a href="/blog">Blog</a>'
+    const resolveUrlFn = (url: string, baseUrl?: string) => {
+      return resolveUrl(url, baseUrl)?.replace('http://', 'https://')
+    }
+    const value = extractSectionBaseUrls(html, 'http://example.com/', sectionNames, resolveUrlFn)
+    const expected = ['https://example.com/blog/']
 
     expect(value).toEqual(expected)
   })
@@ -530,6 +583,13 @@ describe('extractSectionBaseUrls', () => {
 
     expect(value).toEqual(expected)
   })
+
+  it('should return empty array when resolveUrlFn throws on the base URL', () => {
+    const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => new URL(url, baseUrl).href
+    const value = '<a href="/blog">Blog</a>'
+
+    expect(extractSectionBaseUrls(value, 'not-a-url', ['blog'], resolveUrlFn)).toHaveLength(0)
+  })
 })
 
 describe('getWwwCounterpart', () => {
@@ -582,9 +642,30 @@ describe('getWwwCounterpart', () => {
     expect(getWwwCounterpart(value)).toBe(expected)
   })
 
-  it('should add www to localhost', () => {
+  it('should return localhost as its own counterpart', () => {
     const value = 'https://localhost'
-    const expected = 'https://www.localhost'
+    const expected = 'https://localhost'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should return an IP address as its own counterpart', () => {
+    const value = 'https://192.0.2.1:8080'
+    const expected = 'https://192.0.2.1:8080'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should return www.com as its own counterpart', () => {
+    const value = 'https://www.com'
+    const expected = 'https://www.com'
+
+    expect(getWwwCounterpart(value)).toBe(expected)
+  })
+
+  it('should remove every leading www label', () => {
+    const value = 'https://www.www.example.com'
+    const expected = 'https://example.com'
 
     expect(getWwwCounterpart(value)).toBe(expected)
   })

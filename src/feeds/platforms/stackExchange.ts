@@ -14,9 +14,6 @@ export type StackExchangeUrl =
   | { kind: 'collective'; collective: string }
   | { kind: 'home' }
 
-// Sort values accepted by feeds.tag. Documented at api.stackexchange.com.
-const validSorts = ['newest', 'active', 'votes', 'creation', 'hot', 'week', 'month']
-
 const feeds = withHintLabels(stackExchange.feeds)
 
 // The network host serves only the network-wide feed and tag sets, so the table reads only its
@@ -25,7 +22,11 @@ export const parseStackExchangeUrl = (url: string): StackExchangeUrl | undefined
   const page = stackExchange.pages.readUrl(url)
 
   if (page?.key === 'tag') {
-    return { kind: 'tag', tag: page.values.tag, sort: getAnyOf(page.values.sort, validSorts) }
+    return {
+      kind: 'tag',
+      tag: page.values.tag,
+      sort: getAnyOf(page.values.sort, stackExchange.values.sort),
+    }
   }
 
   if (page?.key === 'question') {

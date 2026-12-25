@@ -1,10 +1,10 @@
 import { isAnyOf } from 'trousse'
 import { arena } from 'urlatlas'
-import { arena as arenaFavicons } from 'urlatlas/favicons'
+import { arena as arenaIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'arena'
 
@@ -12,12 +12,12 @@ const platform = 'arena'
 const ownerKeys = ['profile', 'channel']
 
 // Accounts without an avatar get the site-wide og-image.png on the profile page.
-const getAvatarUrls = (image: string): Array<string> => {
-  if (arenaFavicons.readUrl(image)?.key === 'placeholder') {
+const getAvatarUrls = (image: string | undefined): Array<string> => {
+  if (!image || arenaIcons.readUrl(image)?.row.isPlaceholder) {
     return []
   }
 
-  return [arenaFavicons.getMainFaviconUrl(image) ?? image]
+  return [arenaIcons.getMainUrl(image) ?? image]
 }
 
 export const arenaHandler: PlatformHandler = {
@@ -25,7 +25,7 @@ export const arenaHandler: PlatformHandler = {
     return isAnyOf(arena.pages.readUrl(url)?.key, ownerKeys)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = arena.pages.readUrl(url)
 
     // The og:image of a channel page is one of its blocks, not the owner's avatar.
@@ -37,11 +37,8 @@ export const arenaHandler: PlatformHandler = {
       return []
     }
 
-    const image = content ? getMetaContent(content, 'og:image') : undefined
-
-    if (!image) {
-      return []
-    }
+    const readLink = getReadLink(url, context)
+    const image = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     return getAvatarUrls(image).map((uri) => ({ uri }))
   },
@@ -59,7 +56,7 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const { username, channel } = page.values
-  const api = arenaFavicons.getFaviconEntry('api', { values: { channel } })
+  const api = arenaIcons.getIconEntry('channel', { channel })
 
   if (!api) {
     return []
@@ -75,5 +72,5 @@ export const arenaEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  return getAvatarUrls(display)
+  return getAvatarUrls(getResponseReadLink(response, context)(display))
 }
