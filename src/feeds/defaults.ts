@@ -336,8 +336,20 @@ export const linkSelectors: Array<LinkSelector> = [
   { rel: 'feed' },
 ]
 
-// Path segments that indicate feed URLs when found in an anchor href's pathname.
-export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
+// Parts of an anchor href's pathname that indicate a feed URL.
+export const anchorPathSegments = [
+  /\/rss\//i,
+  /\/atom\//i,
+  /\/feed\//i,
+  // A file extension only feeds use. `.rdf` is left out, as it mostly holds linked data.
+  /\.(rss|atom)$/i,
+  // A server script named for the feed it writes, such as `RSS.ashx` or `syndication.axd`.
+  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|php)$/i,
+]
+
+// A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links open an
+// article under `/~r/`, `/_/` or WordPress's `/1.0/`, so the path has to start with a letter.
+const feedHostRegex = /^(https?:)?\/\/feeds\.[^/?#.]+(\.[^/?#.]+)+\/[a-z]/i
 
 // Descendant attributes scanned for feed labels on icon-only anchors that carry no text or label
 // of their own. Framer names its feed-icon layer with data-framer-name (e.g. "RSS Icon"), which is
@@ -348,7 +360,7 @@ export const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 // Default options for HTML method.
 export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   linkSelectors,
-  anchorUris: urisComprehensive.flat(),
+  anchorUris: [...urisComprehensive.flat(), feedHostRegex],
   anchorPathSegments,
   anchorIgnoredUris: ignoredUris,
   anchorLabels,
