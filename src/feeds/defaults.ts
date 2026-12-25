@@ -338,18 +338,18 @@ export const linkSelectors: Array<LinkSelector> = [
 
 // Parts of an anchor href's pathname that indicate a feed URL.
 export const anchorPathSegments = [
-  /\/rss\//,
-  /\/atom\//,
-  /\/feed\//,
+  /\/rss\//i,
+  /\/atom\//i,
+  /\/feed\//i,
   // A file extension only feeds use. `.rdf` is left out, as it mostly holds linked data.
-  /\.(rss|atom)$/,
+  /\.(rss|atom)$/i,
   // A server script named for the feed it writes, such as `RSS.ashx` or `syndication.axd`.
-  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|jsp|php\d?|pl)$/,
+  /\/(rss|feed|atom|syndication)\d*\.(ashx|aspx?|axd|cfm|cgi|jsp|php\d?|pl)$/i,
 ]
 
-// A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links, such as
-// `/~r/` and `/_/`, open an article, so the path starts with a letter or a digit.
-const feedHostRegex = /^(https?:)?\/\/feeds\.[^/]+\.[^/]+\/[a-z\d]/
+// A subdomain that serves feeds, such as feeds.feedburner.com. Its click-through links open an
+// article under `/~r/`, `/_/` or WordPress's `/1.0/`, so the path has to start with a letter.
+const feedHostRegex = /^(https?:)?\/\/feeds\.[^/?#.]+(\.[^/?#.]+)+\/[a-z]/i
 
 // Descendant attributes scanned for feed labels on icon-only anchors that carry no text or label
 // of their own. Framer names its feed-icon layer with data-framer-name (e.g. "RSS Icon"), which is

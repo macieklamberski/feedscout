@@ -135,6 +135,7 @@ describe('defaultHtmlOptions reads a feed link by its feeds subdomain', () => {
   const otherHosts = [
     'http://feeds.feedburner.com/~r/ExampleBlog/~3/abc123/',
     'https://feeds.feedblitz.com/_/19/713282026/example',
+    'http://feeds.wordpress.com/1.0/gocomments/example.wordpress.com/12/',
     'https://feeds.example.com/',
     'https://feeds.example/pricing',
     'https://example.com/go/feeds.example.com/news',
@@ -156,6 +157,13 @@ describe('defaultHtmlOptions reads a feed link by its feeds subdomain', () => {
 
   it.each(otherHosts)('should ignore %s', (href) => {
     const value = `<a href="${href}">Follow</a>`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it('should ignore a feeds subdomain behind a long run of dots without hanging', () => {
+    const value = `<a href="https://feeds.example.com?${'.a'.repeat(200_000)}">Follow</a>`
     const expected: Array<string> = []
 
     expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
