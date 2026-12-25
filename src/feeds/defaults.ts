@@ -345,6 +345,10 @@ export const anchorPathSegments = [/\/rss\//, /\/atom\//, /\/feed\//]
 // so labels collide with ordinary class names ("feed" in "feedback", "atom" in "atomic").
 export const anchorAttributes = ['aria-label', 'title', 'data-framer-name']
 
+// Labels matched against the alt text of an image inside an anchor. An alt text describes a picture
+// more often than a feed icon, so only the whole words count.
+export const anchorImageLabels = [/\b(rss|atom)\b/]
+
 // Default options for HTML method.
 export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   linkSelectors,
@@ -353,6 +357,7 @@ export const defaultHtmlOptions: Omit<HtmlMethodOptions, 'baseUrl'> = {
   anchorIgnoredUris: ignoredUris,
   anchorLabels,
   anchorAttributes,
+  anchorImageLabels,
 }
 
 // Default options for Headers method.

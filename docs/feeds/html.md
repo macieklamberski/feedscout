@@ -107,6 +107,20 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+### Anchor Image Labels
+
+Specify patterns to match in the `alt` text of an image inside an anchor. This finds a feed icon that carries its label nowhere else, as in `<a href="/export"><img src="icon.png" alt="RSS"></a>`:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    html: {
+      anchorImageLabels: [/\b(rss|atom)\b/],
+    },
+  },
+})
+```
+
 ### Anchor Path Segments
 
 Specify patterns to match against the pathname of anchor `href` attributes. Only the pathname is checked, so a feed path inside a query string does not count:
@@ -150,6 +164,7 @@ import {
   linkSelectors,
   anchorLabels,
   anchorAttributes,
+  anchorImageLabels,
   anchorPathSegments,
   urisComprehensive,
   ignoredUris,
