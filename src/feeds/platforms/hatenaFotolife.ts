@@ -59,7 +59,6 @@ export const hatenaFotolifeHandler: PlatformHandler = {
       return [feeds.getFeedEntry('star-friends', params), feeds.getFeedEntry('recent')]
     }
 
-    // Photo pages and the user feed fall back to the user.
     return [feeds.getFeedEntry('photos', params), feeds.getFeedEntry('recent')]
   },
 

@@ -586,11 +586,11 @@ Discovers RSS feeds for Hashnode blogs on `*.hashnode.dev` and `*.hashnode.com`.
 
 ### Paragraph
 
-Discovers RSS feeds for Paragraph blogs (successor to Mirror.xyz).
+Discovers RSS feeds for Paragraph blogs.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `paragraph.com/@{username}` | Blog<sup>†</sup> |
+| `paragraph.com/@{username}/…` | Blog<sup>†</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1756,7 +1756,7 @@ Discovers the RSS feeds of a HubSpot blog. Detected by the `HubSpot` generator m
 <sup>†</sup> *Found only by the Platform method.*
 
 > [!NOTE]
-> The feed hangs off the blog path, never the host root, which answers 404.
+> When the blog sits under a path, `/rss.xml` at the host root answers 404.
 
 ### Publii
 

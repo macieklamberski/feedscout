@@ -37,12 +37,7 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
   })
 }
 
-// These tests cover the generic discover engine co-located with this file (stop flags,
-// alternatives, progress, error handling, concurrency, fn injection). They drive it through
-// discoverFeeds because discover itself takes an internal options object where every fn is
-// mandatory plus a per-method defaults bundle; the wrapper is the public API that supplies those,
-// so each test only has to inject a mock fetchFn. Feed-specific behavior (platform/html/headers
-// methods, default options wiring) is covered in src/feeds/index.test.ts instead.
+// discover takes an internal options object, so these tests drive it through discoverFeeds.
 describe('discoverFeeds', () => {
   describe('stopOnFirstMethod', () => {
     it('should fall through to next method when first method URIs are all invalid', async () => {

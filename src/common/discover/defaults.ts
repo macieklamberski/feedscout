@@ -122,8 +122,6 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
   resolveUrlFn,
   matchUrlFn,
 ) => {
-  // Non-feed input is the usual case, since favicons and blogrolls are mostly discovered from an
-  // HTML page, so it is answered by detection and not by a failed parse.
   // TODO: Replace the four detectors with Feedsmith's detectFeed once it is released:
   // https://github.com/macieklamberski/feedsmith/pull/382
   const isFeed =
@@ -136,9 +134,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
     return
   }
 
-  // A feed that does not parse gives no site URL, and a site link that does not resolve falls
-  // back to the origin below. Both stay quiet: this function has no onError to report to, and it
-  // is public, so callers rely on it returning nothing in these cases.
+  // No onError reaches this public function, so a feed that does not parse gives no site URL.
   const parsed = attempt(() => parseFeed(input.content), undefined, 'resolveSiteUrlFn', undefined)
 
   if (!parsed) {
@@ -170,7 +166,6 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
   // biome-ignore lint/plugin/noUrlHookBypass: The site url is the answer of the resolveUrlFn this public function takes, typed as a plain string.
   const siteUrl = resolvedSiteUrl ? parseUrl(resolvedSiteUrl) : undefined
 
-  // Strip fragment - fragments are client-side only and irrelevant for fetching.
   if (siteUrl) {
     siteUrl.hash = ''
   }

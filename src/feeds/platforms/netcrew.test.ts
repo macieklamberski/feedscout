@@ -15,7 +15,6 @@ const netcrewHtml = `
   </head>
 `
 const scriptsOnlyHtml = '<script src="/ssi/js/menu.js"></script>'
-// Constructed: templates whose script or style path sits under another directory.
 const nestedScriptHtml = `
   <script src="https://cdn.example.com/site/.element/ssi/js/1.3/main.js"></script>
   <link href="/ssi/css/common.css">

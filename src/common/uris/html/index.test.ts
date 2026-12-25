@@ -135,12 +135,9 @@ describe('discoverUrisFromHtml', () => {
     })
   })
 
+  // HTML allows rel="feed" with no type, and an hAtom page is its own feed, served as text/html.
   describe('link elements with rel="feed" (HTML5)', () => {
     it('should find feed link without MIME type', () => {
-      // HTML5 spec allows rel="feed" without type attribute.
-      // This indicates a syndication feed where the format is autodiscovered.
-      // The implementation should accept rel="feed" even when type is missing,
-      // as the feed format can be determined by fetching and parsing the content.
       const value = '<link rel="feed" href="/feed.xml">'
       const expected = ['/feed.xml']
 
@@ -155,11 +152,6 @@ describe('discoverUrisFromHtml', () => {
     })
 
     it('should find feed link with hAtom (text/html) MIME type', () => {
-      // hAtom is a microformat that embeds feed data within HTML pages.
-      // Sites using hAtom may serve feeds with type="text/html" because
-      // the content is parseable HTML with microformat annotations.
-      // The implementation should recognize rel="feed" type="text/html"
-      // as a valid feed indicator for hAtom-style feeds.
       const value = '<link rel="feed" type="text/html" href="/hatom.html">'
       const expected = ['/hatom.html']
 
@@ -167,8 +159,6 @@ describe('discoverUrisFromHtml', () => {
     })
 
     it('should find feed link with text/html MIME type when rel contains feed', () => {
-      // Similar to hAtom case - some sites use compound rel values
-      // like "alternate feed" with text/html type.
       const value = '<link rel="alternate feed" type="text/html" href="/hatom.html">'
       const expected = ['/hatom.html']
 
@@ -491,8 +481,8 @@ describe('discoverUrisFromHtml', () => {
 
   describe('anchor elements by descendant attribute label', () => {
     it('should find a Framer icon-only feed link via a descendant data-framer-name', () => {
-      // Framer wraps the feed link around an icon child whose layer name is the only feed signal;
-      // the anchor itself has no text, title, or aria-label.
+      // Framer wraps the feed link around an icon child whose layer name is the only feed signal.
+      // The anchor itself has no text, title, or aria-label.
       const value =
         '<a href="https://provider.example/fd/abc123.xml" target="_blank" rel="noopener"><div data-framer-component-type="SVG" data-framer-name="RSS Icon" aria-hidden="true"></div></a>'
       const expected = ['https://provider.example/fd/abc123.xml']
@@ -1000,9 +990,7 @@ describe('discoverUrisFromHtml', () => {
     })
   })
 
-  // The HTML method returns raw matched hrefs without protocol or fragment validation, so hash-only
-  // and non-http protocols pass through here and are filtered later during URL resolution. These
-  // tests pin that pass-through behavior.
+  // The HTML method returns hrefs as written, and URL resolution filters them later.
   describe('unsupported edge cases', () => {
     it('should return hash-only href when matched by text', () => {
       const value = '<a href="#">RSS Feed</a>'
