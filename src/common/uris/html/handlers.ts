@@ -11,7 +11,6 @@ export const handleOpenTag = (
   context: HtmlMethodContext,
   name: string,
   attribs: Record<string, string>,
-  _isImplied?: boolean,
 ): void => {
   if (rawTextTags.includes(name)) {
     context.isInsideRawText = true
@@ -108,11 +107,7 @@ export const handleText = (context: HtmlMethodContext, text: string): void => {
   }
 }
 
-export const handleCloseTag = (
-  context: HtmlMethodContext,
-  name: string,
-  _isImplied?: boolean,
-): void => {
+export const handleCloseTag = (context: HtmlMethodContext, name: string): void => {
   if (rawTextTags.includes(name)) {
     context.isInsideRawText = false
   }
@@ -133,14 +128,14 @@ export const handleCloseTag = (
 
 export const createHtmlUrisHandlers = (context: HtmlMethodContext): Partial<Handler> => {
   return {
-    onopentag: (name, attribs, isImplied) => {
-      return handleOpenTag(context, name, attribs, isImplied)
+    onopentag: (name, attribs) => {
+      return handleOpenTag(context, name, attribs)
     },
     ontext: (text) => {
       return handleText(context, text)
     },
-    onclosetag: (name, isImplied) => {
-      return handleCloseTag(context, name, isImplied)
+    onclosetag: (name) => {
+      return handleCloseTag(context, name)
     },
   }
 }

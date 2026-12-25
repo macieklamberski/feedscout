@@ -578,10 +578,29 @@ export const getScriptText = (content: string, id: string): string | undefined =
   return DomUtils.textContent(script)
 }
 
+// The url of the page's first script whose src, read through the caller's hooks, matches.
+export const findScriptUrl = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+  isMatch: (scriptUrl: ResolvedUrl) => boolean,
+): ResolvedUrl | undefined => {
+  const script = findElement(content, (element) => {
+    if (element.name !== 'script') {
+      return false
+    }
+
+    const scriptUrl = readLinkAttribute(element, 'src', readLink)
+
+    return scriptUrl !== undefined && isMatch(scriptUrl)
+  })
+
+  return readLinkAttribute(script, 'src', readLink)
+}
+
 export const getJsonLd = (content: string): Array<unknown> => {
-  const scripts = DomUtils.findAll((element) => {
+  const scripts = findElements(content, (element) => {
     return element.name === 'script' && isAnyOf(element.attribs.type, 'application/ld+json')
-  }, getParsedPage(content).document.children)
+  })
   const blocks: Array<unknown> = []
 
   for (const script of scripts) {
@@ -624,7 +643,7 @@ export const getCookieNames = (headers: Headers): Array<string> => {
 
 // A script takes path info, as in `/app.php/help/faq`, and a rewritten page is an HTML file.
 const scriptSegmentRegex = /\/[^/]*\.(?:php(?:\/.*)?|html?)$/i
-const trailingSlashRegex = /\/$/
+export const trailingSlashRegex = /\/$/
 
 // A URL used as a marker names the site only on the page's own host and under a root that holds
 // the page.

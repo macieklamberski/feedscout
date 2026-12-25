@@ -187,7 +187,7 @@ type BlogrollResult = {
 Valid favicon results carry no extra properties yet:
 
 ```typescript
-type FaviconResult = {}
+type FaviconResult = object
 ```
 
 ### DiscoverRef
