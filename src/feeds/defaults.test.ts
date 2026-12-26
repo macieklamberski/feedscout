@@ -74,6 +74,11 @@ const declaredFeedUrls: Array<[string, string]> = [
   ['https://example.com/feed.json', 'application/json'],
   ['https://example.com/index.php?rest_route=/news/v1/feed.json', 'application/json'],
   ['https://example.com/rss?source=https://example.org/posts', 'application/rss+xml'],
+  ['https://example.com/rss?source=https://example.org/wp-json/wp/v2/posts', 'application/rss+xml'],
+  [
+    'https://example.com/rss?source=https://example.org/?rest_route=/wp/v2/posts',
+    'application/rss+xml',
+  ],
 ]
 
 describe('defaultHtmlOptions ignores the WordPress API link of a page', () => {
