@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../common/types.js'
+import { discoverUrisFromHeaders } from '../common/uris/headers/index.js'
 import { discoverUrisFromHtml } from '../common/uris/html/index.js'
 import { discoverUrisFromPlatform } from '../common/uris/platform/index.js'
-import { defaultHtmlOptions, defaultPlatformOptions } from './defaults.js'
+import { defaultHeadersOptions, defaultHtmlOptions, defaultPlatformOptions } from './defaults.js'
 
 // A page of each deprecated platform, with the content its handler would read feeds from.
 const deprecatedPlatformPages: Array<[string, string]> = [
@@ -58,6 +59,61 @@ describe('defaultHtmlOptions ignores subscribe/share links that wrap a feed URL'
     const expected = ['https://example.com/?feed=rss']
 
     expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+})
+
+// The address of a page in the WordPress REST API, with pretty and with plain permalinks.
+const wordpressApiUrls = [
+  'https://example.com/wp-json/wp/v2/pages/2',
+  'https://example.com/index.php?rest_route=/wp/v2/pages/2',
+  'https://example.com/index.php?rest_route=%2Fwp%2Fv2%2Fpages%2F2',
+]
+
+// Other addresses a site declares as a JSON or an RSS alternate.
+const declaredFeedUrls: Array<[string, string]> = [
+  ['https://example.com/feed.json', 'application/json'],
+  ['https://example.com/index.php?rest_route=/news/v1/feed.json', 'application/json'],
+  ['https://example.com/rss?source=https://example.org/posts', 'application/rss+xml'],
+]
+
+describe('defaultHtmlOptions ignores the WordPress API link of a page', () => {
+  it.each(wordpressApiUrls)('should ignore a declared link to %s', (href) => {
+    const value = `<link rel="alternate" title="JSON" type="application/json" href="${href}" />`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it.each(wordpressApiUrls)('should ignore an anchor to %s', (href) => {
+    const value = `<a href="${href}">JSON feed</a>`
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+
+  it.each(declaredFeedUrls)('should still discover a declared link to %s', (href, type) => {
+    const value = `<link rel="alternate" type="${type}" href="${href}" />`
+    const expected = [href]
+
+    expect(discoverUrisFromHtml(value, defaultHtmlOptions)).toEqual(expected)
+  })
+})
+
+describe('defaultHeadersOptions ignores the WordPress API link of a page', () => {
+  it.each(wordpressApiUrls)('should ignore a declared link to %s', (href) => {
+    const value = new Headers({
+      link: `<${href}>; rel="alternate"; title="JSON"; type="application/json"`,
+    })
+    const expected: Array<string> = []
+
+    expect(discoverUrisFromHeaders(value, defaultHeadersOptions)).toEqual(expected)
+  })
+
+  it.each(declaredFeedUrls)('should still discover a declared link to %s', (href, type) => {
+    const value = new Headers({ link: `<${href}>; rel="alternate"; type="${type}"` })
+    const expected = [href]
+
+    expect(discoverUrisFromHeaders(value, defaultHeadersOptions)).toEqual(expected)
   })
 })
 

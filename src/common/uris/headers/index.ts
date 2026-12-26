@@ -18,7 +18,7 @@ export const discoverUrisFromHeaders = (
   // quoted value can't be read as the rel) and throws on malformed input.
   try {
     for (const ref of LinkHeader.parse(linkHeader).refs) {
-      if (ref.rel && matchesAnyOfLinkSelectors(ref.rel, ref.type, options.linkSelectors)) {
+      if (ref.rel && matchesAnyOfLinkSelectors(ref.rel, ref.type, options.linkSelectors, ref.uri)) {
         uris.add(ref.uri)
       }
     }

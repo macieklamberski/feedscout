@@ -41,6 +41,12 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+A selector skips a link whose URL contains one of its `ignoredUris`. By default, this leaves out the REST API address that WordPress declares as a JSON alternate:
+
+```typescript
+{ rel: 'alternate', types: mimeTypes, ignoredUris: ['wp-json/wp/'] }
+```
+
 ## Default Values
 
 You can import the default Headers options:

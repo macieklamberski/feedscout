@@ -323,8 +323,14 @@ export const urisComprehensive: Array<UriEntry> = [
 // a fetch, so ignore any anchor whose href carries an embedded URL.
 const wrappedFeedUrlRegex = /[?&][^=&?]*=(https?:|https?%3a|aHR0c)/i
 
+// A site with plain permalinks serves the REST API as `/index.php?rest_route=/wp/v2/…`.
+const wordpressApiRouteRegex = /[?&]rest_route=(\/|%2f)wp(\/|%2f)/i
+
+// WordPress declares a page's REST API address as a JSON alternate, and it is never a feed.
+const wordpressApiUris: Array<Pattern> = ['wp-json/oembed/', 'wp-json/wp/', wordpressApiRouteRegex]
+
 // URIs to ignore when discovering feeds from anchor elements.
-export const ignoredUris: Array<Pattern> = ['wp-json/oembed/', 'wp-json/wp/', wrappedFeedUrlRegex]
+export const ignoredUris: Array<Pattern> = [...wordpressApiUris, wrappedFeedUrlRegex]
 
 // Text labels used to identify feed links in anchor elements. "subscribe" is deliberately
 // excluded: on its own it overwhelmingly marks podcast-app, YouTube, and newsletter buttons
@@ -332,7 +338,7 @@ export const ignoredUris: Array<Pattern> = ['wp-json/oembed/', 'wp-json/wp/', wr
 export const anchorLabels = ['rss', 'feed', 'atom', 'syndicate', 'syndication', 'json feed']
 
 export const linkSelectors: Array<LinkSelector> = [
-  { rel: 'alternate', types: mimeTypes },
+  { rel: 'alternate', types: mimeTypes, ignoredUris: wordpressApiUris },
   { rel: 'feed' },
 ]
 
