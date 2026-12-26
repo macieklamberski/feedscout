@@ -6,6 +6,7 @@ import {
   decodePercent,
   escapeRegex,
   getOrigin,
+  includesAnyOf,
   isAnyOf,
   isInteger,
   isString,
@@ -19,7 +20,7 @@ import {
   trimString,
 } from 'trousse'
 import locales from '../locales.json' with { type: 'json' }
-import type { DiscoverUriHint, FetchFn, ResolveUrlFn } from './types.js'
+import type { DiscoverUriHint, FetchFn, LinkSelector, ResolveUrlFn } from './types.js'
 
 export type Element = NonNullable<ReturnType<typeof DomUtils.findOne>>
 
@@ -729,10 +730,15 @@ export const findTextUrlValue = <T>(
 export const matchesAnyOfLinkSelectors = (
   rel: string,
   type: string | undefined,
-  selectors: Array<{ rel: string; types?: Array<string> }>,
+  selectors: Array<LinkSelector>,
+  uri?: string,
 ): boolean => {
   return selectors.some((selector) => {
     if (!anyWordMatchesAnyOf(rel, [selector.rel])) {
+      return false
+    }
+
+    if (includesAnyOf(uri, selector.ignoredUris ?? [])) {
       return false
     }
 
