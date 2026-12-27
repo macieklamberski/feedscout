@@ -290,6 +290,98 @@ describe('discoverFeeds', () => {
       expect(value).toEqual(expected)
       expect(fetchCount).toBe(1)
     })
+
+    it('should return one valid result when candidates are checked at the same time', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/feed1': rss,
+        'https://example.com/feed2': rss,
+        'https://example.com/feed3': rss,
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2', '/feed3'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          concurrency: 3,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed1',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return the valid result listed first when a later one finishes sooner', async () => {
+      const mockFetch: FetchFn = async (url) => {
+        await sleep(url.endsWith('/feed1') ? 10 : 0)
+
+        return { headers: new Headers(), body: rss, url, status: 200 }
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          concurrency: 2,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed1',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep the invalid results beside the one valid result', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/feed1': '<html></html>',
+        'https://example.com/feed2': rss,
+        'https://example.com/feed3': rss,
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2', '/feed3'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          includeInvalid: true,
+          concurrency: 3,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        { url: 'https://example.com/feed1', isValid: false, method: 'guess' },
+        {
+          url: 'https://example.com/feed2',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
   })
 
   describe('alternatives', () => {
