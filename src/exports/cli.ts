@@ -189,6 +189,7 @@ const discover = async (args: Array<string>) => {
     for (const flag of hubsIgnoredFlags) {
       if (values[flag] !== undefined) {
         console.error(`Ignoring --${flag}: not supported by hubs`)
+        delete values[flag]
       }
     }
   }

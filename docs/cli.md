@@ -17,7 +17,7 @@ npx feedscout feeds https://example.com
 ```
 
 ```bash [yarn]
-yarn dlx feedscout feeds https://example.com
+yarn dlx -p feedscout -p feedsmith feedscout feeds https://example.com
 ```
 
 ```bash [pnpm]

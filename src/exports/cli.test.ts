@@ -288,6 +288,20 @@ describe('run', () => {
       expect(errorSpy).toHaveBeenCalledWith('Ignoring --stop-on-first: not supported by hubs')
       expect(getOutput()).toEqual(expected)
     })
+
+    it('should ignore the value of a flag hubs does not support', async () => {
+      const expected = [
+        {
+          hub: 'https://example.org/hub',
+          topic: 'https://example.com/',
+        },
+      ]
+
+      await run(['hubs', 'https://example.com/', '--concurrency', '0'])
+
+      expect(getOutput()).toEqual(expected)
+      expect(process.exitCode).toBe(0)
+    })
   })
 })
 
