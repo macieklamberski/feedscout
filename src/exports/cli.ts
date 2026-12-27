@@ -232,8 +232,8 @@ const printAddresses = (command: Command, results: Results, addresses: Array<str
 const discover = async ({ command, isJson, start }: ParsedArguments) => {
   let isInputUnreachable = false
 
-  // Only a failed input fetch fails the run. The other phases cover one candidate or handler, and
-  // the remaining methods can still find results.
+  // Of the reported errors, only a failed input fetch fails the run. The others cover one candidate
+  // or handler, and the remaining methods can still find results.
   const onError: DiscoverOnErrorFn = (error, context) => {
     const message = error instanceof Error ? error.message : String(error)
     const url = context.url ? ` (${context.url})` : ''
@@ -283,15 +283,7 @@ const readArguments = (args: Array<string>): ParsedArguments | undefined => {
 export const run = async (args = process.argv.slice(2)): Promise<void> => {
   const parsed = readArguments(args)
 
-  if (!parsed) {
-    return
-  }
-
-  try {
+  if (parsed) {
     await discover(parsed)
-  } catch (error) {
-    clearProgress()
-    console.error(error instanceof Error ? error.message : error)
-    process.exitCode = 1
   }
 }
