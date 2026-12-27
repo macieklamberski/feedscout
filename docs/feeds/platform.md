@@ -916,6 +916,8 @@ Discovers RSS feeds for Odysee channels.
 
 <sup>†</sup> *Found only by the Platform method.*
 
+> The feed takes the channel's claim ID and answers "Invalid URL" without it. For a URL without one, `odysee.com/@{channel}`, it is read from the page's canonical link.
+
 ### Tistory
 
 Discovers RSS feeds for Tistory blogs.

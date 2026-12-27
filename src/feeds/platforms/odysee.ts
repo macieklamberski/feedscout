@@ -1,7 +1,8 @@
-import { decodePathSegment, isString } from 'trousse'
+import { anyWordMatchesAnyOf, decodePathSegment, isAnyOf, isString } from 'trousse'
 import { odysee } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: videos.
@@ -24,23 +25,54 @@ export const parseOdyseeUrl = (url: string): OdyseeUrl | undefined => {
   return { kind: 'channel', name: page.values.name, claimId: page.values.claimId }
 }
 
+// The url that names the channel with its claim ID: the page's own, or its canonical link. A name
+// no channel holds answers 200 with the site's front page as its canonical.
+const getChannelUrl = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  const parsed = parseOdyseeUrl(url)
+
+  if (!parsed) {
+    return
+  }
+
+  if (parsed.claimId) {
+    return url
+  }
+
+  const canonicalLink = findElement(content, (element) => {
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['canonical'])
+  })
+  const canonicalUrl = readLinkAttribute(canonicalLink, 'href', readLink)
+  const canonical = parseOdyseeUrl(canonicalUrl ?? '')
+
+  if (!canonical?.claimId || !isAnyOf(canonical.name, parsed.name)) {
+    return
+  }
+
+  return canonicalUrl
+}
+
 export const odyseeHandler: PlatformHandler = {
   // The feed answers "Invalid URL" for a channel without its claim ID.
-  match: (url) => {
-    return parseOdyseeUrl(url)?.claimId !== undefined
+  match: (url, context = {}) => {
+    return getChannelUrl(url, context.content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url) => {
-    const parsed = parseOdyseeUrl(url)
+  resolve: (url, context = {}) => {
+    const channelUrl = getChannelUrl(url, context.content, getReadLink(url, context))
+    const page = odysee.pages.readUrl(channelUrl ?? '')
 
-    if (!parsed?.claimId) {
+    if (!page) {
       return []
     }
 
     return [
       feeds.getFeedEntry('videos', {
-        values: { name: parsed.name, claimId: parsed.claimId },
-        rawValues: odysee.pages.readUrl(url)?.rawValues,
+        values: { name: page.values.name, claimId: page.values.claimId },
+        rawValues: page.rawValues,
       }),
     ]
   },
