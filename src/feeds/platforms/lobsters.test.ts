@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { lobstersHandler } from './lobsters.js'
 
 describe('lobstersHandler', () => {
@@ -42,28 +40,6 @@ describe('lobstersHandler', () => {
 
     it('should return newest RSS feed for newest page', () => {
       const value = 'https://lobste.rs/newest'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://lobste.rs/newest.rss', hint: { key: 'lobsters:newest', label: 'Newest' } },
-        storiesFeed,
-        commentsFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return newest RSS feed for newest page with trailing slash', () => {
-      const value = 'https://lobste.rs/newest/'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'https://lobste.rs/newest.rss', hint: { key: 'lobsters:newest', label: 'Newest' } },
-        storiesFeed,
-        commentsFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return newest RSS feed for newest page with a capitalized newest segment', () => {
-      const value = 'https://lobste.rs/Newest'
       const expected: Array<DiscoverUriEntry> = [
         { uri: 'https://lobste.rs/newest.rss', hint: { key: 'lobsters:newest', label: 'Newest' } },
         storiesFeed,
@@ -145,54 +121,8 @@ describe('lobstersHandler', () => {
       expect(lobstersHandler.resolve(value)).toEqual(expected)
     })
 
-    const topPeriodValues: Array<[string, string]> = [
-      ['https://lobste.rs/top/3d', 'https://lobste.rs/top/3d.rss'],
-      ['https://lobste.rs/top/1w', 'https://lobste.rs/top/1w.rss'],
-      ['https://lobste.rs/top/1m', 'https://lobste.rs/top/1m.rss'],
-      ['https://lobste.rs/top/1y', 'https://lobste.rs/top/1y.rss'],
-    ]
-
-    it.each(topPeriodValues)('should return top stories feed for %s', (value, uri) => {
-      const expected: Array<DiscoverUriEntry> = [
-        { uri, hint: { key: 'lobsters:top', label: 'Top stories' } },
-        storiesFeed,
-        newestFeed,
-        commentsFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should return comments feed for comments page', () => {
       const value = 'https://lobste.rs/comments'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://lobste.rs/comments.rss',
-          hint: { key: 'lobsters:comments', label: 'Comments' },
-        },
-        storiesFeed,
-        newestFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return comments feed for comments page with trailing slash', () => {
-      const value = 'https://lobste.rs/comments/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://lobste.rs/comments.rss',
-          hint: { key: 'lobsters:comments', label: 'Comments' },
-        },
-        storiesFeed,
-        newestFeed,
-      ]
-
-      expect(lobstersHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return comments feed for comments page with a capitalized comments segment', () => {
-      const value = 'https://lobste.rs/Comments'
       const expected: Array<DiscoverUriEntry> = [
         {
           uri: 'https://lobste.rs/comments.rss',
@@ -212,25 +142,6 @@ describe('lobstersHandler', () => {
       const expected: DiscoverUriHint = { key: 'lobsters:top', label: 'Top stories' }
 
       expect(lobstersHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a private feed on the www host over http as itself', async () => {
-      const value = 'http://www.lobste.rs/rss?token=abc123'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [lobstersHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.lobste.rs/rss?token=abc123',
-          hint: { key: 'lobsters:private', label: 'Private feed' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -9,7 +9,6 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 const feeds = withHintLabels(devto.feeds)
 
 // An article lives under its author's name, a user or an organization: /{name}/{slug}.
-// An article lives under its author's name, a user or an organization: /{name}/{slug}.
 export const devtoHandler: PlatformHandler = {
   match: (url) => {
     return devto.pages.readUrl(url) !== undefined

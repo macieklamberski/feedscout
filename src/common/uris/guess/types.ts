@@ -1,7 +1,9 @@
-import type { UriEntry } from '../../types.js'
+import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
 
 export type GuessMethodOptions = {
   baseUrl: string
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
   uris: Array<UriEntry>
   additionalBaseUrls?: Array<string>
   // How many directory levels of the base URL's path to also probe with path-style URIs

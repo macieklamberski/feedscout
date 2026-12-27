@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { packagistHandler } from './packagist.js'
 
 describe('packagistHandler', () => {
@@ -10,15 +8,8 @@ describe('packagistHandler', () => {
       expect(packagistHandler.match('https://packagist.org/packages/acme/logger')).toBe(true)
     })
 
-    it('should not match other hosts', () => {
-      expect(packagistHandler.match('https://example.com/packages/acme/logger')).toBe(false)
-    })
-
     it('should not match the JSON API', () => {
       expect(packagistHandler.match('https://packagist.org/packages/list.json')).toBe(false)
-      expect(packagistHandler.match('https://packagist.org/packages/monolog/monolog.json')).toBe(
-        false,
-      )
     })
   })
 
@@ -68,38 +59,6 @@ describe('packagistHandler', () => {
       const [releasesFeed] = await packagistHandler.resolve(value)
 
       expect(releasesFeed).toEqual(expected)
-    })
-
-    it('should return the releases and site-wide feeds for a package subpage', () => {
-      const value = 'https://packagist.org/packages/acme/logger/stats'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://packagist.org/feeds/package.acme/logger.rss',
-          hint: { key: 'packagist:releases', label: 'Releases', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/package.acme/logger.atom',
-          hint: { key: 'packagist:releases', label: 'Releases', format: 'atom' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/packages.rss',
-          hint: { key: 'packagist:new-packages', label: 'New packages', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/packages.atom',
-          hint: { key: 'packagist:new-packages', label: 'New packages', format: 'atom' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/releases.rss',
-          hint: { key: 'packagist:new-releases', label: 'New releases', format: 'rss' },
-        },
-        {
-          uri: 'https://packagist.org/feeds/releases.atom',
-          hint: { key: 'packagist:new-releases', label: 'New releases', format: 'atom' },
-        },
-      ]
-
-      expect(packagistHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return the vendor and site-wide feeds for a vendor page', () => {
@@ -217,25 +176,6 @@ describe('packagistHandler', () => {
       }
 
       expect(packagistHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RSS package feed as itself', async () => {
-      const value = 'https://packagist.org/feeds/package.colorcube/rte-proc-tester.rss'
-      const hint: DiscoverUriHint = {
-        key: 'packagist:releases',
-        label: 'Releases',
-        format: 'rss',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [packagistHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

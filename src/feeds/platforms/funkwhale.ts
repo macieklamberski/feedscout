@@ -1,13 +1,12 @@
 import { funkwhale } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin, hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { hasElementWithId, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type FunkwhaleUrl =
-  | { kind: 'channel'; channel: string }
-  | { kind: 'remote-channel'; name: string; domain: string }
+  { kind: 'channel'; channel: string } | { kind: 'remote-channel'; name: string; domain: string }
 
 const feeds = withHintLabels(funkwhale.feeds)
 
@@ -30,8 +29,8 @@ export const parseFunkwhaleUrl = (url: string): FunkwhaleUrl | undefined => {
 }
 
 export const funkwhaleHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isFunkwhaleHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isFunkwhaleHtml })) {
       return false
     }
 
@@ -50,8 +49,8 @@ export const funkwhaleHandler: PlatformHandler = {
     // A remote channel has its feed on its own instance only.
     if (parsed.kind === 'remote-channel') {
       return [
-        feeds.forSite(getHostOrigin(parsed.domain) ?? '')?.getFeedEntry('channel', {
-          values: { channel: parsed.name },
+        feeds.getFeedEntry('channel', {
+          values: { instance: parsed.domain, channel: parsed.name },
           rawValues: { channel: rawValues?.name },
         }),
       ]

@@ -4,7 +4,8 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic partly covers blog, community, tag, tildePath, userPath, usersHost.
+// Generic finds: posts, posts-tag.
+// Handler needed for: userpics.
 
 const feeds = withHintLabels(livejournal.feeds)
 

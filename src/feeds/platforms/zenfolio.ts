@@ -1,8 +1,16 @@
-import { parseUrl } from 'trousse'
 import { zenfolio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getCookieNames,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: blog, featured, recent.
@@ -11,9 +19,16 @@ export type ZenfolioUrl = { kind: 'site' }
 
 const feeds = withHintLabels(zenfolio.feeds)
 
-export const isZenfolioHtml = (content: string, url?: string): boolean => {
+export const isZenfolioHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  if (!hasRowText(content, readLink, zenfolio.pages, 'asset')) {
+    return false
+  }
+
   const stylesheet = findElement(content, (element) => {
-    const href = parseUrl(element.attribs.href, url)?.href
+    const href = readLinkAttribute(element, 'href', readLink)
 
     return element.name === 'link' && zenfolio.pages.readUrl(href ?? '')?.key === 'asset'
   })
@@ -28,7 +43,7 @@ export const isZenfolioHeaders = (headers: Headers): boolean => {
 // The apex and the service subdomains of zenfolio.com run Zenfolio itself, not a photographer's
 // site. Every other host belongs to one photographer, so every page leads to the site's feeds.
 export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
-  if (!parseUrl(url) || zenfolio.pages.readUrl(url)?.key === 'platform') {
+  if (zenfolio.pages.readUrl(url)?.key === 'platform') {
     return
   }
 
@@ -36,7 +51,9 @@ export const parseZenfolioUrl = (url: string): ZenfolioUrl | undefined => {
 }
 
 export const zenfolioHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const hasZenfolioMarker = hasMarker(
       content,
       headers,
@@ -44,7 +61,7 @@ export const zenfolioHandler: PlatformHandler = {
         html: isZenfolioHtml,
         headers: isZenfolioHeaders,
       },
-      url,
+      getReadLink(url, context),
     )
 
     if (!zenfolio.isOwnHost(url) && !hasZenfolioMarker) {

@@ -1,11 +1,11 @@
 import { parseUrl } from 'trousse'
 import { mastodon } from 'urlatlas'
-import { mastodon as mastodonFavicons } from 'urlatlas/favicons'
+import { mastodon as mastodonIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 import { isMastodonHeaders, isMastodonHtml } from '../../feeds/platforms/mastodon.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'mastodon'
 
@@ -20,12 +20,12 @@ const getUsername = (url: string): string | undefined => {
 }
 
 export const mastodonHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!getUsername(url)) {
       return false
     }
 
-    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders }, url)
+    return hasMarker(content, headers, { html: isMastodonHtml, headers: isMastodonHeaders })
   },
 
   resolve: (url) => {
@@ -44,6 +44,7 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url the handler matched after matchUrlFn.
   const hostname = parseUrl(ref.url)?.hostname
 
   if (!hostname) {
@@ -52,16 +53,17 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
 
   // The API is asked on the hostname, without the port the page URL carries.
   const values = { scheme: 'https', host: hostname, username: ref.id }
-  const api = mastodonFavicons.getFaviconEntry('api', { values })
+  const api = mastodonIcons.getIconEntry('profile', values)
 
   if (!api) {
     return []
   }
 
   const response = await context.fetchFn(api.uri)
-  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const avatar = getResponseReadLink(response, context)(value)
 
-  if (!avatar) {
+  if (!avatar || mastodonIcons.readUrl(avatar, { isAnyHost: true })?.row.isPlaceholder) {
     return []
   }
 

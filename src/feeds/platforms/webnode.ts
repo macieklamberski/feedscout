@@ -1,7 +1,14 @@
 import { webnode } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findScriptUrl,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: articles.
@@ -11,20 +18,23 @@ const feeds = withHintLabels(webnode.feeds)
 
 // The classic editor loads its client script from this host on every page. Webnode 2 pages load
 // none of it and serve no feeds.
-export const isWebnodeHtml = (content: string): boolean => {
-  const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' &&
-      webnode.pages.readUrl(element.attribs.src ?? '')?.key === 'client'
-    )
+export const isWebnodeHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, webnode.pages, 'client')) {
+    return false
+  }
+
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return webnode.pages.readUrl(url)?.key === 'client'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const webnodeHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isWebnodeHtml }, url)
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    return hasMarker(content, headers, { html: isWebnodeHtml }, getReadLink(url, context))
   },
 
   resolve: (url) => {

@@ -7,8 +7,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Handler needed for: post-comments.
 
 export type IsProgrammerUrl =
-  | { kind: 'blog'; blog: string }
-  | { kind: 'post'; blog: string; postId: string }
+  { kind: 'blog'; blog: string } | { kind: 'post'; blog: string; postId: string }
 
 // An unregistered name answers the sign-up page, served from the platform's own index account.
 const signUpPageRegex = /\/user_files\/index\/config\/favicon\.ico"/i
@@ -31,7 +30,7 @@ export const parseIsProgrammerUrl = (url: string): IsProgrammerUrl | undefined =
 }
 
 export const isProgrammerHandler: PlatformHandler = {
-  match: (url, content) => {
+  match: (url, { content } = {}) => {
     if (content && signUpPageRegex.test(content)) {
       return false
     }

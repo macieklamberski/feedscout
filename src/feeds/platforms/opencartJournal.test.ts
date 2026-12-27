@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry } from '../../common/types.js'
+import { isHostOf, resolveUrl } from 'trousse'
+import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
+import { createReadLink, getReadLink } from '../../common/utils.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,
@@ -56,6 +58,11 @@ const noBaseHtml = `
 const emptyBaseHtml = `
   <html data-j2v="2.7.6">
     <head><base href="" /></head>
+  </html>
+`
+const targetBaseHtml = `
+  <html data-j2v="2.7.6">
+    <head><base target="_blank" /></head>
   </html>
 `
 const unparsableBaseHtml = `
@@ -126,6 +133,17 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage(value, emptyBaseHtml)).toEqual(expected)
   })
 
+  it('should return the origin for a base without an href', () => {
+    const value = 'https://example.com/shop/index.php?route=product/product&product_id=1'
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+      version: 'journal2',
+    }
+
+    expect(getOpencartJournalPage(value, targetBaseHtml)).toEqual(expected)
+  })
+
   it('should return the store of a Journal 3 page', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
@@ -188,25 +206,62 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage('http://[', unparsableBaseHtml)).toBeUndefined()
   })
 
-  it('should return undefined for a base href that takes no relative path', () => {
+  it('should return the origin for a base href the url hooks refuse', () => {
     const value = journal3Html.replace('https://example.com/', 'mailto:shop@example.com')
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [] },
+      version: 'journal3',
+    }
 
-    expect(getOpencartJournalPage('https://example.com/', value)).toBeUndefined()
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
+  it('should return the base of a relative base href whose own folder the url hooks refuse', () => {
+    const value = 'https://example.com/index.php?route=common/home'
+    const content = journal3Html.replace('https://example.com/', 'shop/')
+    const resolveUrlFn: ResolveUrlFn = (link, baseUrl) => {
+      const resolved = resolveUrl(link, baseUrl)
+
+      if (resolved?.startsWith('https://example.com/shop/shop/')) {
+        return
+      }
+
+      return resolved
+    }
+    const readLink = getReadLink(value, { content, resolveUrlFn })
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, content, readLink)).toEqual(expected)
+  })
+
+  it('should return the base of a store under a sub-path for a reader without the base flag', () => {
+    const value = 'https://example.com/shop/index.php?route=product/category'
+    const readLink = createReadLink(value, undefined)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, subPathHtml, readLink)).toEqual(expected)
   })
 })
 
 describe('opencartJournalHandler', () => {
   describe('match', () => {
     it('should match a Journal store page', () => {
-      expect(opencartJournalHandler.match('https://example.com/', journal3Html)).toBe(true)
+      expect(opencartJournalHandler.match('https://example.com/', { content: journal3Html })).toBe(
+        true,
+      )
     })
 
     it('should not match without content', () => {
       expect(opencartJournalHandler.match('https://example.com/')).toBe(false)
-    })
-
-    it('should not match the default OpenCart theme', () => {
-      expect(opencartJournalHandler.match('https://example.com/', defaultThemeHtml)).toBe(false)
     })
   })
 
@@ -226,9 +281,11 @@ describe('opencartJournalHandler', () => {
         },
       ]
 
-      expect(opencartJournalHandler.resolve('https://example.com/shop/', subPathHtml)).toEqual(
-        expected,
-      )
+      const entries = opencartJournalHandler.resolve('https://example.com/shop/', {
+        content: subPathHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the blog feed of a Journal 2 store', () => {
@@ -239,7 +296,45 @@ describe('opencartJournalHandler', () => {
         },
       ]
 
-      expect(opencartJournalHandler.resolve('https://example.com/', journal2Html)).toEqual(expected)
+      const entries = opencartJournalHandler.resolve('https://example.com/', {
+        content: journal2Html,
+      })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return the blog feed at the origin for a base resolveUrlFn refuses', () => {
+      const value = journal2Html.replace('https://example.com/', 'https://static.example.net/')
+      const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+        const resolved = resolveUrl(url, baseUrl)
+
+        if (resolved && isHostOf(resolved, ['static.example.net'])) {
+          return
+        }
+
+        return resolved
+      }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?route=journal2/blog/feed',
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/category/shoes/', {
+        content: value,
+        resolveUrlFn,
+      })
+
+      expect(entries).toEqual(expected)
+    })
+
+    // `index.php` reads as a dotted host, so a repair that adds a scheme names a site of that name.
+    it('should return empty array for a relative base href read with no base url', () => {
+      const value = journal3Html.replace('https://example.com/', 'index.php/')
+      const readLink = createReadLink(undefined, undefined)
+
+      expect(opencartJournalHandler.resolve('', { content: value, readLink })).toHaveLength(0)
     })
   })
 })

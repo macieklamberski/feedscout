@@ -1,8 +1,15 @@
-import { isString, parseJson, parseUrl, resolveUrl, stripWww } from 'trousse'
+import { anyWordMatchesAnyOf, isString, parseJson, parseResolvedUrl, stripWww } from 'trousse'
 import { hubspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog.
@@ -20,23 +27,27 @@ const blogContentTypes = ['BLOG', 'BLOG_LISTING_PAGE', 'BLOG_POST', 'BLOG_AUTHOR
 
 const feeds = withHintLabels(hubspot.feeds)
 
-const readFeedLink = (url: string, href: string | undefined) => {
-  return hubspot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+const readFeedLink = (feedUrl: string | undefined) => {
+  return hubspot.feeds.readUrl(feedUrl ?? '', { isAnyHost: true })
 }
 
 // Every blog page links its blog's feed, `{blog}/rss.xml`, which names the blog's root. A blog can
 // sit at the host root or several segments deep.
-const getBlogBase = (url: string, content: string | undefined): Array<string> | undefined => {
+const getBlogBase = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): Array<string> | undefined => {
   const link = findElement(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
-      readFeedLink(url, element.attribs.href)?.key === 'blog'
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+      readFeedLink(readLinkAttribute(element, 'href', readLink))?.key === 'blog'
     )
   })
-  const feed = readFeedLink(url, link?.attribs.href)
-  const feedUrl = parseUrl(resolveUrl(link?.attribs.href ?? '', url))
-  const pageUrl = parseUrl(url)
+  const linkUrl = readLinkAttribute(link, 'href', readLink)
+  const feed = readFeedLink(linkUrl)
+  const feedUrl = parseResolvedUrl(linkUrl)
+  const pageUrl = parseResolvedUrl(readLink('/'))
 
   if (!feed || !feedUrl || !pageUrl || stripWww(feedUrl.hostname) !== stripWww(pageUrl.hostname)) {
     return
@@ -60,8 +71,9 @@ export const getHubspotPage = (
   url: string,
   content: string | undefined,
   headers?: Headers,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): HubspotUrl | undefined => {
-  const blogBase = getBlogBase(url, content)
+  const blogBase = getBlogBase(content, readLink)
   const isBlogPage = blogContentTypes.includes(getContentType(headers) ?? '')
 
   // A page with no feed link is a site page, unless its page type names a blog.
@@ -95,10 +107,6 @@ export const getHubspotPage = (
   return { kind: 'blog', base: [page.values.blog] }
 }
 
-export const parseHubspotUrl = (url: string): HubspotUrl | undefined => {
-  return getHubspotPage(url, undefined)
-}
-
 export const isHubspotHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'HubSpot')
 }
@@ -118,8 +126,8 @@ const isNonBlogPage = (headers: Headers): boolean => {
 }
 
 export const hubspotHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { html: isHubspotHtml, headers: isHubspotHeaders })) {
       return false
     }
 
@@ -127,11 +135,11 @@ export const hubspotHandler: PlatformHandler = {
       return false
     }
 
-    return getHubspotPage(url, content, headers) !== undefined
+    return getHubspotPage(url, content, headers, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content, headers) => {
-    const parsed = getHubspotPage(url, content, headers)
+  resolve: (url, { content, headers, ...context } = {}) => {
+    const parsed = getHubspotPage(url, content, headers, getReadLink(url, context))
     const page = feeds.forSite(url)
 
     if (!parsed || !page) {

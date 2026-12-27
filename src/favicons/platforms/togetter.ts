@@ -1,11 +1,11 @@
 import { isNonEmptyString, isPlainObject } from 'trousse'
 import { togetter } from 'urlatlas'
-import { x as xFavicons } from 'urlatlas/favicons'
+import { x as xIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd } from '../../common/utils.js'
+import { getJsonLd, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // The ProfilePage avatar is the user's X avatar at 48 by 48 pixels.
-const getProfileImage = (content: string): string | undefined => {
+const getProfileImage = (content: string, readLink: ReadLinkFn): string | undefined => {
   for (const item of getJsonLd(content).flat()) {
     if (!isPlainObject(item) || item['@type'] !== 'ProfilePage') {
       continue
@@ -13,8 +13,14 @@ const getProfileImage = (content: string): string | undefined => {
 
     const entity = item.mainEntity
 
-    if (isPlainObject(entity) && isNonEmptyString(entity.image)) {
-      return xFavicons.getMainFaviconUrl(entity.image) ?? entity.image
+    if (!isPlainObject(entity) || !isNonEmptyString(entity.image)) {
+      continue
+    }
+
+    const image = readLink(entity.image)
+
+    if (image) {
+      return xIcons.getMainUrl(image) ?? image
     }
   }
 }
@@ -24,12 +30,12 @@ export const togetterHandler: PlatformHandler = {
     return togetter.pages.readUrl(url)?.key === 'user'
   },
 
-  resolve: (_url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     if (!content) {
       return []
     }
 
-    const image = getProfileImage(content)
+    const image = getProfileImage(content, getReadLink(url, context))
 
     if (!image) {
       return []

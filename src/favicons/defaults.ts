@@ -34,13 +34,11 @@ import { naverBlogEnricher, naverBlogHandler } from './platforms/naverBlog.js'
 import { nebulaEnricher, nebulaHandler } from './platforms/nebula.js'
 import { noteEnricher, noteHandler } from './platforms/note.js'
 import { observableEnricher, observableHandler } from './platforms/observable.js'
-import { odyseeEnricher, odyseeHandler } from './platforms/odysee.js'
 import { peertubeEnricher, peertubeHandler } from './platforms/peertube.js'
 import { pinterestEnricher, pinterestHandler } from './platforms/pinterest.js'
 import { pixelfedEnricher, pixelfedHandler } from './platforms/pixelfed.js'
 import { postypeEnricher, postypeHandler } from './platforms/postype.js'
 import { producthuntHandler } from './platforms/producthunt.js'
-import { redditEnricher, redditHandler } from './platforms/reddit.js'
 import { soundcloudHandler } from './platforms/soundcloud.js'
 import { sourceforgeHandler } from './platforms/sourceforge.js'
 import { sourcehutEnricher, sourcehutHandler } from './platforms/sourcehut.js'
@@ -137,13 +135,11 @@ export const defaultPlatformOptions: Omit<PlatformMethodOptions, 'baseUrl'> = {
     nebulaHandler,
     noteHandler,
     observableHandler,
-    odyseeHandler,
     peertubeHandler,
     pinterestHandler,
     pixelfedHandler,
     postypeHandler,
     producthuntHandler,
-    redditHandler,
     soundcloudHandler,
     sourceforgeHandler,
     sourcehutHandler,
@@ -175,12 +171,10 @@ export const defaultFaviconEnrichers: Array<FaviconEnricher> = [
   nebulaEnricher,
   noteEnricher,
   observableEnricher,
-  odyseeEnricher,
   peertubeEnricher,
   pinterestEnricher,
   pixelfedEnricher,
   postypeEnricher,
-  redditEnricher,
   sourcehutEnricher,
   steamEnricher,
   velogEnricher,

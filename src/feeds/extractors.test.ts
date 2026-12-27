@@ -1,7 +1,82 @@
 import { describe, expect, it } from 'bun:test'
+import { resolveUrl } from 'trousse'
 import type { DiscoverResult } from '../common/types.js'
+import { createExtractFn } from '../exports/feeds.js'
 import { defaultExtractFn } from './extractors.js'
 import type { FeedResult } from './types.js'
+
+describe('createExtractFn', () => {
+  it('should resolve the site link through the given resolveUrlFn', async () => {
+    const value = `
+      <rss version="2.0">
+        <channel>
+          <title>Test</title>
+          <link>/blog</link>
+        </channel>
+      </rss>
+    `
+    const extractFn = createExtractFn((url, baseUrl) => {
+      return resolveUrl(url, baseUrl?.replace('https://example.com/', 'https://proxy.example.org/'))
+    })
+    const result = await extractFn({
+      content: value,
+      headers: new Headers(),
+      url: 'https://example.com/feed.xml',
+    })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      title: 'Test',
+      siteUrl: 'https://proxy.example.org/blog',
+    }
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should repair the site link before the given resolveUrlFn', async () => {
+    const value = '<rss version="2.0"><channel><link>http//example.org/</link></channel></rss>'
+    const extractFn = createExtractFn(resolveUrl)
+    const result = await extractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      siteUrl: 'http://example.org/',
+    }
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should repair the site link with the given repairUrlFn', async () => {
+    const value = '<rss version="2.0"><channel><link>http//example.org/</link></channel></rss>'
+    const extractFn = createExtractFn(resolveUrl, (url) => url)
+    const result = await extractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      siteUrl: 'https://example.com/http//example.org/',
+    }
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should return a feed without a site url when the given resolveUrlFn throws', async () => {
+    const value = '<rss version="2.0"><channel><link>/blog</link></channel></rss>'
+    const extractFn = createExtractFn(() => {
+      throw new Error('Resolve URL error')
+    })
+    const result = await extractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+    }
+
+    expect(result).toEqual(expected)
+  })
+})
 
 describe('defaultExtractFn', () => {
   it('should return isValid: false when content is empty', async () => {
@@ -54,7 +129,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -79,7 +154,7 @@ describe('defaultExtractFn', () => {
       format: 'atom',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -108,7 +183,7 @@ describe('defaultExtractFn', () => {
       format: 'rdf',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -133,7 +208,7 @@ describe('defaultExtractFn', () => {
       format: 'json',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -175,7 +250,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -218,7 +293,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: largeDescription,
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -260,7 +335,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -302,7 +377,7 @@ describe('defaultExtractFn', () => {
       format: 'rss',
       title: 'Test',
       description: 'Test feed',
-      siteUrl: 'https://example.com/',
+      siteUrl: 'https://example.com',
     }
 
     expect(result).toEqual(expected)
@@ -423,6 +498,27 @@ describe('defaultExtractFn', () => {
       title: 'Test',
       description: 'Test feed',
       siteUrl: 'https://example.com/log/',
+    }
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should resolve relative siteUrl from RSS feed against its xml:base', async () => {
+    const value = `
+      <rss version="2.0" xml:base="https://example.org/blog/">
+        <channel>
+          <title>Test</title>
+          <link>home</link>
+        </channel>
+      </rss>
+    `
+    const result = await defaultExtractFn({ content: value, url: 'https://example.com/feed.xml' })
+    const expected: DiscoverResult<FeedResult> = {
+      url: 'https://example.com/feed.xml',
+      isValid: true,
+      format: 'rss',
+      title: 'Test',
+      siteUrl: 'https://example.org/blog/home',
     }
 
     expect(result).toEqual(expected)

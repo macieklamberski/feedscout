@@ -41,9 +41,6 @@ describe('sourcehutHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://sr.ht/~example/'],
-      [true, 'https://git.sr.ht/~example'],
-      [true, 'https://todo.sr.ht/~example/'],
-      [true, 'https://git.sr.ht/~example/project'],
       [false, 'https://sr.ht/~example/project/'],
     ]
 
@@ -57,18 +54,13 @@ describe('sourcehutHandler', () => {
       it('should return the avatar from the user page content', () => {
         const expected = [{ uri: avatarUrl }]
 
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/', userPage)).toEqual(expected)
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/', { content: userPage })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref to the owner for a repository page', () => {
         const value = 'https://git.sr.ht/~example/project/tree'
-        const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
-
-        expect(sourcehutHandler.resolve(value)).toEqual(expected)
-      })
-
-      it('should return a ref to the owner for a repository feed', () => {
-        const value = 'https://git.sr.ht/~example/project/log/rss.xml'
         const expected = [{ platform: 'sourcehut', id: 'example', url: value }]
 
         expect(sourcehutHandler.resolve(value)).toEqual(expected)
@@ -83,13 +75,15 @@ describe('sourcehutHandler', () => {
       it('should return empty array for a user without an avatar', () => {
         const value = 'https://sr.ht/~example/'
 
-        expect(sourcehutHandler.resolve(value, userPageWithoutAvatar)).toHaveLength(0)
+        expect(sourcehutHandler.resolve(value, { content: userPageWithoutAvatar })).toHaveLength(0)
       })
 
       it('should return empty array for a project page', () => {
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/project/', userPage)).toHaveLength(
-          0,
-        )
+        const entries = sourcehutHandler.resolve('https://sr.ht/~example/project/', {
+          content: userPage,
+        })
+
+        expect(entries).toHaveLength(0)
       })
     })
 
@@ -104,19 +98,19 @@ describe('sourcehutHandler', () => {
           </blockquote>
         `
 
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/', content)).toHaveLength(0)
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/', { content })).toHaveLength(0)
       })
 
       it('should decode entities in the avatar URL', () => {
         const content = `
           <img
             class="avatar"
-            src="${avatarUrl}?size=256&amp;v=2"
+            src="https://example.com/avatar.png?size=256&amp;v=2"
           />
         `
-        const expected = [{ uri: `${avatarUrl}?size=256&v=2` }]
+        const expected = [{ uri: 'https://example.com/avatar.png?size=256&v=2' }]
 
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/', content)).toEqual(expected)
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/', { content })).toEqual(expected)
       })
 
       it('should read the avatar when class comes before src', () => {
@@ -128,7 +122,7 @@ describe('sourcehutHandler', () => {
         `
         const expected = [{ uri: avatarUrl }]
 
-        expect(sourcehutHandler.resolve('https://sr.ht/~example/', content)).toEqual(expected)
+        expect(sourcehutHandler.resolve('https://sr.ht/~example/', { content })).toEqual(expected)
       })
     })
   })

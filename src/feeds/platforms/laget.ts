@@ -1,8 +1,9 @@
-import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { laget } from 'urlatlas'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import { createReadLink, findElement, hasMarker, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: news.
@@ -14,14 +15,16 @@ const assetTags = ['link', 'script']
 const feeds = withHintLabels(laget.feeds)
 
 // Both club templates load their stylesheets and scripts from the asset host, on an own domain too.
-export const isLagetHtml = (content: string): boolean => {
+export const isLagetHtml = (content: string, resolveUrlFn?: ResolveUrlFn): boolean => {
+  // A protocol-relative source takes its scheme from the base, and a relative one reads no asset.
+  const readLink = createReadLink('https://laget.se', resolveUrlFn)
   const asset = findElement(content, (element) => {
     if (!assetTags.includes(element.name)) {
       return false
     }
 
-    // A protocol-relative source takes its scheme from the base, and a relative one reads no asset.
-    const source = resolveUrl(element.attribs.href ?? element.attribs.src ?? '', 'https://laget.se')
+    const source =
+      readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 
     return source !== undefined && laget.pages.readUrl(source)?.key === 'asset'
   })
@@ -30,12 +33,14 @@ export const isLagetHtml = (content: string): boolean => {
 }
 
 export const lagetHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers, resolveUrlFn } = {}) => {
     if (isHostOrSubdomainOf(url, domains)) {
       return laget.pages.readUrl(url)?.key === 'team'
     }
 
-    return hasMarker(content, headers, { html: isLagetHtml }, url)
+    const markers = { html: (page: string) => isLagetHtml(page, resolveUrlFn) }
+
+    return hasMarker(content, headers, markers)
   },
 
   resolve: (url) => {

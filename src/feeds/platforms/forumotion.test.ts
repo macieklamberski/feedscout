@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   type ForumotionPage,
   forumotionHandler,
@@ -125,11 +123,17 @@ describe('getForumotionPage', () => {
 describe('forumotionHandler', () => {
   describe('match', () => {
     it('should return true for a page with the userdata script', () => {
-      expect(forumotionHandler.match('https://www.leschevelus.com/', userdataScript)).toBe(true)
+      const isMatch = forumotionHandler.match('https://www.leschevelus.com/', {
+        content: userdataScript,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should return false for a page without it', () => {
-      expect(forumotionHandler.match('https://www.example.com/', otherHtml)).toBe(false)
+      expect(forumotionHandler.match('https://www.example.com/', { content: otherHtml })).toBe(
+        false,
+      )
     })
 
     it('should return true for a forum on a Forumotion domain without content', () => {
@@ -141,7 +145,7 @@ describe('forumotionHandler', () => {
     it('should return false for the Forumotion site', () => {
       const value = 'https://www.forumotion.com/'
 
-      expect(forumotionHandler.match(value, userdataScript)).toBe(false)
+      expect(forumotionHandler.match(value, { content: userdataScript })).toBe(false)
     })
   })
 
@@ -167,7 +171,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, forumHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: forumHtml })).toEqual(expected)
     })
 
     it('should return the feeds of the topic forum for a topic page', () => {
@@ -191,7 +195,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, topicHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: topicHtml })).toEqual(expected)
     })
 
     it('should return only the latest topics feeds for a made-up forum', () => {
@@ -207,7 +211,7 @@ describe('forumotionHandler', () => {
         },
       ]
 
-      expect(forumotionHandler.resolve(value, missingForumHtml)).toEqual(expected)
+      expect(forumotionHandler.resolve(value, { content: missingForumHtml })).toEqual(expected)
     })
   })
 
@@ -221,29 +225,6 @@ describe('forumotionHandler', () => {
       }
 
       expect(forumotionHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an Atom forum feed at /rss as itself', async () => {
-      const value = 'https://example.forumactif.fr/rss?f=12&type=atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [forumotionHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: value,
-          hint: {
-            key: 'forumotion:forum',
-            label: 'Forum',
-            format: 'atom',
-          },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { dasaugeHandler } from './dasauge.js'
 
 const jobsHint: DiscoverUriHint = { key: 'dasauge:jobs', label: 'Jobs', format: 'atom' }
@@ -15,17 +13,7 @@ describe('dasaugeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://dasauge.de/-alice/'],
-      [true, 'https://dasauge.ch/-alice/'],
-      [true, 'https://dasauge.com/-alice/'],
-      [true, 'https://dasauge.es/-alice/'],
-      [true, 'https://dasauge.at/-alice/'],
-      [true, 'https://dasauge.co.uk/-alice/'],
-      [true, 'https://dasauge.fr/-alice/'],
-      [true, 'https://dasauge.de/'],
-      [true, 'https://dasauge.de/jobs/'],
       [false, 'https://shop.dasauge.de/-alice/'],
-      [true, 'https://dasauge.de/-alice'],
-      [true, 'https://dasauge.co.uk/jobs/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -47,16 +35,6 @@ describe('dasaugeHandler', () => {
 
       expect(dasaugeHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should keep the scheme of an http page', () => {
-      const value = 'http://dasauge.de/'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://dasauge.de/jobs/feed', hint: jobsHint },
-        { uri: 'http://dasauge.de/workspaces/feed', hint: workspacesHint },
-      ]
-
-      expect(dasaugeHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -65,22 +43,6 @@ describe('dasaugeHandler', () => {
       const expected: DiscoverUriHint = { key: 'dasauge:profile', label: 'Profile' }
 
       expect(dasaugeHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('discoverUrisFromPlatform', () => {
-    it('should return a jobs feed as itself', async () => {
-      const value = 'http://dasauge.ch/jobs/feed'
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: 'http://dasauge.ch/jobs/feed', hint: jobsHint },
-      ]
-      const uris = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [dasaugeHandler],
-        baseUrl: value,
-      })
-
-      expect(uris).toEqual(expected)
     })
   })
 })

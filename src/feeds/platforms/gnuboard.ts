@@ -1,8 +1,8 @@
-import { parseUrl } from 'trousse'
+import { execOn, parseResolvedUrl } from 'trousse'
 import { gnuboard } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getCookieNames, hasMarker } from '../../common/utils.js'
+import { getCookieNames, getReadLink, hasMarker, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -27,8 +27,9 @@ export const isGnuboardHeaders = (headers: Headers): boolean => {
 export const getGnuboardPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): GnuboardPage | undefined => {
-  const board = content?.match(boardVariableRegex)?.[1]
+  const board = execOn(boardVariableRegex, content)?.[1]
   const page = gnuboard.pages.readUrl(url, { isAnyHost: true })
 
   if (!page || !board) {
@@ -48,7 +49,7 @@ export const getGnuboardPage = (
   }
 
   const installUrl = installUrlRegex.exec(content ?? '')?.[1]
-  const installPath = parseUrl(installUrl, url)?.pathname
+  const installPath = parseResolvedUrl(readLink(installUrl))?.pathname
 
   if (!installPath) {
     return
@@ -64,16 +65,16 @@ export const getGnuboardPage = (
 }
 
 export const gnuboardHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isGnuboardHeaders }, url)) {
+  match: (url, { content, headers, ...context } = {}) => {
+    if (!hasMarker(content, headers, { headers: isGnuboardHeaders })) {
       return false
     }
 
-    return getGnuboardPage(url, content) !== undefined
+    return getGnuboardPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getGnuboardPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getGnuboardPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

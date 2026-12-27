@@ -1,9 +1,10 @@
 import { isNonEmptyString, parseJson } from 'trousse'
 import { nebula } from 'urlatlas'
-import { nebula as nebulaFavicons } from 'urlatlas/favicons'
+import { nebula as nebulaIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'nebula'
 
@@ -65,14 +66,14 @@ export const nebulaHandler: PlatformHandler = {
     return nebula.pages.readUrl(url)?.key === 'channel'
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const page = nebula.pages.readUrl(url)
 
     if (page?.key !== 'channel') {
       return []
     }
 
-    const avatar = getPageAvatar(content)
+    const avatar = getReadLink(url, context)(getPageAvatar(content))
 
     if (!avatar) {
       return [{ platform, id: page.values.slug, url }]
@@ -87,14 +88,15 @@ export const nebulaEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  const api = nebulaFavicons.getFaviconEntry('api', { values: { slug: ref.id } })
+  const api = nebulaIcons.getIconEntry('channel', { slug: ref.id })
 
   if (!api) {
     return []
   }
 
   const response = await context.fetchFn(api.uri)
-  const avatar = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const avatar = getResponseReadLink(response, context)(value)
 
   if (avatar) {
     return [avatar]

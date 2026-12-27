@@ -5,9 +5,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Discoverability: Discoverable without handler.
 
 export type Fc2Url =
-  | { kind: 'blog' }
-  | { kind: 'category'; category: string }
-  | { kind: 'tag'; tag: string }
+  { kind: 'blog' } | { kind: 'category'; category: string } | { kind: 'tag'; tag: string }
 
 const feeds = withHintLabels(fc2.feeds)
 

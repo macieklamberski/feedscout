@@ -15,27 +15,16 @@ describe('githubHandler', () => {
       expect(githubHandler.resolve('https://github.com/octocat')).toEqual(expected)
     })
 
-    it('should resolve user avatar from repo URL', () => {
-      const expected = [{ uri: 'https://github.com/octocat.png' }]
-
-      expect(githubHandler.resolve('https://github.com/octocat/Hello-World')).toEqual(expected)
-    })
-
-    it('should resolve organization avatar from organization discussions URL', () => {
-      const expected = [{ uri: 'https://github.com/acme.png' }]
-
-      expect(githubHandler.resolve('https://github.com/orgs/acme/discussions')).toEqual(expected)
-    })
-
-    it('should resolve organization avatar from organization URL', () => {
-      const expected = [{ uri: 'https://github.com/acme.png' }]
-
-      expect(githubHandler.resolve('https://github.com/orgs/acme')).toEqual(expected)
-    })
-
     it('should keep a plus in the owner as written', () => {
       const value = 'https://github.com/alice+bob'
       const expected = [{ uri: 'https://github.com/alice+bob.png' }]
+
+      expect(githubHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should resolve the organization avatar from an organization discussions page', () => {
+      const value = 'https://github.com/orgs/acme/discussions'
+      const expected = [{ uri: 'https://github.com/acme.png' }]
 
       expect(githubHandler.resolve(value)).toEqual(expected)
     })

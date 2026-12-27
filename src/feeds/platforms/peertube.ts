@@ -1,8 +1,14 @@
-import { includesAnyOf, parseUrl } from 'trousse'
+import { getOrigin, includesAnyOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { peertube } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: channel, channel-podcast, instance.
@@ -14,10 +20,13 @@ export const isPeertubeHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'peertube')
 }
 
-const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | undefined => {
-  const feedUrl = parseUrl(href, parsedUrl)
+const readPodcastFeedId = (
+  href: ResolvedUrl | undefined,
+  pageOrigin: string | undefined,
+): string | undefined => {
+  const feedUrl = parseResolvedUrl(href)
 
-  if (feedUrl?.origin !== parsedUrl.origin) {
+  if (!feedUrl || feedUrl.origin !== pageOrigin) {
     return
   }
 
@@ -32,31 +41,35 @@ const readPodcastFeedId = (href: string | undefined, parsedUrl: URL): string | u
 
 // The podcast feed takes only the numeric channel id, which the channel page carries in its link
 // to that feed. An instance too old to serve the feed links none.
-const getPodcastChannelId = (parsedUrl: URL, content: string | undefined): string | undefined => {
+const getPodcastChannelId = (
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
+  const pageOrigin = getOrigin(readLink('/'))
   const link = findElement(content, (element) => {
     return (
-      element.name === 'link' && readPodcastFeedId(element.attribs.href, parsedUrl) !== undefined
+      element.name === 'link' &&
+      readPodcastFeedId(readLinkAttribute(element, 'href', readLink), pageOrigin) !== undefined
     )
   })
 
-  return readPodcastFeedId(link?.attribs.href, parsedUrl)
+  return readPodcastFeedId(readLinkAttribute(link, 'href', readLink), pageOrigin)
 }
 
 export const peertubeHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
       return false
     }
 
     return peertube.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
-    const parsedUrl = parseUrl(url)
+  resolve: (url, context = {}) => {
     const page = peertube.pages.readUrl(url, { isAnyHost: true })
     const pageFeeds = feeds.forSite(url)
 
-    if (!parsedUrl || !page || !pageFeeds) {
+    if (!page || !pageFeeds) {
       return []
     }
 
@@ -65,7 +78,7 @@ export const peertubeHandler: PlatformHandler = {
     if (page.key === 'channel') {
       const params = {
         name: page.values.name,
-        channelId: getPodcastChannelId(parsedUrl, content),
+        channelId: getPodcastChannelId(context.content, getReadLink(url, context)),
       }
 
       if (!params.channelId) {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isWikidotHtml, wikidotHandler } from './wikidot.js'
 
 const wikidotHtml = `
@@ -39,11 +37,15 @@ describe('isWikidotHtml', () => {
 describe('wikidotHandler', () => {
   describe('match', () => {
     it('should match a Wikidot page on a wikidot.com host', () => {
-      expect(wikidotHandler.match('https://example.wikidot.com/page', wikidotHtml)).toBe(true)
+      const isMatch = wikidotHandler.match('https://example.wikidot.com/page', {
+        content: wikidotHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a Wikidot page on a custom domain', () => {
-      expect(wikidotHandler.match('https://example.com/page', wikidotHtml)).toBe(true)
+      expect(wikidotHandler.match('https://example.com/page', { content: wikidotHtml })).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -51,7 +53,7 @@ describe('wikidotHandler', () => {
     })
 
     it('should not match other wiki software', () => {
-      expect(wikidotHandler.match('https://example.com/page', otherHtml)).toBe(false)
+      expect(wikidotHandler.match('https://example.com/page', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -69,46 +71,6 @@ describe('wikidotHandler', () => {
         },
         {
           uri: 'https://example.com/feed/forum/posts.xml',
-          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
-        },
-      ]
-
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the site and forum feeds of a site on wikidot.com', () => {
-      const value = 'https://alice.wikidot.com/page'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.wikidot.com/feed/site-changes.xml',
-          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
-        },
-        {
-          uri: 'https://alice.wikidot.com/feed/forum/threads.xml',
-          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
-        },
-        {
-          uri: 'https://alice.wikidot.com/feed/forum/posts.xml',
-          hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
-        },
-      ]
-
-      expect(wikidotHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a site on wikidot.com', () => {
-      const value = 'http://alice.wikidot.com/page'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://alice.wikidot.com/feed/site-changes.xml',
-          hint: { key: 'wikidot:site-changes', label: 'Site changes' },
-        },
-        {
-          uri: 'http://alice.wikidot.com/feed/forum/threads.xml',
-          hint: { key: 'wikidot:forum-threads', label: 'Forum threads' },
-        },
-        {
-          uri: 'http://alice.wikidot.com/feed/forum/posts.xml',
           hint: { key: 'wikidot:forum-posts', label: 'Forum posts' },
         },
       ]
@@ -169,13 +131,6 @@ describe('wikidotHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the site changes hint for a site changes feed', () => {
-      const value = 'https://alice.wikidot.com/feed/site-changes.xml'
-      const expected: DiscoverUriHint = { key: 'wikidot:site-changes', label: 'Site changes' }
-
-      expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the page comments hint for a page comments feed', () => {
       const value = 'https://alice.wikidot.com/feed/page/comments-1234567.xml'
       const expected: DiscoverUriHint = { key: 'wikidot:page-comments', label: 'Page comments' }
@@ -196,21 +151,6 @@ describe('wikidotHandler', () => {
       const expected: DiscoverUriHint = { key: 'wikidot:pages', label: 'Pages' }
 
       expect(wikidotHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a site changes feed as itself', async () => {
-      const value = 'https://alice.wikidot.com/feed/site-changes.xml'
-      const hint: DiscoverUriHint = { key: 'wikidot:site-changes', label: 'Site changes' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [wikidotHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

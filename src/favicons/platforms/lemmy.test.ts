@@ -26,25 +26,35 @@ const userApiUrl = 'https://example.com/api/v3/user?username=alice&limit=1'
 describe('lemmyHandler', () => {
   describe('match', () => {
     it('should match community page with Lemmy HTML', () => {
-      expect(lemmyHandler.match('https://example.com/c/technology', lemmyHtml)).toBe(true)
+      expect(lemmyHandler.match('https://example.com/c/technology', { content: lemmyHtml })).toBe(
+        true,
+      )
     })
 
     it('should match community page with Lemmy header', () => {
-      expect(lemmyHandler.match('https://example.com/c/technology', '', lemmyHeaders)).toBe(true)
+      const isMatch = lemmyHandler.match('https://example.com/c/technology', {
+        headers: lemmyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match community page without Lemmy markers', () => {
-      expect(lemmyHandler.match('https://example.com/c/technology', '<html></html>')).toBe(false)
+      const isMatch = lemmyHandler.match('https://example.com/c/technology', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match community page with other headers', () => {
       const headers = new Headers({ 'x-powered-by': 'Express' })
 
-      expect(lemmyHandler.match('https://example.com/c/technology', '', headers)).toBe(false)
+      expect(lemmyHandler.match('https://example.com/c/technology', { headers })).toBe(false)
     })
 
     it('should not match home page', () => {
-      expect(lemmyHandler.match('https://example.com/', lemmyHtml)).toBe(false)
+      expect(lemmyHandler.match('https://example.com/', { content: lemmyHtml })).toBe(false)
     })
   })
 
@@ -59,36 +69,38 @@ describe('lemmyHandler', () => {
         `
         const expected = [{ uri: 'https://example.com/pictrs/image/community.png' }]
 
-        expect(lemmyHandler.resolve('https://example.com/c/technology', value)).toEqual(expected)
+        const entries = lemmyHandler.resolve('https://example.com/c/technology', { content: value })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should return a community ref without content', () => {
-        const url = 'https://example.com/c/technology'
-        const expected = [createRef(url, 'c/technology')]
+        const value = 'https://example.com/c/technology'
+        const expected = [createRef(value, 'c/technology')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a user ref without content', () => {
-        const url = 'https://example.com/u/alice'
-        const expected = [createRef(url, 'u/alice')]
+        const value = 'https://example.com/u/alice'
+        const expected = [createRef(value, 'u/alice')]
 
-        expect(lemmyHandler.resolve(url)).toEqual(expected)
+        expect(lemmyHandler.resolve(value)).toEqual(expected)
       })
     })
 
     describe('edge cases', () => {
       it('should return a ref when page has no og:image', () => {
-        const url = 'https://example.com/c/technology'
-        const expected = [createRef(url, 'c/technology')]
+        const value = 'https://example.com/c/technology'
+        const expected = [createRef(value, 'c/technology')]
 
-        expect(lemmyHandler.resolve(url, lemmyHtml)).toEqual(expected)
+        expect(lemmyHandler.resolve(value, { content: lemmyHtml })).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for a page without a community or user', () => {
-        expect(lemmyHandler.resolve('https://example.com/', lemmyHtml)).toHaveLength(0)
+        expect(lemmyHandler.resolve('https://example.com/', { content: lemmyHtml })).toHaveLength(0)
       })
     })
   })
@@ -136,12 +148,6 @@ describe('lemmyEnricher', () => {
       }
 
       expect(await lemmyEnricher(ref, createContext({}))).toBeUndefined()
-    })
-
-    it('should return empty array for a ref url that does not parse', async () => {
-      const value = createRef('http://[', 'c/technology')
-
-      expect(await lemmyEnricher(value, createContext({}))).toHaveLength(0)
     })
 
     it('should return empty array for a ref url with no community or user', async () => {

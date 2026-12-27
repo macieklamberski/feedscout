@@ -78,7 +78,9 @@ describe('bookwyrmHandler', () => {
   describe('resolve', () => {
     describe('happy paths', () => {
       it('should resolve the avatar from the profile page', () => {
-        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', profileHtml)
+        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', {
+          content: profileHtml,
+        })
         const expected = [{ uri: 'https://books.example.com/images/avatars/abc.jpeg' }]
 
         expect(result).toEqual(expected)
@@ -98,87 +100,57 @@ describe('bookwyrmHandler', () => {
         `
         const expected = [{ uri: 'https://books.example.com/images/avatars/abc.jpeg' }]
 
-        expect(bookwyrmHandler.resolve('https://books.example.com/user/reader', content)).toEqual(
-          expected,
-        )
+        const entries = bookwyrmHandler.resolve('https://books.example.com/user/reader', {
+          content,
+        })
+
+        expect(entries).toEqual(expected)
       })
 
       it('should resolve a relative avatar against the page URL', () => {
-        const result = bookwyrmHandler.resolve(
-          'https://books.example.com/user/reader',
-          relativeAvatarHtml,
-        )
+        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', {
+          content: relativeAvatarHtml,
+        })
         const expected = [{ uri: 'https://books.example.com/images/avatars/abc.jpeg' }]
 
         expect(result).toEqual(expected)
-      })
-
-      it('should return a ref for a shelf page', () => {
-        const value = 'https://books.example.com/user/reader/books/read'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value, noAvatarHtml)).toEqual(expected)
-      })
-
-      it('should return a ref for another user subpage', () => {
-        const value = 'https://books.example.com/user/reader/reviews'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value, profileHtml)).toEqual(expected)
       })
 
       it('should return a ref for a profile page without an avatar', () => {
         const value = 'https://books.example.com/user/reader'
         const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
-        expect(bookwyrmHandler.resolve(value, noAvatarHtml)).toEqual(expected)
-      })
-
-      it('should return a ref for a profile page without content', () => {
-        const value = 'https://books.example.com/user/reader'
-        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
-
-        expect(bookwyrmHandler.resolve(value)).toEqual(expected)
+        expect(bookwyrmHandler.resolve(value, { content: noAvatarHtml })).toEqual(expected)
       })
 
       it('should return a ref instead of reading an avatar on a shelf page', () => {
         const value = 'https://books.example.com/user/reader/books/read'
         const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
-        expect(bookwyrmHandler.resolve(value, profileHtml)).toEqual(expected)
+        expect(bookwyrmHandler.resolve(value, { content: profileHtml })).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return empty array for the default avatar', () => {
-        const result = bookwyrmHandler.resolve(
-          'https://books.example.com/user/reader',
-          defaultAvatarHtml,
-        )
+        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', {
+          content: defaultAvatarHtml,
+        })
 
         expect(result).toHaveLength(0)
       })
 
-      it('should return empty array for the default avatar with a hashed name', () => {
-        const value = '<img class="avatar" src="/static/images/default_avi.5f1e3c9a2b7d.jpg">'
-        const result = bookwyrmHandler.resolve('https://books.example.com/user/reader', value)
+      it('should ask the actor JSON when the avatar URL is invalid', () => {
+        const value = 'https://books.example.com/user/reader'
+        const expected = [{ platform: 'bookwyrm', id: 'reader', url: value }]
 
-        expect(result).toHaveLength(0)
-      })
-
-      it('should return empty array for an invalid avatar URL', () => {
-        const result = bookwyrmHandler.resolve(
-          'https://books.example.com/user/reader',
-          invalidAvatarHtml,
-        )
-
-        expect(result).toHaveLength(0)
+        expect(bookwyrmHandler.resolve(value, { content: invalidAvatarHtml })).toEqual(expected)
       })
 
       it('should return empty array for a page outside a user', () => {
         const value = 'https://books.example.com/about'
 
-        expect(bookwyrmHandler.resolve(value, profileHtml)).toHaveLength(0)
+        expect(bookwyrmHandler.resolve(value, { content: profileHtml })).toHaveLength(0)
       })
     })
   })
@@ -195,6 +167,19 @@ describe('bookwyrmEnricher', () => {
         icon: {
           type: 'Image',
           url: 'https://books.example.com/images/avatars/abc.jpeg',
+        },
+      }),
+    })
+    const expected = ['https://books.example.com/images/avatars/abc.jpeg']
+
+    expect(await bookwyrmEnricher(createRef(shelfUrl, 'reader'), context)).toEqual(expected)
+  })
+
+  it('should resolve a relative avatar against the actor JSON url', async () => {
+    const context = createContext({
+      [actorJsonUrl]: JSON.stringify({
+        icon: {
+          url: '/images/avatars/abc.jpeg',
         },
       }),
     })

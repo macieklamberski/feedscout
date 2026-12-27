@@ -1,50 +1,24 @@
 import { Parser } from 'htmlparser2'
-import { coerceArray, isAnyOf, isHttpUrl, isPlainObject, isString, parseUrl } from 'trousse'
-import { getJsonLd } from '../../utils.js'
+import { isPresent, parseUrl } from 'trousse'
+import { composeDiscoverHooks } from '../../discover/defaults.js'
+import type { RepairUrlFn, ResolveUrlFn } from '../../types.js'
+import { resolveBaseHref } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 
-const jsonLdUriProperties = ['url', 'mainEntityOfPage', 'sameAs']
+type HtmlLinks = { uris: Array<string>; baseHref?: string }
 
-const isUriLike = (value: unknown): value is string => {
-  return isString(value) && (isHttpUrl(value) || value.startsWith('/'))
-}
-
-const extractJsonLdUris = (
-  item: Record<string, unknown>,
-  types: Array<string>,
-  context: HtmlMethodContext,
-): void => {
-  const itemTypes = coerceArray(item['@type']).filter(isString)
-
-  if (itemTypes.some((type) => isAnyOf(type, types))) {
-    for (const property of jsonLdUriProperties) {
-      for (const value of coerceArray(item[property])) {
-        if (isUriLike(value)) {
-          context.discoveredUris.add(value)
-        }
-      }
-    }
-
-    // A DataFeed item describes the page itself as the feed.
-    if (itemTypes.some((type) => isAnyOf(type, 'DataFeed')) && context.options.baseUrl) {
-      context.discoveredUris.add(context.options.baseUrl)
-    }
-  }
-
-  if (Array.isArray(item['@graph'])) {
-    for (const nested of item['@graph']) {
-      if (isPlainObject(nested)) {
-        extractJsonLdUris(nested, types, context)
-      }
-    }
-  }
-}
-
-export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
+// The feed links of a page as written, and its <base href>.
+export const readHtmlLinks = (
+  html: string,
+  options: HtmlMethodOptions,
+  repairUrlFn?: RepairUrlFn,
+): HtmlLinks => {
   const context: HtmlMethodContext = {
     discoveredUris: new Set<string>(),
     currentAnchor: { href: '', text: '' },
+    isInsideRawText: false,
+    repairUrlFn,
     options,
   }
 
@@ -54,27 +28,49 @@ export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): 
   parser.write(html)
   parser.end()
 
-  if (options.jsonLdTypes?.length) {
-    for (const item of getJsonLd(html).flat()) {
-      if (isPlainObject(item)) {
-        extractJsonLdUris(item, options.jsonLdTypes, context)
+  return { uris: [...context.discoveredUris], baseHref: context.baseHref }
+}
+
+// The HTML method on a base url the hooks already read, with the resolve that runs the repair. The
+// repair on its own is read only when the page has no base.
+export const readHtmlUris = (
+  html: string,
+  options: HtmlMethodOptions,
+  resolveUrlFn: ResolveUrlFn,
+  repairUrlFn?: RepairUrlFn,
+): Array<string> => {
+  const { uris, baseHref } = readHtmlLinks(html, options, repairUrlFn)
+  const base = resolveBaseHref(baseHref, options.baseUrl, resolveUrlFn)
+  const resolvedUris = uris
+    .map((uri) => {
+      // With no base and no page URL a relative link has nothing to resolve against, so it stays
+      // as written. The repair comes first, since `http//example.com` is absolute only after it.
+      const repairedUri = base ? uri : repairUrlFn?.(uri)
+
+      // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells an absolute link from a relative one before the hooks read it.
+      if (!base && repairedUri && !parseUrl(repairedUri)) {
+        return uri
       }
-    }
+
+      return resolveUrlFn(uri, base)
+    })
+    .filter(isPresent)
+
+  // Two spellings the url hooks answer with one url count once.
+  return [...new Set(resolvedUris)]
+}
+
+export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
+  const hooks = composeDiscoverHooks(options)
+  const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
+  const uris = readHtmlUris(html, { ...options, baseUrl }, hooks.resolveUrl, hooks.repairUrl)
+
+  // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells a base url the hooks refused from text that names no url.
+  if (baseUrl || !parseUrl(options.baseUrl)) {
+    return uris
   }
 
-  const uris = [...context.discoveredUris]
-
-  // Resolve discovered URLs against <base href> when present (browser semantics). Without a
-  // <base>, URLs are returned as-is and resolved downstream against the page URL.
-  if (context.baseHref) {
-    let base = context.baseHref
-
-    if (options.baseUrl) {
-      base = parseUrl(context.baseHref, options.baseUrl)?.href ?? options.baseUrl
-    }
-
-    return uris.map((uri) => parseUrl(uri, base)?.href ?? uri)
-  }
-
-  return uris
+  // A caller would join a relative link to the base url the hooks refused.
+  // biome-ignore lint/plugin/noUrlHookBypass: The parse only tells an absolute link from a relative one.
+  return uris.filter((uri) => parseUrl(uri))
 }

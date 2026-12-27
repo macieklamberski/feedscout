@@ -1,3 +1,4 @@
+import { execOn } from 'trousse'
 import { soundcloud } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -6,8 +7,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 // Handler needed for: tracks.
 
 export type SoundcloudPage =
-  | { kind: 'user'; userId: string }
-  | { kind: 'playlist'; playlistId: string }
+  { kind: 'user'; userId: string } | { kind: 'playlist'; playlistId: string }
 
 export const hosts = soundcloud.hosts.exact
 
@@ -25,13 +25,13 @@ export const getSoundcloudPage = (
     return
   }
 
-  const userId = content?.match(userIdRegex)?.[1]
+  const userId = execOn(userIdRegex, content)?.[1]
 
   if (userId) {
     return { kind: 'user', userId }
   }
 
-  const playlistId = content?.match(playlistIdRegex)?.[1]
+  const playlistId = execOn(playlistIdRegex, content)?.[1]
 
   if (playlistId) {
     return { kind: 'playlist', playlistId }
@@ -43,7 +43,7 @@ export const soundcloudHandler: PlatformHandler = {
     return soundcloud.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getSoundcloudPage(url, content)
 
     if (!page) {

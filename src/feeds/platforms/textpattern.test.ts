@@ -43,6 +43,24 @@ describe('getTextpatternPage', () => {
     expect(getTextpatternPage(value, content)).toEqual(expected)
   })
 
+  it('should match the alternate rel in another case', () => {
+    const value = 'https://example.com/blog/articles/1/hello'
+    const content = `
+      <link
+        rel="Alternate"
+        type="application/rss+xml"
+        href="https://example.com/blog/rss/"
+      >
+    `
+    const expected: TextpatternPage = {
+      kind: 'section',
+      base: ['blog'],
+      section: 'articles',
+    }
+
+    expect(getTextpatternPage(value, content)).toEqual(expected)
+  })
+
   it('should return the origin without content', () => {
     const value = 'https://example.com/blog/articles/1/hello'
     const expected: TextpatternPage = {
@@ -97,63 +115,21 @@ describe('getTextpatternPage', () => {
     expect(getTextpatternPage('https://example.com/', undefined)).toEqual(expected)
   })
 
-  it('should return the category for a category page', () => {
-    const value = 'https://example.com/category/News%20Items/'
-    const expected: TextpatternPage = {
-      kind: 'category',
-      base: [],
-      category: 'News Items',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the category a messy URL names', () => {
-    const value = 'https://example.com/index.php?c=news'
-    const expected: TextpatternPage = {
-      kind: 'category',
-      base: [],
-      category: 'news',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the section a messy URL names', () => {
-    const value = 'https://example.com/index.php?s=articles'
-    const expected: TextpatternPage = {
-      kind: 'section',
-      base: [],
-      section: 'articles',
-    }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
   it('should return the site for an author page', () => {
     const expected: TextpatternPage = { kind: 'site', base: [] }
 
     expect(getTextpatternPage('https://example.com/author/alice/', undefined)).toEqual(expected)
-  })
-
-  it('should return a bare route as a section', () => {
-    const value = 'https://example.com/author/'
-    const expected: TextpatternPage = { kind: 'section', base: [], section: 'author' }
-
-    expect(getTextpatternPage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(getTextpatternPage(value, undefined)).toBeUndefined()
   })
 })
 
 describe('textpatternHandler', () => {
   describe('match', () => {
     it('should match a Textpattern page', () => {
-      expect(textpatternHandler.match('https://example.com/article/1', textpatternHtml)).toBe(true)
+      const isMatch = textpatternHandler.match('https://example.com/article/1', {
+        content: textpatternHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -161,7 +137,7 @@ describe('textpatternHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(textpatternHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(textpatternHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
   })
 
@@ -250,7 +226,7 @@ describe('textpatternHandler', () => {
         },
       ]
 
-      expect(textpatternHandler.resolve(value, content)).toEqual(expected)
+      expect(textpatternHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {

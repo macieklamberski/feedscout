@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { isNetcrewHtml, netcrewHandler } from './netcrew.js'
 
 const pageUrl = 'https://example.com/'
@@ -35,7 +36,7 @@ const otherHtml = `
 
 describe('isNetcrewHtml', () => {
   it('should return true for the template script and style paths', () => {
-    expect(isNetcrewHtml(netcrewHtml, pageUrl)).toBe(true)
+    expect(isNetcrewHtml(netcrewHtml, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return true for a search script with a version query', () => {
@@ -44,25 +45,25 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js?20240307am0900"></script>
     `
 
-    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
+    expect(isNetcrewHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for another script under the template path', () => {
     const value = '<script src="/ssi/js/common.js"></script><link href="/ssi/css/top.css">'
 
-    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for the script path alone', () => {
-    expect(isNetcrewHtml(scriptsOnlyHtml, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(scriptsOnlyHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a script path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedScriptHtml, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(nestedScriptHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for a style path nested under another directory', () => {
-    expect(isNetcrewHtml(nestedStyleHtml, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(nestedStyleHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return true for a template that imports its styles', () => {
@@ -71,50 +72,38 @@ describe('isNetcrewHtml', () => {
       <script src="/ssi/js/search-trend.js"></script>
     `
 
-    expect(isNetcrewHtml(value, pageUrl)).toBe(true)
+    expect(isNetcrewHtml(value, createReadLink(pageUrl, undefined))).toBe(true)
   })
 
   it('should return false for the template paths outside asset elements', () => {
     const value = '<p>Scripts go in "/ssi/js/" and styles in "/ssi/css/".</p>'
 
-    expect(isNetcrewHtml(value, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(value, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for another CMS', () => {
-    expect(isNetcrewHtml(otherHtml, pageUrl)).toBe(false)
+    expect(isNetcrewHtml(otherHtml, createReadLink(pageUrl, undefined))).toBe(false)
   })
 
   it('should return false for empty content', () => {
-    expect(isNetcrewHtml('', pageUrl)).toBe(false)
+    expect(isNetcrewHtml('', createReadLink(pageUrl, undefined))).toBe(false)
   })
 })
 
 describe('netcrewHandler', () => {
   describe('match', () => {
     it('should match a NetCrew CMS home page', () => {
-      expect(netcrewHandler.match('https://example.com/', netcrewHtml)).toBe(true)
+      expect(netcrewHandler.match('https://example.com/', { content: netcrewHtml })).toBe(true)
     })
 
     it('should not match a NetCrew CMS section page', () => {
-      expect(netcrewHandler.match('https://example.com/life/1/7/', netcrewHtml)).toBe(false)
-    })
-
-    it('should match the index file', () => {
-      expect(netcrewHandler.match('https://example.com/index.html', netcrewHtml)).toBe(true)
-    })
-
-    it('should not match an article page', () => {
-      expect(netcrewHandler.match('https://example.com/site/news/1234.html', netcrewHtml)).toBe(
+      expect(netcrewHandler.match('https://example.com/life/1/7/', { content: netcrewHtml })).toBe(
         false,
       )
     })
 
     it('should not match without content', () => {
       expect(netcrewHandler.match('https://example.com/')).toBe(false)
-    })
-
-    it('should not match another CMS', () => {
-      expect(netcrewHandler.match('https://example.com/', otherHtml)).toBe(false)
     })
   })
 

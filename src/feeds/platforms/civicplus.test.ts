@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import { civicplusHandler, isCivicplusHeaders, isCivicplusHtml } from './civicplus.js'
 
 const layoutScript = `
@@ -59,18 +60,20 @@ const otherHtml = `
 const civicplusHeaders = new Headers({ 'set-cookie': 'CP_IsMobile=false; path=/' })
 
 describe('isCivicplusHtml', () => {
+  const readLink = createReadLink('https://www.example.gov/', undefined)
+
   it('should return true for the layout scripts', () => {
-    expect(isCivicplusHtml(newsFlashHtml)).toBe(true)
+    expect(isCivicplusHtml(newsFlashHtml, readLink)).toBe(true)
   })
 
   it('should return false for other markup', () => {
-    expect(isCivicplusHtml(otherHtml)).toBe(false)
+    expect(isCivicplusHtml(otherHtml, readLink)).toBe(false)
   })
 
   it('should return false for the script path quoted in text', () => {
     const value = '<code>/Areas/Layout/Assets/Scripts/Search.js</code>'
 
-    expect(isCivicplusHtml(value)).toBe(false)
+    expect(isCivicplusHtml(value, readLink)).toBe(false)
   })
 })
 
@@ -89,29 +92,39 @@ describe('isCivicplusHeaders', () => {
 describe('civicplusHandler', () => {
   describe('match', () => {
     it('should match a module page', () => {
-      expect(civicplusHandler.match('https://example.com/CivicAlerts.aspx', newsFlashHtml)).toBe(
-        true,
-      )
+      const isMatch = civicplusHandler.match('https://example.com/CivicAlerts.aspx', {
+        content: newsFlashHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a module page by the cookie', () => {
       const value = 'https://example.com/CivicAlerts.aspx'
 
-      expect(civicplusHandler.match(value, otherHtml, civicplusHeaders)).toBe(true)
-    })
-
-    it('should match the home page', () => {
-      expect(civicplusHandler.match('https://example.com/', homeHtml)).toBe(true)
-    })
-
-    it('should match a module without a feed', () => {
-      expect(civicplusHandler.match('https://example.com/QuickLinks.aspx', quickLinksHtml)).toBe(
+      expect(civicplusHandler.match(value, { content: otherHtml, headers: civicplusHeaders })).toBe(
         true,
       )
     })
 
+    it('should match the home page', () => {
+      expect(civicplusHandler.match('https://example.com/', { content: homeHtml })).toBe(true)
+    })
+
+    it('should match a module without a feed', () => {
+      const isMatch = civicplusHandler.match('https://example.com/QuickLinks.aspx', {
+        content: quickLinksHtml,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
     it('should not match other software', () => {
-      expect(civicplusHandler.match('https://example.com/CivicAlerts.aspx', otherHtml)).toBe(false)
+      const isMatch = civicplusHandler.match('https://example.com/CivicAlerts.aspx', {
+        content: otherHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -124,9 +137,11 @@ describe('civicplusHandler', () => {
         },
       ]
 
-      expect(civicplusHandler.resolve('https://example.com/m/newsflash', newsFlashHtml)).toEqual(
-        expected,
-      )
+      const entries = civicplusHandler.resolve('https://example.com/m/newsflash', {
+        content: newsFlashHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the jobs feed', () => {
@@ -137,7 +152,11 @@ describe('civicplusHandler', () => {
         },
       ]
 
-      expect(civicplusHandler.resolve('https://example.com/Jobs.aspx', jobsHtml)).toEqual(expected)
+      const entries = civicplusHandler.resolve('https://example.com/Jobs.aspx', {
+        content: jobsHtml,
+      })
+
+      expect(entries).toEqual(expected)
     })
 
     it('should return the pages feed for the home page', () => {
@@ -148,7 +167,9 @@ describe('civicplusHandler', () => {
         },
       ]
 
-      expect(civicplusHandler.resolve('https://example.com/', homeHtml)).toEqual(expected)
+      expect(civicplusHandler.resolve('https://example.com/', { content: homeHtml })).toEqual(
+        expected,
+      )
     })
 
     it('should return the pages feed for a module without a feed', () => {
@@ -160,7 +181,7 @@ describe('civicplusHandler', () => {
         },
       ]
 
-      expect(civicplusHandler.resolve(value, quickLinksHtml)).toEqual(expected)
+      expect(civicplusHandler.resolve(value, { content: quickLinksHtml })).toEqual(expected)
     })
   })
 })

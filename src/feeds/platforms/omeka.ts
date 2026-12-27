@@ -1,46 +1,45 @@
-import { isAnyOf, isHostOf, parseUrl, resolveUrl } from 'trousse'
+import { isAnyOf, isHostOf, parseUrl } from 'trousse'
 import { omeka } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, type Element, findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  type Element,
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
 export type OmekaPage =
-  | { kind: 'browse'; base: Array<string>; query: string }
+  | { kind: 'browse'; base: Array<string>; query: OmekaBrowseQuery }
   | { kind: 'item'; base: Array<string>; id: string }
   | { kind: 'tag'; base: Array<string>; tag: string }
   | { kind: 'page'; base: Array<string> }
 
-// Omeka drops these from the browse query when it prints the page's feed links.
-const excludedQueryParams = ['page', 'submit_search', 'output']
+type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
+type OmekaBrowseQuery = NonNullable<Extract<OmekaUrlPage, { key: 'browse' }>['values']['query']>
 
 const feeds = withHintLabels(omeka.feeds)
 
-const getBrowseQuery = (searchParams: URLSearchParams): string => {
-  const queryParams = new URLSearchParams()
-
-  for (const [name, value] of searchParams) {
-    if (!isAnyOf(name, excludedQueryParams)) {
-      queryParams.append(name, value)
-    }
-  }
-
-  return queryParams.toString()
-}
-
-type OmekaUrlPage = NonNullable<ReturnType<typeof omeka.pages.readUrl>>
-
 // Omeka Classic serves plugin views and core scripts from under the install root, as in
 // `/biblioteca/plugins/ExhibitBuilder/views/public/css/exhibits.css`.
-const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | undefined => {
-  const href = element.name === 'script' ? element.attribs.src : element.attribs.href
-
-  if (!isAnyOf(element.name, ['link', 'script']) || !href) {
+const readAsset = (element: Element, readLink: ReadLinkFn): OmekaUrlPage | undefined => {
+  if (!isAnyOf(element.name, ['link', 'script'])) {
     return
   }
 
-  const asset = omeka.pages.readUrl(resolveUrl(href, url) ?? '', { isAnyHost: true })
+  const href = readLinkAttribute(element, element.name === 'script' ? 'src' : 'href', readLink)
+
+  if (!href) {
+    return
+  }
+
+  const asset = omeka.pages.readUrl(href, { isAnyHost: true })
 
   if (asset?.key !== 'asset') {
     return
@@ -49,26 +48,34 @@ const readAsset = (element: Element, url: string | undefined): OmekaUrlPage | un
   return asset
 }
 
-const findAsset = (
-  content: string | undefined,
-  url: string | undefined,
-): OmekaUrlPage | undefined => {
-  const element = findElement(content, (element) => readAsset(element, url) !== undefined)
+const findAsset = (content: string | undefined, readLink: ReadLinkFn): OmekaUrlPage | undefined => {
+  if (!hasRowText(content, readLink, omeka.pages, 'asset')) {
+    return
+  }
+
+  const element = findElement(content, (element) => {
+    return readAsset(element, readLink) !== undefined
+  })
 
   if (!element) {
     return
   }
 
-  return readAsset(element, url)
+  return readAsset(element, readLink)
 }
 
-export const isOmekaHtml = (content: string, url?: string): boolean => {
-  return findAsset(content, url) !== undefined
+export const isOmekaHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  return findAsset(content, readLink) !== undefined
 }
 
-export const getOmekaPage = (url: string, content: string | undefined): OmekaPage | undefined => {
+export const getOmekaPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): OmekaPage | undefined => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
   const parsedUrl = parseUrl(url)
-  const asset = findAsset(content, url)
+  const asset = findAsset(content, readLink)
 
   if (!parsedUrl || !asset || !isHostOf(parsedUrl, asset.values.host)) {
     return
@@ -92,26 +99,28 @@ export const getOmekaPage = (url: string, content: string | undefined): OmekaPag
     return { kind: 'tag', base, tag: page.values.tag }
   }
 
-  const query = getBrowseQuery(parsedUrl.searchParams)
-
-  if (page.key !== 'browse' || !query) {
+  if (page.key !== 'browse' || !page.values.query) {
     return { kind: 'page', base }
   }
 
-  return { kind: 'browse', base, query }
+  return { kind: 'browse', base, query: page.values.query }
 }
 
 export const omekaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isOmekaHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isOmekaHtml }, getReadLink(url, context))) {
       return false
     }
 
-    return getOmekaPage(url, content) !== undefined
+    return getOmekaPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getOmekaPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getOmekaPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {
@@ -120,17 +129,14 @@ export const omekaHandler: PlatformHandler = {
 
     const { base } = page
 
-    const browseUrl = omeka.pages.forSite(url)?.buildUrl('browse', { base })
-
-    if (page.kind === 'browse' && browseUrl) {
-      const rssUrl = `${browseUrl}?${page.query}&output=rss2`
-      // The table reads every browse URL, as the items feed or, with a filter, the filtered one.
-      const feedKey = omeka.feeds.readUrl(rssUrl, { isAnyHost: true, base })?.key ?? 'items'
-      const key = `omeka:${feedKey}`
+    if (page.kind === 'browse') {
+      const values = { base, query: page.query }
 
       return [
-        { uri: rssUrl, hint: composeHint(key, 'rss') },
-        { uri: `${browseUrl}?${page.query}&output=atom`, hint: composeHint(key, 'atom') },
+        pageFeeds.getFeedEntry('filtered-items', { values, format: 'rss' }) ??
+          pageFeeds.getFeedEntry('items', { values, format: 'rss' }),
+        pageFeeds.getFeedEntry('filtered-items', { values, format: 'atom' }) ??
+          pageFeeds.getFeedEntry('items', { values, format: 'atom' }),
       ]
     }
 

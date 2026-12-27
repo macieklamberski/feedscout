@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl } from 'trousse'
 import type {
   DiscoverErrorContext,
-  DiscoverResolveUrlFn,
   FetchFn,
   FetchFnOptions,
+  MatchUrlFn,
+  ResolveUrlFn,
 } from '../../common/types.js'
 import { discoverHubs } from './index.js'
 
@@ -13,7 +15,6 @@ const createMockFetch = (body: string, headers: Record<string, string> = {}): Fe
     body,
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
@@ -187,7 +188,7 @@ describe('discoverHubs', () => {
     it('should report a throwing resolveUrlFn', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const html = '<link rel="hub" href="http://[malformed">'
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
 
@@ -210,9 +211,21 @@ describe('discoverHubs', () => {
   })
 
   describe('resolveUrlFn option', () => {
-    it('should keep the hub URL as discovered when resolveUrlFn throws', async () => {
+    it('should drop an empty hub link in headers', async () => {
+      const headers = new Headers({
+        link: '<>; rel="hub", <https://example.com/feed.xml>; rel="self"',
+      })
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers },
+        { methods: ['headers'] },
+      )
+
+      expect(value).toHaveLength(0)
+    })
+
+    it('should drop a malformed hub URL when resolveUrlFn throws', async () => {
       const html = '<link rel="hub" href="http://[malformed">'
-      const throwingResolveUrlFn: DiscoverResolveUrlFn = (url, baseUrl) => {
+      const throwingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
         return new URL(url, baseUrl).href
       }
       const value = await discoverHubs(
@@ -222,20 +235,14 @@ describe('discoverHubs', () => {
           resolveUrlFn: throwingResolveUrlFn,
         },
       )
-      const expected = [
-        {
-          hub: 'http://[malformed',
-          topic: 'https://example.com/',
-        },
-      ]
 
-      expect(value).toEqual(expected)
+      expect(value).toHaveLength(0)
     })
 
     it('should use custom resolveUrlFn for HTML hubs', async () => {
       const html = '<link rel="hub" href="/hub">'
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
-        return `https://custom.example.com${url}`
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
+        return url.startsWith('/') ? `https://custom.example.com${url}` : url
       }
       const value = await discoverHubs(
         { url: 'https://example.com/', content: html },
@@ -258,8 +265,8 @@ describe('discoverHubs', () => {
       const headers = new Headers({
         link: '</hub>; rel="hub"',
       })
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
-        return `https://custom.example.com${url}`
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
+        return url.startsWith('/') ? `https://custom.example.com${url}` : url
       }
       const value = await discoverHubs(
         { url: 'https://example.com/', headers },
@@ -281,7 +288,7 @@ describe('discoverHubs', () => {
     it('should use custom resolveUrlFn for self URLs', async () => {
       const html =
         '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="/feed.xml">'
-      const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+      const customResolveUrlFn: ResolveUrlFn = (url) => {
         if (url.startsWith('/')) {
           return `https://normalized.example.com${url}`
         }
@@ -305,7 +312,107 @@ describe('discoverHubs', () => {
     })
   })
 
+  describe('matchUrlFn option', () => {
+    it('should return two spellings of one hub once', async () => {
+      const headers = new Headers({
+        link: '<http://hub.example.com/>; rel="hub"',
+      })
+      const html = '<link rel="hub" href="https://hub.example.com/">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripScheme: true })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'http://hub.example.com/',
+          topic: 'https://example.com/',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return one hub announced for two spellings of its topic once', async () => {
+      const headers = new Headers({
+        link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed.xml?utm_source=rss>; rel="self"',
+      })
+      const html =
+        '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed.xml">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripQueryParams: ['utm_source'] })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'https://hub.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should report every throw of matchUrlFn and keep the hub once', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const headers = new Headers({
+        link: '<https://hub.example.com/>; rel="hub"',
+      })
+      const html = '<link rel="hub" href="https://hub.example.com/">'
+      const value = await discoverHubs(
+        { url: 'https://example.com/', headers, content: html },
+        {
+          matchUrlFn: () => {
+            throw new Error('Broken matchUrlFn')
+          },
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected = [
+        {
+          hub: 'https://hub.example.com/',
+          topic: 'https://example.com/',
+        },
+      ]
+      const expectedContexts: Array<DiscoverErrorContext> = [
+        { phase: 'platformHandler', url: 'https://hub.example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
+        { phase: 'platformHandler', url: 'https://hub.example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
+      ]
+
+      expect(value).toEqual(expected)
+      expect(contexts).toEqual(expectedContexts)
+    })
+  })
+
   describe('input normalization', () => {
+    it('should read an input object URL as the caller repairUrlFn gives it', async () => {
+      const value = {
+        url: 'https://old.example.com/feed',
+        content: '<link rel="hub" href="/hub"><link rel="self" href="/feed">',
+      }
+      const expected = [
+        {
+          hub: 'https://example.com/hub',
+          topic: 'https://example.com/feed',
+        },
+      ]
+      const hubs = await discoverHubs(value, {
+        methods: ['html'],
+        repairUrlFn: (url) => url.replace('old.example.com', 'example.com'),
+      })
+
+      expect(hubs).toEqual(expected)
+    })
+
     it('should work with input object containing headers', async () => {
       const headers = new Headers({
         link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed.xml>; rel="self"',

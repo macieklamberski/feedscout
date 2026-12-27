@@ -1,8 +1,17 @@
-import { resolveUrl } from 'trousse'
 import { edlio } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  type Element,
+  findElement,
+  findScriptUrl,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: news-category.
@@ -12,33 +21,37 @@ const feeds = withHintLabels(edlio.feeds)
 
 export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
 
-export const isEdlioHtml = (content: string, url?: string): boolean => {
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
-      return false
-    }
+export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, edlio.pages, 'asset')) {
+    return false
+  }
 
-    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
-
-    return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return edlio.pages.readUrl(url, { isAnyHost: true })?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
-const readFeedUrl = (href: string | undefined, url: string) => {
-  return edlio.feeds.readUrl(resolveUrl(href ?? '', url) ?? '', { isAnyHost: true })
+const readFeedLink = (element: Element | undefined, readLink: ReadLinkFn) => {
+  return edlio.feeds.readUrl(readLinkAttribute(element, 'href', readLink) ?? '', {
+    isAnyHost: true,
+  })
 }
 
 // The news page links its category's feed, which serves only that category's news, so the
 // category id is read from that link. A made-up `categoryid` answers 200 with an HTML page.
 // A class page links its assignment feed by an anchor only, and the id is taken from the page url
 // only when the page links that class's feed.
-const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
+const getEdlioPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): EdlioPage => {
   const classLink = findElement(content, (element) => {
-    return element.name === 'a' && readFeedUrl(element.attribs.href, url)?.key === 'assignments'
+    return element.name === 'a' && readFeedLink(element, readLink)?.key === 'assignments'
   })
-  const classFeed = readFeedUrl(classLink?.attribs.href, url)
+  const classFeed = readFeedLink(classLink, readLink)
   const classPage = edlio.pages.readUrl(url, { isAnyHost: true })
 
   if (
@@ -50,11 +63,9 @@ const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
   }
 
   const newsLink = findElement(content, (element) => {
-    return (
-      element.name === 'link' && readFeedUrl(element.attribs.href, url)?.key === 'news-category'
-    )
+    return element.name === 'link' && readFeedLink(element, readLink)?.key === 'news-category'
   })
-  const newsFeed = readFeedUrl(newsLink?.attribs.href, url)
+  const newsFeed = readFeedLink(newsLink, readLink)
 
   if (newsFeed?.key !== 'news-category') {
     return { kind: 'site' }
@@ -64,12 +75,12 @@ const getEdlioPage = (url: string, content: string | undefined): EdlioPage => {
 }
 
 export const edlioHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isEdlioHtml }, url)
+  match: (url, { content, headers, ...context } = {}) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, content) => {
-    const page = getEdlioPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getEdlioPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {

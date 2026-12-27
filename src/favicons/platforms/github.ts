@@ -1,5 +1,5 @@
 import { github } from 'urlatlas'
-import { github as githubFavicons } from 'urlatlas/favicons'
+import { github as githubIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export const githubHandler: PlatformHandler = {
@@ -10,10 +10,10 @@ export const githubHandler: PlatformHandler = {
   resolve: (url) => {
     // An organization discussions page names the organization, every other page its owner.
     const page = github.pages.readUrl(url)
-    const uri = githubFavicons.getFaviconUrl('icon', {
-      values: page?.values,
-      rawValues: page?.rawValues,
-    })
+    const options = { rawValues: page?.rawValues }
+    const uri =
+      githubIcons.buildUrl('user', page?.values, options) ??
+      githubIcons.buildUrl('discussions', page?.values, options)
 
     if (!uri) {
       return []

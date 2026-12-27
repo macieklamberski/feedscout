@@ -1,14 +1,20 @@
-import { getOrigin, resolveUrl } from 'trousse'
+import { getOrigin } from 'trousse'
 import { typecho } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
+  defaultReadLink,
   type Element,
   findElement,
+  getReadLink,
   hasMarker,
   hasMetaContent,
+  hasRowText,
   isRootOfPage,
+  type ReadLinkFn,
+  readLinkAttribute,
+  readPageUrl,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -25,8 +31,8 @@ const feeds = withHintLabels(typecho.feeds)
 type TypechoFeedKey = Parameters<typeof feeds.getFeedSpellings>[0]
 type TypechoSiteFeeds = NonNullable<ReturnType<typeof feeds.forSite>>
 
-const getAssetUrl = (element: Element, url: string | undefined): string | undefined => {
-  return resolveUrl(element.attribs.href ?? element.attribs.src ?? '', url)
+const getAssetUrl = (element: Element, readLink: ReadLinkFn): string | undefined => {
+  return readLinkAttribute(element, 'href', readLink) ?? readLinkAttribute(element, 'src', readLink)
 }
 
 const isAssetUrl = (assetUrl: string | undefined): boolean => {
@@ -35,22 +41,27 @@ const isAssetUrl = (assetUrl: string | undefined): boolean => {
 
 // Typecho serves theme and plugin assets under the site root, as in
 // `https://example.com/blog/usr/themes/default/style.css`, so the asset names the root.
-const findAsset = (content: string | undefined, url: string | undefined): Element | undefined => {
+const findAsset = (content: string | undefined, readLink: ReadLinkFn): Element | undefined => {
+  if (!hasRowText(content, readLink, typecho.pages, 'asset')) {
+    return
+  }
+
   return findElement(content, (element) => {
-    return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, url))
+    return assetTags.includes(element.name) && isAssetUrl(getAssetUrl(element, readLink))
   })
 }
 
-export const isTypechoHtml = (content: string, url?: string): boolean => {
-  return findAsset(content, url) !== undefined
+export const isTypechoHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  return findAsset(content, readLink) !== undefined
 }
 
 export const getTypechoPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TypechoPage | undefined => {
-  const asset = findAsset(content, url)
-  const assetUrl = asset ? getAssetUrl(asset, url) : undefined
+  const asset = findAsset(content, readLink)
+  const assetUrl = asset ? getAssetUrl(asset, readLink) : undefined
   const assetMatch = typecho.pages.readUrl(assetUrl ?? '', { isAnyHost: true })
 
   if (!content || assetMatch?.key !== 'asset') {
@@ -64,7 +75,7 @@ export const getTypechoPage = (
   // the page as Typecho.
   if (
     !hasMetaContent(content, 'generator', 'Typecho') &&
-    !isRootOfPage(getOrigin(assetUrl) ?? '', url)
+    !isRootOfPage(getOrigin(assetUrl) ?? '', readPageUrl(url, readLink) ?? '')
   ) {
     return
   }
@@ -92,16 +103,20 @@ const getFeedEntries = (
 }
 
 export const typechoHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isTypechoHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isTypechoHtml }, getReadLink(url, context))) {
       return false
     }
 
-    return getTypechoPage(url, content) !== undefined
+    return getTypechoPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getTypechoPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getTypechoPage(url, content, getReadLink(url, context))
     const siteFeeds = feeds.forSite(url)
 
     if (!page || !siteFeeds) {

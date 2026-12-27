@@ -1,8 +1,13 @@
-import { isPresent, resolveUrl } from 'trousse'
+import { isPresent } from 'trousse'
 import { bubblelife } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElements } from '../../common/utils.js'
+import {
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: library, news-alerts, posts.
@@ -18,6 +23,7 @@ const feeds = withHintLabels(bubblelife.feeds)
 export const getBubblelifePage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): BubblelifePage | undefined => {
   const page = bubblelife.pages.readUrl(url)
 
@@ -27,7 +33,7 @@ export const getBubblelifePage = (
 
   const kind = page.key === 'community' ? 'community' : 'library'
   const anchorUrls = findElements(content, (element) => element.name === 'a')
-    .map((anchor) => resolveUrl(anchor.attribs.href ?? '', url))
+    .map((anchor) => readLinkAttribute(anchor, 'href', readLink))
     .filter(isPresent)
 
   // The rssinfo page links the feeds themselves, its "All Posts" feed first and its "Flash News
@@ -76,8 +82,8 @@ export const bubblelifeHandler: PlatformHandler = {
     return bubblelife.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getBubblelifePage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getBubblelifePage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

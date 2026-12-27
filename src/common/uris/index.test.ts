@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { trimArray } from 'trousse'
+import { normalizeUrl, trimArray } from 'trousse'
 import type { DiscoverUriHint, FetchFn } from '../types.js'
 import { discoverUris } from './index.js'
-import type { PlatformHandler } from './platform/types.js'
 
 // A root `.xml` path is a user's feed, as on Plurk.
 const userFeedRegex = /^https:\/\/example\.com\/[^/]+\.xml$/
@@ -299,7 +298,6 @@ describe('discoverUris', () => {
         body: '',
         headers: new Headers(),
         status: 200,
-        statusText: 'OK',
       })
     }
 
@@ -313,7 +311,14 @@ describe('discoverUris', () => {
             handlers: [
               {
                 match: () => true,
-                resolve: (_url, resolveContent, resolveHeaders, resolveFetchFn) => {
+                resolve: (
+                  _url,
+                  {
+                    content: resolveContent,
+                    headers: resolveHeaders,
+                    fetchFn: resolveFetchFn,
+                  } = {},
+                ) => {
                   received = {
                     content: resolveContent,
                     headers: resolveHeaders,
@@ -332,7 +337,7 @@ describe('discoverUris', () => {
     const expected = {
       content,
       headers,
-      fetchFn,
+      fetchFn: expect.any(Function),
     }
 
     expect(received).toEqual(expected)
@@ -368,6 +373,29 @@ describe('discoverUris', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should drop a guess a handler claims as matchUrlFn gives it', async () => {
+      const value = await discoverUris({
+        platform: {
+          options: {
+            baseUrl: 'https://example.com/alice',
+            handlers: [{ match: () => false, resolve: () => [], getFeedHint }],
+            matchUrlFn: (url: string) => normalizeUrl(url, { stripTrailingSlash: true }),
+          },
+        },
+        guess: {
+          options: {
+            baseUrl: 'https://example.com',
+            uris: ['/feed.xml/', '/rss'],
+          },
+        },
+      })
+      const expected = {
+        guess: [{ uri: 'https://example.com/rss' }],
+      }
+
+      expect(value).toEqual(expected)
+    })
+
     it('should keep a guess the platform method emitted', async () => {
       const value = await discoverUris({
         platform: {
@@ -397,6 +425,36 @@ describe('discoverUris', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should keep a guess the platform method emitted as matchUrlFn gives it', async () => {
+      const value = await discoverUris({
+        platform: {
+          options: {
+            baseUrl: 'https://example.com/feed',
+            handlers: [
+              {
+                match: () => true,
+                resolve: () => [{ uri: 'https://example.com/feed.xml' }],
+                getFeedHint,
+              },
+            ],
+            matchUrlFn: (url: string) => normalizeUrl(url, { stripTrailingSlash: true }),
+          },
+        },
+        guess: {
+          options: {
+            baseUrl: 'https://example.com',
+            uris: ['/feed.xml/', '/rss.xml'],
+          },
+        },
+      })
+      const expected = {
+        platform: [{ uri: 'https://example.com/feed.xml' }],
+        guess: [{ uri: 'https://example.com/feed.xml/' }],
+      }
+
+      expect(value).toEqual(expected)
+    })
+
     it('should drop claimed guesses when the matched handler resolves nothing', async () => {
       const value = await discoverUris({
         platform: {
@@ -413,31 +471,6 @@ describe('discoverUris', () => {
         },
       })
       const expected = { guess: [{ uri: 'https://example.com/feed' }] }
-
-      expect(value).toEqual(expected)
-    })
-
-    it('should keep a guess matching the deprecated guessExclusionRegex', async () => {
-      const handler: PlatformHandler = {
-        match: () => true,
-        resolve: () => [],
-        guessExclusionRegex: userFeedRegex,
-      }
-      const value = await discoverUris({
-        platform: {
-          options: {
-            baseUrl: 'https://example.com',
-            handlers: [handler],
-          },
-        },
-        guess: {
-          options: {
-            baseUrl: 'https://example.com',
-            uris: ['/feed.xml'],
-          },
-        },
-      })
-      const expected = { guess: [{ uri: 'https://example.com/feed.xml' }] }
 
       expect(value).toEqual(expected)
     })

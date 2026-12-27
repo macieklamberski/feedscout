@@ -43,7 +43,8 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
     return { kind: 'namespace', namespace: page.values.namespace }
   }
 
-  if (page.key === 'platform') {
+  // A key with neither a namespace nor a project, such as `platform`, names no page with feeds.
+  if (page.key !== 'project' && page.key !== 'branch') {
     return
   }
 
@@ -59,7 +60,7 @@ export const parseGitlabUrl = (url: string): GitlabUrl | undefined => {
 }
 
 export const gitlabHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!parseGitlabUrl(url)) {
       return false
     }
@@ -71,7 +72,7 @@ export const gitlabHandler: PlatformHandler = {
       return ownPage.key !== 'platform'
     }
 
-    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders }, url)
+    return hasMarker(content, headers, { html: isGitlabHtml, headers: isGitlabHeaders })
   },
 
   resolve: (url) => {

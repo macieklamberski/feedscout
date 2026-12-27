@@ -6,13 +6,14 @@ import {
   flashExtensions,
   fontExtensions,
   installerExtensions,
+  isObject,
   subtitleExtensions,
   videoExtensions,
 } from 'trousse'
 import {
+  composeMethodHooks,
   defaultFetchFn,
   defaultResolveSiteUrlFn,
-  defaultResolveUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
 import type { DiscoverEnrichFn, DiscoverInput, DiscoverResult } from '../common/types.js'
@@ -23,7 +24,7 @@ import {
   defaultHtmlOptions,
   defaultPlatformOptions,
 } from './defaults.js'
-import { createEnrichFaviconFn } from './enrich.js'
+import { createRunEnrichFaviconFn } from './enrich.js'
 import { defaultExtractFn } from './extractors.js'
 import type { DiscoverFaviconsOptions, FaviconResult } from './types.js'
 
@@ -48,6 +49,14 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
 ): Promise<Array<DiscoverResult<TValid>>> => {
   const { enrichFn, ...discoverOptions } = options
   const fetchFn = options.fetchFn ?? defaultFetchFn
+  const methods = options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess']
+  // The enrichers belong to the Platform method, so the hooks set on it reach them too.
+  const platformOptions = Array.isArray(methods) ? undefined : methods.platform
+  const { repairUrl, unrepaired } = composeMethodHooks(
+    options,
+    isObject(platformOptions) ? platformOptions : {},
+  )
+  const answeredUrls: Array<string> = []
 
   // The built-in enrichers run with discovery's own fetch unless the consumer turns them off.
   const getEnrichFn = (): DiscoverEnrichFn | undefined => {
@@ -55,23 +64,33 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       return
     }
 
-    return enrichFn ?? createEnrichFaviconFn({ fetchFn })
+    // The composed hooks report a throw to onError, which the enrich function does not take.
+    return (
+      enrichFn ??
+      createRunEnrichFaviconFn(
+        { fetchFn, repairUrlFn: repairUrl, resolveUrlFn: unrepaired.resolveUrl },
+        answeredUrls,
+      )
+    )
   }
 
   return discover<TValid>(
     input,
     {
       ...discoverOptions,
-      methods: options.methods ?? ['platform', 'feed', 'html', 'headers', 'guess'],
+      methods,
       fetchFn,
+      answeredUrls,
       extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: options.resolveUrlFn ?? defaultResolveUrlFn,
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,
       acceptHeader,
     },
     {
-      platform: { ...defaultPlatformOptions, enrichFn: getEnrichFn() },
+      platform: {
+        ...defaultPlatformOptions,
+        enrichFn: getEnrichFn(),
+      },
       feed: defaultFeedOptions,
       html: defaultHtmlOptions,
       headers: defaultHeadersOptions,

@@ -1,8 +1,16 @@
-import { getAnyOf, includesAnyOf, resolveUrl } from 'trousse'
+import { anyWordMatchesAnyOf, getAnyOf, includesAnyOf } from 'trousse'
 import { lemmy } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasClass, hasMarker, hasMetaContent } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasClass,
+  hasMarker,
+  hasMetaContent,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: community, local, user.
@@ -16,28 +24,6 @@ export type LemmyUrl =
   | ({ kind: 'home' } & LemmyQuery)
 
 export type LemmyPage = LemmyUrl
-
-const validSorts = [
-  'Active',
-  'Hot',
-  'New',
-  'Old',
-  'TopHour',
-  'TopSixHour',
-  'TopTwelveHour',
-  'TopDay',
-  'TopWeek',
-  'TopMonth',
-  'TopThreeMonths',
-  'TopSixMonths',
-  'TopNineMonths',
-  'TopYear',
-  'TopAll',
-  'Controversial',
-  'Scaled',
-  'MostComments',
-  'NewComments',
-]
 
 const feeds = withHintLabels(lemmy.feeds)
 
@@ -61,7 +47,11 @@ export const parseLemmyUrl = (url: string): LemmyUrl | undefined => {
   return { kind: 'home', sort, limit }
 }
 
-export const getLemmyPage = (url: string, content: string | undefined): LemmyPage | undefined => {
+export const getLemmyPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): LemmyPage | undefined => {
   const parsed = parseLemmyUrl(url)
 
   if (!parsed) {
@@ -71,13 +61,13 @@ export const getLemmyPage = (url: string, content: string | undefined): LemmyPag
   // The page advertises its feeds with the instance's default sort, which a feed URL without a sort
   // does not follow.
   const link = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'alternate'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
   })
-  const feedUrl = resolveUrl(link?.attribs.href ?? '', url)
+  const feedUrl = readLinkAttribute(link, 'href', readLink)
   const linkSort = feedUrl
     ? lemmy.pages.readUrl(feedUrl, { isAnyHost: true })?.values.sort
     : undefined
-  const sort = getAnyOf(parsed.sort, validSorts) ?? getAnyOf(linkSort, validSorts)
+  const sort = getAnyOf(parsed.sort, lemmy.values.sort) ?? getAnyOf(linkSort, lemmy.values.sort)
 
   return { ...parsed, sort }
 }
@@ -95,16 +85,14 @@ export const isLemmyHeaders = (headers: Headers): boolean => {
 }
 
 export const lemmyHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!parseLemmyUrl(url)) {
-      return false
-    }
-
-    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isLemmyHtml, headers: isLemmyHeaders })
   },
 
-  resolve: (url, content) => {
-    const page = getLemmyPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getLemmyPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

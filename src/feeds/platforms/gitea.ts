@@ -1,7 +1,8 @@
-import { isHostOf } from 'trousse'
+import { execOn, isHostOf } from 'trousse'
 import { gitea } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: activity.
@@ -16,12 +17,21 @@ export type GiteaPage = GiteaUrl & { base: Array<string> }
 const hosts = gitea.hosts.exact
 
 const giteaCookieRegex = /(?:^|[;,\s])[\w-]*gitea=/
+// The head template prints the window config on every page. Forgejo and Gitea 1.18 to 1.26 write
+// it as a script object opening with appUrl, and Gitea 28 as JSON in a script with the id
+// global-window-config.
+const windowConfigRegex = /window\.config\s*=\s*\{\s*appUrl\s*:/
 // Gitea prints the window config as JSON, `"appSubUrl":"/gitea"`, and Forgejo as a script
 // object with escaped slashes, `appSubUrl: '\/gitea'`.
 const subUrlRegex = /appSubUrl["']?\s*:\s*["']([^"']*)["']/
 const escapedSlashRegex = /\\\//g
 
 const feeds = withHintLabels(gitea.feeds)
+
+// Forgejo sets no session cookie for an anonymous visitor, so the page is the only marker it has.
+export const isGiteaHtml = (content: string): boolean => {
+  return windowConfigRegex.test(content) || hasElementWithId(content, 'global-window-config')
+}
 
 export const isGiteaHeaders = (headers: Headers): boolean => {
   return giteaCookieRegex.test(headers.get('set-cookie') ?? '')
@@ -57,7 +67,7 @@ export const parseGiteaUrl = (url: string, base?: string): GiteaUrl | undefined 
 
 // An install under a sub-path names it in the window config, and the owner is the segment after it.
 export const getGiteaPage = (url: string, content: string | undefined): GiteaPage | undefined => {
-  const subPath = content?.match(subUrlRegex)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
+  const subPath = execOn(subUrlRegex, content)?.[1]?.replace(escapedSlashRegex, '/') ?? ''
   const page = gitea.pages.readUrl(url, { isAnyHost: true, base: subPath })
 
   if (!page) {
@@ -68,7 +78,7 @@ export const getGiteaPage = (url: string, content: string | undefined): GiteaPag
 }
 
 export const giteaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     if (!getGiteaPage(url, content)) {
       return false
     }
@@ -77,14 +87,10 @@ export const giteaHandler: PlatformHandler = {
       return true
     }
 
-    if (headers && isGiteaHeaders(headers)) {
-      return true
-    }
-
-    return false
+    return hasMarker(content, headers, { html: isGiteaHtml, headers: isGiteaHeaders })
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getGiteaPage(url, content)
     const pageFeeds = feeds.forSite(url)
 
