@@ -24,9 +24,6 @@ export type OpencartJournalPage = {
 
 const feeds = withHintLabels(opencartJournal.feeds)
 
-// The last path segment of a url, with its query and fragment.
-const fileTailRegex = /[^/?#]*(?:[?#].*)?$/
-
 // Journal prints its version on the `<html>` element of every page: `data-j2v` on Journal 2,
 // `data-jv` on Journal 3. Other scripts put `data-jv` on form fields, never on `<html>`.
 const getJournalVersion = (content: string): OpencartJournalPage['version'] | undefined => {
@@ -43,6 +40,14 @@ const getJournalVersion = (content: string): OpencartJournalPage['version'] | un
 
 export const isOpencartJournalHtml = (content: string): boolean => {
   return getJournalVersion(content) !== undefined
+}
+
+const queryOrFragmentRegex = /[?#]/
+
+const getFolderUrl = (url: string): string => {
+  const [address = ''] = url.split(queryOrFragmentRegex, 1)
+
+  return address.slice(0, address.lastIndexOf('/') + 1)
 }
 
 // OpenCart prints the store root as `<base href>`, which holds a sub-path install's directory.
@@ -63,7 +68,7 @@ export const getOpencartJournalPage = (
 
   // The store is the folder of the page's base, and the origin when the reader has no base.
   const baseUrl = readBaseUrl(readLink, content)
-  const storeUrl = readLink(baseUrl ? baseUrl.replace(fileTailRegex, '') : '/')
+  const storeUrl = readLink(baseUrl ? getFolderUrl(baseUrl) : '/')
   const site = readPlatformSite(opencartJournal.pages, storeUrl ?? '')
 
   if (!site) {

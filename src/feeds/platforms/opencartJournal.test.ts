@@ -174,6 +174,29 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage('https://example.com/shop/', subPathHtml)).toEqual(expected)
   })
 
+  it('should read a long base folder without slowing down', () => {
+    const folder = 'a'.repeat(200_000)
+    const value = subPathHtml.replace('/shop/', `/${folder}/`)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: [folder] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
+  it('should leave out the file, query and fragment of the base', () => {
+    const value = subPathHtml.replace('/shop/', '/shop/index.php?route=common/home#top')
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
   it('should return the origin for a page without a base', () => {
     const expected: OpencartJournalPage = {
       kind: 'store',
