@@ -166,6 +166,11 @@ export const readPlatformUris = async (
           refs.push(item)
         }
 
+        // With no enrich function a ref is dropped, so the handlers after it are still tried.
+        if (!enrichFn && entries.length === 0) {
+          continue
+        }
+
         break
       } catch (error) {
         reportError(onError, error, { phase: 'platformHandler', url: page.url })

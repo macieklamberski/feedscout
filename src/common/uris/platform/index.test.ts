@@ -879,6 +879,24 @@ describe('discoverUrisFromPlatform', () => {
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 
+  it('should try the next handler when enrichFn is not provided and the first returns only a ref', async () => {
+    const refHandler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ platform: 'example', id: 'blog', url: 'https://blog.example.com/' }],
+    }
+    const uriHandler: PlatformHandler = {
+      match: () => true,
+      resolve: () => [{ uri: 'https://blog.example.com/feed.xml' }],
+    }
+    const options = {
+      baseUrl: 'https://blog.example.com/',
+      handlers: [refHandler, uriHandler],
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://blog.example.com/feed.xml' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
   it('should not call enrichFn when the handler returns no refs', async () => {
     let isEnrichCalled = false
     const handler: PlatformHandler = {
