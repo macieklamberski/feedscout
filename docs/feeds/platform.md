@@ -2906,7 +2906,7 @@ Discovers the news and articles feeds of a Nethouse site. Custom domains are det
 
 ### Hautetfort
 
-Discovers RSS and Atom feeds for blogs on `*.hautetfort.com`, `*.blogspirit.com` and `*.blogspirit-business.com`. Blog feeds are built on `http`, since blog subdomains serve no certificate for their own name.
+Discovers RSS and Atom feeds for blogs on `*.hautetfort.com`, `*.blogspirit.com` and `*.blog.blogspirit-business.com`. Blog feeds are built on `http`, since blog subdomains serve no certificate for their own name.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
