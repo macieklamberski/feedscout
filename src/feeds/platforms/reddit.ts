@@ -26,7 +26,7 @@ export const hosts = reddit.hosts.exact
 
 const feeds = withHintLabels(reddit.feeds)
 
-// Combined subreddits work transparently: /r/{sub1}+{sub2} is captured as one name.
+// A combined subreddit, `/r/{sub1}+{sub2}`, is one name.
 export const parseRedditUrl = (url: string): RedditUrl | undefined => {
   const page = reddit.pages.readUrl(url)
 

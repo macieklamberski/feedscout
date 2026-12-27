@@ -33,7 +33,6 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,
-      // No resolveSiteUrlFn — feeds discoverer early-returns in extractFn before site resolution.
     },
     {
       platform: defaultPlatformOptions,

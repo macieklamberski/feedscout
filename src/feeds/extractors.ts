@@ -31,7 +31,6 @@ export const createExtractFn = (
       return { url, isValid: true, format: 'json-ld', ...feed, siteUrl: url }
     }
 
-    // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
     const parsed = content && isSuccessfulStatus(status) ? parseFeedQuietly(content) : undefined
 
     if (!parsed) {
