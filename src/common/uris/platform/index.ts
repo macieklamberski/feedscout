@@ -188,7 +188,7 @@ export const readPlatformUris = async (
       const uris = await enrichFn(ref)
 
       for (const uri of uris ?? []) {
-        entries.push({ uri, hint: getFeedHint(handlers, uri) })
+        entries.push({ uri, hint: getFeedHint(handlers, hooks.unrepaired.matchUrl(uri)) })
       }
     } catch (error) {
       reportError(onError, error, { phase: 'enrichFn', url: refsUrl })

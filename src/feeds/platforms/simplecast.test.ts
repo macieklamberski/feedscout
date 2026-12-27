@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverRef, DiscoverUriHint, FetchFn, FetchFnOptions } from '../../common/types.js'
 import type { FeedEnricherContext } from '../types.js'
-import {
-  parseSimplecastUrl,
-  type SimplecastUrl,
-  simplecastEnricher,
-  simplecastHandler,
-} from './simplecast.js'
+import { simplecastEnricher, simplecastHandler } from './simplecast.js'
 
 type Request = {
   url: string
@@ -45,40 +40,6 @@ const searchBody = JSON.stringify({
   podcast: { id: '4e94872a-377f-464b-8974-b822f6c22343' },
 })
 const podcastBody = JSON.stringify({ feed_url: 'https://feeds.simplecast.com/KqgBcmTA' })
-
-describe('parseSimplecastUrl', () => {
-  it('should return the show for a show page', () => {
-    const value = 'https://alice.simplecast.com'
-    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
-
-    expect(parseSimplecastUrl(value)).toEqual(expected)
-  })
-
-  it('should return the show for an episode page', () => {
-    const value = 'https://alice.simplecast.com/episodes/pilot'
-    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
-
-    expect(parseSimplecastUrl(value)).toEqual(expected)
-  })
-
-  it('should return the show for a simplecast.fm page', () => {
-    const value = 'https://alice.simplecast.fm/episodes/pilot'
-    const expected: SimplecastUrl = { kind: 'show', show: 'alice' }
-
-    expect(parseSimplecastUrl(value)).toEqual(expected)
-  })
-
-  const rejectedValues: Array<string> = [
-    'https://simplecast.com',
-    'https://www.simplecast.com',
-    'https://feeds.simplecast.com/KqgBcmTA',
-    'https://example.com',
-  ]
-
-  it.each(rejectedValues)('should return undefined for %s', (value) => {
-    expect(parseSimplecastUrl(value)).toBeUndefined()
-  })
-})
 
 describe('simplecastHandler', () => {
   describe('match', () => {
@@ -222,6 +183,20 @@ describe('simplecastEnricher', () => {
 
       expect(value).toHaveLength(0)
       expect(requests.map((request) => request.url)).toEqual([searchUrl])
+    })
+
+    it('should return empty array when the caller refuses the feed URL', async () => {
+      const context = createContext({
+        [searchUrl]: { body: searchBody },
+        [podcastUrl]: { body: podcastBody },
+      })
+
+      const value = await simplecastEnricher(aliceRef, {
+        ...context,
+        resolveUrlFn: () => undefined,
+      })
+
+      expect(value).toHaveLength(0)
     })
 
     it('should return empty array when the podcast has no feed URL', async () => {

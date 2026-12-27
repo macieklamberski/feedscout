@@ -3593,7 +3593,7 @@ const feeds = await discoverFeeds('https://example.simplecast.com', {
 |----------|-------------------|
 | `simplecastEnricher` | Two to `api.simplecast.com`: the site search, which finds the show from the page URL, then the show itself, which names its feed |
 
-To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnrichFeedFn({ enrichers: [simplecastEnricher], fetchFn })`. The addresses they return are validated like any other platform candidate, and one a handler claims as its feed carries that handler's hint. You can pass your own function too, for example one that answers from a cache:
+To pick the enrichers, pass the ones you want as `enrichers`, such as `createEnrichFeedFn({ enrichers: [simplecastEnricher], fetchFn })`. It also takes `repairUrlFn` and `resolveUrlFn`, which run on the enrichers' requests and the addresses they read. The addresses they return are validated like any other platform candidate, and one a handler claims as its feed carries that handler's hint. You can pass your own function too, for example one that answers from a cache:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

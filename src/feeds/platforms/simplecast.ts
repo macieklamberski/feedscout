@@ -2,42 +2,38 @@ import { isNonEmptyString } from 'trousse'
 import { simplecast } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { parseResponseJson } from '../../favicons/utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../../favicons/utils.js'
 import type { FeedEnricher } from '../types.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: all shapes.
 
-export type SimplecastUrl = { kind: 'show'; show: string }
-
 const platform = 'simplecast'
 
 const feeds = withHintLabels(simplecast.feeds)
 
-export const parseSimplecastUrl = (url: string): SimplecastUrl | undefined => {
+const getShow = (url: string): string | undefined => {
   const page = simplecast.pages.readUrl(url)
 
-  if (page?.key !== 'show') {
-    return
+  if (page?.key === 'show') {
+    return page.values.show
   }
-
-  return { kind: 'show', show: page.values.show }
 }
 
 export const simplecastHandler: PlatformHandler = {
   match: (url) => {
-    return parseSimplecastUrl(url) !== undefined
+    return getShow(url) !== undefined
   },
 
   // A show page is a script shell that names no feed, and the feed token is not the podcast id.
   resolve: (url) => {
-    const parsed = parseSimplecastUrl(url)
+    const show = getShow(url)
 
-    if (!parsed) {
+    if (!show) {
       return []
     }
 
-    return [{ platform, id: parsed.show, url }]
+    return [{ platform, id: show, url }]
   },
 
   getFeedHint: feeds.getFeedHint,
@@ -68,11 +64,13 @@ export const simplecastEnricher: FeedEnricher = async (ref, context) => {
   }
 
   const podcastUrl = `https://api.simplecast.com/podcasts/${encodeURIComponent(podcastId)}`
-  const feedUrl = parseResponseJson(await context.fetchFn(podcastUrl))?.feed_url
+  const podcastResponse = await context.fetchFn(podcastUrl)
+  const value = getPointedUrl(parseResponseJson(podcastResponse), ['/feed_url'])
+  const feedUrl = getResponseReadLink(podcastResponse, context)(value)
 
-  if (!isNonEmptyString(feedUrl)) {
-    return []
+  if (feedUrl) {
+    return [feedUrl]
   }
 
-  return [feedUrl]
+  return []
 }

@@ -1,33 +1,19 @@
-import type { MaybePromise } from 'trousse'
 import type {
+  CreateEnrichFnOptions,
   DiscoverEnrichFn,
   DiscoverOptions,
-  DiscoverRef,
-  FetchFn,
-  RepairUrlFn,
-  ResolveUrlFn,
+  Enricher,
+  EnricherContext,
 } from '../common/types.js'
 
 // TODO: Extend with metadata (rel, sizes, type) from HTML attributes.
 export type FaviconResult = object
 
-export type FaviconEnricherContext = {
-  fetchFn: FetchFn
-  resolveUrlFn?: ResolveUrlFn
-}
+export type FaviconEnricherContext = EnricherContext
 
-// Returns undefined for a ref of another platform, so enrichers can be tried in turn.
-export type FaviconEnricher = (
-  ref: DiscoverRef,
-  context: FaviconEnricherContext,
-) => MaybePromise<Array<string> | undefined>
+export type FaviconEnricher = Enricher
 
-export type CreateEnrichFaviconFnOptions = {
-  enrichers?: Array<FaviconEnricher>
-  fetchFn: FetchFn
-  repairUrlFn?: RepairUrlFn
-  resolveUrlFn?: ResolveUrlFn
-}
+export type CreateEnrichFaviconFnOptions = CreateEnrichFnOptions
 
 export type DiscoverFaviconsOptions<TValid> = DiscoverOptions<TValid> & {
   enrichFn?: DiscoverEnrichFn | false

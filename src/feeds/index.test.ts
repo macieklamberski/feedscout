@@ -895,7 +895,7 @@ describe('discoverFeeds', () => {
           format: 'rss',
           title: 'Alice Show',
           description: 'Test feed',
-          siteUrl: 'https://alice.simplecast.com/',
+          siteUrl: 'https://alice.simplecast.com',
         },
       ]
 

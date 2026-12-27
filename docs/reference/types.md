@@ -235,6 +235,7 @@ type FaviconEnricher = (
 
 type FaviconEnricherContext = {
   fetchFn: FetchFn
+  resolveUrlFn?: ResolveUrlFn
 }
 ```
 
@@ -250,6 +251,7 @@ type FeedEnricher = (
 
 type FeedEnricherContext = {
   fetchFn: FetchFn
+  resolveUrlFn?: ResolveUrlFn
 }
 ```
 
