@@ -400,9 +400,9 @@ type DiscoverExtractFn<TValid> = (input: {
 }) => MaybePromise<DiscoverResult<TValid>>
 ```
 
-The `status` is the HTTP status of the fetched URL. It is not set when the extractor runs on the input itself, whether you passed the content in or Feedscout fetched it.
+The `status` is the HTTP status of the fetched URL. When the extractor runs on the input itself, it is the `status` of the input, which is missing when you pass content without one.
 
-The `method` is set only when the [JSON-LD method](/feeds/json-ld) asks for the input page to be read as a feed. The `status` is then the one of the input.
+The `method` is set only when the [JSON-LD method](/feeds/json-ld) asks for the input page to be read as a feed.
 
 ## URL Resolution Types
 

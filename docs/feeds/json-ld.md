@@ -37,6 +37,8 @@ The page counts as a feed when its JSON-LD has one of these with at least one en
 - A `DataFeed` with entries in `dataFeedElement`.
 - A `Blog` with entries in `blogPost` or `blogPosts`.
 
+An entry is an object, so a list of plain texts does not count.
+
 The object has to be at the top level of a block or in an `@graph`. A `Blog` nested in another object, such as the `isPartOf` of a post, does not count.
 
 The title and the description are the `name` and the `description` of that object.

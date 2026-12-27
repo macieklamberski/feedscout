@@ -3,7 +3,7 @@ import { getJsonLdNodes, isJsonLdType } from '../common/uris/jsonLd/index.js'
 import type { FeedResult } from './types.js'
 
 const feedTypes = ['DataFeed', 'Blog']
-// Schema.org replaced `blogPosts` with `blogPost`, and pages still carry both.
+// Schema.org replaced `blogPosts` with `blogPost`.
 const entryProperties = ['dataFeedElement', 'blogPost', 'blogPosts']
 
 // A page is a feed when its JSON-LD has a DataFeed or a Blog that lists at least one entry.
