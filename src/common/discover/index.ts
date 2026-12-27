@@ -427,7 +427,16 @@ const runDiscover = async <TValid>(
     .sort((first, second) => first.entryIndex - second.entryIndex)
     .map((record) => record.result)
 
-  return includeInvalid ? results : results.filter((result) => result.isValid)
+  const firstValid = results.find((result) => result.isValid)
+
+  return results.filter((result) => {
+    if (!result.isValid) {
+      return includeInvalid
+    }
+
+    // Candidates checked at the same time can all be valid before the run stops.
+    return !stopOnFirstResult || result === firstValid
+  })
 }
 
 export const discover = async <TValid>(

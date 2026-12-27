@@ -154,6 +154,31 @@ const hubs = await discoverHubs(
 )
 ```
 
+## Hubs During Feed Discovery
+
+`discoverFeeds` fetches every feed it validates. To get the hubs without a second request, wrap the extractor and pass its input to `discoverHubs`:
+
+```typescript
+import { discoverFeeds, discoverHubs } from 'feedscout'
+import { defaultExtractFn } from 'feedscout/feeds'
+
+const feeds = await discoverFeeds('https://example.com', {
+  extractFn: async (input) => {
+    const result = await defaultExtractFn(input)
+
+    if (!result.isValid) {
+      return result
+    }
+
+    const hubs = await discoverHubs(input, { methods: ['headers', 'feed'] })
+
+    return { ...result, hubs }
+  },
+})
+```
+
+Each valid result has a `hubs` array next to its feed fields.
+
 ## Custom Fetch Function
 
 Use a custom HTTP client. See [Customize Data Fetching](/customization/data-fetching) for examples with Axios, Got, Ky, and more.
