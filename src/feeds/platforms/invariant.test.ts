@@ -259,6 +259,7 @@ const cases: Array<Case> = [
     '<meta name="ajs-base-url" content="https://example.org"><meta name="application-name" content="JIRA">',
   ],
   ['joomla', joomlaHandler, '<script class="joomla-script-options new">{}</script>'],
+  ['joomla', joomlaHandler, '<script src="/includes/js/joomla.javascript.js"></script>'],
   ['jugem', jugemHandler, '<script src="./template/js/cookie.js"></script>'],
   ['koha', kohaHandler, '<link rel="stylesheet" href="/opac-tmpl/bootstrap/css/opac.css">'],
   [

@@ -1,4 +1,4 @@
-import type { MatchUrlFn, MaybePromise, RepairUrlFn, ResolveUrlFn } from 'trousse'
+import type { MatchUrlFn, MaybePromise, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
@@ -29,6 +29,7 @@ export type DiscoverUrisResult = {
 export type LinkSelector = {
   rel: string
   types?: Array<string>
+  ignoredUris?: Array<Pattern>
 }
 
 export type { MatchUrlFn, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'

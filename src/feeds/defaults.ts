@@ -321,13 +321,27 @@ export const urisComprehensive: Array<UriEntry> = [
 // match on its link text. `aHR0c` is the base64 of "http".
 const wrappedFeedUrlRegex = /[?&][^=&?]*=(https?:|https?%3a|aHR0c)/i
 
-export const ignoredUris: Array<Pattern> = ['wp-json/oembed/', 'wp-json/wp/', wrappedFeedUrlRegex]
+// The REST API address WordPress declares for a page as a JSON alternate. A site with plain
+// permalinks writes it as `/index.php?rest_route=/wp/v2/…`. A feed can carry either in its query.
+const wordpressApiPathRegex = /^[^?#]*wp-json\/wp\//i
+const wordpressApiRouteRegex = /^[^?#]*\?([^?#]*&)?rest_route=(\/|%2f)wp(\/|%2f)/i
+
+export const ignoredUris: Array<Pattern> = [
+  'wp-json/oembed/',
+  'wp-json/wp/',
+  wordpressApiRouteRegex,
+  wrappedFeedUrlRegex,
+]
 
 // "subscribe" alone mostly marks podcast app, YouTube and newsletter buttons.
 export const anchorLabels = ['rss', 'feed', 'atom', 'syndicate', 'syndication', 'json feed']
 
 export const linkSelectors: Array<LinkSelector> = [
-  { rel: 'alternate', types: mimeTypes },
+  {
+    rel: 'alternate',
+    types: mimeTypes,
+    ignoredUris: [wordpressApiPathRegex, wordpressApiRouteRegex],
+  },
   { rel: 'feed' },
 ]
 
