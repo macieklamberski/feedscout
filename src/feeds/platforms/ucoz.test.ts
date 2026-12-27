@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { ucoz } from 'urlatlas'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
 import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
 import { defaultPlatformOptions } from '../defaults.js'
 import { isUcozHeaders, parseUcozUrl, ucozHandler } from './ucoz.js'
+
+type UcozPage = ReturnType<typeof ucoz.pages.readUrl>
+
+afterEach(() => {
+  mock.restore()
+})
 
 describe('isUcozHeaders', () => {
   it('should return true for the uCoz site cookie', () => {
@@ -103,6 +110,21 @@ describe('ucozHandler', () => {
           hint: { key: 'ucoz:news', label: 'News' },
         },
       ]
+
+      expect(ucozHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the news feed for a page key without a feed', () => {
+      const value = 'https://example.ucoz.ru/shop/'
+      const shopPage: object = { key: 'shop', values: { host: 'example.ucoz.ru' } }
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.ucoz.ru/news/rss',
+          hint: { key: 'ucoz:news', label: 'News' },
+        },
+      ]
+
+      spyOn(ucoz.pages, 'readUrl').mockReturnValue(shopPage as UcozPage)
 
       expect(ucozHandler.resolve(value)).toEqual(expected)
     })
