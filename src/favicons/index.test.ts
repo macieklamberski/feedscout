@@ -16,7 +16,7 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
   return (url: string) => {
     const found = url in responses
     const body = responses[url] ?? ''
-    // Mocked image endpoints use the 'binary' placeholder body; serve them with
+    // Mocked image endpoints use the 'binary' placeholder body. Serve them with
     // an image content-type so they pass favicon image validation.
     const headers = new Headers(body === 'binary' ? { 'content-type': 'image/x-icon' } : {})
 

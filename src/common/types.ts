@@ -117,7 +117,6 @@ export type DiscoverErrorContext = {
 
 export type DiscoverOnErrorFn = (error: unknown, context: DiscoverErrorContext) => void
 
-// Base result type - TValid contains fields present when isValid = true.
 export type DiscoverResult<TValid = object> =
   | ({
       url: string
@@ -140,7 +139,6 @@ export type DiscoverRef = {
   url: string
 }
 
-// Positional: one entry per ref, undefined where nothing was found.
 export type DiscoverEnrichFn = (ref: DiscoverRef) => MaybePromise<Array<string> | undefined>
 
 export type DiscoverExtractInput = {
@@ -151,7 +149,6 @@ export type DiscoverExtractInput = {
   method?: DiscoverMethod // Set when that method reads the input page itself as a feed
 }
 
-// Extract function uses TValid generic.
 export type DiscoverExtractFn<TValid> = (
   input: DiscoverExtractInput,
 ) => MaybePromise<DiscoverResult<TValid>>
@@ -165,7 +162,6 @@ export type DiscoverInputObject = {
 
 export type DiscoverInput = string | DiscoverInputObject
 
-// User-facing config - partial options (users override only what they need).
 export type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMethod> =
   | Array<TMethods>
   | Pick<
@@ -180,7 +176,6 @@ export type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMeth
       TMethods
     >
 
-// Defaults for method options (without baseUrl which comes from input).
 export type DiscoverMethodsConfigDefaults = {
   platform?: Omit<PlatformMethodOptions, 'baseUrl'>
   feed?: FeedMethodOptions
@@ -190,7 +185,6 @@ export type DiscoverMethodsConfigDefaults = {
   microformats?: true
 }
 
-// Internal methods config with full options and input data.
 export type DiscoverMethodsConfigInternal = {
   platform?: {
     content?: string
@@ -218,7 +212,6 @@ export type DiscoverMethodsConfigInternal = {
   }
 }
 
-// User-facing options - all fields optional for simple usage.
 export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> = {
   methods?: DiscoverMethodsConfig<TMethods>
   fetchFn?: FetchFn
@@ -237,7 +230,6 @@ export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMe
   includeInvalid?: boolean
 }
 
-// Internal options - required fetchFn, extractFn, resolveUrlFn.
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
   fetchFn: FetchFn
