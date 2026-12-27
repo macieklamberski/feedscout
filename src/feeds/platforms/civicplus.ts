@@ -11,11 +11,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findElement,
+  findScriptUrl,
   getCookieNames,
   getReadLink,
   hasMarker,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
@@ -27,21 +27,17 @@ const feeds = withHintLabels(civicplus.feeds)
 export const isCivicplusHtml = (content: string, readLink: ReadLinkFn): boolean => {
   // The page's own origin, read through the same url hooks as the script.
   const pageOrigin = getOrigin(readLink('/'))
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    const parsedUrl = parseResolvedUrl(url)
+
+    if (!parsedUrl || parsedUrl.origin !== pageOrigin) {
       return false
     }
 
-    const scriptUrl = parseResolvedUrl(readLinkAttribute(element, 'src', readLink))
-
-    if (!scriptUrl || scriptUrl.origin !== pageOrigin) {
-      return false
-    }
-
-    return startsWithAnyOf(scriptUrl.pathname, '/Areas/Layout/Assets/')
+    return startsWithAnyOf(parsedUrl.pathname, '/Areas/Layout/Assets/')
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const isCivicplusHeaders = (headers: Headers): boolean => {

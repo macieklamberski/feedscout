@@ -4,6 +4,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   findElement,
+  findScriptUrl,
   getReadLink,
   hasRowText,
   type ReadLinkFn,
@@ -44,16 +45,11 @@ const getGancioPage = (
   })
 
   // The layout also loads the events web component, which a theme cannot drop.
-  const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' &&
-      readAssetUrl(readLinkAttribute(element, 'src', readLink))?.key === 'script'
-    )
-  })
+  const scriptUrl = findScriptUrl(content, readLink, (url) => readAssetUrl(url)?.key === 'script')
 
   const linkUrl = readLinkAttribute(link, 'href', readLink)
 
-  if (!link || !script || getOrigin(linkUrl) !== getOrigin(readLink('/'))) {
+  if (!link || !scriptUrl || getOrigin(linkUrl) !== getOrigin(readLink('/'))) {
     return
   }
 

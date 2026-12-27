@@ -3,12 +3,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
-  findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   hasRowText,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -24,13 +23,11 @@ export const isWebnodeHtml = (content: string, readLink: ReadLinkFn = defaultRea
     return false
   }
 
-  const script = findElement(content, (element) => {
-    const src = readLinkAttribute(element, 'src', readLink)
-
-    return element.name === 'script' && webnode.pages.readUrl(src ?? '')?.key === 'client'
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return webnode.pages.readUrl(url)?.key === 'client'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const webnodeHandler: PlatformHandler = {

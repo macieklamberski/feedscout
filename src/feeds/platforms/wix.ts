@@ -3,12 +3,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
-  findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   hasMetaContent,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -20,13 +19,11 @@ export const isWixHtml = (content: string, readLink: ReadLinkFn = defaultReadLin
     return true
   }
 
-  const script = findElement(content, (element) => {
-    const src = readLinkAttribute(element, 'src', readLink)
-
-    return element.name === 'script' && wix.pages.readUrl(src ?? '')?.key === 'asset'
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return wix.pages.readUrl(url)?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const isWixHeaders = (headers: Headers): boolean => {

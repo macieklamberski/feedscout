@@ -6,15 +6,13 @@ import { getReadLink, hasMarker, type ReadLinkFn, readPageUrl } from '../../comm
 
 // Discoverability: Discoverable without handler.
 
-const playerFunction = 'powerpress_pinw'
-
 // Each episode's play-in-new-window link calls the player function with the player URL.
 const pinwCallRegex = /powerpress_pinw\('(?<playerUrl>[^']*)'/
 
 const feeds = withHintLabels(powerpress.feeds)
 
 export const isPowerpressHtml = (content: string): boolean => {
-  return content.includes(playerFunction)
+  return content.includes('powerpress_pinw')
 }
 
 export type PowerpressPage = { kind: 'site'; base: Array<string> }

@@ -54,7 +54,7 @@ const playlistKeys: Array<YoutubeFeedKey> = ['all', 'playlist', ...channelPlayli
 
 const feeds = withHintLabels(youtube.feeds)
 
-const extractChannelIdFromContent = (content: string): string | undefined => {
+const getContentChannelId = (content: string): string | undefined => {
   for (const regex of channelIdRegexes) {
     const match = content.match(regex)
 
@@ -149,7 +149,7 @@ export const getYoutubePage = (
   }
 
   // Handle, legacy user, custom URL and video pages carry the channel ID only in their content.
-  const channelId = content ? extractChannelIdFromContent(content) : undefined
+  const channelId = content ? getContentChannelId(content) : undefined
 
   return { ...parsed, channelId }
 }

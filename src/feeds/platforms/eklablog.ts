@@ -4,10 +4,9 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   createReadLink,
   defaultReadLink,
-  findElement,
+  findScriptUrl,
   hasMarker,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
@@ -23,17 +22,11 @@ export const isEklablogHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
-      return false
-    }
-
-    return (
-      eklablog.pages.readUrl(readLinkAttribute(element, 'src', readLink) ?? '')?.key === 'connect'
-    )
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return eklablog.pages.readUrl(url)?.key === 'connect'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 export const parseEklablogUrl = (url: string): EklablogUrl | undefined => {

@@ -1,33 +1,33 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { type HubspotUrl, hubspotHandler, isHubspotHtml, parseHubspotUrl } from './hubspot.js'
+import { getHubspotPage, type HubspotUrl, hubspotHandler, isHubspotHtml } from './hubspot.js'
 
 const hubspotHtml = '<meta name="generator" content="HubSpot">'
 const otherHtml = '<meta name="generator" content="WordPress 6.4">'
 const blogFeedLink = '<link rel="alternate" href="https://example.com/blog/rss.xml">'
 const blogHtml = `${hubspotHtml}${blogFeedLink}`
 
-describe('parseHubspotUrl', () => {
+describe('getHubspotPage', () => {
   it('should return the author for an author listing', () => {
     const expected: HubspotUrl = { kind: 'author', base: ['blog'], name: 'jane' }
 
-    expect(parseHubspotUrl('https://example.com/blog/author/jane')).toEqual(expected)
+    expect(getHubspotPage('https://example.com/blog/author/jane', undefined)).toEqual(expected)
   })
 
   it('should return the tag for a tag listing', () => {
     const expected: HubspotUrl = { kind: 'tag', base: ['blog'], name: 'news' }
 
-    expect(parseHubspotUrl('https://example.com/blog/tag/news')).toEqual(expected)
+    expect(getHubspotPage('https://example.com/blog/tag/news', undefined)).toEqual(expected)
   })
 
   it('should return the blog for a post', () => {
     const expected: HubspotUrl = { kind: 'blog', base: ['blog'] }
 
-    expect(parseHubspotUrl('https://example.com/blog/some-post')).toEqual(expected)
+    expect(getHubspotPage('https://example.com/blog/some-post', undefined)).toEqual(expected)
   })
 
   it('should return undefined for a page the parser does not name', () => {
-    expect(parseHubspotUrl('https://example.com/')).toBeUndefined()
+    expect(getHubspotPage('https://example.com/', undefined)).toBeUndefined()
   })
 })
 

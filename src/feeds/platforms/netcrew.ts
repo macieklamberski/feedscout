@@ -5,6 +5,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
   findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   hasRowText,
@@ -30,12 +31,7 @@ export const isNetcrewHtml = (content: string, readLink: ReadLinkFn = defaultRea
     return false
   }
 
-  const script = findElement(content, (element) => {
-    return (
-      element.name === 'script' &&
-      readAssetKey(readLinkAttribute(element, 'src', readLink)) === 'script'
-    )
-  })
+  const scriptUrl = findScriptUrl(content, readLink, (url) => readAssetKey(url) === 'script')
   const stylesheet = findElement(content, (element) => {
     if (element.name === 'link') {
       return readAssetKey(readLinkAttribute(element, 'href', readLink)) === 'stylesheet'
@@ -49,7 +45,7 @@ export const isNetcrewHtml = (content: string, readLink: ReadLinkFn = defaultRea
     return false
   })
 
-  return script !== undefined && stylesheet !== undefined
+  return scriptUrl !== undefined && stylesheet !== undefined
 }
 
 // Section feeds are named by internal ids the page url does not carry, so only the home page is

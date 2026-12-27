@@ -4,6 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
   findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   type ReadLinkFn,
@@ -25,17 +26,11 @@ export const isBlogspotHtml = (
   content: string,
   readLink: ReadLinkFn = defaultReadLink,
 ): boolean => {
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
-      return false
-    }
-
-    const scriptUrl = readLinkAttribute(element, 'src', readLink)
-
-    return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return blogspot.pages.readUrl(url)?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 const readPostId = (feedUrl: string | undefined): string | undefined => {

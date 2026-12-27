@@ -48,9 +48,7 @@ describe('defaultFetchFn', () => {
 
   const fetchSpy = spyOn(globalThis, 'fetch')
 
-  afterEach(() => {
-    fetchSpy.mockReset()
-  })
+  afterEach(() => fetchSpy.mockReset())
 
   it('should call native fetch with correct URL', async () => {
     fetchSpy.mockImplementation(
@@ -2887,7 +2885,7 @@ describe('normalizeUriEntry', () => {
 })
 
 describe('omitReadPages', () => {
-  const readPageUrls = new Set(['https://example.com/'])
+  const readPageUrls = ['https://example.com/']
   const readUrlAsIs = (url: string) => url
 
   it('should return the entry when no alternative points at a read page', () => {

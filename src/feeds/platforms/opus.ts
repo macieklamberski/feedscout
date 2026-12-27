@@ -11,6 +11,7 @@ import {
   type ReadLinkFn,
   readLinkAttribute,
   readPageUrl,
+  trailingSlashRegex,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -20,7 +21,6 @@ export type OpusPage = { kind: 'collection' | 'search'; feedUrl: string }
 // Every OPUS 4 layout ships the core `frontdoorutil.js` under the install root, as in
 // `/opus4/layouts/opus4-zwi2/js/frontdoorutil.js`, whatever the layout is named.
 const assetRootRegex = /["']([^"'\s]*?)\/layouts\/[^/"'\s]+\/js\/frontdoorutil\.js/i
-const trailingSlashRegex = /\/$/
 
 const feeds = withHintLabels(opus.feeds)
 

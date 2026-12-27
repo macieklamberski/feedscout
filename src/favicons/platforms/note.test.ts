@@ -16,6 +16,10 @@ const createContext = (responses: Record<string, string>): FaviconEnricherContex
 
 const avatarUrl =
   'https://assets.st-note.com/production/uploads/images/1234/profile_abc.png?fit=bounds&format=jpeg&quality=85&width=330'
+const defaultAvatarUrls = [
+  'https://assets.st-note.com/poc-image/manual/preset_user_image/production/ic0567a0e070c.jpg',
+  'https://d2l930y2yx77uc.cloudfront.net/assets/default/default_profile_1-9b784003abbac36db44620c7f48629787caea4d53ae4e4f1b710aed18e204e23.png',
+]
 const profileContent = `<script>self.__next_f.push([1,"{\\"urlname\\":\\"alice\\",\\"profileImageUrl\\":\\"https://assets.st-note.com/production/uploads/images/1234/profile_abc.png?fit=bounds\\u0026format=jpeg\\u0026quality=85\\u0026width=330\\"}"])</script>`
 
 describe('noteHandler', () => {
@@ -61,6 +65,12 @@ describe('noteHandler', () => {
         const expected = [{ platform: 'note', id: 'alice', url: value }]
 
         expect(noteHandler.resolve(value, { content })).toEqual(expected)
+      })
+
+      it.each(defaultAvatarUrls)('should return empty array for default image %s', (value) => {
+        const content = `<script>self.__next_f.push([1,"{\\"profileImageUrl\\":\\"${value}\\"}"])</script>`
+
+        expect(noteHandler.resolve('https://note.com/alice', { content })).toHaveLength(0)
       })
 
       it('should return empty array for hashtag pages', () => {
@@ -128,6 +138,16 @@ describe('noteEnricher', () => {
   it('should return empty array when profileImageUrl is absent', async () => {
     const context = createContext({
       'https://note.com/api/v2/creators/alice': JSON.stringify({ data: {} }),
+    })
+
+    expect(await noteEnricher(ref, context)).toHaveLength(0)
+  })
+
+  it.each(defaultAvatarUrls)('should return empty array for default image %s', async (value) => {
+    const context = createContext({
+      'https://note.com/api/v2/creators/alice': JSON.stringify({
+        data: { urlname: 'alice', profileImageUrl: value },
+      }),
     })
 
     expect(await noteEnricher(ref, context)).toHaveLength(0)

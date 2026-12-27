@@ -107,10 +107,6 @@ export const getHubspotPage = (
   return { kind: 'blog', base: [page.values.blog] }
 }
 
-export const parseHubspotUrl = (url: string): HubspotUrl | undefined => {
-  return getHubspotPage(url, undefined)
-}
-
 export const isHubspotHtml = (content: string): boolean => {
   return hasMetaContent(content, 'generator', 'HubSpot')
 }

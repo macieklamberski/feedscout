@@ -155,6 +155,17 @@ describe('mastodonEnricher', () => {
     expect(await mastodonEnricher(ref, context)).toHaveLength(0)
   })
 
+  it('should return empty array when avatar is the default image', async () => {
+    const context = createContext({
+      'https://example.com/api/v1/accounts/lookup?acct=user': JSON.stringify({
+        avatar: 'https://example.com/avatars/original/missing.png',
+      }),
+    })
+    const ref = createRef('https://example.com/@user', 'user')
+
+    expect(await mastodonEnricher(ref, context)).toHaveLength(0)
+  })
+
   it('should return empty array when avatar is not a string', async () => {
     const context = createContext({
       'https://example.com/api/v1/accounts/lookup?acct=user': JSON.stringify({ avatar: 123 }),

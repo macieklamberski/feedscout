@@ -63,7 +63,7 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
   const value = getPointedUrl(parseResponseJson(response), api.pointers)
   const avatar = getResponseReadLink(response, context)(value)
 
-  if (!avatar) {
+  if (!avatar || mastodonIcons.readUrl(avatar, { isAnyHost: true })?.row.isPlaceholder) {
     return []
   }
 

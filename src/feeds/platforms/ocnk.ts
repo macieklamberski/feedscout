@@ -3,12 +3,11 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import {
   defaultReadLink,
-  findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   hasRowText,
   type ReadLinkFn,
-  readLinkAttribute,
 } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
@@ -22,15 +21,11 @@ export const isOcnkHtml = (content: string, readLink: ReadLinkFn = defaultReadLi
     return false
   }
 
-  const script = findElement(content, (element) => {
-    const src = readLinkAttribute(element, 'src', readLink) ?? ''
-
-    return (
-      element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'
-    )
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return ocnk.pages.readUrl(url, { isAnyHost: true })?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 // A custom domain is recognised by the cart script, and the platform host only on a shop

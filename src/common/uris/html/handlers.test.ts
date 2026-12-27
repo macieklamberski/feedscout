@@ -388,6 +388,15 @@ describe('handleOpenTag', () => {
 
     expect(value.discoveredUris.has('https://provider.example/fd/abc123.xml')).toBe(false)
   })
+
+  it('should not read an image alt when no image labels are configured', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: 'https://example.com/export' })
+    handleOpenTag(value, 'img', { src: '/icon.png', alt: 'RSS' })
+
+    expect(value.discoveredUris.has('https://example.com/export')).toBe(false)
+  })
 })
 
 describe('handleText', () => {

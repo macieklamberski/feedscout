@@ -5,6 +5,7 @@ import {
   defaultReadLink,
   type Element,
   findElement,
+  findScriptUrl,
   getReadLink,
   hasMarker,
   hasRowText,
@@ -25,17 +26,11 @@ export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadL
     return false
   }
 
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
-      return false
-    }
-
-    const scriptUrl = readLinkAttribute(element, 'src', readLink)
-
-    return edlio.pages.readUrl(scriptUrl ?? '', { isAnyHost: true })?.key === 'asset'
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return edlio.pages.readUrl(url, { isAnyHost: true })?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 const readFeedLink = (element: Element | undefined, readLink: ReadLinkFn) => {
