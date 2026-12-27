@@ -497,6 +497,7 @@ type Pattern = string | RegExp
 type LinkSelector = {
   rel: string
   types?: Array<string>
+  ignoredUris?: Array<Pattern>
 }
 ```
 
