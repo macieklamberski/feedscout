@@ -916,6 +916,8 @@ Discovers RSS feeds for Odysee channels.
 
 <sup>†</sup> *Found only by the Platform method.*
 
+> The feed takes the channel's claim ID and answers "Invalid URL" without it. For a URL without one, `odysee.com/@{channel}`, it is read from the page's canonical link.
+
 ### Tistory
 
 Discovers RSS feeds for Tistory blogs.
@@ -1111,7 +1113,7 @@ Discovers Atom and RSS feeds for Flickr photostreams, favorites, tags, groups an
 
 > Every page above also gets the site-wide feeds after its own: the forum, the uploads from everyone and the uploads from everyone with location, all found only by the Platform method. Every feed comes as Atom and as its RSS 2.0 twin under `format=rss_200`.
 
-> The photo and group feeds take an NSID such as `24662369@N07`, never a vanity alias: `photos_public.gne?id={alias}` answers 404. A URL carrying an alias is left to the other methods, and the page itself links the right feed.
+> The photo and group feeds take an NSID such as `24662369@N07`, never a vanity alias: `photos_public.gne?id={alias}` answers 404. For a URL carrying an alias, the NSID is read from the page content.
 
 ### Friendica
 
@@ -1799,7 +1801,7 @@ Discovers the article feeds of a Webnode site. Detected by the classic editor's 
 
 ### Joomla
 
-Discovers the feed forms of a Joomla list view. Detected by the `Joomla!` generator meta tag or the `joomla-script-options` script every Joomla 3, 4 and 5 page ships.
+Discovers the feed forms of a Joomla list view. Detected by the `Joomla!` generator meta tag, the `joomla-script-options` script every Joomla 3, 4 and 5 page ships, or the `/includes/js/joomla.javascript.js` script Joomla 1.5 loads.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|

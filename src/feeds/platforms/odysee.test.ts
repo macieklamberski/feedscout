@@ -27,6 +27,8 @@ describe('parseOdyseeUrl', () => {
 })
 
 describe('odyseeHandler', () => {
+  const channelHtml = '<link rel="canonical" href="https://odysee.com/@alice:f"/>'
+
   describe('match', () => {
     it('should match a channel with its claim ID', () => {
       expect(odyseeHandler.match('https://odysee.com/@alice:f')).toBe(true)
@@ -34,6 +36,21 @@ describe('odyseeHandler', () => {
 
     it('should not match a channel without its claim ID', () => {
       expect(odyseeHandler.match('https://odysee.com/@alice')).toBe(false)
+    })
+
+    it('should match a channel whose canonical link names its claim ID', () => {
+      expect(odyseeHandler.match('https://odysee.com/@alice', { content: channelHtml })).toBe(true)
+    })
+
+    it('should not match a name no channel holds', () => {
+      const value = 'https://odysee.com/@alice'
+      const content = '<link rel="canonical" href="https://odysee.com"/>'
+
+      expect(odyseeHandler.match(value, { content })).toBe(false)
+    })
+
+    it('should not match a page whose canonical link names another channel', () => {
+      expect(odyseeHandler.match('https://odysee.com/@bob', { content: channelHtml })).toBe(false)
     })
   })
 
@@ -59,6 +76,18 @@ describe('odyseeHandler', () => {
       const [videosFeed] = await odyseeHandler.resolve(value)
 
       expect(videosFeed).toEqual(expected)
+    })
+
+    it('should take the claim ID and the name from the canonical link', () => {
+      const value = 'https://odysee.com/@Alice'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://odysee.com/$/rss/@alice:f',
+          hint: { key: 'odysee:videos', label: 'Videos' },
+        },
+      ]
+
+      expect(odyseeHandler.resolve(value, { content: channelHtml })).toEqual(expected)
     })
 
     it('should return empty array for channel without claim ID', () => {
