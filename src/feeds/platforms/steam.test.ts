@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
+import { defaultPlatformOptions } from '../defaults.js'
+import { steamHandler } from './steam.js'
+
+const groupNewsHint: DiscoverUriHint = { key: 'steam:group-news', label: 'Group news' }
+const collectionHint: DiscoverUriHint = { key: 'steam:news-collection', label: 'News collection' }
+const newReleasesHint: DiscoverUriHint = { key: 'steam:new-releases', label: 'New releases' }
+const topSellersHint: DiscoverUriHint = {
+  key: 'steam:weekly-top-sellers',
+  label: 'Weekly top sellers',
+}
+const storeEntries: Array<DiscoverUriEntry> = [
+  {
+    uri: 'https://store.steampowered.com/feeds/daily_deals.xml',
+    hint: { key: 'steam:daily-deals', label: 'Daily deals' },
+  },
+  { uri: 'https://store.steampowered.com/feeds/newreleases.xml', hint: newReleasesHint },
+  { uri: 'https://store.steampowered.com/feeds/weeklytopsellers.xml', hint: topSellersHint },
+]
+
+describe('steamHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://store.steampowered.com/app/730/Counter_Strike_2/'],
+      [false, 'https://store.steampowered.com/groups/Valve'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(steamHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return news and community news feeds for store app page', () => {
+      const value = 'https://store.steampowered.com/app/730/Counter_Strike_2/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://store.steampowered.com/feeds/news/app/730/',
+          hint: { key: 'steam:news', label: 'News' },
+        },
+        {
+          uri: 'https://steamcommunity.com/games/730/rss',
+          hint: { key: 'steam:community-news', label: 'Community news' },
+        },
+        ...storeEntries,
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return news and community news feeds without the store feeds for a community app page', () => {
+      const value = 'https://steamcommunity.com/app/730'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://store.steampowered.com/feeds/news/app/730/',
+          hint: { key: 'steam:news', label: 'News' },
+        },
+        {
+          uri: 'https://steamcommunity.com/games/730/rss',
+          hint: { key: 'steam:community-news', label: 'Community news' },
+        },
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return group RSS feed for community group page', () => {
+      const value = 'https://steamcommunity.com/groups/Valve'
+      const expected = [
+        {
+          uri: 'https://steamcommunity.com/groups/Valve/rss',
+          hint: { key: 'steam:group', label: 'Group' },
+        },
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return global store feeds for store homepage', () => {
+      const value = 'https://store.steampowered.com/'
+      const expected = storeEntries
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a group as the page writes it', async () => {
+      const value = 'https://steamcommunity.com/groups/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://steamcommunity.com/groups/c+plus/rss',
+        hint: { key: 'steam:group', label: 'Group' },
+      }
+      const [groupFeed] = await steamHandler.resolve(value)
+
+      expect(groupFeed).toEqual(expected)
+    })
+
+    it('should return the group news feed for a store group news page', () => {
+      const value = 'https://store.steampowered.com/news/group/12345/'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://store.steampowered.com/feeds/news/group/12345', hint: groupNewsHint },
+        ...storeEntries,
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the collection feed for a store news collection page', () => {
+      const value = 'https://store.steampowered.com/news/collection/steam'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://store.steampowered.com/feeds/news/collection/steam', hint: collectionHint },
+        ...storeEntries,
+      ]
+
+      expect(steamHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for community homepage', () => {
+      expect(steamHandler.resolve('https://steamcommunity.com/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the news hint for an app news hub feed', () => {
+      const value = 'https://store.steampowered.com/feeds/newshub/app/12345'
+      const expected: DiscoverUriHint = { key: 'steam:news', label: 'News' }
+
+      expect(steamHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+
+  describe('as a feed URL input', () => {
+    it('should return nothing for a word in place of the app id', async () => {
+      const value = 'https://store.steampowered.com/feeds/news/app/example/'
+      const options = {
+        ...defaultPlatformOptions,
+        handlers: [steamHandler],
+        baseUrl: value,
+      }
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+    })
+  })
+})

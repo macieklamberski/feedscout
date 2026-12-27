@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import {
+  getSpotifyForCreatorsPage,
+  type SpotifyForCreatorsPage,
+  spotifyForCreatorsHandler,
+} from './spotifyForCreators.js'
+
+describe('getSpotifyForCreatorsPage', () => {
+  const showUrl = 'https://creators.spotify.com/pod/show/example'
+  const content = '<a href="https://anchor.fm/s/1a2b3c4d/podcast/rss">RSS</a>'
+
+  it('should return the station id the feed link names', () => {
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, content)).toEqual(expected)
+  })
+
+  it('should return the station id the alternate link names without /s/', () => {
+    const alternateHtml = `
+      <link
+        rel="alternate"
+        type="application/rss+xml"
+        href="https://anchor.fm/1a2b3c4d/podcast/rss"
+      >
+    `
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, alternateHtml)).toEqual(expected)
+  })
+
+  it('should return the station id a protocol-relative feed link names', () => {
+    const value = '<a href="//anchor.fm/s/1a2b3c4d/podcast/rss">RSS</a>'
+    const expected: SpotifyForCreatorsPage = { kind: 'show', stationId: '1a2b3c4d' }
+
+    expect(getSpotifyForCreatorsPage(showUrl, value)).toEqual(expected)
+  })
+
+  it('should return undefined without content', () => {
+    expect(getSpotifyForCreatorsPage(showUrl, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a page that is not a show', () => {
+    const value = 'https://creators.spotify.com/'
+
+    expect(getSpotifyForCreatorsPage(value, content)).toBeUndefined()
+  })
+})
+
+describe('spotifyForCreatorsHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://creators.spotify.com/pod/profile/example/'],
+      [false, 'https://anchor.fm/s/133d445c/podcast/rss'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(spotifyForCreatorsHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Spotify for Creators', () => {
+      expect(spotifyForCreatorsHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    const value = 'https://creators.spotify.com/pod/profile/example/'
+
+    it('should return feed from the alternate link without /s/', () => {
+      const content = '<link rel="alternate" href="https://anchor.fm/133d445c/podcast/rss">'
+      const expected = [
+        {
+          uri: 'https://anchor.fm/s/133d445c/podcast/rss',
+          hint: { key: 'spotify-for-creators:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return feed from the link with /s/', () => {
+      const content = '<a href="https://anchor.fm/s/114f072a0/podcast/rss">RSS</a>'
+      const expected = [
+        {
+          uri: 'https://anchor.fm/s/114f072a0/podcast/rss',
+          hint: { key: 'spotify-for-creators:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return empty array when page has station id but no feed link', () => {
+      const content = '{"stationId":"133d445c","title":"Episode"}'
+
+      expect(spotifyForCreatorsHandler.resolve(value, { content })).toHaveLength(0)
+    })
+
+    it('should return empty array when no content provided', () => {
+      expect(spotifyForCreatorsHandler.resolve(value)).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://anchor.fm/s/1a2b3c4d/podcast/rss'
+      const expected: DiscoverUriHint = { key: 'spotify-for-creators:podcast', label: 'Podcast' }
+
+      expect(spotifyForCreatorsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

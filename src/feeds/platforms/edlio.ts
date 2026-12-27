@@ -1,0 +1,109 @@
+import { edlio } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import {
+  defaultReadLink,
+  type Element,
+  findElement,
+  findScriptUrl,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
+
+// Discoverability: Partially discoverable without handler.
+// Generic finds: news-category.
+// Handler needed for: assignments, news.
+
+const feeds = withHintLabels(edlio.feeds)
+
+export type EdlioPage = { kind: 'site'; categoryId?: string } | { kind: 'class'; classId: string }
+
+export const isEdlioHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, edlio.pages, 'asset')) {
+    return false
+  }
+
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return edlio.pages.readUrl(url, { isAnyHost: true })?.key === 'asset'
+  })
+
+  return scriptUrl !== undefined
+}
+
+const readFeedLink = (element: Element | undefined, readLink: ReadLinkFn) => {
+  return edlio.feeds.readUrl(readLinkAttribute(element, 'href', readLink) ?? '', {
+    isAnyHost: true,
+  })
+}
+
+// The news page links its category's feed, which serves only that category's news, so the
+// category id is read from that link. A made-up `categoryid` answers 200 with an HTML page.
+// A class page links its assignment feed by an anchor only, and the id is taken from the page url
+// only when the page links that class's feed.
+const getEdlioPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): EdlioPage => {
+  const classLink = findElement(content, (element) => {
+    return element.name === 'a' && readFeedLink(element, readLink)?.key === 'assignments'
+  })
+  const classFeed = readFeedLink(classLink, readLink)
+  const classPage = edlio.pages.readUrl(url, { isAnyHost: true })
+
+  if (
+    classFeed?.key === 'assignments' &&
+    classPage?.key === 'class' &&
+    classPage.values.classId === classFeed.values.classId
+  ) {
+    return { kind: 'class', classId: classFeed.values.classId }
+  }
+
+  const newsLink = findElement(content, (element) => {
+    return element.name === 'link' && readFeedLink(element, readLink)?.key === 'news-category'
+  })
+  const newsFeed = readFeedLink(newsLink, readLink)
+
+  if (newsFeed?.key !== 'news-category') {
+    return { kind: 'site' }
+  }
+
+  return { kind: 'site', categoryId: newsFeed.values.categoryId }
+}
+
+export const edlioHandler: PlatformHandler = {
+  match: (url, { content, headers, ...context } = {}) => {
+    return hasMarker(content, headers, { html: isEdlioHtml }, getReadLink(url, context))
+  },
+
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getEdlioPage(url, content, getReadLink(url, context))
+    const pageFeeds = feeds.forSite(url)
+
+    if (!pageFeeds) {
+      return []
+    }
+
+    // The school's news needs no value from the page, so every page builds it after its own feeds.
+    if (page.kind === 'class') {
+      return [
+        pageFeeds.getFeedEntry('assignments', { values: { classId: page.classId } }),
+        pageFeeds.getFeedEntry('news'),
+      ]
+    }
+
+    if (!page.categoryId) {
+      return [pageFeeds.getFeedEntry('news')]
+    }
+
+    return [
+      pageFeeds.getFeedEntry('news-category', { values: { categoryId: page.categoryId } }),
+      pageFeeds.getFeedEntry('news'),
+    ]
+  },
+
+  getFeedHint: feeds.getFeedHint,
+}

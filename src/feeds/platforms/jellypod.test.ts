@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { jellypodHandler } from './jellypod.js'
+
+describe('jellypodHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [[false, 'https://jellypod.com/']]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(jellypodHandler.match(url)).toBe(expected)
+    })
+
+    it('should return true for a show subdomain', () => {
+      expect(jellypodHandler.match('https://alice-podcast.jellypod.com/')).toBe(true)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside the platform', () => {
+      expect(jellypodHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the podcast feed for a show', () => {
+      const value =
+        'https://alice-podcast.jellypod.com/episodes/0b6f2c1e-4d3a-4f5b-9c8d-7e6f5a4b3c2d'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice-podcast.jellypod.com/rss',
+          hint: { key: 'jellypod:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(jellypodHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed', () => {
+      const value = 'https://alice-podcast.jellypod.com/rss'
+      const expected: DiscoverUriHint = { key: 'jellypod:podcast', label: 'Podcast' }
+
+      expect(jellypodHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

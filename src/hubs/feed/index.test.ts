@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverResolveUrlFn } from '../../common/types.js'
-import type { HubResult } from '../discover/types.js'
+import { composeDiscoverHooks } from '../../common/discover/defaults.js'
+import type { ResolveUrlFn } from '../../common/types.js'
 import { discoverHubsFromFeed } from './index.js'
 
 describe('discoverHubsFromFeed', () => {
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
+
   it('should discover hub and self from Atom feed', () => {
     const content = `
       <?xml version="1.0" encoding="utf-8"?>
@@ -13,13 +15,68 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub.example.com/',
         topic: 'https://example.com/feed.xml',
       },
     ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should discover hub and self written as IANA relation IRIs', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Example Feed</title>
+        <link href="https://hub.example.com/" rel="http://www.iana.org/assignments/relation/hub"/>
+        <link href="https://example.com/feed.xml" rel="http://www.iana.org/assignments/relation/self"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', resolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should discover hub and self in another case', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Example Feed</title>
+        <link href="https://hub.example.com/" rel="Hub"/>
+        <link href="https://example.com/feed.xml" rel="SELF"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.org/feed', resolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should take the first self link that resolves as the topic', () => {
+    const content = `
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Test</title>
+        <link href="https://hub.example.com/" rel="hub"/>
+        <link href="mailto:author@example.com" rel="self"/>
+        <link href="https://example.com/feed.xml" rel="self"/>
+      </feed>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.com/', resolveUrlFn)
+    const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
 
     expect(value).toEqual(expected)
   })
@@ -32,8 +89,8 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://hub.example.com/" rel="hub"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub.example.com/',
         topic: 'https://example.com/feed.xml',
@@ -53,8 +110,8 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub1.example.com/',
         topic: 'https://example.com/feed.xml',
@@ -76,9 +133,9 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should discover hub from RSS feed with atom namespace', () => {
@@ -92,8 +149,8 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rss>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub.example.com/',
         topic: 'https://example.com/feed.xml',
@@ -113,9 +170,9 @@ describe('discoverHubsFromFeed', () => {
         </channel>
       </rss>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should discover hubs from JSON Feed', () => {
@@ -125,8 +182,8 @@ describe('discoverHubsFromFeed', () => {
       feed_url: 'https://example.com/feed.json',
       hubs: [{ type: 'WebSub', url: 'https://hub.example.com/' }],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub.example.com/',
         topic: 'https://example.com/feed.json',
@@ -142,8 +199,8 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [{ type: 'WebSub', url: 'https://hub.example.com/' }],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub.example.com/',
         topic: 'https://example.com/feed.json',
@@ -163,8 +220,8 @@ describe('discoverHubsFromFeed', () => {
         { type: 'WebSub', url: 'https://hub2.example.com/' },
       ],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://hub1.example.com/',
         topic: 'https://example.com/feed.json',
@@ -183,21 +240,21 @@ describe('discoverHubsFromFeed', () => {
       version: 'https://jsonfeed.org/version/1.1',
       title: 'Example Feed',
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
-    const value = discoverHubsFromFeed('not a feed', 'https://example.com/')
+    const value = discoverHubsFromFeed('not a feed', 'https://example.com/', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for empty content', () => {
-    const value = discoverHubsFromFeed('', 'https://example.com/')
+    const value = discoverHubsFromFeed('', 'https://example.com/', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when Atom hub link has no href', () => {
@@ -209,9 +266,9 @@ describe('discoverHubsFromFeed', () => {
         <link href="https://example.com/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array when JSON Feed has explicit empty hubs array', () => {
@@ -220,9 +277,9 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should skip JSON Feed hub entry without url field', () => {
@@ -231,9 +288,9 @@ describe('discoverHubsFromFeed', () => {
       title: 'Example Feed',
       hubs: [{ type: 'WebSub' }],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
   })
 
   it('should resolve relative hub and self links in Atom feed', () => {
@@ -245,8 +302,8 @@ describe('discoverHubsFromFeed', () => {
         <link href="/feed.xml" rel="self"/>
       </feed>
     `
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://example.com/hub',
         topic: 'https://example.com/feed.xml',
@@ -263,8 +320,8 @@ describe('discoverHubsFromFeed', () => {
       feed_url: '/feed.json',
       hubs: [{ type: 'WebSub', url: '/hub' }],
     })
-    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json')
-    const expected: Array<HubResult> = [
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.json', resolveUrlFn)
+    const expected = [
       {
         hub: 'https://example.com/hub',
         topic: 'https://example.com/feed.json',
@@ -283,14 +340,78 @@ describe('discoverHubsFromFeed', () => {
         <link href="/feed.xml" rel="self"/>
       </feed>
     `
-    const customResolveUrlFn: DiscoverResolveUrlFn = (url) => {
+    const customResolveUrlFn: ResolveUrlFn = (url) => {
       return `https://custom.example.com${url}`
     }
     const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', customResolveUrlFn)
-    const expected: Array<HubResult> = [
+    const expected = [
       {
         hub: 'https://custom.example.com/hub',
         topic: 'https://custom.example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should drop the hub when resolveUrlFn returns undefined', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Example Feed</title>
+        <link href="/hub" rel="hub"/>
+        <link href="/feed.xml" rel="self"/>
+      </feed>
+    `
+    const resolveNothingFn: ResolveUrlFn = () => undefined
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveNothingFn)
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should use baseUrl as topic when RSS feed has hub but no self link', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+        <channel>
+          <title>Example Feed</title>
+          <atom:link href="https://hub.example.com/" rel="hub"/>
+        </channel>
+      </rss>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.com/feed.xml', resolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.xml',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should discover hub from RDF feed with atom namespace links', () => {
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:atom="http://www.w3.org/2005/Atom"
+      >
+        <channel rdf:about="https://example.com/">
+          <title>Example Feed</title>
+          <link>https://example.com/</link>
+          <description>Example description</description>
+          <atom:link href="https://hub.example.com/" rel="hub"/>
+          <atom:link href="https://example.com/feed.rdf" rel="self"/>
+        </channel>
+      </rdf:RDF>
+    `
+    const value = discoverHubsFromFeed(content, 'https://example.com/rdf.xml', resolveUrlFn)
+    const expected = [
+      {
+        hub: 'https://hub.example.com/',
+        topic: 'https://example.com/feed.rdf',
       },
     ]
 

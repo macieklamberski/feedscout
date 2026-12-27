@@ -1,0 +1,45 @@
+import { snac } from 'urlatlas'
+import { withHintLabels } from '../../common/uris/platform/feeds.js'
+import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { hasMarker, hasMetaContent } from '../../common/utils.js'
+
+// Discoverability: Discoverable without handler.
+
+const feeds = withHintLabels(snac.feeds)
+
+// `snac/` with the slash, since the value is compared as a prefix and `snac` matches `snacks`.
+export const isSnacHtml = (content: string): boolean => {
+  return hasMetaContent(content, 'generator', 'snac/')
+}
+
+export const isSnacHeaders = (headers: Headers): boolean => {
+  return (headers.get('x-creator') ?? '').startsWith('snac/')
+}
+
+export const snacHandler: PlatformHandler = {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders })) {
+      return false
+    }
+
+    return snac.pages.readUrl(url, { isAnyHost: true }) !== undefined
+  },
+
+  resolve: (url) => {
+    const page = snac.pages.readUrl(url, { isAnyHost: true })
+
+    if (!page) {
+      return []
+    }
+
+    // An instance is routinely mounted under a sub-path, so the feed is built from the page path.
+    const { scheme, host, base, user } = page.values
+
+    return [
+      feeds.getFeedEntry('posts', {
+        values: { scheme, host, base, user },
+        rawValues: page.rawValues,
+      }),
+    ]
+  },
+}

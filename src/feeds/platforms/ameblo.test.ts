@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { amebloHandler } from './ameblo.js'
+
+describe('amebloHandler', () => {
+  describe('match', () => {
+    it('should match a blog URL', () => {
+      expect(amebloHandler.match('https://ameblo.jp/shibuya')).toBe(true)
+    })
+
+    it('should not match other hosts', () => {
+      expect(amebloHandler.match('https://example.com')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return RSS 2.0, Atom, and RDF feeds for blog', () => {
+      const value = 'https://ameblo.jp/shibuya'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://rssblog.ameba.jp/shibuya/rss20.xml',
+          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://rssblog.ameba.jp/shibuya/atom.xml',
+          hint: { key: 'ameblo:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://rssblog.ameba.jp/shibuya/rss.html',
+          hint: { key: 'ameblo:posts', label: 'Posts', format: 'rdf' },
+        },
+      ]
+
+      expect(amebloHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://ameblo.jp/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://rssblog.ameba.jp/c+plus/rss20.xml',
+        hint: { key: 'ameblo:posts', label: 'Posts', format: 'rss' },
+      }
+      const [postsFeed] = await amebloHandler.resolve(value)
+
+      expect(postsFeed).toEqual(expected)
+    })
+
+    it('should return empty array when the URL names no blog', () => {
+      expect(amebloHandler.resolve('https://ameblo.jp/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for an RSS 2.0 feed', () => {
+      const value = 'https://ameblo.jp/bob6262/rss20.xml'
+      const expected: DiscoverUriHint = { key: 'ameblo:posts', label: 'Posts', format: 'rss' }
+
+      expect(amebloHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

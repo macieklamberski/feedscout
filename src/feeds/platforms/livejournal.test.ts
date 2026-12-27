@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { livejournalHandler } from './livejournal.js'
+
+describe('livejournalHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.livejournal.com'],
+      [false, 'https://blog.example.livejournal.com'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(livejournalHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside LiveJournal', () => {
+      expect(livejournalHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return RSS, Atom, and userpics feeds for blog', () => {
+      const value = 'https://alice.livejournal.com'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should add tag-filtered feeds for /tag/ paths', () => {
+      const value = 'https://alice.livejournal.com/tag/television'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.livejournal.com/data/rss?tag=television',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom?tag=television',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep a percent-encoded tag encoded once', () => {
+      const value = 'https://alice.livejournal.com/tag/caf%C3%A9'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.livejournal.com/data/rss?tag=caf%C3%A9',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom?tag=caf%C3%A9',
+          hint: { key: 'livejournal:posts-tag', label: 'Tag', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/rss',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/atom',
+          hint: { key: 'livejournal:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.livejournal.com/data/userpics',
+          hint: { key: 'livejournal:userpics', label: 'Userpics', format: 'atom' },
+        },
+      ]
+
+      expect(livejournalHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a feed on the users host', () => {
+      const value = 'https://users.livejournal.com/-bob-/data/rss'
+      const expected: DiscoverUriHint = { key: 'livejournal:posts', label: 'Posts', format: 'rss' }
+
+      expect(livejournalHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

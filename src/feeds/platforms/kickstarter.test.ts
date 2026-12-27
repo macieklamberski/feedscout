@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { kickstarterHandler } from './kickstarter.js'
+
+describe('kickstarterHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.kickstarter.com/projects/creator/project'],
+      [false, 'https://example.com'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(kickstarterHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Kickstarter', () => {
+      expect(kickstarterHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return atom feed for project page', () => {
+      const value = 'https://www.kickstarter.com/projects/alicesplace/alices-place'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.kickstarter.com/projects/alicesplace/alices-place/posts.atom',
+          hint: { key: 'kickstarter:updates', label: 'Updates' },
+        },
+        {
+          uri: 'https://www.kickstarter.com/projects/feed.atom',
+          hint: { key: 'kickstarter:projects', label: 'Projects' },
+        },
+      ]
+
+      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://www.kickstarter.com/projects/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.kickstarter.com/projects/alice/c+plus/posts.atom',
+        hint: { key: 'kickstarter:updates', label: 'Updates' },
+      }
+      const [updatesFeed] = await kickstarterHandler.resolve(value)
+
+      expect(updatesFeed).toEqual(expected)
+    })
+
+    it('should return global projects feed for homepage', () => {
+      const value = 'https://www.kickstarter.com/'
+      const expected = [
+        {
+          uri: 'https://www.kickstarter.com/projects/feed.atom',
+          hint: { key: 'kickstarter:projects', label: 'Projects' },
+        },
+      ]
+
+      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return curated page feed for a curated page', () => {
+      const value = 'https://www.kickstarter.com/pages/example'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.kickstarter.com/pages/example.atom',
+          hint: { key: 'kickstarter:page', label: 'Curated projects' },
+        },
+        {
+          uri: 'https://www.kickstarter.com/projects/feed.atom',
+          hint: { key: 'kickstarter:projects', label: 'Projects' },
+        },
+      ]
+
+      expect(kickstarterHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the updates hint for a project updates feed without www', () => {
+      const value = 'https://kickstarter.com/projects/alice/example/posts.atom'
+      const expected: DiscoverUriHint = { key: 'kickstarter:updates', label: 'Updates' }
+
+      expect(kickstarterHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { letterboxdHandler } from './letterboxd.js'
+
+describe('letterboxdHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://letterboxd.com/dave'],
+      [false, 'https://letterboxd.com/robots.txt'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(letterboxdHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return RSS feed for user profile', () => {
+      const value = 'https://letterboxd.com/dave'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://letterboxd.com/dave/rss/',
+          hint: { key: 'letterboxd:diary', label: 'Diary' },
+        },
+        {
+          uri: 'https://letterboxd.com/journal/rss/',
+          hint: { key: 'letterboxd:journal', label: 'Journal' },
+        },
+      ]
+
+      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', async () => {
+      const value = 'https://letterboxd.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://letterboxd.com/c+plus/rss/',
+        hint: { key: 'letterboxd:diary', label: 'Diary' },
+      }
+      const [diaryFeed] = await letterboxdHandler.resolve(value)
+
+      expect(diaryFeed).toEqual(expected)
+    })
+
+    it('should return Journal feed for /journal', () => {
+      const value = 'https://letterboxd.com/journal'
+      const expected = [
+        {
+          uri: 'https://letterboxd.com/journal/rss/',
+          hint: { key: 'letterboxd:journal', label: 'Journal' },
+        },
+      ]
+
+      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for the homepage', () => {
+      const value = 'https://letterboxd.com/'
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(letterboxdHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the diary hint for a member feed on the embed host', () => {
+      const value = 'https://embed.letterboxd.com/alice/rss/'
+      const expected: DiscoverUriHint = { key: 'letterboxd:diary', label: 'Diary' }
+
+      expect(letterboxdHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

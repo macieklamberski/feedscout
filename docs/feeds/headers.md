@@ -41,6 +41,12 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+A selector skips a link whose URL matches one of its `ignoredUris`. By default, this leaves out the REST API address that WordPress declares as a JSON alternate:
+
+```typescript
+{ rel: 'alternate', types: mimeTypes, ignoredUris: [/^[^?#]*wp-json\/wp\//i] }
+```
+
 ## Default Values
 
 You can import the default Headers options:
@@ -67,8 +73,10 @@ const uris = discoverUrisFromHeaders(headers, {
   linkSelectors: [{ rel: 'alternate', types: ['application/rss+xml'] }],
 })
 
-// ['https://example.com/feed.xml']
+// ['/feed.xml']
 ```
+
+URIs come back as written in the `Link` header, so they can be relative. `discoverFeeds` resolves them against the page URL.
 
 ## Providing Headers
 

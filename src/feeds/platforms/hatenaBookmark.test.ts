@@ -1,0 +1,285 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { HatenaBookmarkUrl } from './hatenaBookmark.js'
+import { hatenaBookmarkHandler, parseHatenaBookmarkUrl } from './hatenaBookmark.js'
+
+const base = 'https://b.hatena.ne.jp'
+
+describe('parseHatenaBookmarkUrl', () => {
+  const home: HatenaBookmarkUrl = { kind: 'home' }
+
+  it('should return a search for a query page', () => {
+    const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss', params: {} }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/q/rss')).toEqual(expected)
+  })
+
+  it('should keep a slash in the query', () => {
+    const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss/atom', params: {} }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/q/rss/atom')).toEqual(expected)
+  })
+
+  it('should keep the search filters of a query page', () => {
+    const value =
+      'https://b.hatena.ne.jp/q/rss?target=title&sort=recent&users=10&date_range=1w&safe=on'
+    const expected: HatenaBookmarkUrl = {
+      kind: 'search',
+      query: 'rss',
+      params: { target: 'title', sort: 'recent', users: '10', date_range: '1w', safe: 'on' },
+    }
+
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
+  })
+
+  it('should drop the page and unknown parameters of a query page', () => {
+    const value = 'https://b.hatena.ne.jp/q/rss?target=text&page=2&ref=top'
+    const expected: HatenaBookmarkUrl = { kind: 'search', query: 'rss', params: { target: 'text' } }
+
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
+  })
+
+  it('should return the home page for a query page without a query', () => {
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/q/')).toEqual(home)
+  })
+
+  it('should return a search with a target for an old text search', () => {
+    const expected: HatenaBookmarkUrl = {
+      kind: 'search',
+      query: 'feed',
+      params: { target: 'text' },
+    }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/search/text?q=feed')).toEqual(expected)
+  })
+
+  it('should return the home page for an old search without a query', () => {
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/search/tag')).toEqual(home)
+  })
+
+  it('should keep only the sort order of a site page', () => {
+    const value = 'https://b.hatena.ne.jp/site/example.com/?page=2&sort=eid'
+    const expected: HatenaBookmarkUrl = {
+      kind: 'site',
+      site: ['example.com'],
+      sort: 'eid',
+    }
+
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
+  })
+
+  it('should return the user for a user page', () => {
+    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'alice' }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/alice/')).toEqual(expected)
+  })
+
+  it('should return the user and tag for a user page filtered by tag', () => {
+    const value = 'https://b.hatena.ne.jp/alice/bookmark?tag=javascript'
+    const expected: HatenaBookmarkUrl = { kind: 'user', username: 'alice', tag: 'javascript' }
+
+    expect(parseHatenaBookmarkUrl(value)).toEqual(expected)
+  })
+
+  it('should return the hot entries of a category', () => {
+    const expected: HatenaBookmarkUrl = { kind: 'hotentry', category: 'it' }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/hotentry/it')).toEqual(expected)
+  })
+
+  it('should return the new entries', () => {
+    const expected: HatenaBookmarkUrl = { kind: 'entrylist', category: undefined }
+
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/entrylist')).toEqual(expected)
+  })
+
+  it('should return the home page for the homepage', () => {
+    expect(parseHatenaBookmarkUrl('https://b.hatena.ne.jp/')).toEqual(home)
+  })
+})
+
+describe('hatenaBookmarkHandler', () => {
+  describe('match', () => {
+    it('should match a Hatena Bookmark URL', () => {
+      expect(hatenaBookmarkHandler.match('https://b.hatena.ne.jp')).toBe(true)
+    })
+
+    it('should not match other hosts', () => {
+      expect(hatenaBookmarkHandler.match('https://example.com')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should keep the plus of a site path as the page writes it', async () => {
+      const value = 'https://b.hatena.ne.jp/site/example.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://b.hatena.ne.jp/site/example.com/c+plus?mode=rss',
+        hint: { key: 'hatena-bookmark:site', label: 'Site' },
+      }
+      const [siteFeed] = await hatenaBookmarkHandler.resolve(value)
+
+      expect(siteFeed).toEqual(expected)
+    })
+
+    it('should return empty array for a URL outside Hatena Bookmark', () => {
+      expect(hatenaBookmarkHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    const hotEntry: DiscoverUriEntry = {
+      uri: `${base}/hotentry.rss`,
+      hint: { key: 'hatena-bookmark:hot', label: 'Hot entries' },
+    }
+    const newEntry: DiscoverUriEntry = {
+      uri: `${base}/entrylist.rss`,
+      hint: { key: 'hatena-bookmark:new', label: 'New entries' },
+    }
+    const hotEntries: Array<DiscoverUriEntry> = [hotEntry, newEntry]
+
+    it('should return hot entries for the homepage', () => {
+      expect(hatenaBookmarkHandler.resolve(base)).toEqual(hotEntries)
+    })
+
+    it('should return hot entries for the hotentry page', () => {
+      expect(hatenaBookmarkHandler.resolve(`${base}/hotentry`)).toEqual(hotEntries)
+    })
+
+    it('should return hot entries in category for a category page', () => {
+      const value = `${base}/hotentry/it`
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/hotentry/it.rss`,
+          hint: { key: 'hatena-bookmark:hot-category', label: 'Hot entries in category' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return lowercase hot entries in category for a capitalized category page', () => {
+      const value = `${base}/Hotentry/IT`
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/hotentry/it.rss`,
+          hint: { key: 'hatena-bookmark:hot-category', label: 'Hot entries in category' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return new entries for the entrylist page', () => {
+      const expected: Array<DiscoverUriEntry> = [newEntry, hotEntry]
+
+      expect(hatenaBookmarkHandler.resolve(`${base}/entrylist`)).toEqual(expected)
+    })
+
+    it('should return new entries in category for a category page', () => {
+      const value = `${base}/entrylist/game`
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/entrylist/game.rss`,
+          hint: { key: 'hatena-bookmark:new-category', label: 'New entries in category' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return a search feed for a query page', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/q/c%2B%2B%20web?mode=rss&target=title`,
+          hint: { key: 'hatena-bookmark:search', label: 'Search' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/c%2B%2B%20web?target=title`)).toEqual(
+        expected,
+      )
+    })
+
+    it('should keep a plus in the query as the page writes it', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/q/c++?mode=rss`,
+          hint: { key: 'hatena-bookmark:search', label: 'Search' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(`${base}/q/c++`)).toEqual(expected)
+    })
+
+    it('should return a site feed for a domain page', () => {
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/site/example.com?mode=rss`,
+          hint: { key: 'hatena-bookmark:site', label: 'Site' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(`${base}/site/example.com`)).toEqual(expected)
+    })
+
+    it('should return a site feed with the sort order of a site page', () => {
+      const value = `${base}/site/example.com/?sort=eid&page=2`
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/site/example.com?mode=rss&sort=eid`,
+          hint: { key: 'hatena-bookmark:site', label: 'Site' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+    })
+
+    const userBookmarks: Array<DiscoverUriEntry> = [
+      {
+        uri: `${base}/mizdra/bookmark.rss`,
+        hint: { key: 'hatena-bookmark:bookmarks', label: 'Bookmarks' },
+      },
+      hotEntry,
+      newEntry,
+    ]
+
+    it('should return bookmarks for a user page', () => {
+      expect(hatenaBookmarkHandler.resolve(`${base}/mizdra/`)).toEqual(userBookmarks)
+    })
+
+    it('should return the tag feed for a user page filtered by tag', () => {
+      const value = `${base}/alice/bookmark?tag=javascript`
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: `${base}/alice/bookmark.rss?tag=javascript`,
+          hint: { key: 'hatena-bookmark:user-tag', label: 'User tag' },
+        },
+        hotEntry,
+        newEntry,
+      ]
+
+      expect(hatenaBookmarkHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the hot hint for the hot entries feed under the all category', () => {
+      const value = 'https://b.hatena.ne.jp/hotentry/all.rss'
+      const expected: DiscoverUriHint = { key: 'hatena-bookmark:hot', label: 'Hot entries' }
+
+      expect(hatenaBookmarkHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

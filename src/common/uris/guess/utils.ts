@@ -1,8 +1,27 @@
-import type { UriEntry } from '../../types.js'
+import { Parser } from 'htmlparser2'
+import {
+  type ComposedUrlHooks,
+  getPathSegments,
+  getRegistrableDomain,
+  getWwwPair,
+  isIpAddress,
+  isPresent,
+  isString,
+  parseResolvedUrl,
+  parseUrl,
+} from 'trousse'
+import { composeDiscoverHooks } from '../../discover/defaults.js'
+import type { RepairUrlFn, ResolveUrlFn, UriEntry } from '../../types.js'
+import { createPageReadLink } from '../../utils.js'
 
-const ipAddressRegex = /^\d+\.\d+\.\d+\.\d+$/
+type ResolveUriFn = (uri: string) => string | undefined
 
-const resolveUri = (uri: string, base: string, origin: string, pathname: string): string => {
+const resolveUri = (
+  uri: string,
+  base: string,
+  origin: string,
+  pathname: string,
+): string | undefined => {
   if (uri.startsWith('/')) {
     return `${origin}${uri}`
   }
@@ -11,7 +30,33 @@ const resolveUri = (uri: string, base: string, origin: string, pathname: string)
     return `${origin}${pathname}${uri}`
   }
 
-  return new URL(uri, base).href
+  // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
+  return parseUrl(uri, base)?.href
+}
+
+// An entry that does not resolve is skipped, and so is each alternative of one.
+const resolveEntries = (uris: Array<UriEntry>, resolve: ResolveUriFn): Array<UriEntry> => {
+  const entries: Array<UriEntry> = []
+
+  for (const uri of uris) {
+    if (isString(uri)) {
+      const resolved = resolve(uri)
+
+      if (resolved) {
+        entries.push(resolved)
+      }
+
+      continue
+    }
+
+    const alternatives = uri.map((alternative) => resolve(alternative)).filter(isPresent)
+
+    if (uri.length === 0 || alternatives.length > 0) {
+      entries.push(alternatives)
+    }
+  }
+
+  return entries
 }
 
 export const generateUrlCombinations = (
@@ -19,42 +64,162 @@ export const generateUrlCombinations = (
   uris: Array<UriEntry>,
 ): Array<UriEntry> => {
   return baseUrls.flatMap((base) => {
-    const parsed = new URL(base)
-    const origin = parsed.origin
-    const pathname = parsed.pathname
+    // biome-ignore lint/plugin/noUrlHookBypass: The base is the caller's page url, or a section base built from it.
+    const parsed = parseUrl(base)
 
-    return uris.map((uri) => {
-      if (typeof uri === 'string') {
-        return resolveUri(uri, base, origin, pathname)
-      }
+    if (!parsed) {
+      return []
+    }
 
-      return uri.map((alternative) => resolveUri(alternative, base, origin, pathname))
-    })
+    const { origin, pathname } = parsed
+
+    return resolveEntries(uris, (uri) => resolveUri(uri, base, origin, pathname))
   })
 }
 
-export const getWwwCounterpart = (baseUrl: string): string => {
-  const url = new URL(baseUrl)
-  const port = url.port ? `:${url.port}` : ''
-
-  // Remove www.
-  if (url.hostname.startsWith('www.')) {
-    return `${url.protocol}//${url.hostname.slice(4)}${port}`
+// Unlike resolveUri, a leading slash anchors at the base's directory instead of the origin:
+// /feed.xml + https://example.com/blog/ → https://example.com/blog/feed.xml.
+const resolvePathUri = (uri: string, base: string): string | undefined => {
+  if (uri.startsWith('/')) {
+    // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
+    return parseUrl(uri.slice(1), base)?.href
   }
 
-  // Add www.
-  return `${url.protocol}//www.${url.hostname}${port}`
+  // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
+  return parseUrl(uri, base)?.href
+}
+
+// Resolves every URI against each base's directory: query URIs append to the directory
+// (?feed=rss → /blog/?feed=rss) and array alternatives stay paired, same as at origin level.
+export const generatePathUrlCombinations = (
+  pathBases: Array<string>,
+  uris: Array<UriEntry>,
+): Array<UriEntry> => {
+  return pathBases.flatMap((base) => {
+    const normalizedBase = base.endsWith('/') ? base : `${base}/`
+
+    return resolveEntries(uris, (uri) => resolvePathUri(uri, normalizedBase))
+  })
+}
+
+// Returns the directory prefixes of the URL's pathname as absolute URLs, shallowest first,
+// excluding the root, capped at maxDepth segments from the root.
+export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<string> => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url.
+  const url = parseUrl(baseUrl)
+
+  if (!url) {
+    return []
+  }
+
+  // The first split element is always empty (pathname starts with /) and the last is either empty
+  // (directory URL) or the filename, so both are dropped. The filter collapses double slashes.
+  const segments = url.pathname
+    .split('/')
+    .slice(1, -1)
+    .filter((segment) => segment)
+  const bases: Array<string> = []
+  let base = `${url.origin}/`
+
+  for (const segment of segments.slice(0, maxDepth)) {
+    base += `${segment}/`
+    bases.push(base)
+  }
+
+  return bases
+}
+
+// Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
+// and returns them as path bases for probing, preserving the segment's original casing. Links
+// that differ only in case count once, under the first spelling.
+export const readSectionBaseUrls = (
+  content: string,
+  baseUrl: string,
+  sectionNames: Array<string>,
+  hooks: ComposedUrlHooks,
+): Array<string> => {
+  const page = parseResolvedUrl(hooks.unrepaired.resolveUrl(baseUrl))
+
+  if (!page) {
+    return []
+  }
+
+  // Anchors resolve against the page's <base href>, as in a browser.
+  const readLink = createPageReadLink(baseUrl, content, hooks.resolveUrl)
+  const bases = new Map<string, string>()
+  const parser = new Parser(
+    {
+      onopentag: (name, attributes) => {
+        if (name !== 'a' || !attributes.href) {
+          return
+        }
+
+        const url = parseResolvedUrl(readLink(attributes.href))
+
+        if (!url || url.origin !== page.origin) {
+          return
+        }
+
+        const segments = getPathSegments(url)
+        const segment = segments.length === 1 ? segments[0] : undefined
+
+        const key = segment?.toLowerCase()
+
+        if (segment && key && sectionNames.includes(key) && !bases.has(key)) {
+          bases.set(key, `${url.origin}/${segment}/`)
+        }
+      },
+    },
+    { decodeEntities: true },
+  )
+
+  parser.write(content)
+  parser.end()
+
+  return [...bases.values()]
+}
+
+export const extractSectionBaseUrls = (
+  content: string,
+  baseUrl: string,
+  sectionNames: Array<string>,
+  resolveUrlFn?: ResolveUrlFn,
+  repairUrlFn?: RepairUrlFn,
+): Array<string> => {
+  const hooks = composeDiscoverHooks({ repairUrlFn, resolveUrlFn })
+  const pageUrl = hooks.resolveTypedUrl(baseUrl)
+
+  if (!pageUrl) {
+    return []
+  }
+
+  return readSectionBaseUrls(content, pageUrl, sectionNames, hooks)
+}
+
+export const getWwwCounterpart = (baseUrl: string): string => {
+  // biome-ignore lint/plugin/noBareNewUrl: A malformed url throws to the caller.
+  const url = new URL(baseUrl)
+  // A host with no www. form, such as `www.com`, an IP address or `localhost`, is its own
+  // counterpart.
+  const [bare, wwwForm = bare] = getWwwPair(url.hostname)
+
+  url.hostname = url.hostname.startsWith('www.') ? bare : wwwForm
+
+  return `${url.protocol}//${url.host}`
 }
 
 export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): Array<string> => {
-  const url = new URL(baseUrl)
+  // biome-ignore lint/plugin/noUrlHookBypass: The base url is the caller's page url.
+  const url = parseUrl(baseUrl)
+
+  if (!url) {
+    return []
+  }
+
   const hostname = url.hostname
 
-  // Check if hostname is an IP address (simple check for digits and dots)
-  const isIpAddress = ipAddressRegex.test(hostname)
-
   // Handle edge cases: localhost, IPs
-  if (hostname === 'localhost' || isIpAddress) {
+  if (hostname === 'localhost' || isIpAddress(hostname)) {
     return []
   }
 
@@ -65,13 +230,12 @@ export const getSubdomainVariants = (baseUrl: string, prefixes: Array<string>): 
     return []
   }
 
-  // Extract root domain (last two parts: example.com)
-  const rootDomain = hostnameParts.slice(-2).join('.')
+  const rootDomain = getRegistrableDomain(url) ?? hostname
   const protocol = url.protocol
   const port = url.port ? `:${url.port}` : ''
 
   return prefixes.map((prefix) => {
-    const hostname = prefix === '' ? rootDomain : `${prefix}.${rootDomain}`
+    const hostname = prefix ? `${prefix}.${rootDomain}` : rootDomain
     return `${protocol}//${hostname}${port}`
   })
 }

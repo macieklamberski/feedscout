@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { learnkuHandler } from './learnku.js'
+
+describe('learnkuHandler', () => {
+  describe('match', () => {
+    it('should match a LearnKu URL', () => {
+      expect(learnkuHandler.match('https://learnku.com/laravel')).toBe(true)
+    })
+
+    it('should not match other hosts', () => {
+      expect(learnkuHandler.match('https://example.com/laravel')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside LearnKu', () => {
+      expect(learnkuHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the community and site feeds for a community page', () => {
+      const value = 'https://learnku.com/laravel'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://learnku.com/laravel/feed',
+          hint: { key: 'learnku:community', label: 'Community' },
+        },
+        { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
+      ]
+
+      expect(learnkuHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a community as the page writes it', async () => {
+      const value = 'https://learnku.com/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://learnku.com/c+plus/feed',
+        hint: { key: 'learnku:community', label: 'Community' },
+      }
+      const [communityFeed] = await learnkuHandler.resolve(value)
+
+      expect(communityFeed).toEqual(expected)
+    })
+
+    it('should return the site feed for the home page', () => {
+      const value = 'https://learnku.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://learnku.com/feed', hint: { key: 'learnku:site', label: 'Site' } },
+      ]
+
+      expect(learnkuHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the community hint for a community feed on www', () => {
+      const value = 'https://www.learnku.com/example/feed'
+      const expected: DiscoverUriHint = { key: 'learnku:community', label: 'Community' }
+
+      expect(learnkuHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

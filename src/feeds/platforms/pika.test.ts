@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { pikaHandler } from './pika.js'
+
+describe('pikaHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://bob.pika.page'],
+      [false, 'https://pika.page'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(pikaHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Pika', () => {
+      expect(pikaHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://example.pika.page/tag/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.pika.page/tag/c+plus/feed',
+        hint: { key: 'pika:tag', label: 'Tag', format: 'atom' },
+      }
+      const [tagFeed] = await pikaHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+
+    it('should return Atom and RSS feeds for blog', () => {
+      const value = 'https://bob.pika.page'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://bob.pika.page/posts_feed',
+          hint: { key: 'pika:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://bob.pika.page/posts_feed.rss',
+          hint: { key: 'pika:posts', label: 'Posts', format: 'rss' },
+        },
+      ]
+
+      expect(pikaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return tag and main feeds for tag page', () => {
+      const value = 'https://alice.pika.page/tag/tech'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.pika.page/tag/tech/feed',
+          hint: { key: 'pika:tag', label: 'Tag', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.pika.page/tag/tech/feed.rss',
+          hint: { key: 'pika:tag', label: 'Tag', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.pika.page/posts_feed',
+          hint: { key: 'pika:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.pika.page/posts_feed.rss',
+          hint: { key: 'pika:posts', label: 'Posts', format: 'rss' },
+        },
+      ]
+
+      expect(pikaHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for the /feed posts feed', () => {
+      const value = 'https://alice.pika.page/feed'
+      const expected: DiscoverUriHint = { key: 'pika:posts', label: 'Posts', format: 'atom' }
+
+      expect(pikaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

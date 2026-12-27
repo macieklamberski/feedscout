@@ -1,55 +1,68 @@
 import { parseFeed } from 'feedsmith'
-import { defaultResolveUrlFn } from '../common/discover/defaults.js'
-import { getFeedSiteUrl } from '../common/discover/utils.js'
-import type { DiscoverExtractFn } from '../common/types.js'
+import { composeUrlHooks } from 'trousse'
+import { attempt, getFeedSiteUrl, resolveFeedBaseUrl } from '../common/discover/utils.js'
+import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
+import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
 
-export const defaultExtractFn: DiscoverExtractFn<FeedResult> = ({ content, url }) => {
-  if (!content) {
-    return { url, isValid: false }
-  }
-
+const parseFeedQuietly = (content: string) => {
   try {
-    const parsed = parseFeed(content)
-    const { format, feed } = parsed
-    const rawSiteUrl = getFeedSiteUrl(parsed)
-    const siteUrl = rawSiteUrl ? defaultResolveUrlFn(rawSiteUrl, url) : undefined
-
-    if (format === 'rss' || format === 'rdf') {
-      return {
-        url,
-        isValid: true,
-        format,
-        title: feed.title,
-        description: feed.description,
-        siteUrl,
-      }
-    }
-
-    if (format === 'atom') {
-      return {
-        url,
-        isValid: true,
-        format,
-        title: feed.title,
-        description: feed.subtitle,
-        siteUrl,
-      }
-    }
-
-    if (format === 'json') {
-      return {
-        url,
-        isValid: true,
-        format,
-        title: feed.title,
-        description: feed.description,
-        siteUrl,
-      }
-    }
-  } catch {
-    // Silently fail and go further with the default return.
-  }
-
-  return { url, isValid: false }
+    return parseFeed(content)
+  } catch {}
 }
+
+// The extractor resolves a feed's site link through the caller's url hooks.
+// TODO: Take both hooks as one options object in the next major version, since that breaks callers.
+export const createExtractFn = (
+  resolveUrlFn?: ResolveUrlFn,
+  repairUrlFn?: RepairUrlFn,
+): DiscoverExtractFn<FeedResult> => {
+  const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
+
+  return ({ content, url, status }) => {
+    // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
+    const parsed = content && isSuccessfulStatus(status) ? parseFeedQuietly(content) : undefined
+
+    if (!parsed) {
+      return { url, isValid: false }
+    }
+
+    const { format, feed } = parsed
+    // A resolver that throws on the site link leaves the feed without one, not invalid.
+    const siteUrl = attempt(
+      () => {
+        const baseUrl = resolveFeedBaseUrl(parsed, url, hooks.resolveUrl)
+
+        return hooks.resolveUrl(getFeedSiteUrl(parsed), baseUrl)
+      },
+      undefined,
+      'resolveUrlFn',
+      undefined,
+    )
+
+    switch (format) {
+      case 'rss':
+      case 'rdf':
+      case 'json':
+        return {
+          url,
+          isValid: true,
+          format,
+          title: feed.title,
+          description: feed.description,
+          siteUrl,
+        }
+      case 'atom':
+        return {
+          url,
+          isValid: true,
+          format,
+          title: feed.title?.value,
+          description: feed.subtitle?.value,
+          siteUrl,
+        }
+    }
+  }
+}
+
+export const defaultExtractFn: DiscoverExtractFn<FeedResult> = createExtractFn()

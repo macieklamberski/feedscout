@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { firesideHandler } from './fireside.js'
+
+describe('firesideHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.fireside.fm'],
+      [false, 'https://fireside.fm'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(firesideHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should keep the plus of a tag as the page writes it', async () => {
+      const value = 'https://alice.fireside.fm/tags/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://alice.fireside.fm/tags/c+plus/rss',
+        hint: { key: 'fireside:tag', label: 'Tag' },
+      }
+      const [feed] = await firesideHandler.resolve(value)
+
+      expect(feed).toEqual(expected)
+    })
+
+    it('should return empty array for a URL outside Fireside', () => {
+      expect(firesideHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return RSS and JSON feeds for podcast', () => {
+      const value = 'https://alice.fireside.fm'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://feeds.fireside.fm/alice/rss',
+          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.fireside.fm/json',
+          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'json' },
+        },
+        {
+          uri: 'https://alice.fireside.fm/articles/rss',
+          hint: { key: 'fireside:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(firesideHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the tag feed first for a tag page', () => {
+      const value = 'https://alice.fireside.fm/tags/example%20tag'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.fireside.fm/tags/example%20tag/rss',
+          hint: { key: 'fireside:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://feeds.fireside.fm/alice/rss',
+          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.fireside.fm/json',
+          hint: { key: 'fireside:podcast', label: 'Podcast', format: 'json' },
+        },
+        {
+          uri: 'https://alice.fireside.fm/articles/rss',
+          hint: { key: 'fireside:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(firesideHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for an RSS feed on the show host', () => {
+      const value = 'https://alicecast.fireside.fm/rss'
+      const expected: DiscoverUriHint = { key: 'fireside:podcast', label: 'Podcast', format: 'rss' }
+
+      expect(firesideHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

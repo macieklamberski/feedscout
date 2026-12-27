@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { bearblogHandler } from './bearblog.js'
+
+describe('bearblogHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.bearblog.dev'],
+      [false, 'https://www.alice.bearblog.dev'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(bearblogHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside the platform', () => {
+      expect(bearblogHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return Atom and RSS feeds for blog', () => {
+      const value = 'https://alice.bearblog.dev'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bearblog.dev/feed/',
+          hint: { key: 'bearblog:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.bearblog.dev/feed/?type=rss',
+          hint: { key: 'bearblog:posts', label: 'Posts', format: 'rss' },
+        },
+      ]
+
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return apex discover feeds for bearblog.dev', () => {
+      const value = 'https://bearblog.dev/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://bearblog.dev/discover/feed/',
+          hint: { key: 'bearblog:discover', label: 'Trending', format: 'atom' },
+        },
+        {
+          uri: 'https://bearblog.dev/discover/feed/?type=rss',
+          hint: { key: 'bearblog:discover', label: 'Trending', format: 'rss' },
+        },
+      ]
+
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return tag-filtered and main feeds when q query param is set', () => {
+      const value = 'https://alice.bearblog.dev/blog/?q=tips'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.bearblog.dev/feed/?q=tips',
+          hint: { key: 'bearblog:tag', label: 'Tag', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.bearblog.dev/feed/?type=rss&q=tips',
+          hint: { key: 'bearblog:tag', label: 'Tag', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.bearblog.dev/feed/',
+          hint: { key: 'bearblog:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://alice.bearblog.dev/feed/?type=rss',
+          hint: { key: 'bearblog:posts', label: 'Posts', format: 'rss' },
+        },
+      ]
+
+      expect(bearblogHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for a posts feed spelled atom.xml', () => {
+      const value = 'https://alice.bearblog.dev/atom.xml'
+      const expected: DiscoverUriHint = { key: 'bearblog:posts', label: 'Posts', format: 'atom' }
+
+      expect(bearblogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

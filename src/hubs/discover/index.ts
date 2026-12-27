@@ -1,22 +1,51 @@
-import { defaultFetchFn, defaultResolveUrlFn } from '../../common/discover/defaults.js'
+import {
+  createAcceptHeader,
+  feedMimeTypes,
+  genericFeedMimeTypes,
+  htmlMimeTypes,
+  isObject,
+} from 'trousse'
+import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { normalizeInput } from '../../common/discover/utils.js'
-import type { DiscoverInput } from '../../common/types.js'
+import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
+import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
 import { discoverHubsFromHeaders } from '../headers/index.js'
 import { discoverHubsFromHtml } from '../html/index.js'
 import type { DiscoverHubsOptions, HubResult } from './types.js'
 
+// The input is usually a feed URL but can be a page, so HTML is accepted below the feed types.
+const acceptHeader = createAcceptHeader([
+  ...feedMimeTypes,
+  ...genericFeedMimeTypes,
+  ...htmlMimeTypes.map((type) => ({ ...type, quality: 0.7 })),
+])
+
 export const discoverHubs = async (
   input: DiscoverInput,
   options: DiscoverHubsOptions = {},
 ): Promise<Array<HubResult>> => {
-  const {
-    methods = ['headers', 'feed', 'html'],
-    fetchFn = defaultFetchFn,
-    resolveUrlFn = defaultResolveUrlFn,
-  } = options
+  const { methods = ['headers', 'feed', 'html'], fetchFn = defaultFetchFn, onError } = options
+  const hooks = composeDiscoverHooks(options)
+  const normalizedInput = await normalizeInput(
+    input,
+    withTextBody(fetchFn),
+    hooks,
+    onError,
+    acceptHeader,
+  )
 
-  const normalizedInput = await normalizeInput(input, fetchFn)
+  if (!normalizedInput) {
+    return []
+  }
+
+  const { url: pageUrl } = normalizedInput
+  const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
+  // A page url the hooks refuse still names the topic, but no link resolves against it.
+  const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+    return hooks.resolveUrl(url, isRefusedInput && baseUrl === pageUrl ? undefined : baseUrl)
+  }
+
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
@@ -46,5 +75,19 @@ export const discoverHubs = async (
     results.push(...htmlHubs)
   }
 
-  return results
+  // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
+  const seen = new Set<string>()
+
+  return results.filter((result) => {
+    const { matchUrl } = hooks.unrepaired
+    const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
+
+    if (seen.has(key)) {
+      return false
+    }
+
+    seen.add(key)
+
+    return true
+  })
 }

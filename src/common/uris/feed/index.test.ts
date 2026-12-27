@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'bun:test'
-import { omitEmpty } from '../../utils.js'
+import { trimArray } from 'trousse'
 import { discoverUrisFromFeed } from './index.js'
 
 describe('discoverUrisFromFeed', () => {
   it('should extract icon from Atom feed', () => {
-    const content = `<?xml version="1.0" encoding="utf-8"?>
+    const content = `
+      <?xml version="1.0" encoding="utf-8"?>
       <feed xmlns="http://www.w3.org/2005/Atom">
         <title>Example</title>
         <icon>https://example.com/icon.png</icon>
         <id>urn:uuid:1</id>
         <updated>2024-01-01T00:00:00Z</updated>
-      </feed>`
+      </feed>
+    `
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'atom') {
-          return omitEmpty([feed.icon])
+          return trimArray([feed.icon])
         }
         return []
       },
@@ -35,7 +37,7 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'json') {
-          return omitEmpty([feed.favicon, feed.icon])
+          return trimArray([feed.favicon, feed.icon])
         }
         return []
       },
@@ -46,23 +48,45 @@ describe('discoverUrisFromFeed', () => {
   })
 
   it('should return empty array for RSS feed', () => {
-    const content = `<?xml version="1.0"?>
+    const content = `
+      <?xml version="1.0"?>
       <rss version="2.0">
         <channel>
           <title>Example</title>
           <link>https://example.com</link>
         </channel>
-      </rss>`
+      </rss>
+    `
+    const reachingFormats = ['atom', 'json']
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format }) => {
-        if (format === 'atom' || format === 'json') {
+        if (reachingFormats.includes(format)) {
           return ['should-not-reach']
         }
         return []
       },
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
+  })
+
+  it('should return empty array when extractUrls returns undefined', () => {
+    const content = JSON.stringify({
+      version: 'https://jsonfeed.org/version/1.1',
+      title: 'Example',
+      items: [],
+    })
+    const value = discoverUrisFromFeed(content, {
+      extractUrls: ({ format, feed }) => {
+        if (format === 'json') {
+          return trimArray([feed.favicon, feed.icon])
+        }
+
+        return []
+      },
+    })
+
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for invalid content', () => {
@@ -70,7 +94,15 @@ describe('discoverUrisFromFeed', () => {
       extractUrls: () => ['should-not-reach'],
     })
 
-    expect(value).toEqual([])
+    expect(value).toHaveLength(0)
+  })
+
+  it('should return empty array for empty string content', () => {
+    const value = discoverUrisFromFeed('', {
+      extractUrls: () => ['should-not-reach'],
+    })
+
+    expect(value).toHaveLength(0)
   })
 
   it('should filter out empty and undefined values', () => {
@@ -83,7 +115,7 @@ describe('discoverUrisFromFeed', () => {
     const value = discoverUrisFromFeed(content, {
       extractUrls: ({ format, feed }) => {
         if (format === 'json') {
-          return omitEmpty([feed.favicon, feed.icon])
+          return trimArray([feed.favicon, feed.icon])
         }
         return []
       },

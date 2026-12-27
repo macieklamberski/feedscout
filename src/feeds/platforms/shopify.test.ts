@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { isShopifyHeaders, shopifyHandler } from './shopify.js'
+
+const shopifyHeaders = new Headers({ 'powered-by': 'Shopify' })
+
+describe('isShopifyHeaders', () => {
+  it('should return true for the powered-by header', () => {
+    expect(isShopifyHeaders(shopifyHeaders)).toBe(true)
+  })
+
+  it('should return false when the header is absent', () => {
+    expect(isShopifyHeaders(new Headers())).toBe(false)
+    expect(isShopifyHeaders(new Headers({ 'x-powered-by': 'Express' }))).toBe(false)
+  })
+})
+
+describe('shopifyHandler', () => {
+  describe('match', () => {
+    it('should match a blog page', () => {
+      const isMatch = shopifyHandler.match('https://example.com/blogs/news', {
+        content: '',
+        headers: shopifyHeaders,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should not match without the header', () => {
+      expect(shopifyHandler.match('https://example.com/blogs/news')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a page outside a blog', () => {
+      expect(shopifyHandler.resolve('https://shop.example/products/shirt')).toHaveLength(0)
+    })
+
+    it('should return the blog feed', () => {
+      const value = 'https://example.com/blogs/news'
+      const expected = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the blog and tag feeds for a blog tag page', () => {
+      const value = 'https://example.com/blogs/news/tagged/travel'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blogs/news.atom',
+          hint: { key: 'shopify:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.com/blogs/news/tagged/travel.atom',
+          hint: { key: 'shopify:blog-tag', label: 'Tag' },
+        },
+      ]
+
+      expect(shopifyHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a combined tag as the page writes it', async () => {
+      const value = 'https://example.com/blogs/news/tagged/travel+food'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blogs/news/tagged/travel+food.atom',
+        hint: { key: 'shopify:blog-tag', label: 'Tag' },
+      }
+      const [, tagFeed] = await shopifyHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the hint for a tagged collection feed under a market folder', () => {
+      const value = 'https://example.myshopify.com/en-us/collections/all/blue.atom'
+      const expected: DiscoverUriHint = {
+        key: 'shopify:collection-tag',
+        label: 'Tagged products',
+      }
+
+      expect(shopifyHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

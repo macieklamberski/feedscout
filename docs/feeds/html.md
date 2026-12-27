@@ -28,15 +28,18 @@ Looks for `<link>` elements that advertise feeds:
 
 Scans `<a>` tags for feed links using two strategies:
 
-1. **URI matching** — Checks if `href` contains common feed paths like `/feed`, `/rss.xml`.
-2. **Label matching** — Checks if link text contains words like "RSS", "Feed", "Subscribe".
+1. **URI matching**: Checks if `href` ends with a common feed path like `/feed` or `/rss.xml`, or has a feed segment like `/rss/` in its path.
+2. **Label matching**: Checks if the link text, `title`, or `aria-label` contains words like "RSS", "Feed", "Atom". This catches icon-only links that have no visible text.
 
 ```html
 <!-- Matched by URI -->
 <a href="/feed.xml">XML</a>
 
-<!-- Matched by label -->
+<!-- Matched by label (text) -->
 <a href="/subscribe">RSS Feed</a>
+
+<!-- Matched by label (title / aria-label) on an icon-only link -->
+<a href="/blog/syndication" title="RSS feed"><svg>...</svg></a>
 ```
 
 ## Configuration
@@ -62,9 +65,15 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
+A selector skips a link whose URL matches one of its `ignoredUris`. By default, this leaves out the REST API address that WordPress declares as a JSON alternate:
+
+```typescript
+{ rel: 'alternate', types: mimeTypes, ignoredUris: [/^[^?#]*wp-json\/wp\//i] }
+```
+
 ### Anchor URIs
 
-Specify URI patterns to match in anchor `href` attributes:
+Specify URI patterns to match at the end of anchor `href` attributes:
 
 ```typescript
 const feeds = await discoverFeeds(url, {
@@ -84,7 +93,49 @@ Specify text patterns to match in anchor content:
 const feeds = await discoverFeeds(url, {
   methods: {
     html: {
-      anchorLabels: ['rss', 'feed', 'atom', 'subscribe'],
+      anchorLabels: ['rss', 'feed', 'atom', 'syndication'],
+    },
+  },
+})
+```
+
+### Anchor Attributes
+
+Specify element attributes to scan for the anchor labels, on the anchor itself and on its descendants. This finds icon-only feed links whose label lives in an attribute, not in visible text: a `title`, an `aria-label`, or the layer name Framer emits on a feed icon (`data-framer-name="RSS Icon"`):
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    html: {
+      anchorAttributes: ['aria-label', 'title', 'data-framer-name'],
+    },
+  },
+})
+```
+
+### Anchor Image Labels
+
+Specify patterns to match in the `alt` text of an image inside an anchor. This finds a feed icon that carries its label nowhere else, as in `<a href="/export"><img src="icon.png" alt="RSS"></a>`:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    html: {
+      anchorImageLabels: [/\b(rss|atom)\b/],
+    },
+  },
+})
+```
+
+### Anchor Path Segments
+
+Specify patterns to match against the pathname of anchor `href` attributes. Only the pathname is checked, so a feed path inside a query string does not count:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    html: {
+      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//, /\.(rss|atom)$/],
     },
   },
 })
@@ -112,12 +163,15 @@ You can import the default HTML options:
 import { defaultHtmlOptions } from 'feedscout/feeds'
 ```
 
-The defaults include comprehensive anchor URIs and common feed-related labels. You can also import individual pieces:
+The defaults include comprehensive anchor URIs and common feed-related labels. They also match a link to a `.rss` or `.atom` file, to a script named for its feed such as `/rss.php`, and to a `feeds.` subdomain such as `feeds.example.com/news`. You can also import individual pieces:
 
 ```typescript
 import {
   linkSelectors,
   anchorLabels,
+  anchorAttributes,
+  anchorImageLabels,
+  anchorPathSegments,
   urisComprehensive,
   ignoredUris,
 } from 'feedscout/feeds'
@@ -143,3 +197,5 @@ const uris = discoverUrisFromHtml(htmlContent, {
 //   'https://example.com/rss',
 // ]
 ```
+
+Each URI is repaired and resolved through `resolveUrlFn` against the page's `<base href>`, or against `baseUrl` when the page has none, and a URI it refuses or answers with anything but an http URL is dropped. Without either, URIs come back as written in the HTML, so they can be relative. Two links that resolve to the same URL come back once.

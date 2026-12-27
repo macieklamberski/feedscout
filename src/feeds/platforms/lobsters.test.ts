@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { lobstersHandler } from './lobsters.js'
+
+describe('lobstersHandler', () => {
+  describe('match', () => {
+    it('should match a Lobsters URL', () => {
+      expect(lobstersHandler.match('https://lobste.rs/')).toBe(true)
+    })
+
+    it('should not match other hosts', () => {
+      expect(lobstersHandler.match('https://example.com/lobsters')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    const storiesFeed: DiscoverUriEntry = {
+      uri: 'https://lobste.rs/rss',
+      hint: { key: 'lobsters:stories', label: 'Stories' },
+    }
+    const newestFeed: DiscoverUriEntry = {
+      uri: 'https://lobste.rs/newest.rss',
+      hint: { key: 'lobsters:newest', label: 'Newest' },
+    }
+    const commentsFeed: DiscoverUriEntry = {
+      uri: 'https://lobste.rs/comments.rss',
+      hint: { key: 'lobsters:comments', label: 'Comments' },
+    }
+
+    it('should return empty array for a URL outside Lobsters', () => {
+      expect(lobstersHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return main RSS feed for homepage', () => {
+      const value = 'https://lobste.rs/'
+      const expected = [storiesFeed, newestFeed, commentsFeed]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return newest RSS feed for newest page', () => {
+      const value = 'https://lobste.rs/newest'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://lobste.rs/newest.rss', hint: { key: 'lobsters:newest', label: 'Newest' } },
+        storiesFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return tag RSS feed for single tag page', () => {
+      const value = 'https://lobste.rs/t/programming'
+      const expected: Array<DiscoverUriEntry> = [
+        { uri: 'https://lobste.rs/t/programming.rss', hint: { key: 'lobsters:tag', label: 'Tag' } },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return domain RSS feed for domain page', () => {
+      const value = 'https://lobste.rs/domains/example.com'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/domains/example.com.rss',
+          hint: { key: 'lobsters:domain', label: 'Domain' },
+        },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return user stories feed for user page', () => {
+      const value = 'https://lobste.rs/~bob'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/~bob/stories.rss',
+          hint: { key: 'lobsters:user-stories', label: 'User stories' },
+        },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return top stories feed for top page', () => {
+      const value = 'https://lobste.rs/top'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/top/1w.rss',
+          hint: { key: 'lobsters:top', label: 'Top stories' },
+        },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return top stories feed with period', () => {
+      const value = 'https://lobste.rs/top/1d'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/top/1d.rss',
+          hint: { key: 'lobsters:top', label: 'Top stories' },
+        },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return comments feed for comments page', () => {
+      const value = 'https://lobste.rs/comments'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/comments.rss',
+          hint: { key: 'lobsters:comments', label: 'Comments' },
+        },
+        storiesFeed,
+        newestFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the top hint for a top feed with its period', () => {
+      const value = 'https://lobste.rs/top/1w/rss'
+      const expected: DiscoverUriHint = { key: 'lobsters:top', label: 'Top stories' }
+
+      expect(lobstersHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

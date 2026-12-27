@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { blogiaHandler } from './blogia.js'
+
+describe('blogiaHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://alice.blogia.com/'],
+      [false, 'https://www.blogia.com/'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(blogiaHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should keep the scheme of an http page', () => {
+      const value = 'http://alice.blogia.com/temas/reflexiones/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'http://alice.blogia.com/feed.xml',
+          hint: { key: 'blogia:posts', label: 'Posts' },
+        },
+        {
+          uri: 'http://alice.blogia.com/comentarios.xml',
+          hint: { key: 'blogia:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(blogiaHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for the www host', () => {
+      expect(blogiaHandler.resolve('https://www.blogia.com/')).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the comments hint for a comments feed', () => {
+      const value = 'https://alice.blogia.com/comentarios.xml'
+      const expected: DiscoverUriHint = { key: 'blogia:comments', label: 'Comments' }
+
+      expect(blogiaHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

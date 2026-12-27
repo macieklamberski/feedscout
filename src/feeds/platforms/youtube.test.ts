@@ -1,0 +1,384 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { YoutubePage, YoutubeUrl } from './youtube.js'
+import { getYoutubePage, parseYoutubeUrl, youtubeHandler } from './youtube.js'
+
+describe('parseYoutubeUrl', () => {
+  it('should return undefined for a channel ID without the uppercase UC prefix', () => {
+    expect(parseYoutubeUrl('https://youtube.com/channel/ucabc123')).toBeUndefined()
+  })
+
+  it('should return a channel with its playlist', () => {
+    const expected: YoutubeUrl = { kind: 'channel', playlistId: 'PL1234567890' }
+
+    expect(parseYoutubeUrl('https://youtube.com/@carol?list=PL1234567890')).toEqual(expected)
+  })
+
+  it('should return a watch page for a watch URL', () => {
+    const expected: YoutubeUrl = { kind: 'watch' }
+
+    expect(parseYoutubeUrl('https://youtube.com/watch?v=abc123')).toEqual(expected)
+  })
+
+  it('should return a short for a shorts URL', () => {
+    const expected: YoutubeUrl = { kind: 'short' }
+
+    expect(parseYoutubeUrl('https://youtube.com/shorts/abc123')).toEqual(expected)
+  })
+
+  it('should return a player page for a video ID outside the watch path', () => {
+    const expected: YoutubeUrl = { kind: 'player' }
+
+    expect(parseYoutubeUrl('https://youtube.com/watch_popup?v=abc123')).toEqual(expected)
+  })
+
+  it('should return the channel of a live stream embed', () => {
+    const value = 'https://www.youtube.com/embed/live_stream?channel=UC1234567890'
+    const expected: YoutubeUrl = { kind: 'player', channelId: 'UC1234567890' }
+
+    expect(parseYoutubeUrl(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a live stream embed without a channel', () => {
+    const value = 'https://www.youtube.com/embed/live_stream'
+
+    expect(parseYoutubeUrl(value)).toBeUndefined()
+  })
+
+  it('should return the playlist for a playlist page', () => {
+    const expected: YoutubeUrl = { kind: 'playlist', playlistId: 'PL1234567890' }
+
+    expect(parseYoutubeUrl('https://youtube.com/playlist?list=PL1234567890')).toEqual(expected)
+  })
+})
+
+describe('getYoutubePage', () => {
+  const channelIdHtml = '{"channelId":"UC1234567890"}'
+
+  it('should return the channel ID a handle page carries', () => {
+    const value = 'https://www.youtube.com/@example'
+    const expected: YoutubePage = { kind: 'channel', channelId: 'UC1234567890' }
+
+    expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
+  })
+
+  it('should return the uploader a video page carries', () => {
+    const value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    const expected: YoutubePage = { kind: 'watch', channelId: 'UC1234567890' }
+
+    expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
+  })
+
+  it('should keep the channel ID of a channel URL over the content', () => {
+    const value = 'https://www.youtube.com/channel/UCabcdefghij'
+    const expected: YoutubePage = { kind: 'channel', channelId: 'UCabcdefghij' }
+
+    expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
+  })
+
+  it('should leave out the content channel ID for a video in a playlist', () => {
+    const value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1234567890'
+    const expected: YoutubePage = { kind: 'watch', playlistId: 'PL1234567890' }
+
+    expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
+  })
+
+  it('should keep the username of a user uploads embed over the content', () => {
+    const value = 'https://www.youtube.com/embed?listType=user_uploads&list=example'
+    const expected: YoutubePage = { kind: 'player', username: 'example' }
+
+    expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
+  })
+
+  it('should return the page without a channel ID when the content carries none', () => {
+    const value = 'https://www.youtube.com/@example'
+    const expected: YoutubePage = { kind: 'channel' }
+
+    expect(getYoutubePage(value, '<html></html>')).toEqual(expected)
+  })
+
+  it('should return undefined for another host', () => {
+    expect(getYoutubePage('https://example.com/@example', channelIdHtml)).toBeUndefined()
+  })
+})
+
+describe('youtubeHandler', () => {
+  describe('match', () => {
+    it('should match a YouTube URL', () => {
+      expect(youtubeHandler.match('https://youtube.com/@channel')).toBe(true)
+    })
+
+    it('should not match another host', () => {
+      expect(youtubeHandler.match('https://example.com/channel')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return nothing for a playlist id that holds another parameter', () => {
+      const value = 'https://www.youtube.com/playlist?list=PL1%26x%3D2'
+
+      expect(youtubeHandler.resolve(value)).toHaveLength(0)
+    })
+
+    it('should return empty array for a URL outside YouTube', () => {
+      expect(youtubeHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    const expectedChannelFeeds = [
+      {
+        uri: [
+          'https://www.youtube.com/feeds/videos.xml?channel_id=UC1234567890',
+          'https://www.youtube.com/feeds/videos.xml?playlist_id=UU1234567890',
+        ],
+        hint: { key: 'youtube:all', label: 'All uploads' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULF1234567890',
+        hint: { key: 'youtube:videos', label: 'Videos' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH1234567890',
+        hint: { key: 'youtube:shorts', label: 'Shorts' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULV1234567890',
+        hint: { key: 'youtube:live', label: 'Live streams' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULP1234567890',
+        hint: { key: 'youtube:popular-videos', label: 'Popular videos' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUPS1234567890',
+        hint: { key: 'youtube:popular-shorts', label: 'Popular shorts' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUPV1234567890',
+        hint: { key: 'youtube:popular-live', label: 'Popular live streams' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMO1234567890',
+        hint: { key: 'youtube:member-videos', label: 'Member videos' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMS1234567890',
+        hint: { key: 'youtube:member-shorts', label: 'Member shorts' },
+      },
+      {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMV1234567890',
+        hint: { key: 'youtube:member-live', label: 'Member live streams' },
+      },
+    ]
+
+    it('should return all feed variants for channel ID', () => {
+      const value = 'https://youtube.com/channel/UC1234567890'
+
+      expect(youtubeHandler.resolve(value)).toEqual(expectedChannelFeeds)
+    })
+
+    it('should return all feed variants for a live stream embed', () => {
+      const value = 'https://www.youtube.com/embed/live_stream?channel=UC1234567890'
+
+      expect(youtubeHandler.resolve(value)).toEqual(expectedChannelFeeds)
+    })
+
+    it('should return the legacy user feed for a user uploads embed', () => {
+      const value = 'https://www.youtube.com/embed?listType=user_uploads&list=example'
+      const expected = [
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?user=example',
+          hint: { key: 'youtube:all', label: 'All uploads' },
+        },
+      ]
+
+      expect(youtubeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return feed URL for playlist', () => {
+      const value = 'https://youtube.com/playlist?list=PL1234567890'
+      const expected = [
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL1234567890',
+          hint: { key: 'youtube:playlist', label: 'Playlist' },
+        },
+      ]
+
+      expect(youtubeHandler.resolve(value)).toEqual(expected)
+    })
+
+    const uploadsPlaylistPages: Array<[string, DiscoverUriEntry]> = [
+      [
+        'https://www.youtube.com/playlist?list=UUaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:all', label: 'All uploads' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UULFaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULFaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:videos', label: 'Videos' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUSHaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUSHaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:shorts', label: 'Shorts' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UULVaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULVaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:live', label: 'Live streams' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UULPaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UULPaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:popular-videos', label: 'Popular videos' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUPSaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUPSaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:popular-shorts', label: 'Popular shorts' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUPVaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUPVaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:popular-live', label: 'Popular live streams' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUMOaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMOaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:member-videos', label: 'Member videos' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUMSaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMSaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:member-shorts', label: 'Member shorts' },
+        },
+      ],
+      [
+        'https://www.youtube.com/playlist?list=UUMVaBcDeFgHiJkLmNoPqRsTuV',
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUMVaBcDeFgHiJkLmNoPqRsTuV',
+          hint: { key: 'youtube:member-live', label: 'Member live streams' },
+        },
+      ],
+    ]
+
+    it.each(uploadsPlaylistPages)(
+      'should return the uploads feed under its channel key for %s',
+      (value, entry) => {
+        const expected = [entry]
+
+        expect(youtubeHandler.resolve(value)).toEqual(expected)
+      },
+    )
+
+    it('should return the playlist key for an uploads list with a malformed channel ID', () => {
+      const value = 'https://www.youtube.com/playlist?list=UUaBcDeFgHiJkLmNoPqRsTuVw'
+      const expected = [
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUaBcDeFgHiJkLmNoPqRsTuVw',
+          hint: { key: 'youtube:playlist', label: 'Playlist' },
+        },
+      ]
+
+      expect(youtubeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return only playlist feed for watch page with list param', () => {
+      const value = 'https://youtube.com/watch?v=abc123&list=PL1234567890'
+      const expected = [
+        {
+          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL1234567890',
+          hint: { key: 'youtube:playlist', label: 'Playlist' },
+        },
+      ]
+
+      expect(youtubeHandler.resolve(value, { content: '{"channelId":"UC1234567890"}' })).toEqual(
+        expected,
+      )
+    })
+
+    it('should extract channel ID from @handle page content', () => {
+      const value = 'https://youtube.com/@carol'
+      const content = '{"channelId":"UC1234567890"}'
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+
+    it('should extract channel ID from externalId in consent page content', () => {
+      const value = 'https://youtube.com/@testchannel'
+      const content = '{"externalId":"UC1234567890"}'
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+
+    it('should prefer the channel own externalId over a featured channel ID on a channel page', () => {
+      const value = 'https://youtube.com/@testchannel'
+      const content = `
+        {"channelId":"UC0000000000"}
+        {"externalId":"UC1234567890"}
+      `
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+
+    it('should extract channel ID from externalChannelId on a video page', () => {
+      const value = 'https://youtube.com/watch?v=dQw4w9WgXcQ'
+      const content = '{"externalChannelId":"UC1234567890"}'
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+
+    it('should return empty array when @handle content has no channel ID', () => {
+      const value = 'https://youtube.com/@nonexistent'
+
+      const entries = youtubeHandler.resolve(value, { content: '<html>No channel ID here</html>' })
+
+      expect(entries).toHaveLength(0)
+    })
+
+    it('should return empty array for video page without content', () => {
+      expect(youtubeHandler.resolve('https://youtube.com/watch?v=abc123')).toHaveLength(0)
+    })
+
+    it('should extract channel ID from video page content', () => {
+      const value = 'https://youtube.com/watch?v=abc123'
+      const content = '{"channelId":"UC1234567890"}'
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+
+    it('should extract channel ID from /shorts/{id} URL content', () => {
+      const value = 'https://youtube.com/shorts/abc123'
+      const content = '{"channelId":"UC1234567890"}'
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expectedChannelFeeds)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the playlist hint for a playlist feed', () => {
+      const value =
+        'https://www.youtube.com/feeds/videos.xml?playlist_id=OLAK5uy_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456'
+      const expected: DiscoverUriHint = { key: 'youtube:playlist', label: 'Playlist' }
+
+      expect(youtubeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

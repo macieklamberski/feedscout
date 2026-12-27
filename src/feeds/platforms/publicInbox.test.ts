@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import {
+  getPublicInboxPage,
+  isPublicInboxHtml,
+  type PublicInboxPage,
+  publicInboxHandler,
+} from './publicInbox.js'
+
+const inboxHtml = `
+  <a href="_/text/help/">help</a> /
+  <a href="_/text/color/">color</a> /
+  <a href="new.atom">Atom feed</a>
+`
+const messageHtml = `
+  <a href="../_/text/help/">help</a> /
+  <a href="../_/text/color/">color</a> /
+  <a href="../new.atom">Atom feed</a>
+`
+const threadHtml = `
+  <a href="../../_/text/help/">help</a> /
+  <a href="../../_/text/color/">color</a> /
+  <a href="../../new.atom">Atom feed</a>
+`
+const messageWithoutSlashHtml = `
+  <a href="../_/text/help">help</a> /
+  <a href="../_/text/color">color</a> /
+  <a href="../new.atom">Atom feed</a>
+`
+const anubisHtml = `
+  <title>Making sure you&#39;re not a bot!</title>
+`
+
+describe('isPublicInboxHtml', () => {
+  it('should return true for the help and color links', () => {
+    expect(isPublicInboxHtml(inboxHtml)).toBe(true)
+  })
+
+  it('should return true for the links without a trailing slash', () => {
+    expect(isPublicInboxHtml(messageWithoutSlashHtml)).toBe(true)
+  })
+
+  it('should return false for a help link alone', () => {
+    expect(isPublicInboxHtml('<a href="_/text/help/">help</a>')).toBe(false)
+  })
+
+  it('should return false for a bot challenge page', () => {
+    expect(isPublicInboxHtml(anubisHtml)).toBe(false)
+  })
+
+  it('should return false for empty content', () => {
+    expect(isPublicInboxHtml('')).toBe(false)
+  })
+})
+
+describe('getPublicInboxPage', () => {
+  it('should return the inbox of a list page', () => {
+    const value = 'https://lore.barebox.org/barebox/'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: ['barebox'],
+    }
+
+    expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
+  })
+
+  it('should return the inbox of a list page without a trailing slash', () => {
+    const value = 'https://lore.barebox.org/barebox'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: ['barebox'],
+    }
+
+    expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
+  })
+
+  it('should return the inbox mounted at the root of a host', () => {
+    const value = 'https://list.orgmode.org/'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: [],
+    }
+
+    expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
+  })
+
+  it('should return the inbox under a sub-path', () => {
+    const value = 'https://mirror.b10c.me/lists/bitcoindev/'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: ['lists', 'bitcoindev'],
+    }
+
+    expect(getPublicInboxPage(value, inboxHtml)).toEqual(expected)
+  })
+
+  it('should return the message of a message page', () => {
+    const value =
+      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/'
+    const expected: PublicInboxPage = {
+      kind: 'message',
+      base: ['gentoo-dev'],
+      messageId: '20261003070146.686610-1-alice@gentoo.org',
+    }
+
+    expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
+  })
+
+  it('should return the message of a thread page', () => {
+    const value =
+      'https://public-inbox.gentoo.org/gentoo-dev/20261003070146.686610-1-alice@gentoo.org/T/'
+    const expected: PublicInboxPage = {
+      kind: 'message',
+      base: ['gentoo-dev'],
+      messageId: '20261003070146.686610-1-alice@gentoo.org',
+    }
+
+    expect(getPublicInboxPage(value, threadHtml)).toEqual(expected)
+  })
+
+  it('should return the message of a page with links without a trailing slash', () => {
+    const value =
+      'https://lore.altlinux.org/sisyphus-incominger/girar.task.435315.1.1@gyle.mskdc.altlinux.org/'
+    const expected: PublicInboxPage = {
+      kind: 'message',
+      base: ['sisyphus-incominger'],
+      messageId: 'girar.task.435315.1.1@gyle.mskdc.altlinux.org',
+    }
+
+    expect(getPublicInboxPage(value, messageWithoutSlashHtml)).toEqual(expected)
+  })
+
+  it('should return the message of an inbox mounted at the root of a host', () => {
+    const value = 'https://list.orgmode.org/87bj9ct0ci.fsf@icloud.com/'
+    const expected: PublicInboxPage = {
+      kind: 'message',
+      base: [],
+      messageId: '87bj9ct0ci.fsf@icloud.com',
+    }
+
+    expect(getPublicInboxPage(value, messageHtml)).toEqual(expected)
+  })
+
+  it('should return the inbox of a walled lore.kernel.org list page', () => {
+    const value = 'https://lore.kernel.org/linux-pci/'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: ['linux-pci'],
+    }
+
+    expect(getPublicInboxPage(value, anubisHtml)).toEqual(expected)
+  })
+
+  it('should return the message of a walled lore.kernel.org message page', () => {
+    const value = 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/T/'
+    const expected: PublicInboxPage = {
+      kind: 'message',
+      base: ['all'],
+      messageId: '20200511194017.313c2881@xps13',
+    }
+
+    expect(getPublicInboxPage(value, anubisHtml)).toEqual(expected)
+  })
+
+  it('should return the inbox of a lore.kernel.org list page without content', () => {
+    const value = 'https://lore.kernel.org/linux-pci/'
+    const expected: PublicInboxPage = {
+      kind: 'inbox',
+      base: ['linux-pci'],
+    }
+
+    expect(getPublicInboxPage(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a page with more levels than its URL', () => {
+    expect(getPublicInboxPage('https://list.orgmode.org/', threadHtml)).toBeUndefined()
+  })
+
+  it('should return undefined for other hosts without the links', () => {
+    expect(getPublicInboxPage('https://example.com/barebox/', anubisHtml)).toBeUndefined()
+  })
+})
+
+describe('publicInboxHandler', () => {
+  describe('match', () => {
+    it('should match a public-inbox page', () => {
+      const isMatch = publicInboxHandler.match('https://lore.barebox.org/barebox/', {
+        content: inboxHtml,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should match a walled lore.kernel.org page', () => {
+      const isMatch = publicInboxHandler.match('https://lore.kernel.org/linux-pci/', {
+        content: anubisHtml,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should not match a page without the links on another host', () => {
+      const isMatch = publicInboxHandler.match('https://example.com/barebox/', {
+        content: anubisHtml,
+      })
+
+      expect(isMatch).toBe(false)
+    })
+
+    it('should not match the lore.kernel.org inbox listing', () => {
+      expect(publicInboxHandler.match('https://lore.kernel.org/', { content: anubisHtml })).toBe(
+        false,
+      )
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return the inbox feed for a list page', () => {
+      const value = 'https://lore.barebox.org/barebox/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.barebox.org/barebox/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, { content: inboxHtml })).toEqual(expected)
+    })
+
+    it('should keep a two-level inbox root on lore.kernel.org', () => {
+      const value = 'https://lore.kernel.org/example/lists/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.kernel.org/example/lists/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, { content: inboxHtml })).toEqual(expected)
+    })
+
+    it('should return the thread and inbox feeds for a message page', () => {
+      const value = 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.kernel.org/all/20200511194017.313c2881@xps13/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+        {
+          uri: 'https://lore.kernel.org/all/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, { content: anubisHtml })).toEqual(expected)
+    })
+
+    it('should return the thread and inbox feeds for a self-hosted message page', () => {
+      const value = 'https://lore.example.org/example/20260101000000.12345-1-alice@example.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lore.example.org/example/20260101000000.12345-1-alice@example.com/t.atom',
+          hint: { key: 'public-inbox:thread', label: 'Thread' },
+        },
+        {
+          uri: 'https://lore.example.org/example/new.atom',
+          hint: { key: 'public-inbox:messages', label: 'Messages' },
+        },
+      ]
+
+      expect(publicInboxHandler.resolve(value, { content: messageHtml })).toEqual(expected)
+    })
+
+    it('should keep the plus of a message id as the page writes it', async () => {
+      const value = 'https://example.org/lists/git/20240101.abc+def@example.org/'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.org/lists/git/20240101.abc+def@example.org/t.atom',
+        hint: { key: 'public-inbox:thread', label: 'Thread' },
+      }
+      const [threadFeed] = await publicInboxHandler.resolve(value, { content: messageHtml })
+
+      expect(threadFeed).toEqual(expected)
+    })
+
+    it('should return empty array for a page that does not parse', () => {
+      const entries = publicInboxHandler.resolve('https://example.com/', { content: anubisHtml })
+
+      expect(entries).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the thread hint for a thread feed with a percent-encoded message id', () => {
+      const value =
+        'https://lore.kernel.org/example/alice%2Fexample%2Fissues%2F1%2F12345@github.com/t.atom'
+      const expected: DiscoverUriHint = { key: 'public-inbox:thread', label: 'Thread' }
+
+      expect(publicInboxHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { sakuraBlogHandler } from './sakuraBlog.js'
+
+describe('sakuraBlogHandler', () => {
+  describe('match', () => {
+    it('should return true for a blog subdomain', () => {
+      expect(sakuraBlogHandler.match('http://alice.sblo.jp/')).toBe(true)
+    })
+
+    it('should return false for the apex domain', () => {
+      expect(sakuraBlogHandler.match('http://sblo.jp/')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Sakura blog', () => {
+      expect(sakuraBlogHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the classic feeds over http and rss.xml on the page scheme', () => {
+      const value = 'https://alice.sblo.jp/article/123456.html'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: ['http://alice.sblo.jp/index20.rdf', 'https://alice.sblo.jp/rss.xml'],
+          hint: { key: 'sakura-blog:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'http://alice.sblo.jp/index.rdf',
+          hint: { key: 'sakura-blog:posts', label: 'Posts', format: 'rdf' },
+        },
+      ]
+
+      expect(sakuraBlogHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the posts hint for the rss.xml feed of a newer blog', () => {
+      const value = 'https://alice.sblo.jp/rss.xml'
+      const expected: DiscoverUriHint = { key: 'sakura-blog:posts', label: 'Posts', format: 'rss' }
+
+      expect(sakuraBlogHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

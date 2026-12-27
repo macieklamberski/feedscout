@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import { podhomeHandler } from './podhome.js'
+
+const stylesheet = '<link rel="stylesheet" href="https://cdn.podhome.fm/servesite3.min.css">'
+const feedLink = `
+  <link
+    type="application/rss+xml"
+    rel="alternate"
+    title="Example Show"
+    href="https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000"
+  >
+`
+
+describe('podhomeHandler', () => {
+  describe('match', () => {
+    it('should match a show page on serve.podhome.fm', () => {
+      const value = `${stylesheet}${feedLink}`
+
+      const isMatch = podhomeHandler.match('https://serve.podhome.fm/example-show', {
+        content: value,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should match a show page on a custom domain', () => {
+      const value = `${stylesheet}${feedLink}`
+
+      expect(podhomeHandler.match('https://www.example.com/', { content: value })).toBe(true)
+    })
+
+    it('should not match a feed link without the show site assets', () => {
+      expect(podhomeHandler.match('https://www.example.com/', { content: feedLink })).toBe(false)
+    })
+
+    it('should not match the show site assets without a feed link', () => {
+      expect(podhomeHandler.match('https://www.example.com/', { content: stylesheet })).toBe(false)
+    })
+
+    it('should not match without content', () => {
+      expect(podhomeHandler.match('https://serve.podhome.fm/example-show')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a page without content', () => {
+      expect(podhomeHandler.resolve('https://serve.podhome.fm/show')).toHaveLength(0)
+    })
+
+    it('should return the show feed the page links', () => {
+      const url = 'https://serve.podhome.fm/episodepage/example-show/1'
+      const value = `${stylesheet}${feedLink}`
+      const expected = [
+        {
+          uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',
+          hint: { key: 'podhome:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
+    })
+
+    it('should match the alternate rel in another case', () => {
+      const url = 'https://serve.podhome.fm/episodepage/example-show/1'
+      const value = `${stylesheet}${feedLink.replace('rel="alternate"', 'rel="Alternate"')}`
+      const expected = [
+        {
+          uri: 'https://serve.podhome.fm/rss/00000000-0000-4000-8000-000000000000',
+          hint: { key: 'podhome:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(podhomeHandler.resolve(url, { content: value })).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a show feed with an uppercase id', () => {
+      const value = 'https://serve.podhome.fm/rss/ABCDEF00-0000-4000-8000-000000000000'
+      const expected: DiscoverUriHint = { key: 'podhome:podcast', label: 'Podcast' }
+
+      expect(podhomeHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

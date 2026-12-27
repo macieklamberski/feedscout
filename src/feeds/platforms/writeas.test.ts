@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { writeasHandler } from './writeas.js'
+
+describe('writeasHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://write.as/alice'],
+      [false, 'https://write.as'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(writeasHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Write.as', () => {
+      expect(writeasHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return feed URL for blog', () => {
+      const value = 'https://write.as/alice'
+      const expected = [
+        {
+          uri: 'https://write.as/alice/feed/',
+          hint: { key: 'writeas:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(writeasHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return tag and blog feeds for tag page', () => {
+      const value = 'https://write.as/alice/tag:reading'
+      const expected = [
+        {
+          uri: 'https://write.as/alice/tag:reading/feed/',
+          hint: { key: 'writeas:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://write.as/alice/feed/',
+          hint: { key: 'writeas:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(writeasHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a tag as the page writes it', async () => {
+      const value = 'https://write.as/alice/tag:c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://write.as/alice/tag:c+plus/feed/',
+        hint: { key: 'writeas:tag', label: 'Tag' },
+      }
+      const [tagFeed] = await writeasHandler.resolve(value)
+
+      expect(tagFeed).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the blog hint for a blog feed', () => {
+      const value = 'https://write.as/quietquill/feed/'
+      const expected: DiscoverUriHint = { key: 'writeas:blog', label: 'Blog' }
+
+      expect(writeasHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

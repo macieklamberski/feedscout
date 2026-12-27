@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import {
+  getSapoBlogsPage,
+  parseSapoBlogsUrl,
+  type SapoBlogsPage,
+  type SapoBlogsUrl,
+  sapoBlogsHandler,
+} from './sapoBlogs.js'
+
+describe('parseSapoBlogsUrl', () => {
+  it('should return the blog for the home page', () => {
+    const expected: SapoBlogsUrl = { kind: 'blog', blog: 'alice' }
+
+    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/')).toEqual(expected)
+  })
+
+  it('should return the post for a slug ending in the post id', () => {
+    const expected: SapoBlogsUrl = { kind: 'post', blog: 'alice', postId: '1234567' }
+
+    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/a-new-address-1234567')).toEqual(expected)
+  })
+
+  it('should return the tag for a tag page', () => {
+    const expected: SapoBlogsUrl = { kind: 'tag', blog: 'alice', tag: 'blogs' }
+
+    expect(parseSapoBlogsUrl('https://alice.blogs.sapo.pt/tag/blogs')).toEqual(expected)
+  })
+})
+
+describe('getSapoBlogsPage', () => {
+  const value = 'https://alice.blogs.sapo.pt/a-new-address-1234567'
+
+  it('should return the post when the page links its comments feed', () => {
+    const content =
+      '<a href="https://blogs.sapo.pt/commentsrss.bml?blog=alice&amp;ditemid=1234567">'
+    const expected: SapoBlogsPage = { kind: 'post', blog: 'alice', postId: '1234567' }
+
+    expect(getSapoBlogsPage(value, content)).toEqual(expected)
+  })
+
+  it('should fall back to the blog when the page links only a longer id', () => {
+    const value = 'https://alice.blogs.sapo.pt/a-new-address-123'
+    const content =
+      '<a href="https://blogs.sapo.pt/commentsrss.bml?blog=alice&amp;ditemid=1234567">'
+    const expected: SapoBlogsPage = { kind: 'blog', blog: 'alice' }
+
+    expect(getSapoBlogsPage(value, content)).toEqual(expected)
+  })
+
+  it('should fall back to the blog without content', () => {
+    const expected: SapoBlogsPage = { kind: 'blog', blog: 'alice' }
+
+    expect(getSapoBlogsPage(value, undefined)).toEqual(expected)
+  })
+})
+
+describe('sapoBlogsHandler', () => {
+  describe('match', () => {
+    it('should return true for a blog', () => {
+      expect(sapoBlogsHandler.match('https://alice.blogs.sapo.pt/')).toBe(true)
+    })
+
+    it('should return false for another host', () => {
+      expect(sapoBlogsHandler.match('https://example.com/')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside SAPO Blogs', () => {
+      expect(sapoBlogsHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the blog feeds for a blog', () => {
+      const value = 'https://alice.blogs.sapo.pt/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the post comments feed first for a post', () => {
+      const value = 'https://alice.blogs.sapo.pt/a-new-address-1234567'
+      const content = `
+        <a href="https://blogs.sapo.pt/commentsrss.bml?blog=alice&amp;ditemid=1234567">
+          Coment&aacute;rios do post
+        </a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice&ditemid=1234567',
+          hint: { key: 'sapo-blogs:post-comments', label: 'Post comments' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should skip the post comments feed when the page does not link it', () => {
+      const value = 'https://alice.blogs.sapo.pt/a-new-address-1234567'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
+    })
+
+    it('should skip the post comments feed when the page links only a longer id', () => {
+      const value = 'https://alice.blogs.sapo.pt/a-new-address-123'
+      const content =
+        '<a href="https://blogs.sapo.pt/commentsrss.bml?blog=alice&amp;ditemid=1234567">'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return the tag feed for a tag', () => {
+      const value = 'https://alice.blogs.sapo.pt/tag/ant%C3%B3nio+costa'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=ant%C3%B3nio%20costa',
+          hint: { key: 'sapo-blogs:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the punctuation of a tag as written', () => {
+      const value = 'https://alice.blogs.sapo.pt/tag/don%27t+kill+%28me%29%21'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss?tag=don%27t%20kill%20(me)!',
+          hint: { key: 'sapo-blogs:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/rss',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'rss' },
+        },
+        {
+          uri: 'https://alice.blogs.sapo.pt/data/atom',
+          hint: { key: 'sapo-blogs:posts', label: 'Posts', format: 'atom' },
+        },
+        {
+          uri: 'https://blogs.sapo.pt/commentsrss.bml?blog=alice',
+          hint: { key: 'sapo-blogs:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(sapoBlogsHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the post comments hint for a post comments feed', () => {
+      const value = 'https://blogs.sapo.pt/commentsrss.bml?blog=21ng&ditemid=62534'
+      const expected: DiscoverUriHint = { key: 'sapo-blogs:post-comments', label: 'Post comments' }
+
+      expect(sapoBlogsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

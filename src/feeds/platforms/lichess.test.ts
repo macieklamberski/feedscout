@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import { lichessHandler } from './lichess.js'
+
+describe('lichessHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [[false, 'https://lichess.org/blog/topic/Chess']]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(lichessHandler.match(url)).toBe(expected)
+    })
+
+    it('should match a lichess.org URL', () => {
+      expect(lichessHandler.match('https://lichess.org/@/alice/blog')).toBe(true)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Lichess', () => {
+      expect(lichessHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the blog feed for a user blog', () => {
+      const value = 'https://lichess.org/@/alice/blog'
+      const expected = [
+        {
+          uri: 'https://lichess.org/@/alice/blog.atom',
+          hint: { key: 'lichess:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(lichessHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the Lichess blog feed for the official blog', () => {
+      const value = 'https://lichess.org/blog'
+      const expected = [
+        {
+          uri: 'https://lichess.org/@/Lichess/blog.atom',
+          hint: { key: 'lichess:blog', label: 'Blog' },
+        },
+      ]
+
+      expect(lichessHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the community blogs feed for the community page', () => {
+      const value = 'https://lichess.org/blog/community?filter=best'
+      const expected = [
+        {
+          uri: 'https://lichess.org/blog/community.atom',
+          hint: { key: 'lichess:community', label: 'Community blogs' },
+        },
+      ]
+
+      expect(lichessHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the blog hint for the official blog feed at its short path', () => {
+      const value = 'https://lichess.org/blog.atom'
+      const expected: DiscoverUriHint = { key: 'lichess:blog', label: 'Blog' }
+
+      expect(lichessHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

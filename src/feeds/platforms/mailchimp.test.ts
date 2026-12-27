@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import { getMailchimpPage, type MailchimpPage, mailchimpHandler } from './mailchimp.js'
+
+describe('getMailchimpPage', () => {
+  const campaignUrl = 'https://us1.campaign-archive.com/?u=abc123def456&id=9a8b7c6d5e'
+
+  it('should return the list of an archive page from the url', () => {
+    const value = 'https://us1.campaign-archive.com/home/?u=abc123def456&id=0f1e2d3c4b'
+    const expected: MailchimpPage = {
+      kind: 'archive',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(value, undefined)).toEqual(expected)
+  })
+
+  it('should return the list a campaign page links as its archive', () => {
+    const content =
+      '<a href="https://us1.campaign-archive.com/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, content)).toEqual(expected)
+  })
+
+  it('should return the list a campaign page links as its feed', () => {
+    const content =
+      '<a href="https://us1.campaign-archive.com/feed?u=abc123def456&id=0f1e2d3c4b">RSS</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, content)).toEqual(expected)
+  })
+
+  it('should return the list a campaign page links as its archive by a relative path', () => {
+    const value = '<a href="/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
+    const expected: MailchimpPage = {
+      kind: 'campaign',
+      userId: 'abc123def456',
+      listId: '0f1e2d3c4b',
+    }
+
+    expect(getMailchimpPage(campaignUrl, value)).toEqual(expected)
+  })
+
+  it('should return undefined for a campaign page without content', () => {
+    expect(getMailchimpPage(campaignUrl, undefined)).toBeUndefined()
+  })
+
+  it('should return undefined for a campaign page without an archive or feed link', () => {
+    expect(getMailchimpPage(campaignUrl, '<p>Monthly update</p>')).toBeUndefined()
+  })
+})
+
+describe('mailchimpHandler', () => {
+  describe('match', () => {
+    it('should match an archive URL carrying both ids', () => {
+      const value = 'https://us17.campaign-archive.com/home/?u=abc123&id=def456'
+
+      expect(mailchimpHandler.match(value)).toBe(true)
+    })
+
+    it('should not match an archive page without the list id', () => {
+      expect(mailchimpHandler.match('https://us1.campaign-archive.com/home/?u=abc')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should keep a list id with # inside the id query value', () => {
+      const value = 'https://us1.campaign-archive.com/home/?u=abc&id=def%23x'
+      const expected = [
+        {
+          uri: 'https://us1.campaign-archive.com/feed?u=abc&id=def%23x',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for a URL outside Mailchimp', () => {
+      expect(mailchimpHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the archive feed on the same datacentre host', () => {
+      const value = 'https://us17.campaign-archive.com/home/?u=abc123&id=def456'
+      const expected = [
+        {
+          uri: 'https://us17.campaign-archive.com/feed?u=abc123&id=def456',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the feed of the list a campaign page links', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = `
+        <a
+          class="rss"
+          href="https://us17.campaign-archive.com/feed?u=abc123&amp;id=fed789"
+        >RSS</a>
+      `
+      const expected = [
+        {
+          uri: 'https://us17.campaign-archive.com/feed?u=abc123&id=fed789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return the feed of the archive a campaign page links', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = `
+        <a
+          href="https://us17.campaign-archive.com/home/?u=abc123&amp;id=fed789"
+          title="View Past Issues"
+        >Past Issues</a>
+      `
+      const expected = [
+        {
+          uri: 'https://us17.campaign-archive.com/feed?u=abc123&id=fed789',
+          hint: { key: 'mailchimp:archive', label: 'Archive' },
+        },
+      ]
+
+      expect(mailchimpHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return an empty array for a campaign page that links no list', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+      const content = '<p>Monthly update</p>'
+
+      expect(mailchimpHandler.resolve(value, { content })).toHaveLength(0)
+    })
+
+    it('should return an empty array for a campaign page without content', () => {
+      const value = 'https://us17.campaign-archive.com/?u=abc123&id=def456'
+
+      expect(mailchimpHandler.resolve(value)).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the archive key for an archive feed on campaign-archive1.com', () => {
+      const value =
+        'https://us17.campaign-archive1.com/feed?u=0123456789abcdef012345678&id=0123456789'
+      const expected: DiscoverUriHint = { key: 'mailchimp:archive', label: 'Archive' }
+
+      expect(mailchimpHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

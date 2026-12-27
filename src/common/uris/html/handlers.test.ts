@@ -9,15 +9,18 @@ const createMockContext = (): HtmlMethodContext => {
       href: '',
       text: '',
     },
-    foundMicroformat: false,
+    isInsideRawText: false,
     options: {
       linkSelectors: [
         { rel: 'alternate', types: ['application/rss+xml', 'application/atom+xml'] },
         { rel: 'feed' },
       ],
       anchorUris: ['/feed', '/rss', '/atom.xml'],
+      // biome-ignore lint/performance/useTopLevelRegex: Test-specific patterns.
+      anchorPathSegments: [/\/rss\//, /\/atom\//, /\/feed\//],
       anchorIgnoredUris: ['#', 'javascript:', 'mailto:'],
       anchorLabels: ['rss', 'feed', 'atom'],
+      anchorAttributes: ['aria-label', 'title', 'data-framer-name'],
     },
   }
 }
@@ -230,6 +233,41 @@ describe('handleOpenTag', () => {
     expect(value.discoveredUris.size).toBe(0)
   })
 
+  it('should capture the first <base href> into context', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { href: 'https://example.com/sub/' })
+
+    expect(value.baseHref).toBe('https://example.com/sub/')
+  })
+
+  it('should keep an empty <base href> as the base', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { href: '' })
+    handleOpenTag(value, 'base', { href: '/second/' })
+
+    expect(value.baseHref).toBe('')
+  })
+
+  it('should skip a <base> without an href', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { target: '_blank' })
+    handleOpenTag(value, 'base', { href: '/second/' })
+
+    expect(value.baseHref).toBe('/second/')
+  })
+
+  it('should keep the first <base href> when multiple are present', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'base', { href: '/first/' })
+    handleOpenTag(value, 'base', { href: '/second/' })
+
+    expect(value.baseHref).toBe('/first/')
+  })
+
   it('should handle multiple link tags in sequence', () => {
     const value = createMockContext()
 
@@ -256,67 +294,108 @@ describe('handleOpenTag', () => {
     expect(value.discoveredUris.has('/blog/feed')).toBe(true)
   })
 
-  it('should set foundMicroformat when element has class h-feed', () => {
+  it('should add anchor tag with a feed path segment in the pathname', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
 
-    handleOpenTag(value, 'div', { class: 'h-feed' })
+    handleOpenTag(value, 'a', { href: '/rss/now.xml' })
 
-    expect(value.foundMicroformat).toBe(true)
+    expect(value.discoveredUris.has('/rss/now.xml')).toBe(true)
   })
 
-  it('should set foundMicroformat when element has class h-entry', () => {
+  it('should not add anchor tag when href does not match any path segment', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
 
-    handleOpenTag(value, 'article', { class: 'h-entry' })
+    handleOpenTag(value, 'a', { href: '/blog/post.html' })
 
-    expect(value.foundMicroformat).toBe(true)
+    expect(value.discoveredUris.has('/blog/post.html')).toBe(false)
   })
 
-  it('should set foundMicroformat when h-entry is in compound class', () => {
+  it('should not match a feed path segment that only appears in the query string', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
 
-    handleOpenTag(value, 'article', { class: 'post h-entry h-card' })
+    handleOpenTag(value, 'a', { href: '/share?add=https://other.example/rss/section' })
 
-    expect(value.foundMicroformat).toBe(true)
+    expect(value.discoveredUris.has('/share?add=https://other.example/rss/section')).toBe(false)
   })
 
-  it('should not set foundMicroformat when microformatClasses is not set', () => {
+  it('should add anchor tag with feed label in title attribute', () => {
+    // Icon-only links carry their label in title/aria-label, not visible text.
     const value = createMockContext()
 
-    handleOpenTag(value, 'div', { class: 'h-feed' })
+    handleOpenTag(value, 'a', { href: '/blog/syndication', title: 'RSS feed' })
 
-    expect(value.foundMicroformat).toBe(false)
+    expect(value.discoveredUris.has('/blog/syndication')).toBe(true)
   })
 
-  it('should not set foundMicroformat for unrelated classes', () => {
+  it('should add anchor tag with feed label in aria-label attribute', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
 
-    handleOpenTag(value, 'div', { class: 'blog-post article' })
+    handleOpenTag(value, 'a', { href: '/blog/syndication', 'aria-label': 'Subscribe via RSS' })
 
-    expect(value.foundMicroformat).toBe(false)
+    expect(value.discoveredUris.has('/blog/syndication')).toBe(true)
   })
 
-  it('should handle case-insensitive microformat class matching', () => {
+  it('should not add anchor tag when title and aria-label lack feed labels', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
 
-    handleOpenTag(value, 'div', { class: 'H-Feed' })
+    handleOpenTag(value, 'a', { href: '/about', title: 'About us', 'aria-label': 'Home' })
 
-    expect(value.foundMicroformat).toBe(true)
+    expect(value.discoveredUris.has('/about')).toBe(false)
   })
 
-  it('should not re-check once foundMicroformat is true', () => {
+  it('should ignore feed label in title when href matches an ignored URI', () => {
     const value = createMockContext()
-    value.options.microformatClasses = ['h-feed', 'h-entry']
-    value.foundMicroformat = true
 
-    handleOpenTag(value, 'div', { class: 'some-other-class' })
+    handleOpenTag(value, 'a', { href: '#section', title: 'RSS feed' })
 
-    expect(value.foundMicroformat).toBe(true)
+    expect(value.discoveredUris.has('#section')).toBe(false)
+  })
+
+  it('should add anchor href when a descendant attribute carries a feed label', () => {
+    // Framer wraps an icon-only feed link around a child whose only signal is data-framer-name.
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: 'https://provider.example/fd/abc123.xml' })
+    handleOpenTag(value, 'div', { 'data-framer-name': 'RSS Icon' })
+
+    expect(value.discoveredUris.has('https://provider.example/fd/abc123.xml')).toBe(true)
+  })
+
+  it('should not add anchor href when descendant attributes lack a feed label', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: 'https://provider.example/fd/abc123.xml' })
+    handleOpenTag(value, 'div', { 'data-framer-name': 'Search Icon' })
+
+    expect(value.discoveredUris.has('https://provider.example/fd/abc123.xml')).toBe(false)
+  })
+
+  it('should not scan descendant attributes when the anchor was ignored', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: '#section' })
+    handleOpenTag(value, 'div', { 'data-framer-name': 'RSS Icon' })
+
+    expect(value.discoveredUris.has('#section')).toBe(false)
+  })
+
+  it('should not scan descendant attributes when none are configured', () => {
+    const value = createMockContext()
+    value.options.anchorAttributes = undefined
+
+    handleOpenTag(value, 'a', { href: 'https://provider.example/fd/abc123.xml' })
+    handleOpenTag(value, 'div', { 'data-framer-name': 'RSS Icon' })
+
+    expect(value.discoveredUris.has('https://provider.example/fd/abc123.xml')).toBe(false)
+  })
+
+  it('should not read an image alt when no image labels are configured', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: 'https://example.com/export' })
+    handleOpenTag(value, 'img', { src: '/icon.png', alt: 'RSS' })
+
+    expect(value.discoveredUris.has('https://example.com/export')).toBe(false)
   })
 })
 
@@ -364,6 +443,30 @@ describe('handleText', () => {
     handleText(value, '')
 
     expect(value.currentAnchor.text).toBe('')
+  })
+
+  it('should ignore text inside a style element', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: '/blogs/post' })
+    handleOpenTag(value, 'style', {})
+    handleText(value, '.feed-blog-icon{fill:#72166a}')
+    handleCloseTag(value, 'style')
+    handleText(value, 'Post title')
+
+    expect(value.currentAnchor.text).toBe('Post title')
+  })
+
+  it('should ignore text inside a script element', () => {
+    const value = createMockContext()
+
+    handleOpenTag(value, 'a', { href: '/cart' })
+    handleOpenTag(value, 'script', {})
+    handleText(value, 'window.cartFeed = []')
+    handleCloseTag(value, 'script')
+    handleText(value, 'Cart')
+
+    expect(value.currentAnchor.text).toBe('Cart')
   })
 })
 
@@ -454,9 +557,25 @@ describe('handleCloseTag', () => {
     value.currentAnchor.text = 'RSS Feed'
 
     handleCloseTag(value, 'a')
+    const expected = {
+      href: '',
+      text: '',
+    }
 
-    expect(value.currentAnchor.href).toBe('')
-    expect(value.currentAnchor.text).toBe('')
+    expect(value.currentAnchor).toEqual(expected)
+  })
+
+  it('should clear currentAnchor when the anchor collected no text', () => {
+    const value = createMockContext()
+    value.currentAnchor.href = '/'
+
+    handleCloseTag(value, 'a')
+    const expected = {
+      href: '',
+      text: '',
+    }
+
+    expect(value.currentAnchor).toEqual(expected)
   })
 
   it('should ignore non-anchor close tags', () => {
@@ -465,9 +584,12 @@ describe('handleCloseTag', () => {
     value.currentAnchor.text = 'RSS Feed'
 
     handleCloseTag(value, 'div')
+    const expected = {
+      href: '/custom-feed',
+      text: 'RSS Feed',
+    }
 
-    expect(value.currentAnchor.href).toBe('/custom-feed')
-    expect(value.currentAnchor.text).toBe('RSS Feed')
+    expect(value.currentAnchor).toEqual(expected)
   })
 
   it('should deduplicate URI matched by both href suffix and text', () => {

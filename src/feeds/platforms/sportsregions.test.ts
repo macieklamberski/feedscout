@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { isSportsregionsHtml, sportsregionsHandler } from './sportsregions.js'
+
+const clubHtml = `
+  <nav id="cookies">
+    <ul>
+      <li>
+        <a
+          href="https://www.sportsregions.fr/charte-cookies"
+          class="informations-legales"
+        >Charte cookies</a>
+      </li>
+      <li>
+        <a href="https://www.sportsregions.fr/signaler-un-contenu-inapproprie?k=123456789">
+          Signaler un contenu inapproprié
+        </a>
+      </li>
+    </ul>
+  </nav>
+`
+
+describe('isSportsregionsHtml', () => {
+  it('should return true for the content report link in the footer', () => {
+    expect(isSportsregionsHtml(clubHtml)).toBe(true)
+  })
+
+  it('should return false for a page without the link', () => {
+    expect(isSportsregionsHtml('<a href="https://www.sportsregions.fr/inscription">Club</a>')).toBe(
+      false,
+    )
+  })
+})
+
+describe('sportsregionsHandler', () => {
+  describe('match', () => {
+    it('should return true for a club subdomain without content', () => {
+      expect(sportsregionsHandler.match('https://example-club.sportsregions.fr/')).toBe(true)
+    })
+
+    it('should return true for a custom domain with the footer link', () => {
+      expect(sportsregionsHandler.match('https://example.com/', { content: clubHtml })).toBe(true)
+    })
+
+    it('should return false for the www host with the footer link', () => {
+      const value = 'https://www.sportsregions.fr/'
+
+      expect(sportsregionsHandler.match(value, { content: clubHtml })).toBe(false)
+    })
+
+    it('should return false for a custom domain without the footer link', () => {
+      expect(sportsregionsHandler.match('https://example.com/', { content: '<p>Club</p>' })).toBe(
+        false,
+      )
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for an invalid URL', () => {
+      const value = 'not-a-url'
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(sportsregionsHandler.resolve(value, { content: clubHtml })).toEqual(expected)
+    })
+
+    it('should return news and events feeds for a club subdomain', () => {
+      const value = 'https://example-club.sportsregions.fr/saison-2026-2027/actualites-du-club'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example-club.sportsregions.fr/rss/news',
+          hint: { key: 'sportsregions:news', label: 'News' },
+        },
+        {
+          uri: 'https://example-club.sportsregions.fr/rss/evenement',
+          hint: { key: 'sportsregions:events', label: 'Events' },
+        },
+      ]
+
+      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the filtered events feed first for a filtered events page of a club', () => {
+      const value = 'https://example-club.sportsregions.fr/evenements?type_id=1&groupe_id=12345'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example-club.sportsregions.fr/rss/evenement?type_id=1&groupe_id=12345',
+          hint: { key: 'sportsregions:filtered-events', label: 'Filtered events' },
+        },
+        {
+          uri: 'https://example-club.sportsregions.fr/rss/news',
+          hint: { key: 'sportsregions:news', label: 'News' },
+        },
+        {
+          uri: 'https://example-club.sportsregions.fr/rss/evenement',
+          hint: { key: 'sportsregions:events', label: 'Events' },
+        },
+      ]
+
+      expect(sportsregionsHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the filtered events hint for the events feed filtered by group and type', () => {
+      const value = 'https://example-club.sportsregions.fr/rss/evenement?groupe_id=12345&type_id=2'
+      const expected: DiscoverUriHint = {
+        key: 'sportsregions:filtered-events',
+        label: 'Filtered events',
+      }
+
+      expect(sportsregionsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

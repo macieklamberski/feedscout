@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import { goodreadsHandler } from './goodreads.js'
+
+describe('goodreadsHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://www.goodreads.com/user/show/1-alice-smith'],
+      [false, 'https://www.goodreads.com/book/show/5907.The_Hobbit'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(goodreadsHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return updates and reviews feeds for user page', () => {
+      const value = 'https://www.goodreads.com/user/show/1-alice-smith'
+      const expected = [
+        {
+          uri: 'https://www.goodreads.com/user/updates_rss/1',
+          hint: { key: 'goodreads:updates', label: 'Updates' },
+        },
+        {
+          uri: 'https://www.goodreads.com/review/list_rss/1',
+          hint: { key: 'goodreads:reviews', label: 'Reviews' },
+        },
+      ]
+
+      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return reviews and updates feeds for review list page', () => {
+      const value = 'https://www.goodreads.com/review/list/1-alice-smith'
+      const expected = [
+        {
+          uri: 'https://www.goodreads.com/review/list_rss/1',
+          hint: { key: 'goodreads:reviews', label: 'Reviews' },
+        },
+        {
+          uri: 'https://www.goodreads.com/user/updates_rss/1',
+          hint: { key: 'goodreads:updates', label: 'Updates' },
+        },
+      ]
+
+      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should include shelf feed when shelf query param is set', () => {
+      const value = 'https://www.goodreads.com/review/list/1-alice?shelf=read'
+      const expected = [
+        {
+          uri: 'https://www.goodreads.com/review/list_rss/1?shelf=read',
+          hint: { key: 'goodreads:shelf', label: 'Shelf' },
+        },
+        {
+          uri: 'https://www.goodreads.com/review/list_rss/1',
+          hint: { key: 'goodreads:reviews', label: 'Reviews' },
+        },
+        {
+          uri: 'https://www.goodreads.com/user/updates_rss/1',
+          hint: { key: 'goodreads:updates', label: 'Updates' },
+        },
+      ]
+
+      expect(goodreadsHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return empty array for book pages', () => {
+      const value = 'https://www.goodreads.com/book/show/5907.The_Hobbit'
+
+      expect(goodreadsHandler.resolve(value)).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the reviews hint for a review list feed on the bare host over http', () => {
+      const value = 'http://goodreads.com/review/list_rss/12345'
+      const expected: DiscoverUriHint = { key: 'goodreads:reviews', label: 'Reviews' }
+
+      expect(goodreadsHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

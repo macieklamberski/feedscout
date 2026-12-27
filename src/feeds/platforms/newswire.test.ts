@@ -1,0 +1,394 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { newswireHandler } from './newswire.js'
+
+describe('newswireHandler', () => {
+  describe('match', () => {
+    it('should return true for a newsroom', () => {
+      expect(newswireHandler.match('https://acme.newswire.com/')).toBe(true)
+    })
+
+    it('should return false for a Newswire host that is not a newsroom', () => {
+      expect(newswireHandler.match('https://www.newswire.com/')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Newswire', () => {
+      expect(newswireHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the newsroom feed for a newsroom', () => {
+      const value = 'https://acme.newswire.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the images feed first for an images page', () => {
+      const value = 'https://acme.newswire.com/browse/image'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the videos feed first for a videos page', () => {
+      const value = 'https://acme.newswire.com/browse/video'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the audio feed first for an audio page', () => {
+      const value = 'https://acme.newswire.com/browse/audio'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the events feed first for an events page', () => {
+      const value = 'https://acme.newswire.com/browse/event'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the beat feed first for a beat page', () => {
+      const value = 'https://acme.newswire.com/browse/beat/business-marketing'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/beat/business-marketing',
+          hint: { key: 'newswire:beat', label: 'Beat' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the press releases feed first for a press releases page', () => {
+      const value = 'https://acme.newswire.com/browse/pr'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the news feed first for a news page', () => {
+      const value = 'https://acme.newswire.com/browse/news'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the social wire feed first for a social wire page', () => {
+      const value = 'https://acme.newswire.com/browse/social'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://acme.newswire.com/browse/rss/social',
+          hint: { key: 'newswire:social', label: 'Social wire' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss',
+          hint: { key: 'newswire:newsroom', label: 'Newsroom' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/news',
+          hint: { key: 'newswire:news', label: 'News' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/pr',
+          hint: { key: 'newswire:press-releases', label: 'Press releases' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/image',
+          hint: { key: 'newswire:images', label: 'Images' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/video',
+          hint: { key: 'newswire:videos', label: 'Videos' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/audio',
+          hint: { key: 'newswire:audio', label: 'Audio' },
+        },
+        {
+          uri: 'https://acme.newswire.com/browse/rss/event',
+          hint: { key: 'newswire:events', label: 'Events' },
+        },
+      ]
+
+      expect(newswireHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the newsroom hint for a newsroom feed', () => {
+      const value = 'https://acme.newswire.com/browse/rss'
+      const expected: DiscoverUriHint = { key: 'newswire:newsroom', label: 'Newsroom' }
+
+      expect(newswireHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

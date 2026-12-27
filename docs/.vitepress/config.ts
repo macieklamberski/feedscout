@@ -1,10 +1,31 @@
+import { vitepress } from 'ogier/adapters'
+import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
 
-const indexRegex = /index\.md$/
+const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
 const trailingSlashRegex = /\/$/
 
 const hostname = 'https://feedscout.dev'
+// biome-ignore lint/plugin/noBareNewUrl: The url is fixed, so this cannot throw.
+const faviconFile = new URL('../public/favicon.svg', import.meta.url)
+// biome-ignore lint/plugin/noBareNewUrl: The url is fixed, so this cannot throw.
+const githubFile = new URL('./github.svg', import.meta.url)
+
+const og = vitepress({
+  site: { hostname, favicon: { file: faviconFile } },
+  card: {
+    header: {
+      text: 'feedscout',
+      icon: { file: faviconFile },
+    },
+    footer: {
+      text: 'macieklamberski/feedscout',
+      icon: { file: githubFile },
+    },
+  },
+  style: { theme: { ...dark, accent: '#a2e57b' }, background: { pattern: 'dots' } },
+})
 
 export default defineConfig({
   title: 'Feedscout',
@@ -16,15 +37,17 @@ export default defineConfig({
   sitemap: {
     hostname,
   },
-  transformHead: ({ pageData }) => {
-    const canonicalUrl = `${hostname}/${pageData.relativePath}`
-      .replace(indexRegex, '')
+  buildEnd: og.buildEnd,
+  transformHead: (context) => {
+    const canonicalUrl = `${hostname}/${context.pageData.relativePath}`
+      .replace(indexMdRegex, '')
       .replace(mdRegex, '')
       .replace(trailingSlashRegex, '')
 
-    return [['link', { rel: 'canonical', href: canonicalUrl }]]
+    return [['link', { rel: 'canonical', href: canonicalUrl }], ...og.transformHead(context)]
   },
   head: [
+    ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['meta', { property: 'og:site_name', content: 'Feedscout' }],
     [
       'script',
@@ -39,9 +62,10 @@ export default defineConfig({
     [
       'script',
       {
-        async: '',
-        src: 'https://stats.lamberski.com/script.js',
-        'data-website-id': '5c218e6f-78ec-473e-9936-5e2dda0ddc67',
+        defer: '',
+        src: '/beat.js',
+        'data-domain': 'feedscout.dev',
+        'data-api': '/beat.json',
       },
     ],
   ],
@@ -53,6 +77,14 @@ export default defineConfig({
       { text: 'Quick Start', link: '/quick-start' },
       { text: 'Discover Feeds', link: '/feeds' },
       { text: 'Customization', link: '/customization/data-fetching' },
+      {
+        text: 'v3.x',
+        items: [
+          { text: 'v3.x (Latest)', link: 'https://feedscout.dev', target: '_self' },
+          { text: 'v2.x', link: 'https://v2.feedscout.dev', target: '_self' },
+          { text: 'v1.x', link: 'https://v1.feedscout.dev', target: '_self' },
+        ],
+      },
     ],
     sidebar: [
       {
@@ -104,6 +136,13 @@ export default defineConfig({
           { text: 'discoverHubs', link: '/reference/discover-hubs' },
           { text: 'Types', link: '/reference/types' },
           { text: 'TypeScript', link: '/reference/typescript' },
+        ],
+      },
+      {
+        text: 'Migration',
+        items: [
+          { text: 'From 2.x to 3.x', link: '/migration/v2-to-v3' },
+          { text: 'From 1.x to 2.x', link: '/migration/v1-to-v2' },
         ],
       },
     ],

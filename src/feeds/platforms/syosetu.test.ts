@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriHint } from '../../common/types.js'
+import { syosetuHandler } from './syosetu.js'
+
+describe('syosetuHandler', () => {
+  describe('match', () => {
+    it('should match an author page', () => {
+      expect(syosetuHandler.match('https://mypage.syosetu.com/135790/')).toBe(true)
+    })
+
+    it('should not match a novel page', () => {
+      expect(syosetuHandler.match('https://ncode.syosetu.com/n4830bu/')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside Syosetu', () => {
+      expect(syosetuHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return the author, activity and all novels feeds', () => {
+      const value = 'https://mypage.syosetu.com/135790/'
+      const expected = [
+        {
+          uri: 'https://api.syosetu.com/writernovel/135790.Atom',
+          hint: { key: 'syosetu:author', label: 'Author' },
+        },
+        {
+          uri: 'https://api.syosetu.com/writer/135790.Atom',
+          hint: { key: 'syosetu:activity', label: 'Activity' },
+        },
+        {
+          uri: 'https://api.syosetu.com/allnovel.Atom',
+          hint: { key: 'syosetu:all-novels', label: 'All novels' },
+        },
+      ]
+
+      expect(syosetuHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the author hint for an author feed', () => {
+      const value = 'https://api.syosetu.com/writernovel/12345.Atom'
+      const expected: DiscoverUriHint = { key: 'syosetu:author', label: 'Author' }
+
+      expect(syosetuHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

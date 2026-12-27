@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { buttondownHandler } from './buttondown.js'
+
+describe('buttondownHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://buttondown.com/alice'],
+      [false, 'https://buttondown.com'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(buttondownHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL outside the platform', () => {
+      expect(buttondownHandler.resolve('https://example.com/')).toHaveLength(0)
+    })
+
+    it('should return feed URL for newsletter', () => {
+      const value = 'https://buttondown.com/alice'
+      const expected = [
+        {
+          uri: 'https://buttondown.com/alice/rss',
+          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
+        },
+      ]
+
+      expect(buttondownHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the plus of a username as the page writes it', () => {
+      const value = 'https://buttondown.com/c+plus'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://buttondown.com/c+plus/rss',
+          hint: { key: 'buttondown:newsletter', label: 'Newsletter' },
+        },
+      ]
+
+      expect(buttondownHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the newsletter key for a newsletter feed on the legacy host', () => {
+      const value = 'https://buttondown.email/alice/rss'
+      const expected: DiscoverUriHint = { key: 'buttondown:newsletter', label: 'Newsletter' }
+
+      expect(buttondownHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

@@ -1,0 +1,289 @@
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { gitlab } from 'urlatlas'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import type { GitlabUrl } from './gitlab.js'
+import { gitlabHandler, isGitlabHeaders, isGitlabHtml, parseGitlabUrl } from './gitlab.js'
+
+type GitlabPage = ReturnType<typeof gitlab.pages.readUrl>
+
+const selfHostedHtml = `
+  <html>
+    <head>
+      <meta content="GitLab" property="og:site_name">
+      <script>window.gon={};gon.features={};</script>
+      <script src="/assets/webpack/runtime.ea79027a.bundle.js" defer></script>
+    </head>
+  </html>
+`
+const siteNameHtml = '<html><head><meta property="og:site_name" content="GitLab"></head></html>'
+const selfHostedHeaders = new Headers({ 'x-gitlab-meta': '{"version":"1"}' })
+
+afterEach(() => {
+  mock.restore()
+})
+
+describe('isGitlabHtml', () => {
+  it('should return true for the gon config and the webpack bundles', () => {
+    expect(isGitlabHtml(selfHostedHtml)).toBe(true)
+  })
+
+  it('should return false for og:site_name GitLab alone', () => {
+    expect(isGitlabHtml(siteNameHtml)).toBe(false)
+  })
+
+  it('should return false for the gon config without the webpack bundles', () => {
+    expect(isGitlabHtml('<script>window.gon={};gon.appConfig={};</script>')).toBe(false)
+  })
+
+  it('should return false for empty content', () => {
+    expect(isGitlabHtml('')).toBe(false)
+  })
+})
+
+describe('isGitlabHeaders', () => {
+  it('should return true when x-gitlab-meta header is present', () => {
+    expect(isGitlabHeaders(new Headers({ 'x-gitlab-meta': '{"version":"1"}' }))).toBe(true)
+  })
+
+  it('should return false when header is absent', () => {
+    expect(isGitlabHeaders(new Headers())).toBe(false)
+    expect(isGitlabHeaders(new Headers({ server: 'nginx' }))).toBe(false)
+  })
+})
+
+describe('parseGitlabUrl', () => {
+  it('should return the namespace for a user or group page', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'gitlab-org' }
+
+    expect(parseGitlabUrl('https://gitlab.com/gitlab-org')).toEqual(expected)
+  })
+
+  it('should return the subgroup for a subgroup page under /groups/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'somegroup/subgroup' }
+
+    expect(parseGitlabUrl('https://gitlab.com/groups/somegroup/subgroup')).toEqual(expected)
+  })
+
+  it('should return the namespace for a user page under /users/', () => {
+    const expected: GitlabUrl = { kind: 'namespace', namespace: 'someone' }
+
+    expect(parseGitlabUrl('https://gitlab.com/users/someone')).toEqual(expected)
+  })
+
+  it('should return the project for a project page', () => {
+    const expected: GitlabUrl = {
+      kind: 'project',
+      namespace: 'gitlab-org',
+      projectPath: 'gitlab-org/gitlab',
+    }
+
+    expect(parseGitlabUrl('https://gitlab.com/gitlab-org/gitlab')).toEqual(expected)
+  })
+
+  it('should use the whole project path for a nested group project', () => {
+    const value = 'https://gitlab.com/gitlab-org/security-products/analyzers/semgrep'
+    const expected: GitlabUrl = {
+      kind: 'project',
+      namespace: 'gitlab-org',
+      projectPath: 'gitlab-org/security-products/analyzers/semgrep',
+    }
+
+    expect(parseGitlabUrl(value)).toEqual(expected)
+  })
+
+  it('should return the branch for /-/commits/{branch}', () => {
+    const value = 'https://gitlab.com/gitlab-org/gitlab/-/commits/master'
+    const expected: GitlabUrl = {
+      kind: 'project',
+      namespace: 'gitlab-org',
+      projectPath: 'gitlab-org/gitlab',
+      branch: 'master',
+    }
+
+    expect(parseGitlabUrl(value)).toEqual(expected)
+  })
+
+  it('should return undefined for the homepage', () => {
+    expect(parseGitlabUrl('https://gitlab.com/')).toBeUndefined()
+  })
+
+  it('should return undefined for a page key that names no project', () => {
+    const value = 'https://gitlab.com/explore/projects/topics/python'
+    const topicPage: object = { key: 'topic', values: { topic: 'python' } }
+
+    spyOn(gitlab.pages, 'readUrl').mockReturnValue(topicPage as GitlabPage)
+
+    expect(parseGitlabUrl(value)).toBeUndefined()
+  })
+})
+
+describe('gitlabHandler', () => {
+  describe('match', () => {
+    it('should match a gitlab.com URL without content', () => {
+      expect(gitlabHandler.match('https://gitlab.com/gitlab-org')).toBe(true)
+    })
+
+    it('should not match a guide page on a site named after GitLab', () => {
+      const value = 'https://gitlabtips.example.org/guides/ci-cache'
+      const content = '<meta property="og:site_name" content="GitLab Tips">'
+
+      expect(gitlabHandler.match(value, { content })).toBe(false)
+    })
+
+    it('should not match a blog post on a GitLab-owned subdomain', () => {
+      const value = 'https://about.gitlab.com/blog/2024/05/01/some-post/'
+      const content = '<meta property="og:site_name" content="GitLab">'
+
+      expect(gitlabHandler.match(value, { content })).toBe(false)
+    })
+
+    it('should match self-hosted project path with GitLab HTML', () => {
+      const isMatch = gitlabHandler.match('https://gitlab.example.com/user/repo', {
+        content: selfHostedHtml,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should match self-hosted project path with GitLab header', () => {
+      const value = 'https://gitlab.example.com/user/repo'
+
+      expect(gitlabHandler.match(value, { content: '', headers: selfHostedHeaders })).toBe(true)
+    })
+
+    it('should match self-hosted instance with non-GitLab content but GitLab header', () => {
+      const value = 'https://gitlab.example.com/user/repo'
+      const content = '<html><head><title>Projects</title></head></html>'
+
+      expect(gitlabHandler.match(value, { content, headers: selfHostedHeaders })).toBe(true)
+    })
+
+    it('should not match a self-hosted page with only og:site_name GitLab', () => {
+      expect(gitlabHandler.match('https://example.com/group', { content: siteNameHtml })).toBe(
+        false,
+      )
+      const isMatch = gitlabHandler.match('https://example.com/group/project', {
+        content: siteNameHtml,
+      })
+
+      expect(isMatch).toBe(false)
+    })
+
+    it('should not match self-hosted without content or headers', () => {
+      expect(gitlabHandler.match('https://gitlab.example.com/user/repo')).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should keep the plus of a project as the page writes it', async () => {
+      const value = 'https://gitlab.com/alice/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://gitlab.com/alice/c+plus/-/releases.atom',
+        hint: { key: 'gitlab:releases', label: 'Releases' },
+      }
+      const [projectFeed] = await gitlabHandler.resolve(value)
+
+      expect(projectFeed).toEqual(expected)
+    })
+
+    it('should return atom feed for user page', () => {
+      const value = 'https://gitlab.com/gitlab-org'
+      const expected = [
+        {
+          uri: 'https://gitlab.com/gitlab-org.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return releases, tags, issues, merge requests, and activity feeds for repo page', () => {
+      const value = 'https://gitlab.com/gitlab-org/gitlab'
+      const expected = [
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/releases.atom',
+          hint: { key: 'gitlab:releases', label: 'Releases' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/tags?format=atom',
+          hint: { key: 'gitlab:tags', label: 'Tags' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/issues.atom',
+          hint: { key: 'gitlab:issues', label: 'Issues' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/merge_requests.atom',
+          hint: { key: 'gitlab:merge-requests', label: 'Merge requests' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return branch commits feed for /-/commits/{branch}', () => {
+      const value = 'https://gitlab.com/gitlab-org/gitlab/-/commits/master'
+      const expected = [
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/commits/master?format=atom',
+          hint: { key: 'gitlab:branch-commits', label: 'Branch commits' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/releases.atom',
+          hint: { key: 'gitlab:releases', label: 'Releases' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/tags?format=atom',
+          hint: { key: 'gitlab:tags', label: 'Tags' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/issues.atom',
+          hint: { key: 'gitlab:issues', label: 'Issues' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab/-/merge_requests.atom',
+          hint: { key: 'gitlab:merge-requests', label: 'Merge requests' },
+        },
+        {
+          uri: 'https://gitlab.com/gitlab-org/gitlab.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep self-hosted origin in resolved feeds', () => {
+      const value = 'https://gitlab.example.com/team'
+      const expected = [
+        {
+          uri: 'https://gitlab.example.com/team.atom',
+          hint: { key: 'gitlab:activity', label: 'Activity' },
+        },
+      ]
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return no feeds for the site root', () => {
+      const value = 'https://gitlab.com/'
+      const expected: Array<DiscoverUriEntry> = []
+
+      expect(gitlabHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the activity hint for a namespace feed', () => {
+      const value = 'https://gitlab.com/0xa.atom'
+      const expected: DiscoverUriHint = { key: 'gitlab:activity', label: 'Activity' }
+
+      expect(gitlabHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

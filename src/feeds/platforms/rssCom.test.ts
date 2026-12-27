@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { rssComHandler } from './rssCom.js'
+
+describe('rssComHandler', () => {
+  describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://rss.com/podcasts/podcasting101'],
+      [false, 'https://rss.com/xx/podcasts/podcasting101'],
+    ]
+
+    it.each(values)('should return %s for %s', (expected, url) => {
+      expect(rssComHandler.match(url)).toBe(expected)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return feed URL for podcast', () => {
+      const value = 'https://rss.com/podcasts/podcasting101'
+      const expected = [
+        {
+          uri: 'https://media.rss.com/podcasting101/feed.xml',
+          hint: { key: 'rss-com:podcast', label: 'Podcast' },
+        },
+      ]
+
+      expect(rssComHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a show as the page writes it', async () => {
+      const value = 'https://rss.com/podcasts/c+plus'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://media.rss.com/c+plus/feed.xml',
+        hint: { key: 'rss-com:podcast', label: 'Podcast' },
+      }
+      const [podcastFeed] = await rssComHandler.resolve(value)
+
+      expect(podcastFeed).toEqual(expected)
+    })
+
+    it('should return empty array for root path', () => {
+      const value = 'https://rss.com/'
+
+      expect(rssComHandler.resolve(value)).toHaveLength(0)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the podcast hint for a podcast feed', () => {
+      const value = 'https://media.rss.com/charismanews/feed.xml'
+      const expected: DiscoverUriHint = { key: 'rss-com:podcast', label: 'Podcast' }
+
+      expect(rssComHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

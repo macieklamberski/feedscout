@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'bun:test'
+import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
+import { isOdooHeaders, odooHandler } from './odoo.js'
+
+const odooHeaders = new Headers([
+  ['set-cookie', 'frontend_lang=en_US; Expires=Mon, 04 Oct 2027 03:49:19 GMT; Path=/'],
+  [
+    'set-cookie',
+    'session_id=33MXx6gjTT4lTRfjbDx9XUjot2huKnH6; Expires=Mon, 11 Oct 2027 03:49:19 GMT; HttpOnly; Path=/',
+  ],
+])
+const sessionOnlyHeaders = new Headers({
+  'set-cookie': 'session_id=7619cd5a8fbaad1972197c99b9109175bb692ca8; HttpOnly; Path=/',
+})
+
+describe('isOdooHeaders', () => {
+  it('should return true for the language and session cookies', () => {
+    expect(isOdooHeaders(odooHeaders)).toBe(true)
+  })
+
+  it('should return false for a session cookie alone', () => {
+    expect(isOdooHeaders(sessionOnlyHeaders)).toBe(false)
+  })
+
+  it('should return false for a language cookie alone', () => {
+    const value = new Headers({ 'set-cookie': 'frontend_lang=en_US; Path=/' })
+
+    expect(isOdooHeaders(value)).toBe(false)
+  })
+
+  it('should return false without cookies', () => {
+    expect(isOdooHeaders(new Headers())).toBe(false)
+  })
+})
+
+describe('odooHandler', () => {
+  describe('match', () => {
+    it('should match an Odoo blog page', () => {
+      const isMatch = odooHandler.match('https://example.com/blog/news-1', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(true)
+    })
+
+    it('should not match without headers', () => {
+      expect(odooHandler.match('https://example.com/blog/news-1')).toBe(false)
+    })
+
+    it('should not match an Odoo page outside a blog', () => {
+      const isMatch = odooHandler.match('https://example.com/shop', {
+        content: '',
+        headers: odooHeaders,
+      })
+
+      expect(isMatch).toBe(false)
+    })
+  })
+
+  describe('resolve', () => {
+    it('should return empty array for a URL that does not parse', () => {
+      expect(odooHandler.resolve('not-a-url')).toHaveLength(0)
+    })
+
+    it('should return the blog feed for a post page', () => {
+      const value = 'https://example.com/blog/news-1/ubuntu-touch-q-a-199-4013'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/blog/news-1/feed',
+          hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
+        },
+      ]
+
+      expect(odooHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the + of a blog as the page writes it', async () => {
+      const value = 'https://example.com/blog/c+plus-1'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://example.com/blog/c+plus-1/feed',
+        hint: { key: 'odoo:blog', label: 'Blog', format: 'atom' },
+      }
+      const [blogFeed] = await odooHandler.resolve(value)
+
+      expect(blogFeed).toEqual(expected)
+    })
+  })
+
+  describe('getFeedHint', () => {
+    it('should return the blog hint for a feed under a language prefix', () => {
+      const value = 'https://example.odoo.com/fr_FR/blog/actualites-5/feed'
+      const expected: DiscoverUriHint = { key: 'odoo:blog', label: 'Blog', format: 'atom' }
+
+      expect(odooHandler.getFeedHint?.(value)).toEqual(expected)
+    })
+  })
+})

@@ -1,16 +1,16 @@
+import type { MatchUrlFn, MaybePromise, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
 import type { HtmlMethodOptions } from './uris/html/types.js'
 import type { PlatformMethodOptions } from './uris/platform/types.js'
 
-export type MaybePromise<T> = T | Promise<T>
-
 export type UriEntry = string | Array<string>
 
 export type DiscoverUriHint = {
   key: string
   label: string
+  format?: 'rss' | 'atom' | 'rdf' | 'json'
 }
 
 export type DiscoverUriEntry = {
@@ -29,41 +29,86 @@ export type DiscoverUrisResult = {
 export type LinkSelector = {
   rel: string
   types?: Array<string>
+  ignoredUris?: Array<Pattern>
 }
 
-export type DiscoverResolveUrlFn = (url: string, baseUrl: string | undefined) => string | undefined
+export type { MatchUrlFn, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
+
+/** @deprecated Use `RepairUrlFn`. Removed in 4.0.0. */
+export type DiscoverRepairUrlFn = RepairUrlFn
+
+/** @deprecated Use `ResolveUrlFn`. Removed in 4.0.0. */
+export type DiscoverResolveUrlFn = ResolveUrlFn
+
+/** @deprecated Use `MatchUrlFn`. Removed in 4.0.0. */
+export type DiscoverMatchUrlFn = MatchUrlFn
+
+// The url hooks, and the onError a throwing hook is reported to.
+export type DiscoverUrlHooks = {
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
+  onError?: DiscoverOnErrorFn
+}
 
 export type DiscoverResolveSiteUrlFn = (
   input: DiscoverInputObject,
-  resolveUrlFn: DiscoverResolveUrlFn,
+  resolveUrlFn: ResolveUrlFn,
+  matchUrlFn?: MatchUrlFn,
 ) => string | undefined
 
-export type DiscoverFetchFnOptions = {
-  method?: 'GET' | 'HEAD'
+export type FetchFnOptions = {
+  method?: 'GET' | 'HEAD' | 'POST'
   headers?: Record<string, string>
+  body?: string
 }
 
-export type DiscoverFetchFnResponse = {
+export type FetchFnResponse = {
   headers: Headers
   body: string | ReadableStream<Uint8Array>
-  url: string
+  url: string // Final URL after redirects
   status: number
-  statusText: string
 }
 
-export type DiscoverFetchFn = (
+export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
   url: string,
-  options?: DiscoverFetchFnOptions,
-) => MaybePromise<DiscoverFetchFnResponse>
+  options?: FetchFnOptions,
+) => MaybePromise<TResponse>
 
-export type DiscoverProgress = {
+export type DiscoverProgress<TValid = object> = {
   tested: number
   total: number
   found: number
   current: string
+  method: DiscoverMethod
+  result: DiscoverResult<TValid>
 }
 
-export type DiscoverOnProgressFn = (progress: DiscoverProgress) => void
+export type DiscoverOnProgressFn<TValid = object> = (progress: DiscoverProgress<TValid>) => void
+
+export type DiscoverStep =
+  | { step: 'fetchInput' | 'resolveSiteUrl'; status: 'start' | 'end'; url: string }
+  | { step: 'collect'; status: 'start' | 'end' }
+  | { step: 'validate'; status: 'start'; method: DiscoverMethod; total: number }
+  | { step: 'validate'; status: 'end'; method: DiscoverMethod; total: number; found: number }
+
+export type DiscoverOnStepFn = (step: DiscoverStep) => void
+
+export type DiscoverErrorContext = {
+  phase:
+    | 'fetchInput'
+    | 'resolveSiteUrl'
+    | 'resolveUrlFn'
+    | 'resolveSiteUrlFn'
+    | 'extractFn'
+    | 'platformHandler'
+    | 'enrichFn'
+    | 'onProgress'
+    | 'onStep'
+  url?: string
+}
+
+export type DiscoverOnErrorFn = (error: unknown, context: DiscoverErrorContext) => void
 
 // Base result type - TValid contains fields present when isValid = true.
 export type DiscoverResult<TValid = object> =
@@ -81,18 +126,33 @@ export type DiscoverResult<TValid = object> =
       error?: unknown
     }
 
-// Extract function uses TValid generic.
-export type DiscoverExtractFn<TValid> = (input: {
+// A page whose URI takes an extra request to reach, handed to the enrich function.
+export type DiscoverRef = {
+  platform: string
+  id: string
+  url: string
+}
+
+// Positional: one entry per ref, undefined where nothing was found.
+export type DiscoverEnrichFn = (ref: DiscoverRef) => MaybePromise<Array<string> | undefined>
+
+export type DiscoverExtractInput = {
   url: string
   content: string
   headers?: Headers
   status?: number
-}) => MaybePromise<DiscoverResult<TValid>>
+}
+
+// Extract function uses TValid generic.
+export type DiscoverExtractFn<TValid> = (
+  input: DiscoverExtractInput,
+) => MaybePromise<DiscoverResult<TValid>>
 
 export type DiscoverInputObject = {
   url: string
   content?: string
   headers?: Headers
+  status?: number
 }
 
 export type DiscoverInput = string | DiscoverInputObject
@@ -129,6 +189,7 @@ export type DiscoverMethodsConfigInternal = {
   }
   feed?: {
     content: string
+    baseUrl?: string // The url of the feed, which its relative links resolve against
     options: FeedMethodOptions
   }
   html?: {
@@ -147,27 +208,40 @@ export type DiscoverMethodsConfigInternal = {
 // User-facing options - all fields optional for simple usage.
 export type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> = {
   methods?: DiscoverMethodsConfig<TMethods>
-  fetchFn?: DiscoverFetchFn
+  fetchFn?: FetchFn
   extractFn?: DiscoverExtractFn<TValid>
-  resolveUrlFn?: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
   concurrency?: number
-  onProgress?: DiscoverOnProgressFn
+  maxUris?: number
+  onProgress?: DiscoverOnProgressFn<TValid>
+  onStep?: DiscoverOnStepFn
+  onError?: DiscoverOnErrorFn
   includeInvalid?: boolean
 }
 
 // Internal options - required fetchFn, extractFn, resolveUrlFn.
 export type DiscoverOptionsInternal<TValid> = {
   methods: DiscoverMethodsConfig
-  fetchFn: DiscoverFetchFn
+  fetchFn: FetchFn
+  answeredUrls?: Array<string> // The urls of the answers so far, shared with an enrichFn
   extractFn: DiscoverExtractFn<TValid>
-  resolveUrlFn: DiscoverResolveUrlFn
+  repairUrlFn?: RepairUrlFn
+  resolveUrlFn?: ResolveUrlFn
+  matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
+  ignoredExtensions?: Array<string>
+  acceptHeader: string
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
   concurrency?: number
+  maxUris?: number
   includeInvalid?: boolean
-  onProgress?: DiscoverOnProgressFn
+  onProgress?: DiscoverOnProgressFn<TValid>
+  onStep?: DiscoverOnStepFn
+  onError?: DiscoverOnErrorFn
 }
