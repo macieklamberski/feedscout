@@ -12,6 +12,7 @@ import { readFeedUris } from './feed/index.js'
 import { readGuessUris } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
 import { readHtmlUris } from './html/index.js'
+import { readJsonLdUris } from './jsonLd/index.js'
 import { getFeedHint, readPlatformUris } from './platform/index.js'
 import type { PlatformHandler } from './platform/types.js'
 
@@ -130,6 +131,16 @@ export const discoverUris = async (
 
     if (uris.length > 0) {
       result.guess = uris.map((uri) => ({ uri }))
+    }
+  }
+
+  if (config.jsonLd) {
+    const { content, options } = config.jsonLd
+    const { resolveUrl } = composeMethodHooks(urlHooks, options)
+    const uris = readJsonLdUris(content, options.baseUrl, resolveUrl)
+
+    if (uris.length > 0) {
+      result.jsonLd = uris.map((uri) => ({ uri }))
     }
   }
 

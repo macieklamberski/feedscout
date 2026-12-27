@@ -7,6 +7,7 @@ import {
   normalizeUrl,
 } from 'trousse'
 import {
+  type DiscoverExtractInput,
   type DiscoverInput,
   type DiscoverInputObject,
   type DiscoverMethod,
@@ -114,6 +115,10 @@ const runDiscover = async <TValid>(
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
   const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
 
+  // The page already fetched, a candidate of its own for the methods that read a page as a feed.
+  const pageEntry: DiscoverUriEntry | undefined =
+    sourceInput.content && !isRefusedInput ? { uri: sourceInput.url } : undefined
+
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
@@ -200,6 +205,10 @@ const runDiscover = async <TValid>(
     if (methodsConfig.html) {
       methodsConfig.html.options.baseUrl = undefined
     }
+
+    if (methodsConfig.jsonLd) {
+      methodsConfig.jsonLd.options.baseUrl = undefined
+    }
   }
 
   // Step 3: Discover URIs using selected methods.
@@ -235,9 +244,11 @@ const runDiscover = async <TValid>(
     }
 
     const methodHooks = composeMethodHooks(options, methodConfig.options)
+    // The page takes no request, so maxUris does not count it.
+    const pageEntries = method === 'jsonLd' && pageEntry ? [pageEntry] : []
 
     if (remaining <= 0) {
-      methodGroups.push({ method, methodHooks, entries: [] })
+      methodGroups.push({ method, methodHooks, entries: pageEntries })
       continue
     }
 
@@ -287,7 +298,7 @@ const runDiscover = async <TValid>(
 
     const capped = unique.slice(0, remaining)
     remaining -= capped.length
-    methodGroups.push({ method, methodHooks, entries: capped })
+    methodGroups.push({ method, methodHooks, entries: [...capped, ...pageEntries] })
   }
 
   // Step 5: Validate discovered URIs.
@@ -329,9 +340,10 @@ const runDiscover = async <TValid>(
   const fetchAndExtract = async (
     url: string,
     methodHooks: ComposedUrlHooks,
+    readPage?: DiscoverInputObject & Pick<DiscoverExtractInput, 'method'>,
   ): Promise<DiscoverResult<TValid>> => {
     try {
-      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const page = readPage ?? (await fetchPage(url, fetchFn, methodHooks, acceptHeader))
 
       return await extractFn({ ...page, content: page.content ?? '' })
     } catch (error) {
@@ -346,9 +358,10 @@ const runDiscover = async <TValid>(
     entryIndex: number,
   ): Promise<void> => {
     const alternatives = coerceArray(entry.uri)
+    const readPage = entry === pageEntry ? { ...sourceInput, method } : undefined
 
     for (const [index, url] of alternatives.entries()) {
-      const extracted = await fetchAndExtract(url, methodHooks)
+      const extracted = await fetchAndExtract(url, methodHooks, readPage)
       const result = entry.hint
         ? { ...extracted, method, hint: entry.hint }
         : { ...extracted, method }

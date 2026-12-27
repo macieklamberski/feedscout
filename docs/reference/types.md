@@ -93,7 +93,7 @@ type DiscoverOptions<TValid, TMethods extends DiscoverMethod = DiscoverMethod> =
 Union type of available discovery method names:
 
 ```typescript
-type DiscoverMethod = 'platform' | 'feed' | 'html' | 'headers' | 'guess'
+type DiscoverMethod = 'platform' | 'feed' | 'html' | 'headers' | 'guess' | 'jsonLd'
 ```
 
 ### DiscoverMethodsConfig
@@ -110,6 +110,7 @@ type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMethod> =
         html?: true | Partial<Omit<HtmlMethodOptions, 'baseUrl'>>
         headers?: true | Partial<Omit<HeadersMethodOptions, 'baseUrl'>>
         guess?: true | Partial<Omit<GuessMethodOptions, 'baseUrl'>>
+        jsonLd?: true
       },
       TMethods
     >
@@ -157,7 +158,7 @@ type DiscoverResult<TValid> =
     }
 ```
 
-The `method` field indicates which discovery method produced the result (`'platform'`, `'feed'`, `'html'`, `'headers'`, or `'guess'`). It is absent when the input itself is a valid feed, because no method produced that result. See [Platform method hints](/feeds/platform#hints) for details on the `hint` property.
+The `method` field indicates which discovery method produced the result (`'platform'`, `'feed'`, `'html'`, `'headers'`, `'guess'`, or `'jsonLd'`). It is absent when the input itself is a valid feed, because no method produced that result. See [Platform method hints](/feeds/platform#hints) for details on the `hint` property.
 
 ### FeedResult
 
@@ -165,7 +166,7 @@ Valid feed result properties:
 
 ```typescript
 type FeedResult = {
-  format: 'rss' | 'atom' | 'json' | 'rdf'
+  format: 'rss' | 'atom' | 'json' | 'rdf' | 'json-ld'
   title?: string
   description?: string
   siteUrl?: string
@@ -395,10 +396,13 @@ type DiscoverExtractFn<TValid> = (input: {
   content: string
   headers?: Headers
   status?: number
+  method?: DiscoverMethod
 }) => MaybePromise<DiscoverResult<TValid>>
 ```
 
 The `status` is the HTTP status of the fetched URL. It is not set when the extractor runs on the input itself, whether you passed the content in or Feedscout fetched it.
+
+The `method` is set only when the [JSON-LD method](/feeds/json-ld) asks for the input page to be read as a feed. The `status` is then the one of the input.
 
 ## URL Resolution Types
 

@@ -19,7 +19,7 @@ const acceptHeader = createAcceptHeader([...feedMimeTypes, ...genericFeedMimeTyp
 
 export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   input: DiscoverInput,
-  options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
+  options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess' | 'jsonLd'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
   // The composed hooks report a throw to onError, which the extractor does not take.
   const { repairUrl, resolveUrl } = composeDiscoverHooks(options)
@@ -40,6 +40,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       html: defaultHtmlOptions,
       headers: defaultHeadersOptions,
       guess: defaultGuessOptions,
+      jsonLd: true,
     },
   )
 }

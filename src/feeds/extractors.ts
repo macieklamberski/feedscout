@@ -3,6 +3,7 @@ import { composeUrlHooks } from 'trousse'
 import { attempt, getFeedSiteUrl, resolveFeedBaseUrl } from '../common/discover/utils.js'
 import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
+import { readJsonLdFeed } from './jsonLd.js'
 import type { FeedResult } from './types.js'
 
 const parseFeedQuietly = (content: string) => {
@@ -19,7 +20,17 @@ export const createExtractFn = (
 ): DiscoverExtractFn<FeedResult> => {
   const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
 
-  return ({ content, url, status }) => {
+  return ({ content, url, status, method }) => {
+    if (method === 'jsonLd') {
+      const feed = isSuccessfulStatus(status) ? readJsonLdFeed(content) : undefined
+
+      if (!feed) {
+        return { url, isValid: false }
+      }
+
+      return { url, isValid: true, format: 'json-ld', ...feed, siteUrl: url }
+    }
+
     // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
     const parsed = content && isSuccessfulStatus(status) ? parseFeedQuietly(content) : undefined
 

@@ -1086,6 +1086,17 @@ describe('normalizeMethodsConfig', () => {
     expect(throwing).toThrow(locales.errors.htmlMethodRequiresContent)
   })
 
+  it('should throw error when jsonLd method requested without content', () => {
+    const value = {
+      url: 'https://example.com',
+    }
+    const throwing = () => {
+      return normalizeMethodsConfig(value, undefined, ['jsonLd'], { jsonLd: true })
+    }
+
+    expect(throwing).toThrow(locales.errors.jsonLdMethodRequiresContent)
+  })
+
   it('should throw error when headers method requested without headers', () => {
     const value = {
       url: 'https://example.com',
