@@ -7,6 +7,7 @@ import {
   type ReadLinkFn,
   readLinkAttribute,
 } from '../../common/utils.js'
+import { withDeclaredFeeds } from '../links.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -61,14 +62,17 @@ export const podloveHandler: PlatformHandler = {
   resolve: (url, context = {}) => {
     const { content } = context
 
-    const page = getPodlovePage(url, content, getReadLink(url, context))
+    const readLink = getReadLink(url, context)
+    const page = getPodlovePage(url, content, readLink)
 
     if (!page) {
       return []
     }
 
-    return page.feedUrls.map((uri) => {
+    const entries = page.feedUrls.map((uri) => {
       return { uri, hint: composeHint('podlove:podcast') }
     })
+
+    return withDeclaredFeeds(entries, content, readLink)
   },
 }

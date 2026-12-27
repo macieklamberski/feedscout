@@ -66,7 +66,7 @@ describe('podloveHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return every podcast feed the page links, skipping the blog feed', () => {
+    it('should return every podcast feed the page links before the blog feed', () => {
       const opusLink = `
         <link
           rel="alternate"
@@ -85,6 +85,7 @@ describe('podloveHandler', () => {
           uri: 'https://example.com/feed/opus/',
           hint: { key: 'podlove:podcast', label: 'Podcast' },
         },
+        { uri: 'https://example.com/feed/' },
       ]
 
       expect(podloveHandler.resolve('https://example.com/an-episode/', { content: value })).toEqual(
@@ -111,6 +112,7 @@ describe('podloveHandler', () => {
           uri: 'https://example.com/feed/opus/',
           hint: { key: 'podlove:podcast', label: 'Podcast' },
         },
+        { uri: 'https://example.com/feed/' },
       ]
 
       expect(podloveHandler.resolve('https://example.com/an-episode/', { content: value })).toEqual(

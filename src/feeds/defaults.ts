@@ -1,9 +1,9 @@
-import { feedMimeTypes, genericFeedMimeTypes } from 'trousse'
-import type { LinkSelector, Pattern, UriEntry } from '../common/types.js'
+import type { Pattern, UriEntry } from '../common/types.js'
 import type { GuessMethodOptions } from '../common/uris/guess/types.js'
 import type { HeadersMethodOptions } from '../common/uris/headers/types.js'
 import type { HtmlMethodOptions } from '../common/uris/html/types.js'
 import type { PlatformMethodOptions } from '../common/uris/platform/types.js'
+import { linkSelectors, wordpressApiRouteRegex } from './links.js'
 import { acastHandler } from './platforms/acast.js'
 import { acomicsHandler } from './platforms/acomics.js'
 import { aladinHandler } from './platforms/aladin.js'
@@ -273,11 +273,6 @@ import { youtubeHandler } from './platforms/youtube.js'
 import { zenfolioHandler } from './platforms/zenfolio.js'
 import { zennHandler } from './platforms/zenn.js'
 
-// text/plain names no feed format, so a link of that type is no feed hint.
-export const mimeTypes = [...feedMimeTypes, ...genericFeedMimeTypes]
-  .map((type) => type.mime)
-  .filter((mime) => mime !== 'text/plain')
-
 // Covers modern static generators and simple WordPress setups.
 export const urisMinimal = ['/feed', '/rss', '/atom.xml', '/feed.xml', '/rss.xml', '/index.xml']
 
@@ -321,11 +316,6 @@ export const urisComprehensive: Array<UriEntry> = [
 // match on its link text. `aHR0c` is the base64 of "http".
 const wrappedFeedUrlRegex = /[?&][^=&?]*=(https?:|https?%3a|aHR0c)/i
 
-// The REST API address WordPress declares for a page as a JSON alternate. A site with plain
-// permalinks writes it as `/index.php?rest_route=/wp/v2/…`. A feed can carry either in its query.
-const wordpressApiPathRegex = /^[^?#]*wp-json\/wp\//i
-const wordpressApiRouteRegex = /^[^?#]*\?([^?#]*&)?rest_route=(\/|%2f)wp(\/|%2f)/i
-
 export const ignoredUris: Array<Pattern> = [
   'wp-json/oembed/',
   'wp-json/wp/',
@@ -335,15 +325,6 @@ export const ignoredUris: Array<Pattern> = [
 
 // "subscribe" alone mostly marks podcast app, YouTube and newsletter buttons.
 export const anchorLabels = ['rss', 'feed', 'atom', 'syndicate', 'syndication', 'json feed']
-
-export const linkSelectors: Array<LinkSelector> = [
-  {
-    rel: 'alternate',
-    types: mimeTypes,
-    ignoredUris: [wordpressApiPathRegex, wordpressApiRouteRegex],
-  },
-  { rel: 'feed' },
-]
 
 export const anchorPathSegments = [
   /\/rss\//i,

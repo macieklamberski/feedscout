@@ -3,6 +3,7 @@ import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getReadLink, hasMarker, type ReadLinkFn, readPageUrl } from '../../common/utils.js'
+import { withDeclaredFeeds } from '../links.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -59,13 +60,18 @@ export const powerpressHandler: PlatformHandler = {
   resolve: (url, context = {}) => {
     const { content } = context
 
-    const page = getPowerpressPage(url, content, getReadLink(url, context))
+    const readLink = getReadLink(url, context)
+    const page = getPowerpressPage(url, content, readLink)
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('podcast', { values: { base: page.base } })]
+    return withDeclaredFeeds(
+      [pageFeeds.getFeedEntry('podcast', { values: { base: page.base } })],
+      content,
+      readLink,
+    )
   },
 }

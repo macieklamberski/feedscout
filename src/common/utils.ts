@@ -10,6 +10,7 @@ import {
   isAnyOf,
   isInteger,
   isString,
+  normalizeUrl,
   parseJson,
   parseResolvedUrl,
   parseUrl,
@@ -337,6 +338,12 @@ export const withUrlHooks = (
 
 export const createRefusedUrlError = (url: string): Error => {
   return new Error(t(locales.errors.refusedUrl, { url }))
+}
+
+// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
+// `?output=rss2&tags=x` a handler builds, and both are one feed.
+export const getDedupeKey = (matchedUri: string): string => {
+  return normalizeUrl(matchedUri, { sortQueryParams: true })
 }
 
 export const toPositiveInteger = (value: number | undefined, fallback: number): number => {

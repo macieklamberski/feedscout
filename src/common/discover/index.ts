@@ -1,11 +1,4 @@
-import {
-  type ComposedUrlHooks,
-  coerceArray,
-  isObject,
-  isPresent,
-  isString,
-  normalizeUrl,
-} from 'trousse'
+import { type ComposedUrlHooks, coerceArray, isObject, isPresent, isString } from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -21,6 +14,7 @@ import {
 import { discoverUris } from '../uris/index.js'
 import {
   defaultHooks,
+  getDedupeKey,
   keepsServerSpelling,
   processConcurrently,
   releaseParsedPage,
@@ -40,12 +34,6 @@ import {
   resolveInputUrl,
   stripHash,
 } from './utils.js'
-
-// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
-// `?output=rss2&tags=x` a handler builds, and both are one feed.
-const getDedupeKey = (matchedUri: string): string => {
-  return normalizeUrl(matchedUri, { sortQueryParams: true })
-}
 
 const runDiscover = async <TValid>(
   input: DiscoverInput,

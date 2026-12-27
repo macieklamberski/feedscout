@@ -77,7 +77,7 @@ describe('powerpressHandler', () => {
   })
 
   describe('resolve', () => {
-    it('should return the podcast feed rather than the blog feed', () => {
+    it('should return the podcast feed without content', () => {
       const value = 'https://example.com/an-episode/'
       const expected = [
         {
@@ -115,6 +115,23 @@ describe('powerpressHandler', () => {
           uri: 'https://example.com/blog/feed/podcast/',
           hint: { key: 'powerpress:podcast', label: 'Podcast' },
         },
+      ]
+
+      expect(powerpressHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return the podcast feed before the feeds the page declares', () => {
+      const value = 'https://example.com/'
+      const content = `
+        <link rel="alternate" type="application/rss+xml" href="https://example.com/feed/">
+        <link rel="alternate" type="application/rss+xml" href="https://example.com/feed/podcast/">
+      `
+      const expected = [
+        {
+          uri: 'https://example.com/feed/podcast/',
+          hint: { key: 'powerpress:podcast', label: 'Podcast' },
+        },
+        { uri: 'https://example.com/feed/' },
       ]
 
       expect(powerpressHandler.resolve(value, { content })).toEqual(expected)

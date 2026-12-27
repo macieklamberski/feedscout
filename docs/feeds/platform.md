@@ -2180,7 +2180,7 @@ Discovers the podcast feed of a WordPress site running the PowerPress plugin. De
 | Any page | Podcast (RSS) |
 
 > [!NOTE]
-> Generic discovery finds `{site}/feed/`, which is the blog feed. This adds the podcast feed. A site can redirect it to its podcast host, which resolves normally.
+> The podcast feed comes first, followed by the other feeds the page declares in its `<link>` elements, such as the blog feed at `{site}/feed/`. A site can redirect the podcast feed to its podcast host, which resolves normally.
 
 ### Podlove Publisher
 
@@ -2189,6 +2189,9 @@ Discovers the podcast feeds of a WordPress site running the Podlove Publisher pl
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | Any page | Podcasts (RSS), one per feed the site marks discoverable |
+
+> [!NOTE]
+> The podcast feeds come first, followed by the other feeds the page declares in its `<link>` elements, such as the blog feed at `{site}/feed/`.
 
 ### Podomatic
 
