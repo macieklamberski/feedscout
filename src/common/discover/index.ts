@@ -87,6 +87,7 @@ const runDiscover = async <TValid>(
   const safeMaxUris =
     maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
+  // Normalize input: string → fetch URL, object → use provided content.
   const inputUrl = isString(input) ? input : undefined
   let requestedUrl = inputUrl ? resolveInputUrl(inputUrl, hooks) : undefined
 
@@ -112,6 +113,7 @@ const runDiscover = async <TValid>(
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
   const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
 
+  // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
       const result = await extractFn({
@@ -129,6 +131,7 @@ const runDiscover = async <TValid>(
     }
   }
 
+  // Step 1.5: Resolve site input if resolveSiteUrlFn is provided.
   let siteInput: DiscoverInputObject | undefined
 
   if (resolveSiteUrlFn) {
@@ -174,6 +177,7 @@ const runDiscover = async <TValid>(
     }
   }
 
+  // Step 2: Build methods config from input and selected methods.
   const pageUrl = siteInput ? siteInput.url : sourceUrl
   const methodsConfig = normalizeMethodsConfig(
     sourceInput,
@@ -197,12 +201,14 @@ const runDiscover = async <TValid>(
     }
   }
 
+  // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })
 
   const urisByMethod = await discoverUris(methodsConfig, fetchFn, options, answeredUrls)
 
   reportStep({ step: 'collect', status: 'end' })
 
+  // Step 4: Normalize and deduplicate URIs per method group, deduping across groups.
   const seen = new Set<string>()
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
   const readPageUrls = [
@@ -283,6 +289,7 @@ const runDiscover = async <TValid>(
     methodGroups.push({ method, methodHooks, entries: capped })
   }
 
+  // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
   const recorded: Array<{
     entryIndex: number
