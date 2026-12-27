@@ -81,8 +81,7 @@ const runDiscover = async <TValid>(
     attempt(() => onStep?.(step), undefined, 'onStep', onError, url)
   }
 
-  // Sanitize numeric options: reject NaN, < 1, and non-integer values, which
-  // would otherwise hang the worker loop or fetch nothing.
+  // An invalid number would hang the worker loop or fetch nothing.
   const safeConcurrency = toPositiveInteger(concurrency, 3)
   // No limit is a valid choice, which toPositiveInteger would read as invalid.
   const safeMaxUris =
@@ -369,7 +368,6 @@ const runDiscover = async <TValid>(
         url,
       )
 
-      // Stop trying alternatives on first valid result.
       if (result.isValid) {
         break
       }

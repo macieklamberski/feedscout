@@ -25,8 +25,6 @@ export const getSpotifyForCreatorsPage = (
   readLink: ReadLinkFn = getReadLink(url, undefined),
 ): SpotifyForCreatorsPage | undefined => {
   // The alternate link omits `/s/` and ends on HTML, and a show without RSS answers 404 on `/s/`.
-  // Only 2 of the 4 shows measured also show a visible `/s/` link, which generic discovery reads,
-  // so the block above holds for those shows alone.
   const feedLink = findElement(content, (element) => {
     return readStationId(readLinkAttribute(element, 'href', readLink)) !== undefined
   })

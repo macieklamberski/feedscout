@@ -20,7 +20,6 @@ export const createExtractFn = (
   const hooks = composeUrlHooks({ repairUrlFn, resolveUrlFn })
 
   return ({ content, url, status }) => {
-    // Never accept the body of a non-2xx response (404/500 error pages) as a feed.
     const parsed = content && isSuccessfulStatus(status) ? parseFeedQuietly(content) : undefined
 
     if (!parsed) {

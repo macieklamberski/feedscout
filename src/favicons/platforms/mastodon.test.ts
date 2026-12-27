@@ -100,7 +100,7 @@ describe('mastodonEnricher', () => {
     expect(await mastodonEnricher(ref, context)).toEqual(expected)
   })
 
-  // Port is stripped from API URL because the enricher uses hostname (not host).
+  // The enricher reads hostname, not host, so the API URL has no port.
   it('should resolve avatar from instance with port number', async () => {
     const context = createContext({
       'https://mastodon.local/api/v1/accounts/lookup?acct=user': JSON.stringify({

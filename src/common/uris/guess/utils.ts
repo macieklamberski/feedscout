@@ -77,8 +77,8 @@ export const generateUrlCombinations = (
   })
 }
 
-// Unlike resolveUri, a leading slash anchors at the base's directory instead of the origin:
-// /feed.xml + https://example.com/blog/ → https://example.com/blog/feed.xml.
+// A leading slash anchors at the base's directory:
+// `/feed.xml` on `https://example.com/blog/` → `https://example.com/blog/feed.xml`.
 const resolvePathUri = (uri: string, base: string): string | undefined => {
   if (uri.startsWith('/')) {
     // biome-ignore lint/plugin/noUrlHookBypass: A guessed url is built from a configured path on the page url.
@@ -89,8 +89,8 @@ const resolvePathUri = (uri: string, base: string): string | undefined => {
   return parseUrl(uri, base)?.href
 }
 
-// Resolves every URI against each base's directory: query URIs append to the directory
-// (?feed=rss → /blog/?feed=rss) and array alternatives stay paired, same as at origin level.
+// Resolves every URI against each base's directory. A query URI appends to the directory, as
+// `?feed=rss` → `/blog/?feed=rss`, and array alternatives stay paired.
 export const generatePathUrlCombinations = (
   pathBases: Array<string>,
   uris: Array<UriEntry>,
@@ -112,8 +112,6 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
     return []
   }
 
-  // The first split element is always empty (pathname starts with /) and the last is either empty
-  // (directory URL) or the filename, so both are dropped. The filter collapses double slashes.
   const segments = url.pathname
     .split('/')
     .slice(1, -1)
@@ -129,9 +127,9 @@ export const getAncestorPathBases = (baseUrl: string, maxDepth: number): Array<s
   return bases
 }
 
-// Scans page HTML for same-origin anchors whose path is a single section segment (e.g. /blog)
-// and returns them as path bases for probing, preserving the segment's original casing. Links
-// that differ only in case count once, under the first spelling.
+// Scans page HTML for same-origin anchors whose path is a single section segment, such as
+// `/blog`, and returns them as path bases for probing, in the segment's original casing. Links that
+// differ only in case count once, under the first spelling.
 export const readSectionBaseUrls = (
   content: string,
   baseUrl: string,

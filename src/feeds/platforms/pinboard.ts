@@ -101,8 +101,7 @@ export const pinboardHandler: PlatformHandler = {
       ]
     }
 
-    // It answered 500 on 2026-09-26 while Pinboard's search backend was down, and validation
-    // drops it until the backend is back.
+    // The tag feed answers 500 while Pinboard's search backend is down, and validation drops it.
     if (parsed.kind === 'tag') {
       return [
         feeds.getFeedEntry('tag', { values: { tags: parsed.tags }, rawValues }),
