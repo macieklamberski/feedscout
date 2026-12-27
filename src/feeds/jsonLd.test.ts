@@ -6,16 +6,16 @@ const createPage = (jsonLd: unknown): string => {
 }
 
 describe('readJsonLdFeed', () => {
-  it('should read a DataFeed with an entry', () => {
+  it('should read the name and the description of a Blog', () => {
     const value = createPage({
-      '@type': 'DataFeed',
-      name: 'Example\n Feed',
-      description: 'A feed about examples',
-      dataFeedElement: [{ '@type': 'DataFeedItem' }],
+      '@type': 'Blog',
+      name: 'Example\n Blog',
+      description: 'A blog about examples',
+      blogPost: [{ '@type': 'BlogPosting' }],
     })
     const expected = {
-      title: 'Example Feed',
-      description: 'A feed about examples',
+      title: 'Example Blog',
+      description: 'A blog about examples',
     }
 
     expect(readJsonLdFeed(value)).toEqual(expected)
@@ -38,6 +38,48 @@ describe('readJsonLdFeed', () => {
       name: 'Example Blog',
       blogPosts: [{ '@type': 'BlogPosting' }],
     })
+    const expected = { title: 'Example Blog' }
+
+    expect(readJsonLdFeed(value)).toEqual(expected)
+  })
+
+  it('should read a Blog that has several types', () => {
+    const value = createPage({
+      '@type': ['CreativeWork', 'Blog'],
+      name: 'Example Blog',
+      blogPost: [{ '@type': 'BlogPosting' }],
+    })
+    const expected = { title: 'Example Blog' }
+
+    expect(readJsonLdFeed(value)).toEqual(expected)
+  })
+
+  it('should read a Blog in a graph', () => {
+    const value = createPage({
+      '@graph': [
+        { '@type': 'WebSite', name: 'Example Site' },
+        { '@type': 'Blog', name: 'Example Blog', blogPost: [{ '@type': 'BlogPosting' }] },
+      ],
+    })
+    const expected = { title: 'Example Blog' }
+
+    expect(readJsonLdFeed(value)).toEqual(expected)
+  })
+
+  it('should read a Blog in deeply nested graphs', () => {
+    const depth = 5000
+    const blog = '{"@type":"Blog","name":"Example Blog","blogPost":{}}'
+    const value = `<script type="application/ld+json">${'{"@graph":'.repeat(depth)}${blog}${'}'.repeat(depth)}</script>`
+    const expected = { title: 'Example Blog' }
+
+    expect(readJsonLdFeed(value)).toEqual(expected)
+  })
+
+  it('should read a Blog in a later block', () => {
+    const value = `
+      ${createPage({ '@type': 'WebSite' })}
+      ${createPage({ '@type': 'Blog', name: 'Example Blog', blogPost: [{ '@type': 'BlogPosting' }] })}
+    `
     const expected = { title: 'Example Blog' }
 
     expect(readJsonLdFeed(value)).toEqual(expected)
@@ -72,8 +114,14 @@ describe('readJsonLdFeed', () => {
     expect(readJsonLdFeed(value)).toBeUndefined()
   })
 
-  it('should return undefined for an empty list of entries', () => {
-    const value = createPage({ '@type': 'DataFeed', dataFeedElement: [] })
+  it('should return undefined for an empty list of posts', () => {
+    const value = createPage({ '@type': 'Blog', blogPost: [] })
+
+    expect(readJsonLdFeed(value)).toBeUndefined()
+  })
+
+  it('should return undefined for posts that are no objects', () => {
+    const value = createPage({ '@type': 'Blog', blogPost: ['https://example.com/blog/post'] })
 
     expect(readJsonLdFeed(value)).toBeUndefined()
   })

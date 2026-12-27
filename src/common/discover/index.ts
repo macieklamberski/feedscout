@@ -204,10 +204,6 @@ const runDiscover = async <TValid>(
     if (methodsConfig.html) {
       methodsConfig.html.options.baseUrl = undefined
     }
-
-    if (methodsConfig.jsonLd) {
-      methodsConfig.jsonLd.options.baseUrl = undefined
-    }
   }
 
   // Step 3: Discover URIs using selected methods.

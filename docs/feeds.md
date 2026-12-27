@@ -38,7 +38,7 @@ Results from the [Platform method](/feeds/platform) also include a [`hint`](/fee
 | [HTML](/feeds/html) | `<link>` and `<a>` elements |
 | [Headers](/feeds/headers) | HTTP `Link` headers |
 | [Guess](/feeds/guess) | Common feed paths |
-| [JSON-LD](/feeds/json-ld) | Reads the page itself as a feed when its JSON-LD lists posts in a `DataFeed` or a `Blog`, off by default |
+| [JSON-LD](/feeds/json-ld) | Reads the page itself as a feed when its JSON-LD lists posts in a `Blog`, off by default |
 
 ## How Discovery Works
 

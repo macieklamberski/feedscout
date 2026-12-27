@@ -1,29 +1,48 @@
-import { coerceArray, collapseWhitespace, isPlainObject } from 'trousse'
-import { getJsonLdNodes, isJsonLdType } from '../common/uris/jsonLd/index.js'
+import { coerceArray, collapseWhitespace, isAnyOf, isPlainObject, isString } from 'trousse'
+import { getJsonLd } from '../common/utils.js'
 import type { FeedResult } from './types.js'
 
-const feedTypes = ['DataFeed', 'Blog']
-// Schema.org replaced `blogPosts` with `blogPost`.
-const entryProperties = ['dataFeedElement', 'blogPost', 'blogPosts']
+type JsonLdNode = Record<string, unknown>
 
-// A page is a feed when its JSON-LD has a DataFeed or a Blog that lists at least one entry.
-// See: https://schema.org/DataFeed and https://schema.org/Blog.
+// Schema.org replaced `blogPosts` with `blogPost`.
+const postProperties = ['blogPost', 'blogPosts']
+
+// The top-level objects of a page's JSON-LD, with the ones an @graph lists.
+const getJsonLdNodes = (content: string): Array<JsonLdNode> => {
+  const nodes: Array<JsonLdNode> = []
+  const values = getJsonLd(content)
+
+  // The loop also reads the graphs it appends.
+  for (const value of values) {
+    for (const node of coerceArray(value)) {
+      if (isPlainObject(node)) {
+        nodes.push(node)
+        values.push(node['@graph'])
+      }
+    }
+  }
+
+  return nodes
+}
+
+// A page is a feed when its JSON-LD has a Blog that lists at least one post.
+// See: https://schema.org/Blog.
 export const readJsonLdFeed = (
   content: string,
 ): Pick<FeedResult, 'title' | 'description'> | undefined => {
-  const feed = getJsonLdNodes(content).find((node) => {
+  const blog = getJsonLdNodes(content).find((node) => {
     return (
-      isJsonLdType(node, feedTypes) &&
-      entryProperties.some((property) => coerceArray(node[property]).some(isPlainObject))
+      coerceArray(node['@type']).some((type) => isString(type) && isAnyOf(type, 'Blog')) &&
+      postProperties.some((property) => coerceArray(node[property]).some(isPlainObject))
     )
   })
 
-  if (!feed) {
+  if (!blog) {
     return
   }
 
   return {
-    title: collapseWhitespace(feed.name),
-    description: collapseWhitespace(feed.description),
+    title: collapseWhitespace(blog.name),
+    description: collapseWhitespace(blog.description),
   }
 }

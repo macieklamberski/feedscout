@@ -208,8 +208,7 @@ export type DiscoverMethodsConfigInternal = {
     options: GuessMethodOptions
   }
   jsonLd?: {
-    content: string
-    options: { baseUrl?: string }
+    options: Record<string, never>
   }
 }
 
