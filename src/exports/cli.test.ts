@@ -50,16 +50,22 @@ describe('run', () => {
     'https://example.com/favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
   }
 
-  const serve = (input: RequestInfo | URL) => {
-    const url = input.toString()
-    const body = pages[url]
-    const response = new Response(body ?? 'Not Found', { status: body ? 200 : 404 })
+  const servePages = (served: Record<string, string>): typeof fetch => {
+    const handler = (input: RequestInfo | URL): Promise<Response> => {
+      const url = input.toString()
+      const body = served[url]
+      const response = new Response(body ?? 'Not Found', { status: body ? 200 : 404 })
 
-    // A constructed Response has an empty url, while the discoverers read the final url from it.
-    Object.defineProperty(response, 'url', { value: url })
+      // A constructed Response has an empty url, while the discoverers read the final url from it.
+      Object.defineProperty(response, 'url', { value: url })
 
-    return Promise.resolve(response)
+      return Promise.resolve(response)
+    }
+
+    return Object.assign(handler, { preconnect: globalThis.fetch.preconnect })
   }
+
+  const serve = servePages(pages)
 
   const getOutput = () => {
     return JSON.parse(logSpy.mock.calls[0][0])
@@ -68,7 +74,7 @@ describe('run', () => {
   beforeEach(() => {
     logSpy.mockClear()
     errorSpy.mockClear()
-    fetchSpy.mockImplementation(serve as typeof fetch)
+    fetchSpy.mockImplementation(serve)
     process.exitCode = 0
   })
 
@@ -80,13 +86,6 @@ describe('run', () => {
   })
 
   describe('happy paths', () => {
-    it('should print help when called without arguments', async () => {
-      await run([])
-
-      expect(logSpy).toHaveBeenCalledWith(help)
-      expect(process.exitCode).toBe(0)
-    })
-
     it('should print help when called with --help', async () => {
       await run(['feeds', 'https://example.com', '--help'])
 
@@ -94,7 +93,7 @@ describe('run', () => {
       expect(process.exitCode).toBe(0)
     })
 
-    it('should print discovered feeds as JSON', async () => {
+    it('should print discovered feeds as JSON with --json', async () => {
       const expected = [
         {
           url: 'https://example.com/feed.xml',
@@ -107,12 +106,12 @@ describe('run', () => {
         },
       ]
 
-      await run(['feeds', 'https://example.com/', '--methods', 'html'])
+      await run(['feeds', 'https://example.com/', '--methods', 'html', '--json'])
 
       expect(getOutput()).toEqual(expected)
     })
 
-    it('should print discovered blogrolls as JSON', async () => {
+    it('should print discovered blogrolls as JSON with --json', async () => {
       const expected = [
         {
           url: 'https://example.com/blogroll.opml',
@@ -122,12 +121,12 @@ describe('run', () => {
         },
       ]
 
-      await run(['blogrolls', 'https://example.com/', '--methods', 'html'])
+      await run(['blogrolls', 'https://example.com/', '--methods', 'html', '--json'])
 
       expect(getOutput()).toEqual(expected)
     })
 
-    it('should print discovered favicons as JSON', async () => {
+    it('should print discovered favicons as JSON with --json', async () => {
       const expected = [
         {
           url: 'https://example.com/favicon.svg',
@@ -136,12 +135,12 @@ describe('run', () => {
         },
       ]
 
-      await run(['favicons', 'https://example.com/', '--methods', 'html'])
+      await run(['favicons', 'https://example.com/', '--methods', 'html', '--json'])
 
       expect(getOutput()).toEqual(expected)
     })
 
-    it('should print discovered hubs as JSON', async () => {
+    it('should print discovered hubs as JSON with --json', async () => {
       const expected = [
         {
           hub: 'https://example.org/hub',
@@ -149,9 +148,53 @@ describe('run', () => {
         },
       ]
 
-      await run(['hubs', 'https://example.com/', '--methods', 'html'])
+      await run(['hubs', 'https://example.com/', '--methods', 'html', '--json'])
 
       expect(getOutput()).toEqual(expected)
+    })
+
+    it('should print one URL per line', async () => {
+      const page = `
+        <link rel="alternate" type="application/rss+xml" href="/feed.xml">
+        <link rel="alternate" type="application/rss+xml" href="/news.xml">
+      `
+      const feed = pages['https://example.com/feed.xml']
+      fetchSpy.mockImplementation(
+        servePages({
+          'https://example.com/': page,
+          'https://example.com/feed.xml': feed,
+          'https://example.com/news.xml': feed,
+        }),
+      )
+
+      await run(['feeds', 'https://example.com/', '--methods', 'html'])
+
+      expect(logSpy.mock.calls).toEqual([
+        ['https://example.com/feed.xml\nhttps://example.com/news.xml'],
+      ])
+      expect(errorSpy).not.toHaveBeenCalled()
+      expect(process.exitCode).toBe(0)
+    })
+
+    it('should print the hub address without its topic', async () => {
+      await run(['hubs', 'https://example.com/', '--methods', 'html'])
+
+      expect(logSpy.mock.calls).toEqual([['https://example.org/hub']])
+      expect(process.exitCode).toBe(0)
+    })
+
+    it('should print valid URLs to stdout and invalid ones to stderr with --include-invalid', async () => {
+      const page = `
+        <link rel="alternate" type="application/rss+xml" href="/feed.xml">
+        <link rel="alternate" type="application/rss+xml" href="/gone.xml">
+      `
+      fetchSpy.mockImplementation(servePages({ ...pages, 'https://example.com/': page }))
+
+      await run(['feeds', 'https://example.com/', '--methods', 'html', '--include-invalid'])
+
+      expect(logSpy.mock.calls).toEqual([['https://example.com/feed.xml']])
+      expect(errorSpy.mock.calls).toEqual([['Invalid: https://example.com/gone.xml']])
+      expect(process.exitCode).toBe(0)
     })
 
     it('should stop after the first valid feed with --stop-on-first', async () => {
@@ -175,12 +218,13 @@ describe('run', () => {
         '--concurrency',
         '1',
         '--stop-on-first',
+        '--json',
       ])
 
       expect(getOutput()).toEqual(expected)
     })
 
-    it('should print a fetch error as its message with --include-invalid', async () => {
+    it('should print a fetch error as its message with --include-invalid and --json', async () => {
       fetchSpy.mockImplementation(((input: RequestInfo | URL) => {
         if (input.toString() === 'https://example.com/feed.xml') {
           return Promise.reject(new TypeError('fetch failed'))
@@ -197,7 +241,14 @@ describe('run', () => {
         },
       ]
 
-      await run(['feeds', 'https://example.com/', '--methods', 'html', '--include-invalid'])
+      await run([
+        'feeds',
+        'https://example.com/',
+        '--methods',
+        'html',
+        '--include-invalid',
+        '--json',
+      ])
 
       expect(getOutput()).toEqual(expected)
     })
@@ -221,46 +272,54 @@ describe('run', () => {
   })
 
   describe('sad paths', () => {
+    it('should fail when called without arguments', async () => {
+      await run([])
+
+      expect(errorSpy).toHaveBeenCalledWith(`Command is required\n\n${help}`)
+      expect(logSpy).not.toHaveBeenCalled()
+      expect(process.exitCode).toBe(2)
+    })
+
     it('should fail on an unknown command', async () => {
       await run(['podcasts', 'https://example.com'])
 
       expect(errorSpy).toHaveBeenCalledWith(`Unknown command: podcasts\n\n${help}`)
-      expect(process.exitCode).toBe(1)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail when the URL is missing', async () => {
       await run(['feeds'])
 
       expect(errorSpy).toHaveBeenCalledWith(`URL is required\n\n${help}`)
-      expect(process.exitCode).toBe(1)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail on an extra argument', async () => {
       await run(['feeds', 'https://example.com', 'https://example.org'])
 
       expect(errorSpy).toHaveBeenCalledWith(`Unexpected argument: https://example.org\n\n${help}`)
-      expect(process.exitCode).toBe(1)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail on an unknown flag', async () => {
       await run(['feeds', 'https://example.com', '--timeout', '10'])
 
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("'--timeout'"))
-      expect(process.exitCode).toBe(1)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail when concurrency is not a positive integer', async () => {
       await run(['feeds', 'https://example.com', '--concurrency', '0'])
 
-      expect(errorSpy).toHaveBeenCalledWith('--concurrency must be a positive integer')
-      expect(process.exitCode).toBe(1)
+      expect(errorSpy).toHaveBeenCalledWith(`--concurrency must be a positive integer\n\n${help}`)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail on a method the command does not support', async () => {
       await run(['blogrolls', 'https://example.com', '--methods', 'html,platform'])
 
       expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Unknown method: platform.'))
-      expect(process.exitCode).toBe(1)
+      expect(process.exitCode).toBe(2)
     })
 
     it('should fail when the input URL cannot be fetched', async () => {
@@ -269,7 +328,55 @@ describe('run', () => {
       await run(['feeds', 'https://example.com/', '--methods', 'html'])
 
       expect(errorSpy).toHaveBeenCalledWith('fetchInput: Connection refused (https://example.com/)')
+      expect(logSpy).not.toHaveBeenCalled()
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('should fail when the input URL cannot be fetched and a feed is still found', async () => {
+      fetchSpy.mockImplementation(((input: RequestInfo | URL) => {
+        if (input.toString() === 'https://example.com/') {
+          return Promise.reject(new Error('Connection refused'))
+        }
+
+        return serve(input)
+      }) as typeof fetch)
+
+      await run(['feeds', 'https://example.com/', '--methods', 'guess'])
+
+      expect(logSpy.mock.calls).toEqual([['https://example.com/feed.xml']])
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('should fail when nothing is found', async () => {
+      await run(['feeds', 'https://example.com/blogroll.opml', '--methods', 'html'])
+
+      expect(logSpy).not.toHaveBeenCalled()
+      expect(errorSpy.mock.calls).toEqual([['No feeds found']])
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('should print an empty array with --json when nothing is found', async () => {
+      await run(['feeds', 'https://example.com/blogroll.opml', '--methods', 'html', '--json'])
+
       expect(getOutput()).toHaveLength(0)
+      expect(errorSpy).not.toHaveBeenCalled()
+      expect(process.exitCode).toBe(1)
+    })
+
+    it('should fail when only invalid results come back', async () => {
+      const page = '<link rel="alternate" type="application/rss+xml" href="/gone.xml">'
+      fetchSpy.mockImplementation(servePages({ 'https://example.com/': page }))
+
+      await run([
+        'feeds',
+        'https://example.com/',
+        '--methods',
+        'html',
+        '--include-invalid',
+        '--json',
+      ])
+
+      expect(getOutput()).toHaveLength(1)
       expect(process.exitCode).toBe(1)
     })
   })
@@ -283,10 +390,25 @@ describe('run', () => {
         },
       ]
 
-      await run(['hubs', 'https://example.com/', '--stop-on-first'])
+      await run(['hubs', 'https://example.com/', '--stop-on-first', '--json'])
 
       expect(errorSpy).toHaveBeenCalledWith('Ignoring --stop-on-first: not supported by hubs')
       expect(getOutput()).toEqual(expected)
+    })
+
+    it('should print a hub announced for two topics once', async () => {
+      const page = '<link rel="hub" href="https://example.org/hub">'
+      const response = new Response(page, {
+        headers: {
+          Link: '<https://example.org/hub>; rel="hub", <https://example.com/feed.xml>; rel="self"',
+        },
+      })
+      Object.defineProperty(response, 'url', { value: 'https://example.com/' })
+      fetchSpy.mockImplementation((() => Promise.resolve(response)) as never)
+
+      await run(['hubs', 'https://example.com/'])
+
+      expect(logSpy.mock.calls).toEqual([['https://example.org/hub']])
     })
 
     it('should ignore the value of a flag hubs does not support', async () => {
@@ -297,7 +419,7 @@ describe('run', () => {
         },
       ]
 
-      await run(['hubs', 'https://example.com/', '--concurrency', '0'])
+      await run(['hubs', 'https://example.com/', '--concurrency', '0', '--json'])
 
       expect(getOutput()).toEqual(expected)
       expect(process.exitCode).toBe(0)

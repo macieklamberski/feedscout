@@ -1,21 +1,29 @@
 import { type ParseArgsConfig, parseArgs } from 'node:util'
 import { t } from 'trousse'
 import { discoverBlogrolls } from '../blogrolls/index.js'
-import type { DiscoverOnErrorFn, DiscoverOnProgressFn, DiscoverOptions } from '../common/types.js'
+import type {
+  DiscoverOnErrorFn,
+  DiscoverOnProgressFn,
+  DiscoverOptions,
+  DiscoverResult,
+} from '../common/types.js'
 import { discoverFavicons } from '../favicons/index.js'
 import { discoverFeeds } from '../feeds/index.js'
 import { discoverHubs } from '../hubs/discover/index.js'
+import type { HubResult } from '../hubs/discover/types.js'
 import locales from '../locales.json' with { type: 'json' }
 
-type SharedOptions = Pick<
-  DiscoverOptions<unknown>,
-  | 'concurrency'
-  | 'stopOnFirstResult'
-  | 'stopOnFirstMethod'
-  | 'includeInvalid'
-  | 'onProgress'
-  | 'onError'
->
+type Callbacks = Pick<DiscoverOptions<unknown>, 'onProgress' | 'onError'>
+
+type Results = Array<DiscoverResult | HubResult>
+
+type StartFn = (callbacks: Callbacks) => Promise<Results>
+
+type ParsedArguments = {
+  command: Command
+  isJson: boolean
+  start: StartFn
+}
 
 export const options = {
   methods: { type: 'string' },
@@ -23,6 +31,7 @@ export const options = {
   'stop-on-first': { type: 'boolean' },
   'stop-on-first-method': { type: 'boolean' },
   'include-invalid': { type: 'boolean' },
+  json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 } as const satisfies ParseArgsConfig['options']
 
@@ -39,7 +48,8 @@ Options:
   --concurrency <n>      Max parallel validations
   --stop-on-first        Stop after first valid result
   --stop-on-first-method Stop after first method with results
-  --include-invalid      Include invalid results
+  --include-invalid      Include invalid results, on stderr without --json
+  --json                 Print the full results as JSON
   -h, --help             Show help`
 
 // The methods each discover function runs by default, in its own order.
@@ -116,73 +126,30 @@ const replacer = (_key: string, value: unknown) => {
   return value
 }
 
-const discoverCommand = (
-  command: Command,
-  url: string,
-  methods: string | undefined,
-  sharedOptions: SharedOptions,
-): Promise<unknown> => {
-  switch (command) {
-    case 'feeds': {
-      return discoverFeeds(url, {
-        ...sharedOptions,
-        methods: parseMethods(methods, commandMethods.feeds),
-      })
-    }
+// Throws on wrong arguments, before anything is fetched. Undefined when help was asked for.
+const parseArguments = (args: Array<string>): ParsedArguments | undefined => {
+  const { values, positionals } = parseArgs({ args, options, allowPositionals: true })
 
-    case 'blogrolls': {
-      return discoverBlogrolls(url, {
-        ...sharedOptions,
-        methods: parseMethods(methods, commandMethods.blogrolls),
-      })
-    }
-
-    case 'favicons': {
-      return discoverFavicons(url, {
-        ...sharedOptions,
-        methods: parseMethods(methods, commandMethods.favicons),
-      })
-    }
-
-    case 'hubs': {
-      return discoverHubs(url, {
-        methods: parseMethods(methods, commandMethods.hubs),
-        onError: sharedOptions.onError,
-      })
-    }
-  }
-}
-
-const discover = async (args: Array<string>) => {
-  const { values, positionals } = parseArgs({
-    args,
-    options,
-    allowPositionals: true,
-  })
-
-  if (values.help || positionals.length === 0) {
-    console.log(help)
+  if (values.help) {
     return
   }
 
   const [command, url, ...extra] = positionals
 
+  if (!command) {
+    throw new Error(locales.errors.commandRequired)
+  }
+
   if (!isCommand(command)) {
-    console.error(`Unknown command: ${command}\n\n${help}`)
-    process.exitCode = 1
-    return
+    throw new Error(t(locales.errors.unknownCommand, { command }))
   }
 
   if (!url) {
-    console.error(`URL is required\n\n${help}`)
-    process.exitCode = 1
-    return
+    throw new Error(locales.errors.urlRequired)
   }
 
   if (extra.length > 0) {
-    console.error(`Unexpected argument: ${extra[0]}\n\n${help}`)
-    process.exitCode = 1
-    return
+    throw new Error(t(locales.errors.unexpectedArgument, { argument: extra[0] }))
   }
 
   if (command === 'hubs') {
@@ -194,6 +161,75 @@ const discover = async (args: Array<string>) => {
     }
   }
 
+  const sharedOptions = {
+    concurrency: parseConcurrency(values.concurrency),
+    stopOnFirstResult: values['stop-on-first'],
+    stopOnFirstMethod: values['stop-on-first-method'],
+    includeInvalid: values['include-invalid'],
+  }
+
+  const createStart = (): StartFn => {
+    switch (command) {
+      case 'feeds': {
+        const methods = parseMethods(values.methods, commandMethods.feeds)
+
+        return (callbacks) => discoverFeeds(url, { ...sharedOptions, ...callbacks, methods })
+      }
+
+      case 'blogrolls': {
+        const methods = parseMethods(values.methods, commandMethods.blogrolls)
+
+        return (callbacks) => discoverBlogrolls(url, { ...sharedOptions, ...callbacks, methods })
+      }
+
+      case 'favicons': {
+        const methods = parseMethods(values.methods, commandMethods.favicons)
+
+        return (callbacks) => discoverFavicons(url, { ...sharedOptions, ...callbacks, methods })
+      }
+
+      case 'hubs': {
+        const methods = parseMethods(values.methods, commandMethods.hubs)
+
+        return ({ onError }) => discoverHubs(url, { methods, onError })
+      }
+    }
+  }
+
+  return { command, isJson: values.json ?? false, start: createStart() }
+}
+
+const getAddresses = (results: Results): Array<string> => {
+  const addresses: Array<string> = []
+
+  for (const result of results) {
+    if ('hub' in result) {
+      addresses.push(result.hub)
+    } else if (result.isValid) {
+      addresses.push(result.url)
+    }
+  }
+
+  // One hub can be announced for two topics, which only the JSON output tells apart.
+  return [...new Set(addresses)]
+}
+
+const printAddresses = (command: Command, results: Results, addresses: Array<string>) => {
+  for (const result of results) {
+    if ('isValid' in result && !result.isValid) {
+      console.error(`Invalid: ${result.url}`)
+    }
+  }
+
+  if (addresses.length === 0) {
+    console.error(`No ${command} found`)
+    return
+  }
+
+  console.log(addresses.join('\n'))
+}
+
+const discover = async ({ command, isJson, start }: ParsedArguments) => {
   let isInputUnreachable = false
 
   // Only a failed input fetch fails the run. The other phases cover one candidate or handler, and
@@ -210,28 +246,49 @@ const discover = async (args: Array<string>) => {
     }
   }
 
-  const sharedOptions: SharedOptions = {
-    concurrency: parseConcurrency(values.concurrency),
-    stopOnFirstResult: values['stop-on-first'],
-    stopOnFirstMethod: values['stop-on-first-method'],
-    includeInvalid: values['include-invalid'],
+  const results = await start({
     onProgress: process.stderr.isTTY ? writeProgress : undefined,
     onError,
-  }
-
-  const results = await discoverCommand(command, url, values.methods, sharedOptions)
+  })
+  const addresses = getAddresses(results)
 
   clearProgress()
-  console.log(JSON.stringify(results, replacer, 2))
 
-  if (isInputUnreachable) {
+  if (isJson) {
+    console.log(JSON.stringify(results, replacer, 2))
+  } else {
+    printAddresses(command, results, addresses)
+  }
+
+  if (isInputUnreachable || addresses.length === 0) {
     process.exitCode = 1
   }
 }
 
-export const run = async (args = process.argv.slice(2)): Promise<void> => {
+const readArguments = (args: Array<string>): ParsedArguments | undefined => {
   try {
-    await discover(args)
+    const parsed = parseArguments(args)
+
+    if (!parsed) {
+      console.log(help)
+    }
+
+    return parsed
+  } catch (error) {
+    console.error(`${error instanceof Error ? error.message : error}\n\n${help}`)
+    process.exitCode = 2
+  }
+}
+
+export const run = async (args = process.argv.slice(2)): Promise<void> => {
+  const parsed = readArguments(args)
+
+  if (!parsed) {
+    return
+  }
+
+  try {
+    await discover(parsed)
   } catch (error) {
     clearProgress()
     console.error(error instanceof Error ? error.message : error)
