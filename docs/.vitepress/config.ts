@@ -106,6 +106,7 @@ export default defineConfig({
               { text: 'HTML', link: '/feeds/html' },
               { text: 'Headers', link: '/feeds/headers' },
               { text: 'Guess', link: '/feeds/guess' },
+              { text: 'Microformats', link: '/feeds/microformats' },
             ],
           },
         ],

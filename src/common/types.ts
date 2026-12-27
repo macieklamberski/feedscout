@@ -18,7 +18,14 @@ export type DiscoverUriEntry = {
   hint?: DiscoverUriHint
 }
 
-export const discoverMethodOrder = ['platform', 'feed', 'html', 'headers', 'guess'] as const
+export const discoverMethodOrder = [
+  'platform',
+  'feed',
+  'html',
+  'headers',
+  'guess',
+  'microformats',
+] as const
 
 export type DiscoverMethod = (typeof discoverMethodOrder)[number]
 
@@ -141,6 +148,7 @@ export type DiscoverExtractInput = {
   content: string
   headers?: Headers
   status?: number
+  method?: DiscoverMethod // Set when that method reads the input page itself as a feed
 }
 
 // Extract function uses TValid generic.
@@ -167,6 +175,7 @@ export type DiscoverMethodsConfig<TMethods extends DiscoverMethod = DiscoverMeth
         html?: true | Partial<Omit<HtmlMethodOptions, 'baseUrl'>>
         headers?: true | Partial<Omit<HeadersMethodOptions, 'baseUrl'>>
         guess?: true | Partial<Omit<GuessMethodOptions, 'baseUrl'>>
+        microformats?: true
       },
       TMethods
     >
@@ -178,6 +187,7 @@ export type DiscoverMethodsConfigDefaults = {
   html?: Omit<HtmlMethodOptions, 'baseUrl'>
   headers?: Omit<HeadersMethodOptions, 'baseUrl'>
   guess?: Omit<GuessMethodOptions, 'baseUrl'>
+  microformats?: true
 }
 
 // Internal methods config with full options and input data.
@@ -202,6 +212,9 @@ export type DiscoverMethodsConfigInternal = {
   }
   guess?: {
     options: GuessMethodOptions
+  }
+  microformats?: {
+    options: Record<string, never>
   }
 }
 

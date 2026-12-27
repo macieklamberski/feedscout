@@ -413,5 +413,13 @@ export const normalizeMethodsConfig = (
     }
   }
 
+  if (
+    methodsObj.microformats &&
+    defaults.microformats &&
+    isAvailable(resolvedInput.content, locales.errors.microformatsMethodRequiresContent)
+  ) {
+    methodsConfig.microformats = { options: {} }
+  }
+
   return methodsConfig
 }

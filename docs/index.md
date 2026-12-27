@@ -27,6 +27,7 @@ Finds feeds by scanning links and anchors in HTML content, parsing HTTP headers,
 | HTML | Scans `<link>` elements with feed MIME types or `rel="feed"`, and `<a>` elements matching feed patterns or labels like "RSS", "Feed" or "Atom". |
 | Headers | Parses HTTP `Link` headers for `rel="alternate"` with feed MIME types, or `rel="feed"`, per RFC 8288. |
 | Guess | Tests common paths (e.g. `/feed`, `/rss.xml`, `/atom.xml`) against the base URL as a fallback. |
+| Microformats | Reads the page itself as a feed when it marks up its posts with `h-feed` or `h-entry`. Off by default. |
 
 ### Customization
 

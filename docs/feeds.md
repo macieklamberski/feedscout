@@ -4,7 +4,7 @@ title: Discover Feeds
 
 # Discover Feeds
 
-Feedscout discovers RSS, Atom, JSON Feed, and RDF feeds from webpages using four discovery methods.
+Feedscout discovers RSS, Atom, JSON Feed, and RDF feeds from webpages using several discovery methods.
 
 ## Basic Usage
 
@@ -20,7 +20,7 @@ Each result contains feed metadata:
 {
   url: 'https://example.com/feed.xml',
   isValid: true,
-  format: 'rss',        // 'rss' | 'atom' | 'json' | 'rdf'
+  format: 'rss',        // 'rss' | 'atom' | 'json' | 'rdf' | 'h-feed'
   title: 'Example Blog',
   description: 'A blog about examples',
   siteUrl: 'https://example.com/',
@@ -38,6 +38,7 @@ Results from the [Platform method](/feeds/platform) also include a [`hint`](/fee
 | [HTML](/feeds/html) | `<link>` and `<a>` elements |
 | [Headers](/feeds/headers) | HTTP `Link` headers |
 | [Guess](/feeds/guess) | Common feed paths |
+| [Microformats](/feeds/microformats) | Reads the page itself as a feed when it marks up its posts with `h-feed` or `h-entry`, off by default |
 
 ## How Discovery Works
 
@@ -50,7 +51,7 @@ If the input is already a valid feed, it is returned as the only result and no m
 
 ## Specifying Methods
 
-By default, all discovery methods are used (platform, html, headers, guess). You can customize which methods to use with `methods` option.
+By default, the platform, html, headers and guess methods are used. You can customize which methods to use with `methods` option.
 
 ### Array Syntax
 
@@ -106,7 +107,7 @@ const feeds = await discoverFeeds(
 
 ### Stop on First Method
 
-Stop after the first discovery method that finds a valid feed. Methods are validated in order: platform, html, headers, guess. A method whose URLs all turn out invalid does not stop discovery. Useful for platforms (like YouTube) where early methods find the correct feed and later methods (like guess) generate many unnecessary URLs:
+Stop after the first discovery method that finds a valid feed. Methods are validated in order: platform, html, headers, guess, microformats. A method whose URLs all turn out invalid does not stop discovery. Useful for platforms (like YouTube) where early methods find the correct feed and later methods (like guess) generate many unnecessary URLs:
 
 ```typescript
 const feeds = await discoverFeeds(url, {

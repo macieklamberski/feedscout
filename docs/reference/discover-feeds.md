@@ -11,7 +11,7 @@ Discovers and validates feeds from a webpage.
 ```typescript
 function discoverFeeds(
   input: DiscoverInput,
-  options?: DiscoverOptions<FeedResult, 'platform' | 'html' | 'headers' | 'guess'>,
+  options?: DiscoverOptions<FeedResult, 'platform' | 'html' | 'headers' | 'guess' | 'microformats'>,
 ): Promise<Array<DiscoverResult<FeedResult>>>
 ```
 
@@ -41,7 +41,7 @@ All options are optional. When not provided, sensible defaults are used.
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `methods` | `DiscoverMethodsConfig` | `['platform', 'html', 'headers', 'guess']` | Which methods to use |
+| `methods` | `DiscoverMethodsConfig` | `['platform', 'html', 'headers', 'guess']` | Which methods to use. [`microformats`](/feeds/microformats) is off by default |
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
 | `extractFn` | `DiscoverExtractFn` | feedsmith | Custom feed extraction function |
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
@@ -65,11 +65,11 @@ Returns a promise that resolves to an array of results:
 {
   url: 'https://example.com/feed.xml',
   isValid: true,
-  format: 'rss',         // 'rss' | 'atom' | 'json' | 'rdf'
+  format: 'rss',         // 'rss' | 'atom' | 'json' | 'rdf' | 'h-feed'
   title: 'Example Blog',
   description: 'A blog about examples',
   siteUrl: 'https://example.com/',
-  method: 'guess',       // 'platform' | 'html' | 'headers' | 'guess'
+  method: 'guess',       // 'platform' | 'html' | 'headers' | 'guess' | 'microformats'
 }
 
 // Invalid result (when includeInvalid: true)
@@ -92,7 +92,7 @@ The `method` field indicates which discovery method produced the result. Results
 ```typescript
 import { discoverFeeds } from 'feedscout'
 
-// Simple usage - all methods enabled by default
+// Simple usage - default methods
 const feeds = await discoverFeeds('https://example.com')
 
 // Or specify which methods to use
