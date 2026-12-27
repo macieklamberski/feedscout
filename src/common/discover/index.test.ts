@@ -321,6 +321,36 @@ describe('discoverFeeds', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should return the valid result listed first when a later one finishes sooner', async () => {
+      const mockFetch: FetchFn = async (url) => {
+        await sleep(url.endsWith('/feed1') ? 10 : 0)
+
+        return { headers: new Headers(), body: rss, url, status: 200 }
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com' },
+        {
+          methods: { guess: { uris: ['/feed1', '/feed2'] } },
+          fetchFn: mockFetch,
+          stopOnFirstResult: true,
+          concurrency: 2,
+        },
+      )
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed1',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Test RSS',
+          description: 'Test feed',
+          siteUrl: 'https://example.com',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should keep the invalid results beside the one valid result', async () => {
       const mockFetch = createMockFetch({
         'https://example.com/feed1': '<html></html>',
