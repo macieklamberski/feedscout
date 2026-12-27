@@ -1111,7 +1111,7 @@ Discovers Atom and RSS feeds for Flickr photostreams, favorites, tags, groups an
 
 > Every page above also gets the site-wide feeds after its own: the forum, the uploads from everyone and the uploads from everyone with location, all found only by the Platform method. Every feed comes as Atom and as its RSS 2.0 twin under `format=rss_200`.
 
-> The photo and group feeds take an NSID such as `24662369@N07`, never a vanity alias: `photos_public.gne?id={alias}` answers 404. A URL carrying an alias is left to the other methods, and the page itself links the right feed.
+> The photo and group feeds take an NSID such as `24662369@N07`, never a vanity alias: `photos_public.gne?id={alias}` answers 404. For a URL carrying an alias, the NSID is read from the page content.
 
 ### Friendica
 
