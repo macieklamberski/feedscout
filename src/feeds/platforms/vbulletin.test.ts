@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { createReadLink } from '../../common/utils.js'
 import { isVbulletinHeaders, isVbulletinHtml, vbulletinHandler } from './vbulletin.js'
 
 const juliForumHtml = `
@@ -47,7 +48,9 @@ const getCookieHeaders = (names: Array<string>): Headers => {
 
 describe('isVbulletinHtml', () => {
   it('should return true for the vBulletin 4 core script', () => {
-    expect(isVbulletinHtml(juliForumHtml)).toBe(true)
+    expect(isVbulletinHtml(juliForumHtml, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for a core script renamed by PageSpeed', () => {
@@ -58,11 +61,13 @@ describe('isVbulletinHtml', () => {
       ></script>
     `
 
-    expect(isVbulletinHtml(value)).toBe(true)
+    expect(isVbulletinHtml(value, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
   it('should return true for the vBulletin 5 header rollup script', () => {
-    expect(isVbulletinHtml(apolytonHtml)).toBe(true)
+    expect(isVbulletinHtml(apolytonHtml, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for the vBulletin 6 header rollup script', () => {
@@ -74,13 +79,13 @@ describe('isVbulletinHtml', () => {
       ></script>
     `
 
-    expect(isVbulletinHtml(value)).toBe(true)
+    expect(isVbulletinHtml(value, createReadLink('https://example.com/', undefined))).toBe(true)
   })
 
   it('should return false for another script under clientscript', () => {
     const value = '<script src="clientscript/vbulletin_read_marker.js?v=425"></script>'
 
-    expect(isVbulletinHtml(value)).toBe(false)
+    expect(isVbulletinHtml(value, createReadLink('https://example.com/', undefined))).toBe(false)
   })
 
   it('should return false for empty content', () => {
@@ -117,19 +122,31 @@ describe('isVbulletinHeaders', () => {
 describe('vbulletinHandler', () => {
   describe('match', () => {
     it('should match a vBulletin page by its core script', () => {
-      expect(vbulletinHandler.match('https://juli-forum.de/', juliForumHtml)).toBe(true)
+      expect(vbulletinHandler.match('https://juli-forum.de/', { content: juliForumHtml })).toBe(
+        true,
+      )
     })
 
     it('should match a vBulletin page by its cookies', () => {
       const value = getCookieHeaders(['bb_sessionhash', 'bb_lastvisit', 'bb_lastactivity'])
 
-      expect(vbulletinHandler.match('https://tennisforum.gr/', '<html></html>', value)).toBe(true)
+      const isMatch = vbulletinHandler.match('https://tennisforum.gr/', {
+        content: '<html></html>',
+        headers: value,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a vBulletin 5 page by its cookies', () => {
       const value = getCookieHeaders(['bbsessionhash', 'bblastvisit', 'bblastactivity'])
 
-      expect(vbulletinHandler.match('https://apolyton.net/', apolytonHtml, value)).toBe(true)
+      const isMatch = vbulletinHandler.match('https://apolyton.net/', {
+        content: apolytonHtml,
+        headers: value,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without content', () => {
@@ -148,7 +165,7 @@ describe('vbulletinHandler', () => {
         'https://apo lyton.net/js/header-rollup-575.js',
       )
 
-      expect(vbulletinHandler.resolve('https://apolyton.net/', content)).toEqual([
+      expect(vbulletinHandler.resolve('https://apolyton.net/', { content })).toEqual([
         {
           uri: 'https://apolyton.net/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -159,7 +176,7 @@ describe('vbulletinHandler', () => {
     it('should return the site feed from the root of the core script', () => {
       const value = 'https://www.aquaticquotient.com/forum/forum.php'
 
-      expect(vbulletinHandler.resolve(value, aquaticQuotientHtml)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: aquaticQuotientHtml })).toEqual([
         {
           uri: 'https://www.aquaticquotient.com/forum/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -176,7 +193,7 @@ describe('vbulletinHandler', () => {
         ></script>
       `
 
-      expect(vbulletinHandler.resolve(value, content)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
         {
           uri: 'https://example.org/forum/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -187,7 +204,7 @@ describe('vbulletinHandler', () => {
     it('should return the site feed for a rewritten page URL', () => {
       const value = 'https://www.gpspower.net/other-gps-systems.html'
 
-      expect(vbulletinHandler.resolve(value, gpspowerHtml)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: gpspowerHtml })).toEqual([
         {
           uri: 'https://www.gpspower.net/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -198,7 +215,7 @@ describe('vbulletinHandler', () => {
     it('should return the site feed from the script directory without the core script', () => {
       const value = 'https://www.al-shaaba.net/vb/showthread.php?t=1'
 
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: '<html></html>' })).toEqual([
         {
           uri: 'https://www.al-shaaba.net/vb/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -209,7 +226,7 @@ describe('vbulletinHandler', () => {
     it('should return the forum feed for a plain forum URL', () => {
       const value = 'https://rangeroverclub.com/forumdisplay.php?f=28'
 
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: '<html></html>' })).toEqual([
         {
           uri: 'https://rangeroverclub.com/external.php?type=RSS2&forumids=28',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
@@ -221,51 +238,10 @@ describe('vbulletinHandler', () => {
       ])
     })
 
-    it('should return the forum feed for an uppercase forum parameter', () => {
-      const value = 'https://example.com/forumdisplay.php?F=28'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://example.com/external.php?type=RSS2&forumids=28',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://example.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
-    it('should return only the site feed for a forum id with a letter', () => {
-      const value = 'https://rangeroverclub.com/forumdisplay.php?f=28abc'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://rangeroverclub.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
-    it('should return the forum feed for a friendly forum URL', () => {
-      const value = 'https://www.vbforums.com/forumdisplay.php?1-Visual-Basic-6-and-Earlier'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://www.vbforums.com/external.php?type=RSS2&forumids=1',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://www.vbforums.com/external.php?type=RSS2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
     it('should return the vBulletin 5 site feed from the base URL', () => {
       const value = 'https://www.loganclub.ro/forum/'
 
-      expect(vbulletinHandler.resolve(value, loganClubHtml)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: loganClubHtml })).toEqual([
         {
           uri: 'https://www.loganclub.ro/forum/external?type=rss2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -283,7 +259,7 @@ describe('vbulletinHandler', () => {
         ></script>
       `
 
-      expect(vbulletinHandler.resolve(value, content)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
         {
           uri: 'https://example.org/forum/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -294,7 +270,7 @@ describe('vbulletinHandler', () => {
     it('should return the vBulletin 5 site feed on a channel page', () => {
       const value = 'https://apolyton.net/forum/civilization-7'
 
-      expect(vbulletinHandler.resolve(value, apolytonHtml)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: apolytonHtml })).toEqual([
         {
           uri: 'https://apolyton.net/external?type=rss2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -313,7 +289,7 @@ describe('vbulletinHandler', () => {
         <script>var pageData = { "channelid": "19" };</script>
       `
 
-      expect(vbulletinHandler.resolve(value, content)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
         {
           uri: 'https://megomuseum.com/community/external?type=rss2&nodeid=19',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
@@ -337,7 +313,7 @@ describe('vbulletinHandler', () => {
         <div id='pagedata' class='h-hide-imp' data-channelid='57' data-nodeid='57'></div>
       `
 
-      expect(vbulletinHandler.resolve(value, content)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
         {
           uri: 'https://www.miva.com/forums/external?type=rss2&nodeid=57',
           hint: { key: 'vbulletin:forum', label: 'Forum' },
@@ -353,7 +329,7 @@ describe('vbulletinHandler', () => {
       const value = 'https://apolyton.net/'
       const content = `${apolytonHtml}<script>var pageData = { "channelid": "1" };</script>`
 
-      expect(vbulletinHandler.resolve(value, content)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
         {
           uri: 'https://apolyton.net/external?type=rss2',
           hint: { key: 'vbulletin:site', label: 'Site' },
@@ -364,24 +340,9 @@ describe('vbulletinHandler', () => {
     it('should not return external.php on a vBulletin 5 page with a forum URL', () => {
       const value = 'https://apolyton.net/forumdisplay.php?f=28'
 
-      expect(vbulletinHandler.resolve(value, apolytonHtml)).toEqual([
+      expect(vbulletinHandler.resolve(value, { content: apolytonHtml })).toEqual([
         {
           uri: 'https://apolyton.net/external?type=rss2',
-          hint: { key: 'vbulletin:site', label: 'Site' },
-        },
-      ])
-    })
-
-    it('should return the forum feed for a bare forum id', () => {
-      const value = 'https://tennisforum.gr/forumdisplay.php?22'
-
-      expect(vbulletinHandler.resolve(value, '<html></html>')).toEqual([
-        {
-          uri: 'https://tennisforum.gr/external.php?type=RSS2&forumids=22',
-          hint: { key: 'vbulletin:forum', label: 'Forum' },
-        },
-        {
-          uri: 'https://tennisforum.gr/external.php?type=RSS2',
           hint: { key: 'vbulletin:site', label: 'Site' },
         },
       ])

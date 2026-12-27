@@ -1,8 +1,7 @@
-import { escapeRegex, getOrigin, isPresent } from 'trousse'
+import { escapeRegex, execOn, getOrigin, isPresent } from 'trousse'
 import { substack } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getHostOrigin } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: newsletter.
@@ -70,7 +69,7 @@ const getSectionId = (content: string | undefined, url: string): string | undefi
       continue
     }
 
-    const section = run.slice(0, slugIndex).match(sectionIdRegex)?.groups?.section
+    const section = sectionIdRegex.exec(run.slice(0, slugIndex))?.groups?.section
 
     if (section) {
       return section
@@ -82,8 +81,10 @@ const getPublicationOrigin = (
   content: string | undefined,
   username: string,
 ): string | undefined => {
-  const { subdomain, customDomain } = content?.match(publicationRegex)?.groups ?? {}
-  const customOrigin = customDomain ? getHostOrigin(customDomain) : undefined
+  const { subdomain, customDomain } = execOn(publicationRegex, content)?.groups ?? {}
+  const customOrigin = getOrigin(
+    substack.feeds.getFeedUrl('newsletter', { values: { customDomain } }),
+  )
 
   if (customOrigin) {
     return customOrigin
@@ -128,7 +129,7 @@ export const substackHandler: PlatformHandler = {
     return substack.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getSubstackPage(url, content)
 
     if (!page) {
@@ -142,10 +143,10 @@ export const substackHandler: PlatformHandler = {
     }
 
     const section = page.kind === 'newsletter' ? getSectionId(content, url) : undefined
-    const record = content?.match(pubRecordRegex)?.groups?.record
-    const publication = record?.match(pubIdRegex)?.groups?.publication
+    const record = execOn(pubRecordRegex, content)?.groups?.record
+    const publication = execOn(pubIdRegex, record)?.groups?.publication
 
-    if (!record || !publication) {
+    if (!content || !record || !publication) {
       return [
         pageFeeds.getFeedEntry('newsletter'),
         pageFeeds.getFeedEntry('newsletter-section', { values: { section } }),

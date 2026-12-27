@@ -50,6 +50,45 @@ describe('createEnrichFaviconFn', () => {
     expect(requested).toEqual(['https://api.example.com/alice'])
   })
 
+  it('should repair a request of the enricher with the given repairUrlFn', async () => {
+    const requested: Array<string> = []
+    const trackingFetchFn: FetchFn = (url) => {
+      requested.push(url)
+
+      return { url, body: '', headers: new Headers(), status: 200 }
+    }
+    const enricher: FaviconEnricher = async (_ref, context) => {
+      await context.fetchFn('https://cdn.example.com/a')
+
+      return []
+    }
+    const enrichFn = createEnrichFaviconFn({
+      enrichers: [enricher],
+      fetchFn: trackingFetchFn,
+      repairUrlFn: (url) => url.replace('cdn.example.com', 'repaired.example.com'),
+    })
+
+    await enrichFn(aliceRef)
+
+    expect(requested).toEqual(['https://repaired.example.com/a'])
+  })
+
+  it('should reject when resolveUrlFn refuses a request of the enricher', () => {
+    const enricher: FaviconEnricher = async (_ref, context) => {
+      await context.fetchFn('https://api.example.com/a')
+
+      return []
+    }
+    const enrichFn = createEnrichFaviconFn({
+      enrichers: [enricher],
+      fetchFn,
+      resolveUrlFn: () => undefined,
+    })
+    const throwing = () => enrichFn(aliceRef)
+
+    expect(throwing()).rejects.toThrow('https://api.example.com/a')
+  })
+
   it('should hand the enricher a stream body read to text', async () => {
     const streamFetchFn: FetchFn = (url) => {
       const body = new Response('{"avatar":"a.png"}').body as ReadableStream<Uint8Array>

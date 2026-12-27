@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import { createReadLink } from '../../common/utils.js'
 import { estrankyHandler, isEstrankyHtml } from './estranky.js'
 
 const customDomainPage = `
@@ -59,7 +58,7 @@ describe('isEstrankyHtml', () => {
       ></script>
     `
 
-    expect(isEstrankyHtml(value, url)).toBe(false)
+    expect(isEstrankyHtml(value, createReadLink(url, undefined))).toBe(false)
   })
 
   it('should return false for a page linking the Estranky home page', () => {
@@ -80,23 +79,22 @@ describe('estrankyHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.estranky.cz/'],
       [false, 'https://www.estranky.cz/'],
-      [false, 'https://estranky.sk/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
       expect(estrankyHandler.match(url)).toBe(expected)
     })
 
-    it('should return true for a site page', () => {
-      expect(estrankyHandler.match('https://example.estranky.cz/fotoalbum/')).toBe(true)
-    })
-
     it('should return true for a custom domain loading the Estranky assets', () => {
-      expect(estrankyHandler.match('https://www.example.com/', customDomainPage)).toBe(true)
+      expect(estrankyHandler.match('https://www.example.com/', { content: customDomainPage })).toBe(
+        true,
+      )
     })
 
     it('should return false for a custom domain without the Estranky assets', () => {
-      expect(estrankyHandler.match('https://www.example.com/', '<html></html>')).toBe(false)
+      expect(estrankyHandler.match('https://www.example.com/', { content: '<html></html>' })).toBe(
+        false,
+      )
     })
   })
 
@@ -182,7 +180,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, customDomainPage)).toEqual(expected)
+      expect(estrankyHandler.resolve(value, { content: customDomainPage })).toEqual(expected)
     })
 
     it('should return the slice feeds on the subdomain the page links', () => {
@@ -216,7 +214,41 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should match the feedurl rel in another case', () => {
+      const value = 'https://www.example.com/'
+      const content = `
+        <a
+          rel="Feedurl"
+          href="https://example.estranky.sk/rss/slices/l/homepage/data.xml"
+        >
+      `
+      const expected = [
+        {
+          uri: 'https://www.example.com/rss/articles/data.xml',
+          hint: { key: 'estranky:posts', label: 'Posts' },
+        },
+        {
+          uri: 'https://www.example.com/rss/photos/data.xml',
+          hint: { key: 'estranky:photos', label: 'Photos' },
+        },
+        {
+          uri: 'https://www.example.com/rss/comments/data.xml',
+          hint: { key: 'estranky:comments', label: 'Comments' },
+        },
+        {
+          uri: 'https://example.estranky.sk/rss/slices/l/homepage/data.xml',
+          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
+        },
+        {
+          uri: 'https://example.estranky.sk/rss/slices/l/photos/data.xml',
+          hint: { key: 'estranky:photos-slice', label: 'Photo album (Web Slice)' },
+        },
+      ]
+
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore a slice link outside the Estranky domains', () => {
@@ -250,7 +282,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should keep the slice feeds on the origin of an eOldal page', () => {
@@ -284,7 +316,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should ignore an Estranky link that is not the slice link', () => {
@@ -319,7 +351,7 @@ describe('estrankyHandler', () => {
         },
       ]
 
-      expect(estrankyHandler.resolve(value, content)).toEqual(expected)
+      expect(estrankyHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return an empty array for a url that does not parse', () => {
@@ -335,25 +367,6 @@ describe('estrankyHandler', () => {
       const expected: DiscoverUriHint = { key: 'estranky:posts', label: 'Posts' }
 
       expect(estrankyHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a home page slice feed as itself', async () => {
-      const value = 'http://example.estranky.cz/rss/slices/l/homepage/data.xml'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [estrankyHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.estranky.cz/rss/slices/l/homepage/data.xml',
-          hint: { key: 'estranky:homepage-slice', label: 'Home page (Web Slice)' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

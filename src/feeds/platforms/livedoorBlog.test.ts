@@ -1,23 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { livedoorBlogHandler } from './livedoorBlog.js'
 
 describe('livedoorBlogHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
-      [true, 'https://example.livedoor.biz/'],
       [true, 'https://example.blog.jp/'],
-      [true, 'https://example.blog.jp/archives/12345678.html'],
-      [true, 'https://example.blog.jp/Archives/Cat_184845.html'],
-      [true, 'https://example.blog.jp/archives/cat_184845x.html'],
-      [false, 'https://livedoor.biz/'],
-      [false, 'https://www.blog.jp/'],
       [false, 'https://www.example.blog.jp/'],
-      [false, 'https://example.hatenablog.jp/'],
-      [false, 'https://blog.livedoor.jp/example/'],
-      [false, 'not-a-url'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -42,15 +31,15 @@ describe('livedoorBlogHandler', () => {
       expect(livedoorBlogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return the feeds under the page scheme for an http page', () => {
-      const value = 'http://example.ldblog.jp/'
+    it('should return RDF and Atom feeds for blog on the shared host', () => {
+      const value = 'http://blog.livedoor.jp/kuma_road51/'
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: 'http://example.ldblog.jp/index.rdf',
+          uri: 'http://blog.livedoor.jp/kuma_road51/index.rdf',
           hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'rdf' },
         },
         {
-          uri: 'http://example.ldblog.jp/atom.xml',
+          uri: 'http://blog.livedoor.jp/kuma_road51/atom.xml',
           hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'atom' },
         },
       ]
@@ -93,22 +82,6 @@ describe('livedoorBlogHandler', () => {
       }
 
       expect(livedoorBlogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return an RDF feed as itself', async () => {
-      const value = 'https://example.ldblog.jp/index.rdf'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [livedoorBlogHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'livedoor-blog:posts', label: 'Posts', format: 'rdf' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

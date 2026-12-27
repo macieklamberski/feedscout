@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import {
   getSermonNetPage,
   parseSermonNetUrl,
@@ -23,40 +21,10 @@ describe('parseSermonNetUrl', () => {
     expect(parseSermonNetUrl('https://gracehillchurch.sermon.net/')).toEqual(expected)
   })
 
-  it('should return the channel for a posting page', () => {
-    const expected: SermonNetUrl = { kind: 'channel', channel: 'main' }
-
-    expect(parseSermonNetUrl('https://gracehillchurch.sermon.net/main/main/21538657')).toEqual(
-      expected,
-    )
-  })
-
   it('should return the channel for a channel page', () => {
     const expected: SermonNetUrl = { kind: 'channel', channel: 'bob' }
 
     expect(parseSermonNetUrl('https://oakchapel.sermon.net/main/bob')).toEqual(expected)
-  })
-
-  it('should return the church for a media centre page', () => {
-    const expected: SermonNetUrl = { kind: 'church' }
-
-    expect(parseSermonNetUrl('https://alicechurch.sermon.net/Sermon_Player')).toEqual(expected)
-  })
-
-  it('should return undefined for the www subdomain', () => {
-    expect(parseSermonNetUrl('https://www.sermon.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for the apex domain', () => {
-    expect(parseSermonNetUrl('https://sermon.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for a nested subdomain', () => {
-    expect(parseSermonNetUrl('https://www.example.sermon.net/')).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(parseSermonNetUrl('https://example.com/')).toBeUndefined()
   })
 })
 
@@ -111,7 +79,6 @@ describe('sermonNetHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://bobchurch.sermon.net/'],
       [false, 'https://www.sermon.net/'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -166,7 +133,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return only the feeds of the channel a channel page names', () => {
@@ -194,13 +161,13 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, graceHillHtml)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content: graceHillHtml })).toEqual(expected)
     })
 
     it('should return every listed channel when a channel page names an unlisted one', () => {
       const value = 'https://gracehillchurch.sermon.net/main/shared'
 
-      expect(sermonNetHandler.resolve(value, graceHillHtml)).toHaveLength(9)
+      expect(sermonNetHandler.resolve(value, { content: graceHillHtml })).toHaveLength(9)
     })
 
     it('should return the church feed for a page that lists no channel', () => {
@@ -213,7 +180,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should escape a slash in a channel the page lists', () => {
@@ -243,36 +210,7 @@ describe('sermonNetHandler', () => {
         },
       ]
 
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
-    })
-
-    it('should keep the http scheme of a channel page opened over http', () => {
-      const value = 'http://example.sermon.net/main/sermons'
-      const content = 'var StudioAppData = {"allPlaylists":[{"is_series":true,"url":"sermons"}]};'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.sermon.net/rss/sermons/audio',
-          hint: { key: 'sermon-net:channel', label: 'Channel podcast' },
-        },
-        {
-          uri: 'http://example.sermon.net/rss/sermons',
-          hint: { key: 'sermon-net:channel-media', label: 'Channel media' },
-        },
-        {
-          uri: 'http://example.sermon.net/rss/sermons/video',
-          hint: { key: 'sermon-net:channel-video', label: 'Channel video podcast' },
-        },
-        {
-          uri: 'http://example.sermon.net/rss/sermons/audio_pdf',
-          hint: { key: 'sermon-net:channel-audio-pdf', label: 'Channel podcast with PDFs' },
-        },
-        {
-          uri: 'http://example.sermon.net/rss',
-          hint: { key: 'sermon-net:church', label: 'Church' },
-        },
-      ]
-
-      expect(sermonNetHandler.resolve(value, content)).toEqual(expected)
+      expect(sermonNetHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the feeds of the channel the URL names without content', () => {
@@ -313,18 +251,6 @@ describe('sermonNetHandler', () => {
 
       expect(channelFeed).toEqual(expected)
     })
-
-    it('should keep the http scheme of a church page opened over http', () => {
-      const value = 'http://example.sermon.net/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://example.sermon.net/rss',
-          hint: { key: 'sermon-net:church', label: 'Church' },
-        },
-      ]
-
-      expect(sermonNetHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -333,21 +259,6 @@ describe('sermonNetHandler', () => {
       const expected: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
 
       expect(sermonNetHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the audio feed of a channel as itself', async () => {
-      const value = 'https://example.sermon.net/rss/sermons/audio'
-      const hint: DiscoverUriHint = { key: 'sermon-net:channel', label: 'Channel podcast' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [sermonNetHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

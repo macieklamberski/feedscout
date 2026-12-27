@@ -1,5 +1,5 @@
 import { hatenaBookmark } from 'urlatlas'
-import { hatenaBookmark as hatenaBookmarkFavicons } from 'urlatlas/favicons'
+import { hatenaBookmark as hatenaBookmarkIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { isSuccessfulStatus } from '../../common/utils.js'
 import type { FaviconEnricher } from '../types.js'
@@ -31,7 +31,7 @@ export const hatenaBookmarkEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const values = { username: ref.id }
-  const avatarUrl = hatenaBookmarkFavicons.getFaviconUrl('icon', { values })
+  const avatarUrl = hatenaBookmarkIcons.buildUrl('user', values)
 
   if (!avatarUrl) {
     return []
@@ -39,10 +39,7 @@ export const hatenaBookmarkEnricher: FaviconEnricher = async (ref, context) => {
 
   const response = await context.fetchFn(avatarUrl, { method: 'HEAD' })
 
-  if (
-    response.status === 404 ||
-    hatenaBookmarkFavicons.readUrl(response.url)?.key === 'placeholder'
-  ) {
+  if (response.status === 404 || hatenaBookmarkIcons.readUrl(response.url)?.row.isPlaceholder) {
     return []
   }
 

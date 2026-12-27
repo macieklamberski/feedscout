@@ -1,9 +1,9 @@
 import { parseUrl } from 'trousse'
-import { gitlab as gitlabFavicons } from 'urlatlas/favicons'
+import { gitlab as gitlabIcons, gravatar as gravatarIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { gitlabHandler as gitlabFeedHandler, parseGitlabUrl } from '../../feeds/platforms/gitlab.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'gitlab'
 
@@ -26,6 +26,7 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
+  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url the handler matched after matchUrlFn.
   const parsedUrl = parseUrl(ref.url)
 
   if (!parsedUrl) {
@@ -37,18 +38,25 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     host: parsedUrl.host,
     namespace: ref.id,
   }
-  const userApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'user' })
-  const groupApi = gitlabFavicons.getFaviconEntry('api', { values, variant: 'group' })
+  const userApi = gitlabIcons.getIconEntry('namespace', values, {
+    select: (row) => row.variant === 'user',
+  })
+  const groupApi = gitlabIcons.getIconEntry('namespace', values, {
+    select: (row) => row.variant === 'group',
+  })
 
   if (!userApi || !groupApi) {
     return []
   }
 
   const userResponse = await context.fetchFn(userApi.uri)
-  const userAvatarUrl = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
+  const userValue = getPointedUrl(parseResponseJson(userResponse), userApi.pointers)
+  const userAvatarUrl = getResponseReadLink(userResponse, context)(userValue)
 
+  // A user without an upload gets a Gravatar identicon, which the gravatar table rewrites to its
+  // main URL so that an address with no Gravatar answers 404. An uploaded avatar is kept as it is.
   if (userAvatarUrl) {
-    return [userAvatarUrl]
+    return [gravatarIcons.getMainUrl(userAvatarUrl) ?? userAvatarUrl]
   }
 
   const groupResponse = await context.fetchFn(groupApi.uri)
@@ -59,7 +67,8 @@ export const gitlabEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const groupAvatarUrl = getPointedUrl(parseResponseJson(groupResponse), groupApi.pointers)
+  const groupValue = getPointedUrl(parseResponseJson(groupResponse), groupApi.pointers)
+  const groupAvatarUrl = getResponseReadLink(groupResponse, context)(groupValue)
 
   if (groupAvatarUrl) {
     return [groupAvatarUrl]

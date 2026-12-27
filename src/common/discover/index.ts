@@ -1,4 +1,11 @@
-import { coerceArray, isHttpUrl, isString, normalizeUrl } from 'trousse'
+import {
+  type ComposedUrlHooks,
+  coerceArray,
+  isObject,
+  isPresent,
+  isString,
+  normalizeUrl,
+} from 'trousse'
 import {
   type DiscoverInput,
   type DiscoverInputObject,
@@ -9,17 +16,22 @@ import {
   type DiscoverStep,
   type DiscoverUriEntry,
   discoverMethodOrder,
+  type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
 import {
+  defaultHooks,
+  keepsServerSpelling,
   processConcurrently,
   releaseParsedPage,
   toPositiveInteger,
+  withAnsweredUrls,
   withTextBody,
 } from '../utils.js'
+import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   attempt,
-  htmlAcceptHeader,
+  fetchPage,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
@@ -31,8 +43,8 @@ import {
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
 // `?output=rss2&tags=x` a handler builds, and both are one feed.
-const getDedupeKey = (uri: string): string => {
-  return normalizeUrl(uri, { sortQueryParams: true })
+const getDedupeKey = (matchedUri: string): string => {
+  return normalizeUrl(matchedUri, { sortQueryParams: true })
 }
 
 const runDiscover = async <TValid>(
@@ -43,20 +55,25 @@ const runDiscover = async <TValid>(
   const {
     methods,
     extractFn,
-    resolveUrlFn,
     resolveSiteUrlFn,
     ignoredExtensions,
     acceptHeader,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
-    concurrency = 3,
-    maxUris = 50,
+    concurrency,
+    maxUris,
     includeInvalid = false,
     onProgress,
     onStep,
     onError,
+    answeredUrls = [],
   } = options
-  const fetchFn = withTextBody(options.fetchFn)
+  const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
+  const hooks = composeDiscoverHooks(options)
+
+  const readDedupeKey = (url: string): string => {
+    return getDedupeKey(hooks.unrepaired.matchUrl(url))
+  }
 
   const reportStep = (step: DiscoverStep): void => {
     const url = 'url' in step ? step.url : undefined
@@ -72,26 +89,33 @@ const runDiscover = async <TValid>(
     maxUris === Number.POSITIVE_INFINITY ? maxUris : toPositiveInteger(maxUris, 50)
 
   // Normalize input: string → fetch URL, object → use provided content.
-  let hasInputFetchFailed = false
   const inputUrl = isString(input) ? input : undefined
-  let requestedUrl: string | undefined
+  let requestedUrl = inputUrl ? resolveInputUrl(inputUrl, hooks) : undefined
 
   if (inputUrl) {
-    requestedUrl = resolveInputUrl(inputUrl)
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  const sourceInput = await normalizeInput(input, fetchFn, (error, context) => {
-    hasInputFetchFailed = true
-    reportError(onError, error, context)
-  })
+  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
   }
 
+  if (!sourceInput) {
+    return []
+  }
+
+  const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
+  // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
+  // built from it, and only the links its content writes in full are read.
+  const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
+  // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
+  // hook accepts one, so only a refused http url keeps the content from being read as a feed.
+  const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
+
   // Step 1: Check if content is already valid (only if content is provided).
-  if (sourceInput.content) {
+  if (sourceInput.content && !isRefusedInput) {
     try {
       const result = await extractFn({
         url: sourceInput.url,
@@ -112,26 +136,38 @@ const runDiscover = async <TValid>(
   let siteInput: DiscoverInputObject | undefined
 
   if (resolveSiteUrlFn) {
-    const siteUrl = attempt(
-      () => resolveSiteUrlFn(sourceInput, resolveUrlFn),
-      undefined,
-      'resolveSiteUrlFn',
-      onError,
-      sourceInput.url,
-    )
+    // An empty url is no base, and a resolver on `new URL` throws on one.
+    const resolveSiteLink: ResolveUrlFn = (url, baseUrl) => {
+      return hooks.resolveUrl(url, baseUrl || undefined)
+    }
+    const readSiteUrl = (url: string): string | undefined => {
+      return attempt(
+        () => resolveSiteUrlFn({ ...sourceInput, url }, resolveSiteLink, hooks.unrepaired.matchUrl),
+        undefined,
+        'resolveSiteUrlFn',
+        onError,
+        sourceInput.url,
+      )
+    }
+    let namedSiteUrl = readSiteUrl(isRefusedInput ? '' : sourceInput.url)
+
+    // An answer that changes with the refused url is built from it, or is the site of the platform
+    // that serves the feed.
+    if (isRefusedInput && namedSiteUrl && readSiteUrl(sourceInput.url) !== namedSiteUrl) {
+      namedSiteUrl = undefined
+    }
 
     // A feed can name a `file:` or `data:` URL as its site, which a fetch function may well read.
-    if (siteUrl && isHttpUrl(siteUrl)) {
+    const siteHooks = keepsServerSpelling(namedSiteUrl, answeredUrls, hooks)
+      ? hooks.unrepaired
+      : hooks
+    const siteUrl = siteHooks.resolveUrl(namedSiteUrl)
+
+    if (siteUrl) {
       reportStep({ step: 'resolveSiteUrl', status: 'start', url: siteUrl })
 
       try {
-        const response = await fetchFn(siteUrl, { headers: { Accept: htmlAcceptHeader } })
-
-        siteInput = {
-          url: response.url,
-          content: isString(response.body) ? response.body : '',
-          headers: response.headers,
-        }
+        siteInput = await fetchPage(siteUrl, fetchFn, hooks)
 
         requestedUrl = siteUrl
       } catch (error) {
@@ -143,6 +179,7 @@ const runDiscover = async <TValid>(
   }
 
   // Step 2: Build methods config from input and selected methods.
+  const pageUrl = siteInput ? siteInput.url : sourceUrl
   const methodsConfig = normalizeMethodsConfig(
     sourceInput,
     siteInput,
@@ -152,36 +189,55 @@ const runDiscover = async <TValid>(
     requestedUrl,
   )
 
+  if (methodsConfig.feed) {
+    methodsConfig.feed.baseUrl = sourceUrl
+  }
+
+  if (!pageUrl) {
+    methodsConfig.platform = undefined
+    methodsConfig.guess = undefined
+
+    if (methodsConfig.html) {
+      methodsConfig.html.options.baseUrl = undefined
+    }
+  }
+
   // Step 3: Discover URIs using selected methods.
   reportStep({ step: 'collect', status: 'start' })
 
-  const urisByMethod = await discoverUris(methodsConfig, fetchFn, onError)
+  const urisByMethod = await discoverUris(methodsConfig, fetchFn, options, answeredUrls)
 
   reportStep({ step: 'collect', status: 'end' })
 
   // Step 4: Normalize and deduplicate URIs per method group, deduping across groups.
   const seen = new Set<string>()
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
-  const readPageUrls = new Set(
-    [
-      sourceInput.content ? sourceInput.url : undefined,
-      siteInput?.content ? siteInput.url : undefined,
-    ]
-      .filter((url) => url !== undefined)
-      .map(stripHash),
-  )
-  const methodGroups: Array<{ method: DiscoverMethod; entries: Array<DiscoverUriEntry> }> = []
+  const readPageUrls = [
+    sourceInput.content ? sourceInput.url : undefined,
+    siteInput?.content ? siteInput.url : undefined,
+  ]
+    .filter((url) => url !== undefined)
+    .map((url) => stripHash(hooks.unrepaired.matchUrl(url)))
+  const methodGroups: Array<{
+    method: DiscoverMethod
+    methodHooks: ComposedUrlHooks
+    entries: Array<DiscoverUriEntry>
+  }> = []
   let remaining = safeMaxUris
 
   // A method that ran keeps its group even when empty, so onStep reports it as a step with no
   // candidates.
   for (const method of discoverMethodOrder) {
-    if (!methodsConfig[method]) {
+    const methodConfig = methodsConfig[method]
+
+    if (!methodConfig) {
       continue
     }
 
+    const methodHooks = composeMethodHooks(options, methodConfig.options)
+
     if (remaining <= 0) {
-      methodGroups.push({ method, entries: [] })
+      methodGroups.push({ method, methodHooks, entries: [] })
       continue
     }
 
@@ -189,18 +245,34 @@ const runDiscover = async <TValid>(
 
     // A relative URI belongs to the page it was found on. When the input is a feed, that is the
     // site page for every method except Feed, which reads the feed itself.
-    const baseUrl = method === 'feed' ? sourceInput.url : (siteInput ?? sourceInput).url
+    const baseUrl = method === 'feed' ? sourceUrl : pageUrl
+    const resolveUri: ResolveUrlFn = (uri, base) => {
+      // The Headers method returns links as written. The others return urls the hooks read, or ones
+      // built on a url the server answered with.
+      const isUnrepaired =
+        method !== 'headers' && keepsServerSpelling(uri, answeredUrls, methodHooks)
+
+      return (isUnrepaired ? methodHooks.unrepaired : methodHooks).resolveUrl(uri, base)
+    }
     const normalized = rawUris
       .map((entry) => {
-        return normalizeUriEntry(entry, resolveUrlFn, baseUrl, onError, ignoredExtensions)
+        return normalizeUriEntry(
+          entry,
+          resolveUri,
+          baseUrl,
+          ignoredExtensions,
+          hooks.unrepaired.matchUrl,
+        )
       })
-      .map((entry) => (entry ? omitReadPages(entry, readPageUrls) : undefined))
+      .map((entry) =>
+        entry ? omitReadPages(entry, readPageUrls, hooks.unrepaired.matchUrl) : undefined,
+      )
       .filter((entry) => entry !== undefined)
 
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map(getDedupeKey)
+      const keys = coerceArray(entry.uri).map(readDedupeKey)
 
       if (keys.some((key) => seen.has(key))) {
         return false
@@ -215,26 +287,31 @@ const runDiscover = async <TValid>(
 
     const capped = unique.slice(0, remaining)
     remaining -= capped.length
-    methodGroups.push({ method, entries: capped })
+    methodGroups.push({ method, methodHooks, entries: capped })
   }
 
   // Step 5: Validate discovered URIs.
   const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
-  const recorded: Array<{ entryIndex: number; result: DiscoverResult<TValid> }> = []
+  const recorded: Array<{
+    entryIndex: number
+    key: string
+    result: DiscoverResult<TValid>
+  }> = []
 
   let tested = 0
   let found = 0
 
   // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
   // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing.
+  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
   const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
+    const key = readDedupeKey(result.url)
     const existing = recorded.find((record) => {
-      return record.result.url === result.url && record.result.isValid === result.isValid
+      return record.key === key && record.result.isValid === result.isValid
     })
 
     if (!existing) {
-      recorded.push({ entryIndex, result })
+      recorded.push({ entryIndex, key, result })
 
       if (result.isValid) {
         found += 1
@@ -249,16 +326,14 @@ const runDiscover = async <TValid>(
     }
   }
 
-  const fetchAndExtract = async (url: string): Promise<DiscoverResult<TValid>> => {
+  const fetchAndExtract = async (
+    url: string,
+    methodHooks: ComposedUrlHooks,
+  ): Promise<DiscoverResult<TValid>> => {
     try {
-      const fetchResult = await fetchFn(url, { headers: { Accept: acceptHeader } })
+      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
 
-      return await extractFn({
-        url: fetchResult.url,
-        content: isString(fetchResult.body) ? fetchResult.body : '',
-        headers: fetchResult.headers,
-        status: fetchResult.status,
-      })
+      return await extractFn({ ...page, content: page.content ?? '' })
     } catch (error) {
       return { url, isValid: false, error }
     }
@@ -267,12 +342,13 @@ const runDiscover = async <TValid>(
   const processUri = async (
     entry: DiscoverUriEntry,
     method: DiscoverMethod,
+    methodHooks: ComposedUrlHooks,
     entryIndex: number,
   ): Promise<void> => {
     const alternatives = coerceArray(entry.uri)
 
     for (const [index, url] of alternatives.entries()) {
-      const extracted = await fetchAndExtract(url)
+      const extracted = await fetchAndExtract(url, methodHooks)
       const result = entry.hint
         ? { ...extracted, method, hint: entry.hint }
         : { ...extracted, method }
@@ -302,7 +378,7 @@ const runDiscover = async <TValid>(
 
   let entryOffset = 0
 
-  for (const { method, entries } of methodGroups) {
+  for (const { method, methodHooks, entries } of methodGroups) {
     if (stopOnFirstResult && found > 0) {
       break
     }
@@ -312,7 +388,7 @@ const runDiscover = async <TValid>(
     reportStep({ step: 'validate', status: 'start', method, total: entries.length })
 
     const validateEntry = (entry: DiscoverUriEntry, index: number): Promise<void> => {
-      return processUri(entry, method, entryOffset + index)
+      return processUri(entry, method, methodHooks, entryOffset + index)
     }
 
     await processConcurrently(entries, validateEntry, {

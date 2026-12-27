@@ -17,8 +17,8 @@ export const isBookwyrmHtml = (content: string): boolean => {
 }
 
 export const bookwyrmHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isBookwyrmHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isBookwyrmHtml })) {
       return false
     }
 

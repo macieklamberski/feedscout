@@ -1,38 +1,90 @@
 import { describe, expect, it } from 'bun:test'
-import { defaultResolveUrlFn } from '../common/discover/defaults.js'
-import type { DiscoverResolveUrlFn } from '../common/types.js'
+import { composeDiscoverHooks } from '../common/discover/defaults.js'
+import type { ResolveUrlFn } from '../common/types.js'
+import type { HubResult } from './discover/types.js'
 import { toHubResults } from './utils.js'
 
 describe('toHubResults', () => {
+  const throwingResolveUrlFn: ResolveUrlFn = () => {
+    throw new Error('Resolve failed')
+  }
+  const resolveUrlFn = composeDiscoverHooks({}).resolveUrl
+  const throwingHooks = composeDiscoverHooks({ resolveUrlFn: throwingResolveUrlFn })
+
   it('should drop a hub with a non-http scheme', () => {
     const value = toHubResults(
       ['javascript:subscribe()', 'mailto:hub@example.com', 'https://hub.example.com/'],
-      undefined,
+      [],
       'https://example.com/page',
-      defaultResolveUrlFn,
+      resolveUrlFn,
     )
     const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/page' }]
 
     expect(value).toEqual(expected)
   })
 
-  it('should keep the raw URI and report the error when resolving throws', () => {
-    const errors: Array<unknown> = []
-    const resolveUrlFn: DiscoverResolveUrlFn = () => {
-      throw new Error('Resolve failed')
-    }
+  it('should drop a hub when resolveUrlFn returns undefined', () => {
+    const resolveNothingFn: ResolveUrlFn = () => undefined
     const value = toHubResults(
-      ['/hub'],
-      '/feed.xml',
+      ['https://hub.example.com/'],
+      [],
       'https://example.com/',
-      resolveUrlFn,
-      (error) => {
+      resolveNothingFn,
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should drop a relative hub and report the error when resolving throws', () => {
+    const errors: Array<unknown> = []
+    const reportingHooks = composeDiscoverHooks({
+      resolveUrlFn: throwingResolveUrlFn,
+      onError: (error) => {
         errors.push(error)
       },
+    })
+    const value = toHubResults(['/hub'], [], 'https://example.com/', reportingHooks.resolveUrl)
+
+    expect(value).toHaveLength(0)
+    expect(errors).toHaveLength(1)
+  })
+
+  it('should keep an absolute hub and topic when resolving throws', () => {
+    const value = toHubResults(
+      ['https://hub.example.com/'],
+      ['https://example.com/feed.xml'],
+      'https://example.com/',
+      throwingHooks.resolveUrl,
     )
-    const expected = [{ hub: '/hub', topic: '/feed.xml' }]
+    const expected: Array<HubResult> = [
+      { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
+    ]
 
     expect(value).toEqual(expected)
-    expect(errors).toHaveLength(2)
+  })
+
+  it('should take the first self URL that resolves as the topic', () => {
+    const value = toHubResults(
+      ['https://hub.example.com/'],
+      ['mailto:author@example.com', 'https://example.com/feed.xml', 'https://example.com/atom.xml'],
+      'https://example.com/',
+      resolveUrlFn,
+    )
+    const expected: Array<HubResult> = [
+      { hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should return no hubs when the self URL resolves to nothing', () => {
+    const value = toHubResults(
+      ['https://hub.example.com/'],
+      ['/feed.xml'],
+      'https://example.com/',
+      throwingHooks.resolveUrl,
+    )
+
+    expect(value).toHaveLength(0)
   })
 })

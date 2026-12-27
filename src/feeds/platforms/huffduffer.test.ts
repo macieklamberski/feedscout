@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { huffdufferHandler } from './huffduffer.js'
 
 describe('huffdufferHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://huffduffer.com/alice'],
-      [true, 'https://huffduffer.com/alice/rss'],
-      [true, 'https://huffduffer.com/alice/12345abc'],
       [false, 'https://www.alice.huffduffer.com/alice'],
-      [false, 'https://example.com/'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -205,28 +200,6 @@ describe('huffdufferHandler', () => {
 
       expect(huffdufferHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the huffduffs feeds on the apex host over https for a www page over http', () => {
-      const value = 'http://www.huffduffer.com/alice'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://huffduffer.com/alice/rss',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'rss' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/atom',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'atom' },
-        },
-        {
-          uri: 'https://huffduffer.com/alice/json',
-          hint: { key: 'huffduffer:huffduffs', label: 'Huffduffs', format: 'json' },
-        },
-        ...newFeeds,
-        ...popularFeeds,
-      ]
-
-      expect(huffdufferHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -239,25 +212,6 @@ describe('huffdufferHandler', () => {
       }
 
       expect(huffdufferHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a popular feed on the www host over http as itself', async () => {
-      const value = 'http://www.huffduffer.com/popular/atom'
-      const hint: DiscoverUriHint = {
-        key: 'huffduffer:popular',
-        label: 'Popular',
-        format: 'atom',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [huffdufferHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

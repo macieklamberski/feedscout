@@ -1,8 +1,8 @@
 import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes } from 'trousse'
 import {
+  composeDiscoverHooks,
   defaultFetchFn,
   defaultIgnoredExtensions,
-  defaultResolveUrlFn,
 } from '../common/discover/defaults.js'
 import { discover } from '../common/discover/index.js'
 import type { DiscoverInput, DiscoverOptions, DiscoverResult } from '../common/types.js'
@@ -12,7 +12,7 @@ import {
   defaultHtmlOptions,
   defaultPlatformOptions,
 } from './defaults.js'
-import { defaultExtractFn } from './extractors.js'
+import { createExtractFn } from './extractors.js'
 import type { FeedResult } from './types.js'
 
 const acceptHeader = createAcceptHeader([...feedMimeTypes, ...genericFeedMimeTypes])
@@ -21,14 +21,16 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
   input: DiscoverInput,
   options: DiscoverOptions<TValid, 'platform' | 'html' | 'headers' | 'guess'> = {},
 ): Promise<Array<DiscoverResult<TValid>>> => {
+  // The composed hooks report a throw to onError, which the extractor does not take.
+  const { repairUrl, resolveUrl } = composeDiscoverHooks(options)
+
   return discover<TValid>(
     input,
     {
       ...options,
       methods: options.methods ?? ['platform', 'html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
-      extractFn: options.extractFn ?? defaultExtractFn,
-      resolveUrlFn: options.resolveUrlFn ?? defaultResolveUrlFn,
+      extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,
       // No resolveSiteUrlFn — feeds discoverer early-returns in extractFn before site resolution.

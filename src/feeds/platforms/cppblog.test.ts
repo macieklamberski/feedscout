@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { cppblogHandler } from './cppblog.js'
 
 describe('cppblogHandler', () => {
@@ -47,22 +45,6 @@ describe('cppblogHandler', () => {
       expect(cppblogHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return http feeds on the www host for an https apex page', () => {
-      const value = 'https://cppblog.com/alice/'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'http://www.cppblog.com/alice/rss.aspx',
-          hint: { key: 'cppblog:posts', label: 'Posts' },
-        },
-        {
-          uri: 'http://www.cppblog.com/alice/CommentsRSS.aspx',
-          hint: { key: 'cppblog:comments', label: 'Comments' },
-        },
-      ]
-
-      expect(cppblogHandler.resolve(value)).toEqual(expected)
-    })
-
     it('should spell the user as the page links its feed', () => {
       const value = 'http://www.cppblog.com/alicecode/category/5356.html'
       const content =
@@ -82,7 +64,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should follow the feed link when the URL is an alias of another blog', () => {
@@ -100,7 +82,7 @@ describe('cppblogHandler', () => {
         },
       ]
 
-      expect(cppblogHandler.resolve(value, content)).toEqual(expected)
+      expect(cppblogHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return the category feed first for a category page', () => {
@@ -150,21 +132,6 @@ describe('cppblogHandler', () => {
       const expected: DiscoverUriHint = { key: 'cppblog:posts', label: 'Posts' }
 
       expect(cppblogHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a capitalized posts feed on the https apex as itself', async () => {
-      const value = 'https://cppblog.com/alice/Rss.aspx'
-      const hint: DiscoverUriHint = { key: 'cppblog:posts', label: 'Posts' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [cppblogHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

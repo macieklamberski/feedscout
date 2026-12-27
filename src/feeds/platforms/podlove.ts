@@ -1,6 +1,12 @@
-import { parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf } from 'trousse'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, findElements } from '../../common/utils.js'
+import {
+  composeHint,
+  findElements,
+  getReadLink,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -14,6 +20,7 @@ const feedTitlePrefix = 'Podcast Feed: '
 export const getPodlovePage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): PodlovePage | undefined => {
   if (!content?.includes(pluginPath)) {
     return
@@ -22,18 +29,18 @@ export const getPodlovePage = (
   const links = findElements(content, (element) => {
     return (
       element.name === 'link' &&
-      element.attribs.rel === 'alternate' &&
-      Boolean(element.attribs.href) &&
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+      readLinkAttribute(element, 'href', readLink) !== undefined &&
       (element.attribs.title ?? '').startsWith(feedTitlePrefix)
     )
   })
   const feedUrls: Array<string> = []
 
   for (const link of links) {
-    const feedUrl = parseUrl(link.attribs.href, url)
+    const feedUrl = readLinkAttribute(link, 'href', readLink)
 
     if (feedUrl) {
-      feedUrls.push(feedUrl.href)
+      feedUrls.push(feedUrl)
     }
   }
 
@@ -45,12 +52,16 @@ export const getPodlovePage = (
 }
 
 export const podloveHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getPodlovePage(url, content) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getPodlovePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getPodlovePage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPodlovePage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

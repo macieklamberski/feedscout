@@ -1,8 +1,8 @@
-import { isHostOf, resolveUrl } from 'trousse'
+import { isHostOf } from 'trousse'
 import { purot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getTenantSubdomain } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: page-activity, page-changes, page-discussions, recent-changes.
@@ -11,15 +11,12 @@ import { findElement, getTenantSubdomain } from '../../common/utils.js'
 export type PurotUrl = { kind: 'wiki'; wiki: string }
 
 export type PurotPage =
-  | { kind: 'wiki'; wiki: string }
-  | { kind: 'page'; wiki: string; page: string }
-
-const domains = purot.hosts.tenant
+  { kind: 'wiki'; wiki: string } | { kind: 'page'; wiki: string; page: string }
 
 const feeds = withHintLabels(purot.feeds)
 
 export const parsePurotUrl = (url: string): PurotUrl | undefined => {
-  const wiki = getTenantSubdomain(url, domains)
+  const wiki = purot.pages.readUrl(url)?.values.wiki
 
   if (!wiki) {
     return
@@ -31,7 +28,7 @@ export const parsePurotUrl = (url: string): PurotUrl | undefined => {
 // A profile page links its user's feeds even when it answers "User not found", and a real profile
 // redirects to the home page, so only a page changes link on the page's host names a page.
 const readPageLink = (href: string | undefined, url: string): string | undefined => {
-  const feed = purot.feeds.readUrl(resolveUrl(href ?? '', url) ?? '')
+  const feed = purot.feeds.readUrl(href ?? '')
 
   if (feed?.key !== 'page-changes' || !isHostOf(url, feed.values.host)) {
     return
@@ -42,7 +39,11 @@ const readPageLink = (href: string | undefined, url: string): string | undefined
 
 // A made-up page id answers the whole wiki's changes, so the page comes from its own feed link,
 // which also spells the id the way the wiki does for a url in another case.
-export const getPurotPage = (url: string, content: string | undefined): PurotPage | undefined => {
+export const getPurotPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
+): PurotPage | undefined => {
   const parsed = parsePurotUrl(url)
 
   if (!parsed) {
@@ -50,9 +51,12 @@ export const getPurotPage = (url: string, content: string | undefined): PurotPag
   }
 
   const link = findElement(content, (element) => {
-    return element.name === 'link' && readPageLink(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'link' &&
+      readPageLink(readLinkAttribute(element, 'href', readLink), url) !== undefined
+    )
   })
-  const page = readPageLink(link?.attribs.href, url)
+  const page = readPageLink(readLinkAttribute(link, 'href', readLink), url)
 
   if (!page) {
     return parsed
@@ -66,8 +70,10 @@ export const purotHandler: PlatformHandler = {
     return parsePurotUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getPurotPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPurotPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

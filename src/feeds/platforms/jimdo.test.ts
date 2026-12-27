@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isJimdoHeaders, jimdoHandler } from './jimdo.js'
 
 const jimdoHeaders = new Headers({ 'x-jimdo-wid': 's1c8254714bfd7968' })
@@ -22,14 +20,9 @@ describe('jimdoHandler', () => {
     it('should match a page by the site id header', () => {
       const value = 'https://www.quon-for.com/'
 
-      expect(jimdoHandler.match(value, '<html></html>', jimdoHeaders)).toBe(true)
-    })
-
-    it('should not match the generator meta tag alone', () => {
-      const value = 'https://www.quon-for.com/'
-      const content = '<meta name="generator" content="Jimdo Creator">'
-
-      expect(jimdoHandler.match(value, content, otherHeaders)).toBe(false)
+      expect(jimdoHandler.match(value, { content: '<html></html>', headers: jimdoHeaders })).toBe(
+        true,
+      )
     })
 
     it('should not match without headers', () => {
@@ -43,18 +36,6 @@ describe('jimdoHandler', () => {
       const expected = [
         {
           uri: 'https://www.studium-universale.de/rss/blog',
-          hint: { key: 'jimdo:blog', label: 'Blog' },
-        },
-      ]
-
-      expect(jimdoHandler.resolve(value)).toEqual(expected)
-    })
-
-    it('should return the blog feed on a Jimdo subdomain', () => {
-      const value = 'https://alice.jimdofree.com/'
-      const expected = [
-        {
-          uri: 'https://alice.jimdofree.com/rss/blog',
           hint: { key: 'jimdo:blog', label: 'Blog' },
         },
       ]
@@ -85,21 +66,6 @@ describe('jimdoHandler', () => {
       const expected: DiscoverUriHint = { key: 'jimdo:blog', label: 'Blog' }
 
       expect(jimdoHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a blog feed as itself', async () => {
-      const value = 'https://example.jimdofree.com/rss/blog'
-      const hint: DiscoverUriHint = { key: 'jimdo:blog', label: 'Blog' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [jimdoHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -2,7 +2,8 @@ import { paragraph } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Not discoverable without handler.
+// Handler needed for: blog.
 
 const feeds = withHintLabels(paragraph.feeds)
 

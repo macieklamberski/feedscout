@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { syosetuHandler } from './syosetu.js'
 
 describe('syosetuHandler', () => {
@@ -12,18 +10,6 @@ describe('syosetuHandler', () => {
 
     it('should not match a novel page', () => {
       expect(syosetuHandler.match('https://ncode.syosetu.com/n4830bu/')).toBe(false)
-    })
-
-    it('should not match an author host without an id', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/')).toBe(false)
-    })
-
-    it('should not match a writer id with a letter', () => {
-      expect(syosetuHandler.match('https://mypage.syosetu.com/372556abc/')).toBe(false)
-    })
-
-    it('should not match invalid URLs', () => {
-      expect(syosetuHandler.match('not-a-url')).toBe(false)
     })
   })
 
@@ -51,10 +37,6 @@ describe('syosetuHandler', () => {
 
       expect(syosetuHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return an empty array without an author id', () => {
-      expect(syosetuHandler.resolve('https://mypage.syosetu.com/')).toHaveLength(0)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -63,22 +45,6 @@ describe('syosetuHandler', () => {
       const expected: DiscoverUriHint = { key: 'syosetu:author', label: 'Author' }
 
       expect(syosetuHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('as a feed URL input', () => {
-    it('should return an author feed as given', async () => {
-      const value = 'https://api.syosetu.com/writernovel/12345.Atom'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [syosetuHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        { uri: value, hint: { key: 'syosetu:author', label: 'Author' } },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

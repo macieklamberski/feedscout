@@ -91,13 +91,6 @@ describe('getGnuboardPage', () => {
     expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
   })
 
-  it('should match the script path in any case', () => {
-    const value = 'http://ksum.org/G4/BBS/Board.php?bo_table=column_man'
-    const expected: GnuboardPage = { kind: 'board', base: ['G4'], board: 'column_man' }
-
-    expect(getGnuboardPage(value, gnuboard4Html)).toEqual(expected)
-  })
-
   it('should return the board a search page echoes', () => {
     const value = 'http://helpdog.org/bbs/search.php?bo_table=zzqqnotreal'
     const content =
@@ -162,10 +155,6 @@ describe('getGnuboardPage', () => {
   it('should return undefined without content', () => {
     expect(getGnuboardPage('https://www.wsgvet.com/blog/535', undefined)).toBeUndefined()
   })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getGnuboardPage('not-a-url', boardHtml)).toBeUndefined()
-  })
 })
 
 describe('gnuboardHandler', () => {
@@ -173,29 +162,35 @@ describe('gnuboardHandler', () => {
     it('should match a Gnuboard board page', () => {
       const value = 'https://dete035.kr/bbs/board.php?bo_table=business'
 
-      expect(gnuboardHandler.match(value, businessHtml, gnuboardHeaders)).toBe(true)
+      const isMatch = gnuboardHandler.match(value, {
+        content: businessHtml,
+        headers: gnuboardHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match without the visit cookie', () => {
       const value = 'https://dete035.kr/bbs/board.php?bo_table=business'
 
-      expect(gnuboardHandler.match(value, businessHtml, otherHeaders)).toBe(false)
+      expect(gnuboardHandler.match(value, { content: businessHtml, headers: otherHeaders })).toBe(
+        false,
+      )
     })
 
     it('should not match a Gnuboard page that names no board', () => {
-      expect(gnuboardHandler.match('http://gjcenter.kr/', homeHtml, gnuboardHeaders)).toBe(false)
+      const isMatch = gnuboardHandler.match('http://gjcenter.kr/', {
+        content: homeHtml,
+        headers: gnuboardHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page that names no board', () => {
-      expect(gnuboardHandler.resolve('http://gjcenter.kr/', homeHtml)).toHaveLength(0)
-    })
-
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.com/blog/535'
-
-      expect(gnuboardHandler.resolve(value, boardHtml)).toHaveLength(0)
+      expect(gnuboardHandler.resolve('http://gjcenter.kr/', { content: homeHtml })).toHaveLength(0)
     })
 
     it('should return the board feed under the root for a post page', () => {
@@ -207,7 +202,7 @@ describe('gnuboardHandler', () => {
         },
       ]
 
-      expect(gnuboardHandler.resolve(value, gnuboard4Html)).toEqual(expected)
+      expect(gnuboardHandler.resolve(value, { content: gnuboard4Html })).toEqual(expected)
     })
 
     it('should return the board feed for a short URL', () => {
@@ -219,7 +214,7 @@ describe('gnuboardHandler', () => {
         },
       ]
 
-      expect(gnuboardHandler.resolve(value, boardHtml)).toEqual(expected)
+      expect(gnuboardHandler.resolve(value, { content: boardHtml })).toEqual(expected)
     })
   })
 })

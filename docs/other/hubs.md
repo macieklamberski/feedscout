@@ -37,7 +37,7 @@ Each result contains the hub and topic URLs:
 }
 ```
 
-Without a `rel="self"` link, `topic` falls back to the input URL. A hub found by two methods with the same topic is returned once.
+Without a `rel="self"` link, `topic` falls back to the input URL. A document whose `rel="self"` link resolves to nothing returns no hubs, since their topic is unknown. A hub found by two methods with the same topic is returned once.
 
 ## Discovery Methods
 
@@ -153,37 +153,6 @@ const hubs = await discoverHubs(
   },
 )
 ```
-
-## Hubs Alongside Feed Discovery
-
-`discoverFeeds` already downloads every feed it validates. To read the hubs from that same response instead of fetching each feed again with `discoverHubs`, wrap the extract function and run the headers and feed methods on what it receives:
-
-```typescript
-import { defaultResolveUrlFn, discoverFeeds } from 'feedscout'
-import { defaultExtractFn } from 'feedscout/feeds'
-import { discoverHubsFromFeed, discoverHubsFromHeaders } from 'feedscout/hubs'
-
-const feeds = await discoverFeeds('https://example.com', {
-  extractFn: async (input) => {
-    const result = await defaultExtractFn(input)
-
-    if (!result.isValid) {
-      return result
-    }
-
-    const hubs = [
-      ...(input.headers
-        ? discoverHubsFromHeaders(input.headers, input.url, defaultResolveUrlFn)
-        : []),
-      ...discoverHubsFromFeed(input.content, input.url, defaultResolveUrlFn),
-    ]
-
-    return { ...result, hubs }
-  },
-})
-```
-
-Each valid result carries a typed `hubs` array next to its feed fields. Unlike `discoverHubs`, the two methods don't remove duplicates, so a hub named in both the headers and the feed appears twice.
 
 ## Custom Fetch Function
 

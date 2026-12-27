@@ -1,4 +1,4 @@
-import { includesAnyOf } from 'trousse'
+import { execOn, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -18,19 +18,19 @@ export const isNodebbHeaders = (headers: Headers): boolean => {
 }
 
 export const getNodebbBase = (content: string | undefined): string => {
-  return content?.match(relativePathRegex)?.groups?.relativePath ?? ''
+  return execOn(relativePathRegex, content)?.groups?.relativePath ?? ''
 }
 
 export const nodebbHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isNodebbHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { headers: isNodebbHeaders })) {
       return false
     }
 
     return nodebb.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = nodebb.pages.readUrl(url, { isAnyHost: true, base: getNodebbBase(content) })
 
     if (!page) {

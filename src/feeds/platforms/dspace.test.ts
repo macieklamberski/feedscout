@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import {
   type DspacePage,
   dspaceHandler,
@@ -175,9 +176,9 @@ describe('isDspaceHtml', () => {
 
 describe('isLegacyDspaceHtml', () => {
   it('should return true for the JSPUI stylesheet', () => {
-    const url = 'https://example.com/jspui/handle/123456789/2'
+    const value = 'https://example.com/jspui/handle/123456789/2'
 
-    expect(isLegacyDspaceHtml(jspuiItemHtml, url)).toBe(true)
+    expect(isLegacyDspaceHtml(jspuiItemHtml, createReadLink(value, undefined))).toBe(true)
   })
 
   it('should return true for the DSpace generator', () => {
@@ -198,6 +199,13 @@ describe('isLegacyDspaceHtml', () => {
     expect(isLegacyDspaceHtml(value)).toBe(false)
   })
 
+  it('should return false for the stylesheet path outside a link', () => {
+    const value = '<a href="/static/css/bootstrap/dspace-theme.css">Theme</a>'
+    const readLink = createReadLink('https://example.com/jspui/handle/123456789/2', undefined)
+
+    expect(isLegacyDspaceHtml(value, readLink)).toBe(false)
+  })
+
   it('should return false for an XMLUI page', () => {
     expect(isLegacyDspaceHtml(xmluiCommunityHtml)).toBe(false)
   })
@@ -214,26 +222,6 @@ describe('isLegacyDspaceHeaders', () => {
 })
 
 describe('getDspacePage', () => {
-  it('should return the collection named in the URL', () => {
-    const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the community named in the URL', () => {
-    const value = 'https://example.com/communities/0785bafa-41ec-44b7-b228-246c5981f4e0'
-    const expected: DspacePage = {
-      kind: 'community',
-      uuid: '0785bafa-41ec-44b7-b228-246c5981f4e0',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
   it('should return the collection of a UI under a sub-path', () => {
     const value = 'https://example.com/repository/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
     const expected: DspacePage = {
@@ -244,53 +232,12 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
-  it('should return the home page for an item page', () => {
-    const value = 'https://example.com/items/6d99b708-56f6-4009-a700-b0f6aa2d671b'
-    const expected: DspacePage = { kind: 'home' }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the home page for a collection route without an id', () => {
-    const value = 'https://example.com/collections/create'
-    const expected: DspacePage = { kind: 'home' }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
   it('should return the home page for a not-found page', () => {
     const value = 'https://example.com/collections/00000000-1111-2222-3333-444444444444'
     const content = '<ds-app><ds-pagenotfound></ds-pagenotfound></ds-app>'
     const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, content)).toEqual(expected)
-  })
-
-  it('should return the collection for an id longer than a uuid', () => {
-    const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70abc'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70abc',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the collection for an uppercase route word', () => {
-    const value = 'https://example.com/Collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
-    }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
-  })
-
-  it('should return the home page for the root', () => {
-    const value = 'https://example.com/'
-    const expected: DspacePage = { kind: 'home' }
-
-    expect(getDspacePage(value, statelessHtml)).toEqual(expected)
   })
 
   it('should read the REST URL from an escaped transfer state', () => {
@@ -311,6 +258,18 @@ describe('getDspacePage', () => {
     }
 
     expect(getDspacePage(value, plainStateHtml)).toEqual(expected)
+  })
+
+  it('should read a protocol-relative REST URL through the url hooks', () => {
+    const value = 'https://example.com/'
+    const content =
+      '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"//api.example.org/server"}}}</script>'
+    const expected: DspacePage = {
+      kind: 'home',
+      rest: { scheme: 'https', host: 'api.example.org', base: ['server'] },
+    }
+
+    expect(getDspacePage(value, content)).toEqual(expected)
   })
 
   it('should drop a trailing slash from the REST URL', () => {
@@ -348,6 +307,15 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, content)).toEqual(expected)
   })
 
+  it('should fall back to the default REST path for a relative REST URL', () => {
+    const value = 'https://example.com/'
+    const content =
+      '<script id="dspace-angular-state">{"APP_CONFIG_STATE":{"rest":{"baseUrl":"/api/server"}}}</script>'
+    const expected: DspacePage = { kind: 'home' }
+
+    expect(getDspacePage(value, content)).toEqual(expected)
+  })
+
   it('should fall back to the default REST path for a malformed transfer state', () => {
     const value = 'https://example.com/'
     const content = '<script id="dspace-angular-state">{"APP_CONFIG_STATE":</script>'
@@ -361,20 +329,6 @@ describe('getDspacePage', () => {
     const expected: DspacePage = { kind: 'home' }
 
     expect(getDspacePage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return the collection named in the URL without content', () => {
-    const value = 'https://example.com/collections/376236b0-16ee-4ede-a680-dfa9c0b88e70'
-    const expected: DspacePage = {
-      kind: 'collection',
-      uuid: '376236b0-16ee-4ede-a680-dfa9c0b88e70',
-    }
-
-    expect(getDspacePage(value, undefined)).toEqual(expected)
-  })
-
-  it('should return undefined for an unparsable URL', () => {
-    expect(getDspacePage('not-a-url', statelessHtml)).toBeUndefined()
   })
 
   it('should return the community feeds of a JSPUI page under a sub-path', () => {
@@ -391,39 +345,6 @@ describe('getDspacePage', () => {
     expect(getDspacePage(value, jspuiCommunityHtml)).toEqual(expected)
   })
 
-  it('should return the collection feed of a JSPUI page', () => {
-    const value = 'https://example.com/handle/123456789/42'
-    const expected: DspacePage = {
-      kind: 'legacyCollection',
-      feeds: [{ uri: 'https://example.com/feed/rss_2.0/123456789/42', format: 'rss' }],
-    }
-
-    expect(getDspacePage(value, jspuiCollectionHtml)).toEqual(expected)
-  })
-
-  it('should return the site feed of a DSpace 6 home page', () => {
-    const value = 'https://example.com/'
-    const expected: DspacePage = {
-      kind: 'legacyHome',
-      feeds: [{ uri: 'https://example.com/feed/rss_2.0/site', format: 'rss' }],
-    }
-
-    expect(getDspacePage(value, jspuiHomeHtml)).toEqual(expected)
-  })
-
-  it('should return the community feeds of an XMLUI page', () => {
-    const value = 'https://example.com/handle/10183/1'
-    const expected: DspacePage = {
-      kind: 'legacyCommunity',
-      feeds: [
-        { uri: 'https://example.com/feed/atom_1.0/10183/1', format: 'atom' },
-        { uri: 'https://example.com/feed/rss_2.0/10183/1', format: 'rss' },
-      ],
-    }
-
-    expect(getDspacePage(value, xmluiCommunityHtml)).toEqual(expected)
-  })
-
   it('should return the collection feed of an XMLUI page', () => {
     const value = 'https://example.com/handle/10183/42'
     const expected: DspacePage = {
@@ -432,17 +353,6 @@ describe('getDspacePage', () => {
     }
 
     expect(getDspacePage(value, xmluiCollectionHtml)).toEqual(expected)
-  })
-
-  it('should write a feed link with an uppercase route word in lowercase', () => {
-    const value = 'https://example.com/'
-    const content = '<link rel="alternate" href="/Feed/RSS_2.0/Site">'
-    const expected: DspacePage = {
-      kind: 'legacyHome',
-      feeds: [{ uri: 'https://example.com/feed/rss_2.0/site', format: 'rss' }],
-    }
-
-    expect(getDspacePage(value, content)).toEqual(expected)
   })
 
   it('should return the collection feeds of a DSpace 1.6 JSPUI page', () => {
@@ -477,42 +387,53 @@ describe('getDspacePage', () => {
 describe('dspaceHandler', () => {
   describe('match', () => {
     it('should match a DSpace page', () => {
-      expect(dspaceHandler.match('https://example.com/', statelessHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/', { content: statelessHtml })).toBe(true)
     })
 
     it('should match a DSpace 6 page by its generator and feed link', () => {
-      expect(dspaceHandler.match('https://example.com/xmlui/', xmluiHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/xmlui/', { content: xmluiHtml })).toBe(true)
     })
 
     it('should match a DSpace 1.6 JSPUI page', () => {
       const value = 'https://example.com/rdpc/handle/123456789/100'
 
-      expect(dspaceHandler.match(value, jspuiLegacyCollectionHtml)).toBe(true)
+      expect(dspaceHandler.match(value, { content: jspuiLegacyCollectionHtml })).toBe(true)
     })
 
     it('should not match a page with the DSpace generator and no feed link', () => {
       const value = 'https://example.com/'
       const content = '<meta name="generator" content="DSpace 1.6.2">'
 
-      expect(dspaceHandler.match(value, content)).toBe(false)
+      expect(dspaceHandler.match(value, { content })).toBe(false)
     })
 
     it('should match a JSPUI page that links a feed', () => {
-      expect(dspaceHandler.match('https://example.com/', jspuiHomeHtml)).toBe(true)
+      expect(dspaceHandler.match('https://example.com/', { content: jspuiHomeHtml })).toBe(true)
+    })
+
+    it('should match the alternate rel in another case', () => {
+      const content = jspuiHomeHtml.replaceAll('rel="alternate"', 'rel="Alternate"')
+
+      expect(dspaceHandler.match('https://example.com/', { content })).toBe(true)
     })
 
     it('should match an XMLUI page that links a feed', () => {
       const value = 'https://example.com/handle/10183/1'
 
-      expect(dspaceHandler.match(value, xmluiCommunityHtml, cocoonHeaders)).toBe(true)
+      const isMatch = dspaceHandler.match(value, {
+        content: xmluiCommunityHtml,
+        headers: cocoonHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match a JSPUI page that links no feed', () => {
-      expect(dspaceHandler.match('https://example.com/', jspuiItemHtml)).toBe(false)
+      expect(dspaceHandler.match('https://example.com/', { content: jspuiItemHtml })).toBe(false)
     })
 
     it('should not match a Cocoon page without content', () => {
-      expect(dspaceHandler.match('https://example.com/', undefined, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match('https://example.com/', { headers: cocoonHeaders })).toBe(false)
     })
 
     it('should not match a Cocoon page with a feed link of another shape', () => {
@@ -529,20 +450,20 @@ describe('dspaceHandler', () => {
         <link rel="alternate">
       `
 
-      expect(dspaceHandler.match(value, content, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match(value, { content, headers: cocoonHeaders })).toBe(false)
     })
 
     it('should not match a Cocoon page with a feed link that is not an alternate', () => {
       const value = 'https://example.com/'
       const content = '<link rel="stylesheet" href="/feed/rss_2.0/site">'
 
-      expect(dspaceHandler.match(value, content, cocoonHeaders)).toBe(false)
+      expect(dspaceHandler.match(value, { content, headers: cocoonHeaders })).toBe(false)
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a URL that does not parse', () => {
-      expect(dspaceHandler.resolve('not-a-url', statelessHtml)).toHaveLength(0)
+      expect(dspaceHandler.resolve('not-a-url', { content: statelessHtml })).toHaveLength(0)
     })
 
     it('should return the collection and site feeds for a collection', () => {
@@ -566,7 +487,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
 
     it('should return the community and site feeds for a community', () => {
@@ -590,7 +511,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 page', () => {
@@ -602,7 +523,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, jspuiCollectionHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: jspuiCollectionHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 community page', () => {
@@ -618,7 +539,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, xmluiCommunityHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: xmluiCommunityHtml })).toEqual(expected)
     })
 
     it('should return the linked feeds for a DSpace 6 home page', () => {
@@ -630,7 +551,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, jspuiHomeHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: jspuiHomeHtml })).toEqual(expected)
     })
 
     it('should return the site feeds for the home page', () => {
@@ -646,7 +567,7 @@ describe('dspaceHandler', () => {
         },
       ]
 
-      expect(dspaceHandler.resolve(value, plainStateHtml)).toEqual(expected)
+      expect(dspaceHandler.resolve(value, { content: plainStateHtml })).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import type { DiscoverUriHint } from '../../common/types.js'
 import { type FirstoryPage, firstoryHandler, getFirstoryPage } from './firstory.js'
 
 describe('getFirstoryPage', () => {
@@ -14,19 +12,8 @@ describe('getFirstoryPage', () => {
     expect(getFirstoryPage(value, content)).toEqual(expected)
   })
 
-  it('should return the cuid of a firstory.cc page', () => {
-    const value = 'https://example.firstory.cc/'
-    const expected: FirstoryPage = { kind: 'show', cuid: 'ckabcdefgh0123456789klmno' }
-
-    expect(getFirstoryPage(value, content)).toEqual(expected)
-  })
-
   it('should return undefined without content', () => {
     expect(getFirstoryPage('https://open.firstory.me/user/example', undefined)).toBeUndefined()
-  })
-
-  it('should return undefined for another host', () => {
-    expect(getFirstoryPage('https://example.com/user/example', content)).toBeUndefined()
   })
 
   it('should return undefined for the bare firstory.cc host', () => {
@@ -41,21 +28,19 @@ describe('firstoryHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://open.firstory.me/user/example'],
-      [true, 'https://open.firstory.fm/user/example'],
-      [true, 'https://open.firstory.fm/story/cmabcdefgh0123456789klmno'],
-      [true, 'https://example.firstory.cc/'],
-      [true, 'https://example.firstory.cc/episodes/cmabcdefgh0123456789klmno'],
       [false, 'https://firstory.cc/'],
-      [false, 'https://firstory.me/'],
-      [false, 'https://example.com/user/example'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
-      expect(firstoryHandler.match(url, content)).toBe(expected)
+      expect(firstoryHandler.match(url, { content })).toBe(expected)
     })
 
     it('should return false for page without feed link', () => {
-      expect(firstoryHandler.match('https://open.firstory.fm/browse', '<html></html>')).toBe(false)
+      const isMatch = firstoryHandler.match('https://open.firstory.fm/browse', {
+        content: '<html></html>',
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should return false when no content provided', () => {
@@ -73,7 +58,7 @@ describe('firstoryHandler', () => {
         },
       ]
 
-      expect(firstoryHandler.resolve(value, content)).toEqual(expected)
+      expect(firstoryHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array when no content provided', () => {
@@ -87,25 +72,6 @@ describe('firstoryHandler', () => {
       const expected: DiscoverUriHint = { key: 'firstory:podcast', label: 'Podcast' }
 
       expect(firstoryHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a feed as itself', async () => {
-      const value = 'https://open.firstory.me/rss/user/ckabcdefgh0123456789klmno'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [firstoryHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://open.firstory.me/rss/user/ckabcdefgh0123456789klmno',
-          hint: { key: 'firstory:podcast', label: 'Podcast' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

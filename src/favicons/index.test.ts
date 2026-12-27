@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'bun:test'
+import { normalizeUrl, trimUrlValues } from 'trousse'
 import type {
   DiscoverEnrichFn,
   DiscoverExtractFn,
   DiscoverResolveSiteUrlFn,
-  DiscoverResolveUrlFn,
   DiscoverResult,
   FetchFn,
+  ResolveUrlFn,
 } from '../common/types.js'
 import type { PlatformHandler } from '../common/uris/platform/types.js'
 import { discoverFavicons } from './index.js'
@@ -55,7 +56,6 @@ describe('discoverFavicons', () => {
       body: '',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com', {
       methods: ['headers'],
@@ -315,7 +315,6 @@ describe('discoverFavicons', () => {
       body: url === 'https://feeds.example.org/example' ? feed : '',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://feeds.example.org/example', {
       methods: ['headers'],
@@ -551,7 +550,6 @@ describe('discoverFavicons', () => {
       body: 'binary',
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com/icon.png', { fetchFn: mockFetch })
     const expected = [{ url: 'https://example.com/icon.png', isValid: true }]
@@ -566,7 +564,6 @@ describe('discoverFavicons', () => {
       body: svgContent,
       url,
       status: 200,
-      statusText: 'OK',
     })
     const result = await discoverFavicons('https://example.com/icon.svg', { fetchFn: mockFetch })
     const expected = [{ url: 'https://example.com/icon.svg', isValid: true }]
@@ -787,7 +784,6 @@ describe('discoverFavicons', () => {
         body: url === 'https://example.com/feed.xml' ? rssContent : '',
         url,
         status: 200,
-        statusText: 'OK',
       })
     }
     const result = await discoverFavicons('https://example.com/feed.xml', {
@@ -810,7 +806,6 @@ describe('discoverFavicons', () => {
         body: url === 'https://example.com/favicon.ico' ? pngContent : '',
         url,
         status: url === 'https://example.com/favicon.ico' ? 200 : 404,
-        statusText: url === 'https://example.com/favicon.ico' ? 'OK' : 'Not Found',
       })
     }
     const result = await discoverFavicons('https://example.com/', {
@@ -851,7 +846,9 @@ describe('discoverFavicons', () => {
       'https://example.com': html,
       'https://cdn.example.com/favicon.ico': 'binary',
     })
-    const resolveUrlFn: DiscoverResolveUrlFn = () => 'https://cdn.example.com/favicon.ico'
+    const resolveUrlFn: ResolveUrlFn = (url) => {
+      return url === '/favicon.ico' ? 'https://cdn.example.com/favicon.ico' : url
+    }
     const result = await discoverFavicons('https://example.com', {
       methods: ['html'],
       fetchFn: mockFetch,
@@ -906,6 +903,56 @@ describe('discoverFavicons', () => {
     ]
 
     expect(result).toEqual(expected)
+  })
+
+  it('should pass platform handlers the page URL as a custom matchUrlFn gives it', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        receivedUrls.push(url)
+
+        return []
+      },
+    }
+    const value = {
+      url: 'https://example.com/r//programming///hot',
+      content: '<html></html>',
+    }
+    const expected = ['https://example.com/r/programming/hot']
+
+    await discoverFavicons(value, {
+      methods: { platform: { handlers: [handler] } },
+      fetchFn: createMockFetch({}),
+      matchUrlFn: (url) => trimUrlValues(normalizeUrl(url, { collapseSlashes: true })),
+    })
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should pass platform handlers the resolve of a custom repairUrlFn', async () => {
+    const resolvedUrls: Array<string | undefined> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url, { resolveUrlFn } = {}) => {
+        resolvedUrls.push(resolveUrlFn?.('feed://example.com/icon.png', url))
+
+        return []
+      },
+    }
+    const value = {
+      url: 'https://example.com/',
+      content: '<html></html>',
+    }
+    const expected = [undefined]
+
+    await discoverFavicons(value, {
+      methods: { platform: { handlers: [handler] } },
+      fetchFn: createMockFetch({}),
+      repairUrlFn: (url) => url,
+    })
+
+    expect(resolvedUrls).toEqual(expected)
   })
 
   it('should return empty array for empty methods array', async () => {

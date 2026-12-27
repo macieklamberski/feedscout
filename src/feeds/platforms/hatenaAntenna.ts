@@ -6,8 +6,7 @@ import { findDescendant, findElement } from '../../common/utils.js'
 // Discoverability: Discoverable without handler.
 
 export type HatenaAntennaPage =
-  | { kind: 'antenna'; username: string }
-  | { kind: 'group'; username: string; groupId: string }
+  { kind: 'antenna'; username: string } | { kind: 'group'; username: string; groupId: string }
 
 const feeds = withHintLabels(hatenaAntenna.feeds)
 
@@ -51,7 +50,7 @@ export const hatenaAntennaHandler: PlatformHandler = {
     return hatenaAntenna.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = getHatenaAntennaPage(url, content)
 
     if (!page) {

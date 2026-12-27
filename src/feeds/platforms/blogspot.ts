@@ -1,38 +1,39 @@
-import { resolveUrl } from 'trousse'
 import { blogspot } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  findScriptUrl,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: comments, post-comments, posts.
 // Handler needed for: comments-summary, label, label-summary, posts-summary.
 
 export type BlogspotPage =
-  | { kind: 'label'; label: string }
-  | { kind: 'post'; postId?: string }
-  | { kind: 'blog' }
+  { kind: 'label'; label: string } | { kind: 'post'; postId?: string } | { kind: 'blog' }
 
 const feeds = withHintLabels(blogspot.feeds)
 
 // Blogger loads its widget script from this path on blogspot.com and custom domains alike,
 // whatever the theme. A tag, not the text: READMEs and archived copies quote the url too.
-export const isBlogspotHtml = (content: string, url?: string): boolean => {
-  const script = findElement(content, (element) => {
-    if (element.name !== 'script') {
-      return false
-    }
-
-    const scriptUrl = resolveUrl(element.attribs.src ?? '', url)
-
-    return blogspot.pages.readUrl(scriptUrl ?? '')?.key === 'asset'
+export const isBlogspotHtml = (
+  content: string,
+  readLink: ReadLinkFn = defaultReadLink,
+): boolean => {
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return blogspot.pages.readUrl(url)?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
-const readPostId = (href: string | undefined, url: string): string | undefined => {
-  const feedUrl = href && resolveUrl(href, url)
+const readPostId = (feedUrl: string | undefined): string | undefined => {
   const feed = feedUrl ? blogspot.feeds.readUrl(feedUrl, { isAnyHost: true }) : undefined
 
   if (feed?.key !== 'post-comments') {
@@ -45,6 +46,7 @@ const readPostId = (href: string | undefined, url: string): string | undefined =
 export const getBlogspotPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): BlogspotPage | undefined => {
   const page = blogspot.pages.readUrl(url, { isAnyHost: true })
 
@@ -62,25 +64,25 @@ export const getBlogspotPage = (
 
   // The post id is not in the URL, so it is read from the comments feed link in the page.
   const commentsFeedLink = findElement(content, (element) => {
-    return readPostId(element.attribs.href, url) !== undefined
+    return readPostId(readLinkAttribute(element, 'href', readLink)) !== undefined
   })
 
-  return { kind: 'post', postId: readPostId(commentsFeedLink?.attribs.href, url) }
+  return { kind: 'post', postId: readPostId(readLinkAttribute(commentsFeedLink, 'href', readLink)) }
 }
 
 export const blogspotHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers, ...context } = {}) => {
     const page = blogspot.pages.readUrl(url)
 
     if (page && page.key !== 'asset') {
       return true
     }
 
-    return hasMarker(content, headers, { html: isBlogspotHtml }, url)
+    return hasMarker(content, headers, { html: isBlogspotHtml }, getReadLink(url, context))
   },
 
-  resolve: (url, content) => {
-    const page = getBlogspotPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getBlogspotPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

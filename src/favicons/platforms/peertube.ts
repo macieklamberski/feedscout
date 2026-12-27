@@ -1,11 +1,11 @@
-import { isNonEmptyString, parseUrl } from 'trousse'
+import { isNonEmptyString } from 'trousse'
 import { peertube } from 'urlatlas'
-import { peertube as peertubeFavicons } from 'urlatlas/favicons'
+import { peertube as peertubeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent, hasMarker } from '../../common/utils.js'
+import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointerValue, parseResponseJson } from '../utils.js'
+import { getPointerValue, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 type Avatar = {
   width?: number
@@ -27,28 +27,29 @@ const getProfileId = (url: string): string | undefined => {
 }
 
 export const peertubeHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { headers: isPeertubeHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { headers: isPeertubeHeaders })) {
       return false
     }
 
     return Boolean(getProfileId(url))
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content, ...context } = {}) => {
     const id = getProfileId(url)
 
     if (!id) {
       return []
     }
 
-    const ogImage = content ? getMetaContent(content, 'og:image') : undefined
+    const readLink = getReadLink(url, context)
+    const ogImage = content ? getMetaLink(content, 'og:image', readLink) : undefined
 
     if (!ogImage) {
       return [{ platform, id, url }]
     }
 
-    return [{ uri: peertubeFavicons.getMainFaviconUrl(ogImage) ?? ogImage }]
+    return [{ uri: peertubeIcons.getMainUrl(ogImage, { isAnyHost: true }) ?? ogImage }]
   },
 }
 
@@ -68,11 +69,7 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     return []
   }
 
-  const api = peertubeFavicons.getFaviconEntry('api', {
-    values: page.values,
-    rawValues: page.rawValues,
-    variant: page.key,
-  })
+  const api = peertubeIcons.getIconEntry(page.key, page.values, { rawValues: page.rawValues })
   const [pointer] = api?.pointers ?? []
 
   if (!api || !pointer) {
@@ -88,7 +85,7 @@ export const peertubeEnricher: FaviconEnricher = async (ref, context) => {
     .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]
 
   // The avatar path is absolute on the instance.
-  const avatarUrl = parseUrl(largest?.path, ref.url)?.href
+  const avatarUrl = getResponseReadLink(response, context)(largest?.path)
 
   if (avatarUrl) {
     return [avatarUrl]

@@ -1,8 +1,8 @@
 import { devto } from 'urlatlas'
-import { devto as devtoFavicons } from 'urlatlas/favicons'
+import { devto as devtoIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, parseResponseJson } from '../utils.js'
+import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'devto'
 
@@ -28,8 +28,12 @@ export const devtoEnricher: FaviconEnricher = async (ref, context) => {
   }
 
   const values = { owner: ref.id }
-  const userApi = devtoFavicons.getFaviconEntry('api', { values, variant: 'user' })
-  const organizationApi = devtoFavicons.getFaviconEntry('api', { values, variant: 'organization' })
+  const userApi = devtoIcons.getIconEntry('profile', values, {
+    select: (row) => row.variant === 'user',
+  })
+  const organizationApi = devtoIcons.getIconEntry('profile', values, {
+    select: (row) => row.variant === 'organization',
+  })
 
   if (!userApi || !organizationApi) {
     return []
@@ -44,7 +48,8 @@ export const devtoEnricher: FaviconEnricher = async (ref, context) => {
     response = await context.fetchFn(api.uri)
   }
 
-  const profileImage = getPointedUrl(parseResponseJson(response), api.pointers)
+  const value = getPointedUrl(parseResponseJson(response), api.pointers)
+  const profileImage = getResponseReadLink(response, context)(value)
 
   if (!profileImage) {
     return []

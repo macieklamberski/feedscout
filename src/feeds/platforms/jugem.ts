@@ -1,8 +1,16 @@
-import { isHostOrSubdomainOf, resolveUrl } from 'trousse'
+import { isHostOrSubdomainOf } from 'trousse'
 import { jugem } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -15,27 +23,29 @@ const domains = jugem.hosts.tenant
 
 const feeds = withHintLabels(jugem.feeds)
 
-const isJugemAsset = (assetUrl: string | undefined, url: string | undefined): boolean => {
-  const resolvedUrl = resolveUrl(assetUrl ?? '', url) ?? ''
-
-  if (jugem.pages.readUrl(resolvedUrl)?.key === 'asset') {
+const isJugemAsset = (assetUrl: string | undefined): boolean => {
+  if (jugem.pages.readUrl(assetUrl ?? '')?.key === 'asset') {
     return true
   }
 
   // A custom domain serves the cookie script from its own host, which the table does not list.
-  return jugem.pages.readUrl(resolvedUrl, { isAnyHost: true })?.key === 'asset'
+  return jugem.pages.readUrl(assetUrl ?? '', { isAnyHost: true })?.key === 'asset'
 }
 
 // Every blog template loads its favicon or scripts from imaging.jugem.jp, or the cookie script by
 // its relative path, on a custom domain too. A blog page sits at the host root.
-export const isJugemHtml = (content: string, url?: string): boolean => {
+export const isJugemHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, jugem.pages, 'asset')) {
+    return false
+  }
+
   const asset = findElement(content, (element) => {
     if (element.name === 'link') {
-      return isJugemAsset(element.attribs.href, url)
+      return isJugemAsset(readLinkAttribute(element, 'href', readLink))
     }
 
     if (element.name === 'script') {
-      return isJugemAsset(element.attribs.src, url)
+      return isJugemAsset(readLinkAttribute(element, 'src', readLink))
     }
 
     return false
@@ -64,11 +74,13 @@ export const parseJugemUrl = (url: string): JugemUrl | undefined => {
 }
 
 export const jugemHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     const parsed = parseJugemUrl(url)
 
     if (parsed?.kind === 'customDomain') {
-      return hasMarker(content, headers, { html: isJugemHtml }, url)
+      return hasMarker(content, headers, { html: isJugemHtml }, getReadLink(url, context))
     }
 
     return parsed !== undefined

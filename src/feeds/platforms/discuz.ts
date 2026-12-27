@@ -32,15 +32,15 @@ const isLegacyDiscuz = (content: string | undefined): boolean => {
 }
 
 export const discuzHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isDiscuzHtml, headers: isDiscuzHeaders })) {
       return false
     }
 
     return discuz.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     // Discuz! pages sit in the install directory, such as `/forum/`, beside `forum.php` or
     // `rss.php`, except the archiver, served from `archiver/` inside it. The read names that
     // directory as the base.

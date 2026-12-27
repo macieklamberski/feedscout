@@ -195,6 +195,8 @@ getWwwCounterpart('https://www.example.com')
 // 'https://example.com'
 ```
 
+A host with no www variant, such as `www.com`, an IP address or `localhost`, comes back as it is.
+
 ### getSubdomainVariants
 
 Generates subdomain variants of a URL:

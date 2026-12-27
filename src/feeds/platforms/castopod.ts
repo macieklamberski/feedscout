@@ -1,8 +1,14 @@
-import { resolveUrl, stripWww } from 'trousse'
+import { stripWww } from 'trousse'
 import { castopod } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,8 +16,7 @@ export type CastopodPage = { scheme: string; host: string; base?: Array<string>;
 
 const feeds = withHintLabels(castopod.feeds)
 
-const readColorsLink = (href: string | undefined, url: string) => {
-  const linkUrl = href && resolveUrl(href, url)
+const readColorsLink = (linkUrl: string | undefined) => {
   const link = linkUrl ? castopod.pages.readUrl(linkUrl, { isAnyHost: true }) : undefined
 
   if (link?.key !== 'colors') {
@@ -23,11 +28,22 @@ const readColorsLink = (href: string | undefined, url: string) => {
 
 // Core prints the theme colors stylesheet in every page head, at the install's root. Every page
 // under `/@{handle}` belongs to that podcast, and a remote actor's `@user@domain` has no feed here.
-const getCastopodPage = (url: string, content: string | undefined): CastopodPage | undefined => {
+const getCastopodPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): CastopodPage | undefined => {
+  if (!hasRowText(content, readLink, castopod.pages, 'colors')) {
+    return
+  }
+
   const link = findElement(content, (element) => {
-    return element.name === 'link' && readColorsLink(element.attribs.href, url) !== undefined
+    return (
+      element.name === 'link' &&
+      readColorsLink(readLinkAttribute(element, 'href', readLink)) !== undefined
+    )
   })
-  const colors = readColorsLink(link?.attribs.href, url)
+  const colors = readColorsLink(readLinkAttribute(link, 'href', readLink))
 
   if (!colors) {
     return
@@ -43,12 +59,12 @@ const getCastopodPage = (url: string, content: string | undefined): CastopodPage
 }
 
 export const castopodHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getCastopodPage(url, content) !== undefined
+  match: (url, { content, ...context } = {}) => {
+    return getCastopodPage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getCastopodPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getCastopodPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []
