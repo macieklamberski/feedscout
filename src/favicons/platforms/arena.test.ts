@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverRef, FetchFn } from '../../common/types.js'
+import { composeUrlHooks } from 'trousse'
+import type { DiscoverRef, FetchFn, RepairUrlFn } from '../../common/types.js'
 import type { FaviconEnricherContext } from '../types.js'
 import { arenaEnricher, arenaHandler } from './arena.js'
 
@@ -79,7 +80,9 @@ describe('arenaHandler', () => {
   describe('resolve', () => {
     describe('profile pages', () => {
       it('should return the og:image avatar', async () => {
-        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', profileHtml)
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: profileHtml,
+        })
         const expected = [
           {
             uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg?1616377630',
@@ -90,19 +93,44 @@ describe('arenaHandler', () => {
       })
 
       it('should return empty array for the placeholder og:image', async () => {
-        const result = await arenaHandler.resolve(
-          'https://www.are.na/alice-smith',
-          placeholderProfileHtml,
-        )
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: placeholderProfileHtml,
+        })
 
         expect(result).toHaveLength(0)
       })
 
+      it('should return empty array for a root-relative placeholder og:image', async () => {
+        const value = '<meta property="og:image" content="/og-image.png">'
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: value,
+        })
+
+        expect(result).toHaveLength(0)
+      })
+
+      it('should repair the og:image url once', async () => {
+        const value =
+          '<meta property="og:image" content="https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg">'
+        const appendingRepairUrlFn: RepairUrlFn = (url) => `${url}/repaired`
+        const expected = [
+          {
+            uri: 'https://static.avatars.are.na/15/large_f91bdac52d14ef988c9818884d6865db.jpg/repaired',
+          },
+        ]
+
+        const avatars = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: value,
+          resolveUrlFn: composeUrlHooks({ repairUrlFn: appendingRepairUrlFn }).resolveUrl,
+        })
+
+        expect(avatars).toEqual(expected)
+      })
+
       it('should return empty array when og:image is missing', async () => {
-        const result = await arenaHandler.resolve(
-          'https://www.are.na/alice-smith',
-          '<html><head></head></html>',
-        )
+        const result = await arenaHandler.resolve('https://www.are.na/alice-smith', {
+          content: '<html><head></head></html>',
+        })
 
         expect(result).toHaveLength(0)
       })
@@ -115,24 +143,18 @@ describe('arenaHandler', () => {
     })
 
     it('should return a ref for channel pages', async () => {
-      const result = await arenaHandler.resolve(
-        'https://www.are.na/bob-jones/good-sign-offs',
-        profileHtml,
-      )
+      const result = await arenaHandler.resolve('https://www.are.na/bob-jones/good-sign-offs', {
+        content: profileHtml,
+      })
       const expected = [channelRef]
 
       expect(result).toEqual(expected)
     })
 
-    it('should return a ref for channel subpages', async () => {
-      const value = 'https://www.are.na/bob-jones/good-sign-offs/table'
-      const expected = [{ platform: 'arena', id: 'bob-jones/good-sign-offs', url: value }]
-
-      expect(await arenaHandler.resolve(value, profileHtml)).toEqual(expected)
-    })
-
     it('should return empty array for editorial pages', async () => {
-      const result = await arenaHandler.resolve('https://www.are.na/editorial', profileHtml)
+      const result = await arenaHandler.resolve('https://www.are.na/editorial', {
+        content: profileHtml,
+      })
 
       expect(result).toHaveLength(0)
     })

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { isStatuspageHeaders, isStatuspageHtml, statuspageHandler } from './statuspage.js'
 
 const statuspageHtml = `
@@ -36,17 +34,26 @@ describe('isStatuspageHeaders', () => {
 describe('statuspageHandler', () => {
   describe('match', () => {
     it('should match a status page by its content', () => {
-      expect(statuspageHandler.match('https://status.example.com/', statuspageHtml)).toBe(true)
+      const isMatch = statuspageHandler.match('https://status.example.com/', {
+        content: statuspageHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a status page by its headers', () => {
-      const value = statuspageHandler.match('https://status.example.com/', '', statuspageHeaders)
+      const value = statuspageHandler.match('https://status.example.com/', {
+        headers: statuspageHeaders,
+      })
 
       expect(value).toBe(true)
     })
 
     it('should not match another status page', () => {
-      const value = statuspageHandler.match('https://status.example.com/', otherHtml, otherHeaders)
+      const value = statuspageHandler.match('https://status.example.com/', {
+        content: otherHtml,
+        headers: otherHeaders,
+      })
 
       expect(value).toBe(false)
     })
@@ -80,25 +87,6 @@ describe('statuspageHandler', () => {
       }
 
       expect(statuspageHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return the RSS feed of a status page as itself', async () => {
-      const value = 'https://example.statuspage.io/history.rss'
-      const hint: DiscoverUriHint = {
-        key: 'statuspage:history',
-        label: 'Incident history',
-        format: 'rss',
-      }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [statuspageHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

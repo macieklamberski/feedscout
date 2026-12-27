@@ -1,5 +1,6 @@
-import type { DiscoverOnErrorFn, DiscoverResolveUrlFn } from '../../common/types.js'
-import { discoverUrisFromHtml } from '../../common/uris/html/index.js'
+import type { ResolveUrlFn } from '../../common/types.js'
+import { readHtmlLinks } from '../../common/uris/html/index.js'
+import { resolveBaseHref } from '../../common/utils.js'
 import type { HubResult } from '../discover/types.js'
 import { toHubResults } from '../utils.js'
 
@@ -15,16 +16,16 @@ const htmlOptions = {
 export const discoverHubsFromHtml = (
   content: string,
   baseUrl: string,
-  resolveUrlFn: DiscoverResolveUrlFn,
-  onError?: DiscoverOnErrorFn,
+  resolveUrlFn: ResolveUrlFn,
 ): Array<HubResult> => {
-  const hubUris = discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: hubSelector })
+  const hubLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: hubSelector })
 
-  if (hubUris.length === 0) {
+  if (hubLinks.uris.length === 0) {
     return []
   }
 
-  const selfUris = discoverUrisFromHtml(content, { ...htmlOptions, linkSelectors: selfSelector })
+  const selfLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: selfSelector })
+  const linkBaseUrl = resolveBaseHref(hubLinks.baseHref, baseUrl, resolveUrlFn)
 
-  return toHubResults(hubUris, selfUris[0], baseUrl, resolveUrlFn, onError)
+  return toHubResults(hubLinks.uris, selfLinks.uris, baseUrl, resolveUrlFn, linkBaseUrl)
 }

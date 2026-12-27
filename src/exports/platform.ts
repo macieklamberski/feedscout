@@ -1,5 +1,11 @@
 export { discoverUrisFromPlatform } from '../common/uris/platform/index.js'
-export type { PlatformHandler, PlatformMethodOptions } from '../common/uris/platform/types.js'
+export type {
+  PlatformHandler,
+  PlatformMatchContext,
+  PlatformMethodOptions,
+  PlatformResolveContext,
+} from '../common/uris/platform/types.js'
+export type { ReadLinkFn } from '../common/utils.js'
 export { defaultPlatformOptions } from '../feeds/defaults.js'
 export { acastHandler } from '../feeds/platforms/acast.js'
 export { acomicsHandler } from '../feeds/platforms/acomics.js'
@@ -50,6 +56,7 @@ export { cratesIoHandler } from '../feeds/platforms/cratesIo.js'
 export { csdnHandler } from '../feeds/platforms/csdn.js'
 export { dailymotionHandler } from '../feeds/platforms/dailymotion.js'
 export { dasaugeHandler } from '../feeds/platforms/dasauge.js'
+export { dblpHandler } from '../feeds/platforms/dblp.js'
 export { deviantartHandler } from '../feeds/platforms/deviantart.js'
 export { devtoHandler } from '../feeds/platforms/devto.js'
 export { diasporaHandler } from '../feeds/platforms/diaspora.js'

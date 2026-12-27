@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import type { DiscoverResult, FetchFn } from '../common/types.js'
+import { resolveUrl } from 'trousse'
+import type { DiscoverResult, FetchFn, ResolveUrlFn } from '../common/types.js'
 import locales from '../locales.json' with { type: 'json' }
 import { urisBalanced, urisComprehensive, urisMinimal } from './defaults.js'
 import { discoverBlogrolls } from './index.js'
@@ -11,7 +12,6 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
     body: responses[url] ?? '',
     url,
     status: 200,
-    statusText: 'OK',
   })
 }
 
@@ -406,7 +406,6 @@ describe('discoverBlogrolls', () => {
       body: 'Not Found',
       url,
       status: 404,
-      statusText: 'Not Found',
     })
     const value = await discoverBlogrolls(
       { url: 'https://example.com' },
@@ -461,7 +460,6 @@ describe('discoverBlogrolls', () => {
         body: url === 'https://example.com/blogroll.opml' ? opml : '',
         url,
         status: url === 'https://example.com/blogroll.opml' ? 200 : 404,
-        statusText: url === 'https://example.com/blogroll.opml' ? 'OK' : 'Not Found',
       })
     }
     const value = await discoverBlogrolls('https://example.com/', {
@@ -473,6 +471,36 @@ describe('discoverBlogrolls', () => {
         url: 'https://example.com/blogroll.opml',
         isValid: true,
         method: 'guess',
+        title: 'My Blogroll',
+      },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should resolve links against the page URL when resolveUrlFn refuses the <base href>', async () => {
+    const html = `
+      <base href="https://static.example.com/">
+      <link rel="blogroll" type="text/x-opml" href="/blogroll.opml">
+    `
+    const refusingResolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
+      const resolved = resolveUrl(url, baseUrl)
+
+      return resolved?.startsWith('https://static.example.com/') ? undefined : resolved
+    }
+    const value = await discoverBlogrolls(
+      { url: 'https://example.com/post', content: html },
+      {
+        methods: ['html'],
+        fetchFn: createMockFetch({ 'https://example.com/blogroll.opml': opml }),
+        resolveUrlFn: refusingResolveUrlFn,
+      },
+    )
+    const expected: Array<DiscoverResult<BlogrollResult>> = [
+      {
+        url: 'https://example.com/blogroll.opml',
+        isValid: true,
+        method: 'html',
         title: 'My Blogroll',
       },
     ]

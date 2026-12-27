@@ -181,5 +181,9 @@ import type { FaviconResult } from 'feedscout/favicons'
 import type { HubResult, DiscoverHubsOptions } from 'feedscout/hubs'
 
 // Platform handler types
-import type { PlatformHandler } from 'feedscout/platform'
+import type {
+  PlatformHandler,
+  PlatformMatchContext,
+  PlatformResolveContext,
+} from 'feedscout/platform'
 ```

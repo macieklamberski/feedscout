@@ -1,8 +1,16 @@
-import { parseUrl } from 'trousse'
+import { anyWordMatchesAnyOf } from 'trousse'
 import { phpbb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasElementWithId, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getCookieNames,
+  getReadLink,
+  hasElementWithId,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 import { isForumotionHtml } from './forumotion.js'
 
 // Discoverability: Discoverable without handler.
@@ -47,7 +55,11 @@ const readTopicId = (url: string | undefined): string | undefined => {
   return page.values.topicId
 }
 
-const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | undefined => {
+const getPhpbbPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): PhpbbPage | undefined => {
   const page = phpbb.pages.readUrl(url, { isAnyHost: true })
 
   if (!page) {
@@ -56,9 +68,9 @@ const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | und
 
   // A post link, `viewtopic.php?p={id}`, names no topic, and the page's canonical link does.
   const canonicalLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'canonical'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['canonical'])
   })
-  const canonicalUrl = parseUrl(canonicalLink?.attribs.href, url)
+  const canonicalUrl = readLinkAttribute(canonicalLink, 'href', readLink)
 
   return {
     // A board is routinely mounted under a sub-path such as `/community`.
@@ -66,17 +78,19 @@ const getPhpbbPage = (url: string, content: string | undefined): PhpbbPage | und
     host: page.values.host,
     base: page.values.base,
     forumId: page.key === 'board' ? undefined : page.values.forumId,
-    topicId: readTopicId(url) ?? readTopicId(canonicalUrl?.href),
+    topicId: readTopicId(url) ?? readTopicId(canonicalUrl),
   }
 }
 
 export const phpbbHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isPhpbbHtml, headers: isPhpbbHeaders })
   },
 
-  resolve: (url, content) => {
-    const page = getPhpbbPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getPhpbbPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

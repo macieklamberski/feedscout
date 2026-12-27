@@ -1,4 +1,4 @@
-import { decodeSegment, isString } from 'trousse'
+import { decodePathSegment, isString } from 'trousse'
 import { teletype } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -15,7 +15,7 @@ export const parseTeletypeUrl = (url: string): TeletypeUrl | undefined => {
   const rawUsername = page?.rawValues?.username
 
   // A malformed escape, as in `@%E0%A4%A`, names no blog.
-  if (page?.key !== 'blog' || !isString(rawUsername) || !decodeSegment(rawUsername)) {
+  if (page?.key !== 'blog' || !isString(rawUsername) || !decodePathSegment(rawUsername)) {
     return
   }
 

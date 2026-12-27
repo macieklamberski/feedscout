@@ -26,6 +26,11 @@ export type JiraPage = {
   issueNumber?: string
 }
 
+// Without `isAnyHost` the page table reads only Atlassian's cloud hosts.
+const isCloudUrl = (url: string): boolean => {
+  return jira.pages.readUrl(url) !== undefined
+}
+
 const getJiraPage = (url: string, content: string | undefined): JiraPage | undefined => {
   const page = jira.pages.readUrl(url, { isAnyHost: true })
 
@@ -37,32 +42,32 @@ const getJiraPage = (url: string, content: string | undefined): JiraPage | undef
 
   return {
     base: getMetaContent(content ?? '', 'ajs-context-path') ?? '',
-    isCloud: jira.pages.readUrl(url)?.key === 'cloud',
+    isCloud: isCloudUrl(url),
     projectKey: isPathKey ? page.values.key : getMetaContent(content ?? '', 'ajs-project-key'),
     issueNumber: page.key === 'issue' ? page.values.number : undefined,
   }
 }
 
 export const jiraHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, { content, headers } = {}) => {
     const page = jira.pages.readUrl(url, { isAnyHost: true })
 
     if (!page || page.key === 'confluence') {
       return false
     }
 
-    if (jira.pages.readUrl(url)?.key === 'cloud') {
+    if (isCloudUrl(url)) {
       return true
     }
 
-    if (!hasMarker(content, headers, { html: isJiraHtml }, url)) {
+    if (!hasMarker(content, headers, { html: isJiraHtml })) {
       return false
     }
 
     return jiraPageKeys.includes(page.key)
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const jiraPage = getJiraPage(url, content)
     const page = feeds.forSite(url)
 

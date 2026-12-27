@@ -1,7 +1,7 @@
 import { parseJson } from 'trousse'
 import { applePodcasts } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { composeHint, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.
@@ -24,12 +24,13 @@ const extractFeedUrlFromContent = (content: string): string | undefined => {
 export const getApplePodcastsPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, { content }),
 ): ApplePodcastsPage | undefined => {
   if (applePodcasts.pages.readUrl(url)?.key !== 'podcast' || !content) {
     return
   }
 
-  const feedUrl = extractFeedUrlFromContent(content)
+  const feedUrl = readLink(extractFeedUrlFromContent(content))
 
   if (!feedUrl) {
     return
@@ -43,8 +44,8 @@ export const applePodcastsHandler: PlatformHandler = {
     return applePodcasts.pages.readUrl(url)?.key === 'podcast'
   },
 
-  resolve: (url, content) => {
-    const page = getApplePodcastsPage(url, content)
+  resolve: (url, { content, ...context } = {}) => {
+    const page = getApplePodcastsPage(url, content, getReadLink(url, { content, ...context }))
 
     if (!page) {
       return []

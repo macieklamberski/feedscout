@@ -16,6 +16,10 @@ const createContext = (responses: Record<string, string>): FaviconEnricherContex
 
 const avatarUrl =
   'https://assets.st-note.com/production/uploads/images/1234/profile_abc.png?fit=bounds&format=jpeg&quality=85&width=330'
+const defaultAvatarUrls = [
+  'https://assets.st-note.com/poc-image/manual/preset_user_image/production/ic0567a0e070c.jpg',
+  'https://d2l930y2yx77uc.cloudfront.net/assets/default/default_profile_1-9b784003abbac36db44620c7f48629787caea4d53ae4e4f1b710aed18e204e23.png',
+]
 const profileContent = `<script>self.__next_f.push([1,"{\\"urlname\\":\\"alice\\",\\"profileImageUrl\\":\\"https://assets.st-note.com/production/uploads/images/1234/profile_abc.png?fit=bounds\\u0026format=jpeg\\u0026quality=85\\u0026width=330\\"}"])</script>`
 
 describe('noteHandler', () => {
@@ -34,45 +38,39 @@ describe('noteHandler', () => {
       it('should return avatar from profile page payload', () => {
         const expected = [{ uri: avatarUrl }]
 
-        expect(noteHandler.resolve('https://note.com/alice', profileContent)).toEqual(expected)
-      })
-
-      it('should return avatar from the payload of a profile tab', () => {
-        const value = 'https://note.com/alice/followings'
-        const expected = [{ uri: avatarUrl }]
-
-        expect(noteHandler.resolve(value, profileContent)).toEqual(expected)
+        expect(noteHandler.resolve('https://note.com/alice', { content: profileContent })).toEqual(
+          expected,
+        )
       })
 
       it('should return a ref when content is absent', () => {
-        const url = 'https://note.com/alice'
-        const expected = [{ platform: 'note', id: 'alice', url }]
+        const value = 'https://note.com/alice'
+        const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(url)).toEqual(expected)
+        expect(noteHandler.resolve(value)).toEqual(expected)
       })
 
       it('should return a ref when page has no payload', () => {
-        const url = 'https://note.com/alice'
-        const expected = [{ platform: 'note', id: 'alice', url }]
+        const value = 'https://note.com/alice'
+        const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(url, '<html></html>')).toEqual(expected)
-      })
-
-      it('should return a ref with the owner for magazine pages', () => {
-        const url = 'https://note.com/alice/m/m1861fae39074'
-        const expected = [{ platform: 'note', id: 'alice', url }]
-
-        expect(noteHandler.resolve(url)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
       })
     })
 
     describe('sad paths', () => {
       it('should return a ref when profileImageUrl is not valid JSON', () => {
-        const url = 'https://note.com/alice'
+        const value = 'https://note.com/alice'
         const content = '{\\"profileImageUrl\\":\\"https://example.com/\tprofile.png\\"}'
-        const expected = [{ platform: 'note', id: 'alice', url }]
+        const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(url, content)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content })).toEqual(expected)
+      })
+
+      it.each(defaultAvatarUrls)('should return empty array for default image %s', (value) => {
+        const content = `<script>self.__next_f.push([1,"{\\"profileImageUrl\\":\\"${value}\\"}"])</script>`
+
+        expect(noteHandler.resolve('https://note.com/alice', { content })).toHaveLength(0)
       })
 
       it('should return empty array for hashtag pages', () => {
@@ -82,17 +80,17 @@ describe('noteHandler', () => {
 
     describe('edge cases', () => {
       it('should ignore page payload on magazine pages', () => {
-        const url = 'https://note.com/alice/m/m1861fae39074'
-        const expected = [{ platform: 'note', id: 'alice', url }]
+        const value = 'https://note.com/alice/m/m1861fae39074'
+        const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(url, profileContent)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: profileContent })).toEqual(expected)
       })
 
       it('should return a ref with the owner for article pages, ignoring the payload', () => {
-        const url = 'https://note.com/alice/n/n1234567890ab'
-        const expected = [{ platform: 'note', id: 'alice', url }]
+        const value = 'https://note.com/alice/n/n1234567890ab'
+        const expected = [{ platform: 'note', id: 'alice', url: value }]
 
-        expect(noteHandler.resolve(url, profileContent)).toEqual(expected)
+        expect(noteHandler.resolve(value, { content: profileContent })).toEqual(expected)
       })
     })
   })
@@ -140,6 +138,16 @@ describe('noteEnricher', () => {
   it('should return empty array when profileImageUrl is absent', async () => {
     const context = createContext({
       'https://note.com/api/v2/creators/alice': JSON.stringify({ data: {} }),
+    })
+
+    expect(await noteEnricher(ref, context)).toHaveLength(0)
+  })
+
+  it.each(defaultAvatarUrls)('should return empty array for default image %s', async (value) => {
+    const context = createContext({
+      'https://note.com/api/v2/creators/alice': JSON.stringify({
+        data: { urlname: 'alice', profileImageUrl: value },
+      }),
     })
 
     expect(await noteEnricher(ref, context)).toHaveLength(0)

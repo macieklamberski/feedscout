@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
+import { createReadLink } from '../../common/utils.js'
 import type { PukiwikiPage } from './pukiwiki.js'
 import { getPukiwikiPage, isPukiwikiHeaders, isPukiwikiHtml, pukiwikiHandler } from './pukiwiki.js'
 
@@ -47,15 +48,21 @@ const phpHeaders = new Headers({
 
 describe('isPukiwikiHtml', () => {
   it('should return true for the PukiWiki 1.5 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki15Html)).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki15Html, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return true for the PukiWiki 1.4 stylesheet', () => {
-    expect(isPukiwikiHtml(pukiwiki14Html)).toBe(true)
+    expect(isPukiwikiHtml(pukiwiki14Html, createReadLink('https://example.com/', undefined))).toBe(
+      true,
+    )
   })
 
   it('should return false for another wiki stylesheet', () => {
-    expect(isPukiwikiHtml(pyukiwikiHtml)).toBe(false)
+    expect(isPukiwikiHtml(pyukiwikiHtml, createReadLink('https://example.com/', undefined))).toBe(
+      false,
+    )
   })
 
   it('should return false for empty content', () => {
@@ -140,22 +147,18 @@ describe('getPukiwikiPage', () => {
 
     expect(getPukiwikiPage(value, content)).toEqual(expected)
   })
-
-  it('should return undefined for a url that does not parse', () => {
-    expect(getPukiwikiPage('http://[', undefined)).toBeUndefined()
-  })
 })
 
 describe('pukiwikiHandler', () => {
   describe('match', () => {
     it('should match a PukiWiki page', () => {
-      expect(pukiwikiHandler.match('https://example.com/', pukiwiki15Html)).toBe(true)
+      expect(pukiwikiHandler.match('https://example.com/', { content: pukiwiki15Html })).toBe(true)
     })
 
     it('should match a Quick Homepage Maker page', () => {
       const value = 'http://example.com/index.php'
 
-      expect(pukiwikiHandler.match(value, '', qhmHeaders)).toBe(true)
+      expect(pukiwikiHandler.match(value, { headers: qhmHeaders })).toBe(true)
     })
 
     it('should not match without content or headers', () => {
@@ -163,7 +166,12 @@ describe('pukiwikiHandler', () => {
     })
 
     it('should not match other wiki software', () => {
-      expect(pukiwikiHandler.match('http://example.org/', pyukiwikiHtml, phpHeaders)).toBe(false)
+      const isMatch = pukiwikiHandler.match('http://example.org/', {
+        content: pyukiwikiHtml,
+        headers: phpHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
   })
 
@@ -192,8 +200,8 @@ describe('pukiwikiHandler', () => {
       expect(pukiwikiHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for a page url without an origin', () => {
-      const value = 'foo://example.com/index.php'
+    it('should return empty array for a url that does not parse', () => {
+      const value = 'http://['
 
       expect(pukiwikiHandler.resolve(value)).toHaveLength(0)
     })

@@ -20,21 +20,19 @@ export const livedoorBlogHandler: PlatformHandler = {
       return []
     }
 
+    const { values, rawValues } = page
+
     if (page.key === 'category') {
       return [
-        pageFeeds.getFeedEntry('category', {
-          values: page.values,
-          rawValues: page.rawValues,
-          format: 'rdf',
-        }),
-        pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
-        pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+        pageFeeds.getFeedEntry('category', { values, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rdf' }),
+        pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
       ]
     }
 
     return [
-      pageFeeds.getFeedEntry('posts', { format: 'rdf' }),
-      pageFeeds.getFeedEntry('posts', { format: 'atom' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'rdf' }),
+      pageFeeds.getFeedEntry('posts', { values, rawValues, format: 'atom' }),
     ]
   },
 

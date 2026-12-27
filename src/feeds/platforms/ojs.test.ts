@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { getOjsPage, isOjsHeaders, isOjsHtml, type OjsPage, ojsHandler } from './ojs.js'
 
+const pageUrl = 'https://example.com/journal/issue/current'
 const generatorMeta = '<meta name="generator" content="Open Journal Systems 3.3.0.20">'
 const journalHtml = `
   <head>
@@ -155,7 +156,7 @@ describe('getOjsPage', () => {
       base: ['index.php', 'journal'],
     }
 
-    expect(getOjsPage(journalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, journalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a rewritten install', () => {
@@ -166,13 +167,13 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(rewrittenJournalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, rewrittenJournalHtml)).toEqual(expected)
   })
 
   it('should return the origin for a journal on its own domain', () => {
     const expected: OjsPage = { kind: 'journal', scheme: 'https', host: 'example.com' }
 
-    expect(getOjsPage(domainJournalHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, domainJournalHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 journal home with locale alternates', () => {
@@ -183,7 +184,7 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(localeHomeHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, localeHomeHtml)).toEqual(expected)
   })
 
   it('should return the journal root of a 3.5 article page with locale alternates', () => {
@@ -194,42 +195,76 @@ describe('getOjsPage', () => {
       base: ['journal'],
     }
 
-    expect(getOjsPage(localeArticleHtml)).toEqual(expected)
+    expect(getOjsPage(pageUrl, localeArticleHtml)).toEqual(expected)
+  })
+
+  it('should return the journal root from a relative stylesheet link', () => {
+    const value = `
+      <link
+        rel="stylesheet"
+        href="/journal/$$$call$$$/page/page/css?name=stylesheet"
+        type="text/css"
+      />
+    `
+    const expected: OjsPage = {
+      kind: 'journal',
+      scheme: 'https',
+      host: 'example.com',
+      base: ['journal'],
+    }
+
+    expect(getOjsPage(pageUrl, value)).toEqual(expected)
   })
 
   it('should return undefined for the site pages of a multi-journal install', () => {
-    expect(getOjsPage(siteHtml)).toBeUndefined()
+    expect(getOjsPage(pageUrl, siteHtml)).toBeUndefined()
   })
 
   it('should return undefined without the component router stylesheet', () => {
-    expect(getOjsPage(generatorMeta)).toBeUndefined()
+    expect(getOjsPage(pageUrl, generatorMeta)).toBeUndefined()
   })
 })
 
 describe('ojsHandler', () => {
   describe('match', () => {
     it('should match a journal page by the generator meta', () => {
-      expect(ojsHandler.match('https://example.com/index.php/journal', journalHtml)).toBe(true)
+      const isMatch = ojsHandler.match('https://example.com/index.php/journal', {
+        content: journalHtml,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should match a journal page by the session cookie', () => {
       const value = 'https://example.com/article/view/1'
 
-      expect(ojsHandler.match(value, domainJournalHtml, sessionHeaders)).toBe(true)
+      expect(ojsHandler.match(value, { content: domainJournalHtml, headers: sessionHeaders })).toBe(
+        true,
+      )
     })
 
     it('should not match a page without the marker', () => {
-      expect(ojsHandler.match('https://example.com/article/view/1', domainJournalHtml)).toBe(false)
+      const isMatch = ojsHandler.match('https://example.com/article/view/1', {
+        content: domainJournalHtml,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match the site pages of a multi-journal install', () => {
-      expect(ojsHandler.match('https://example.com/index.php/index', siteHtml)).toBe(false)
+      expect(ojsHandler.match('https://example.com/index.php/index', { content: siteHtml })).toBe(
+        false,
+      )
     })
   })
 
   describe('resolve', () => {
     it('should return empty array for a page with no journal', () => {
-      expect(ojsHandler.resolve('https://example.com/index.php/index', siteHtml)).toHaveLength(0)
+      const entries = ojsHandler.resolve('https://example.com/index.php/index', {
+        content: siteHtml,
+      })
+
+      expect(entries).toHaveLength(0)
     })
 
     it('should return the article and announcement feeds of the journal', () => {
@@ -261,7 +296,7 @@ describe('ojsHandler', () => {
         },
       ]
 
-      expect(ojsHandler.resolve(value, journalHtml)).toEqual(expected)
+      expect(ojsHandler.resolve(value, { content: journalHtml })).toEqual(expected)
     })
 
     it('should return the journal root feeds of a 3.5 article page under a locale', () => {
@@ -293,7 +328,7 @@ describe('ojsHandler', () => {
         },
       ]
 
-      expect(ojsHandler.resolve(value, localeArticleHtml)).toEqual(expected)
+      expect(ojsHandler.resolve(value, { content: localeArticleHtml })).toEqual(expected)
     })
   })
 })

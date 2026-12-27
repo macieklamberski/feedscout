@@ -1,7 +1,7 @@
 import { transistor } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement } from '../../common/utils.js'
+import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -22,28 +22,34 @@ const readFeedSlug = (href: string | undefined): string | undefined => {
 export const getTransistorPage = (
   url: string,
   content: string | undefined,
+  readLink: ReadLinkFn = getReadLink(url, undefined),
 ): TransistorPage | undefined => {
   const page = transistor.pages.readUrl(url)
 
-  if (!page) {
+  if (page?.key !== 'show') {
     return
   }
 
   // The show page links its feed, and the feed slug is not always the subdomain.
   const feedLink = findElement(content, (element) => {
-    return readFeedSlug(element.attribs.href) !== undefined
+    return readFeedSlug(readLinkAttribute(element, 'href', readLink)) !== undefined
   })
 
-  return { kind: 'show', slug: readFeedSlug(feedLink?.attribs.href) ?? page.values.slug }
+  return {
+    kind: 'show',
+    slug: readFeedSlug(readLinkAttribute(feedLink, 'href', readLink)) ?? page.values.slug,
+  }
 }
 
 export const transistorHandler: PlatformHandler = {
   match: (url) => {
-    return transistor.pages.readUrl(url) !== undefined
+    return transistor.pages.readUrl(url)?.key === 'show'
   },
 
-  resolve: (url, content) => {
-    const page = getTransistorPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getTransistorPage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

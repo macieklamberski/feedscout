@@ -55,9 +55,9 @@ describe('dailymotionHandler', () => {
     })
 
     it('should return empty array for a page without a user or playlist', async () => {
-      expect(await dailymotionHandler.resolve('https://www.dailymotion.com/video/x8abc12')).toEqual(
-        [],
-      )
+      const value = 'https://www.dailymotion.com/video/x8abc12'
+
+      expect(await dailymotionHandler.resolve(value)).toHaveLength(0)
     })
   })
 })

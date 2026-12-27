@@ -14,8 +14,8 @@ export const isJimdoHeaders = (headers: Headers): boolean => {
 }
 
 export const jimdoHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { headers: isJimdoHeaders }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { headers: isJimdoHeaders })
   },
 
   resolve: (url) => {

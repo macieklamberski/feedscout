@@ -45,7 +45,9 @@ All options are optional. When not provided, sensible defaults are used.
 | `fetchFn` | `FetchFn` | native fetch | Custom fetch function |
 | `enrichFn` | [`DiscoverEnrichFn`](/reference/types#discoverenrichfn) | | Finds feeds that take a third-party API call to reach, such as a Simplecast show's. Off by default. See [Enriching Platform Feeds](/feeds/platform#enriching-platform-feeds) |
 | `extractFn` | `DiscoverExtractFn` | feedsmith | Custom feed extraction function |
-| `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution function |
+| `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
+| `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution function |
+| `matchUrlFn` | `MatchUrlFn` | | URL platform handlers match, see [Platform Matching](/customization/url-resolution#platform-matching) |
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid feed |
 | `concurrency` | `number` | `3` | Max parallel validations |

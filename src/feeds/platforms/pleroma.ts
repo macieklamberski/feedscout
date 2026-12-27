@@ -1,8 +1,16 @@
-import { resolveUrl } from 'trousse'
 import { pleroma } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getScriptText, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findElement,
+  getReadLink,
+  getScriptText,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: posts.
@@ -16,17 +24,19 @@ const feeds = withHintLabels(pleroma.feeds)
 
 // The frontend preloads its config from the API, and older releases inline that response in the
 // `initial-results` script, keyed by its path.
-export const isPleromaHtml = (content: string, url?: string): boolean => {
-  const preload = findElement(content, (element) => {
-    const href = resolveUrl(element.attribs.href ?? '', url) ?? ''
+export const isPleromaHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (hasRowText(content, readLink, pleroma.pages, 'api')) {
+    const preload = findElement(content, (element) => {
+      const href = readLinkAttribute(element, 'href', readLink) ?? ''
 
-    return (
-      element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
-    )
-  })
+      return (
+        element.name === 'link' && pleroma.pages.readUrl(href, { isAnyHost: true })?.key === 'api'
+      )
+    })
 
-  if (preload) {
-    return true
+    if (preload) {
+      return true
+    }
   }
 
   return getScriptText(content, 'initial-results')?.includes(`"${apiPath}`) ?? false
@@ -44,8 +54,10 @@ export const parsePleromaUrl = (url: string): PleromaUrl | undefined => {
 }
 
 export const pleromaHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPleromaHtml }, url)) {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
+    if (!hasMarker(content, headers, { html: isPleromaHtml }, getReadLink(url, context))) {
       return false
     }
 

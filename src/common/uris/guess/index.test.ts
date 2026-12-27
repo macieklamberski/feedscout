@@ -13,6 +13,13 @@ describe('discoverUrisFromGuess', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should repair the base URL', () => {
+    const value = discoverUrisFromGuess({ baseUrl: 'http//example.com/', uris: ['/feed.xml'] })
+    const expected = ['http://example.com/feed.xml']
+
+    expect(value).toEqual(expected)
+  })
+
   it('should accept minimal URIs array', () => {
     const value = discoverUrisFromGuess({
       baseUrl: 'https://example.com',
@@ -116,6 +123,16 @@ describe('discoverUrisFromGuess', () => {
 
   it('should return empty array for invalid base URL', () => {
     expect(discoverUrisFromGuess({ baseUrl: 'not-a-url', uris: ['/feed'] })).toHaveLength(0)
+  })
+
+  it('should return empty array when resolveUrlFn throws on the base URL', () => {
+    const value = discoverUrisFromGuess({
+      baseUrl: 'not-a-url',
+      uris: ['/feed.xml'],
+      resolveUrlFn: (url, baseUrl) => new URL(url, baseUrl).href,
+    })
+
+    expect(value).toHaveLength(0)
   })
 
   it('should return empty array for a base URL without an http origin', () => {

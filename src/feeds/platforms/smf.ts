@@ -1,8 +1,14 @@
-import { resolveUrl } from 'trousse'
+import { anyWordMatchesAnyOf, execOn } from 'trousse'
 import { smf } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  findElement,
+  getReadLink,
+  hasMarker,
+  type ReadLinkFn,
+  readLinkAttribute,
+} from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board.
@@ -16,7 +22,6 @@ export type SmfPage = {
 }
 
 const scriptUrlRegex = /var smf_scripturl = "([^"]+)"/
-const boardIdRegex = /[?;&]board=(\d+)/i
 
 const feeds = withHintLabels(smf.feeds)
 
@@ -31,14 +36,10 @@ const readBoardId = (url: string | undefined): string | undefined => {
   if (page?.key === 'board') {
     return page.values.board
   }
-
-  // The board read from any query spelling, such as `?action=forum;board=5.0`, which the page
-  // table lacks.
-  return boardIdRegex.exec(url ?? '')?.[1]
 }
 
 // A board page and a topic page both link their board as `rel="index"`.
-const getBoardId = (url: string, content: string): string | undefined => {
+const getBoardId = (url: string, content: string, readLink: ReadLinkFn): string | undefined => {
   const urlBoardId = readBoardId(url)
 
   if (urlBoardId) {
@@ -46,27 +47,33 @@ const getBoardId = (url: string, content: string): string | undefined => {
   }
 
   const indexLink = findElement(content, (element) => {
-    return element.name === 'link' && element.attribs.rel === 'index'
+    return element.name === 'link' && anyWordMatchesAnyOf(element.attribs.rel ?? '', ['index'])
   })
 
-  const href = indexLink?.attribs.href
+  const href = readLinkAttribute(indexLink, 'href', readLink)
 
   if (!href) {
     return
   }
 
-  return readBoardId(resolveUrl(href, url))
+  return readBoardId(href)
 }
 
-const getSmfPage = (url: string, content: string | undefined): SmfPage | undefined => {
-  const scriptUrl = content?.match(scriptUrlRegex)?.[1]
+const getSmfPage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): SmfPage | undefined => {
+  const scriptUrl = execOn(scriptUrlRegex, content)?.[1]
 
   if (!content || !scriptUrl) {
     return
   }
 
   // A guest without cookies gets the script URL with a `PHPSESSID` query appended.
-  const script = smf.pages.readUrl(resolveUrl(scriptUrl, url) ?? '', { isAnyHost: true })
+  const script = smf.pages.readUrl(readLink(scriptUrl) ?? '', {
+    isAnyHost: true,
+  })
 
   if (!script) {
     return
@@ -74,16 +81,18 @@ const getSmfPage = (url: string, content: string | undefined): SmfPage | undefin
 
   const { scheme, host, base } = script.values
 
-  return { scheme, host, base, boardId: getBoardId(url, content) }
+  return { scheme, host, base, boardId: getBoardId(url, content, readLink) }
 }
 
 export const smfHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    return hasMarker(content, headers, { html: isSmfHtml }, url)
+  match: (_url, { content, headers } = {}) => {
+    return hasMarker(content, headers, { html: isSmfHtml })
   },
 
-  resolve: (url, content) => {
-    const page = getSmfPage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getSmfPage(url, content, getReadLink(url, context))
     const pageFeeds = feeds.forSite(url)
 
     if (!page || !pageFeeds) {

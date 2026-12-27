@@ -17,8 +17,8 @@ export const isSnacHeaders = (headers: Headers): boolean => {
 }
 
 export const snacHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isSnacHtml, headers: isSnacHeaders })) {
       return false
     }
 

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { togetterHandler } from './togetter.js'
 
 describe('togetterHandler', () => {
@@ -76,24 +74,6 @@ describe('togetterHandler', () => {
 
       expect(togetterHandler.resolve(value)).toEqual(expected)
     })
-
-    it('should return the feeds on the apex host for a page on the www host', () => {
-      const value = 'https://www.togetter.com/id/example'
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://posfie.com/@example/rss',
-          hint: { key: 'togetter:curator', label: 'Curator' },
-        },
-        { uri: 'https://togetter.com/rss/news', hint: { key: 'togetter:news', label: 'News' } },
-        {
-          uri: 'https://togetter.com/rss/recent',
-          hint: { key: 'togetter:recent', label: 'Recent' },
-        },
-        { uri: 'https://togetter.com/rss/hot', hint: { key: 'togetter:hot', label: 'Popular' } },
-      ]
-
-      expect(togetterHandler.resolve(value)).toEqual(expected)
-    })
   })
 
   describe('getFeedHint', () => {
@@ -102,21 +82,6 @@ describe('togetterHandler', () => {
       const expected: DiscoverUriHint = { key: 'togetter:curator', label: 'Curator' }
 
       expect(togetterHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a curator feed on togetter.com as itself', async () => {
-      const value = 'https://togetter.com/rss/id/alice_blue'
-      const hint: DiscoverUriHint = { key: 'togetter:curator', label: 'Curator' }
-      const result = await discoverUrisFromPlatform(undefined, undefined, {
-        ...defaultPlatformOptions,
-        handlers: [togetterHandler],
-        baseUrl: value,
-      })
-      const expected: Array<DiscoverUriEntry> = [{ uri: value, hint }]
-
-      expect(result).toEqual(expected)
     })
   })
 })

@@ -1,4 +1,4 @@
-import { decodeSegment, isString } from 'trousse'
+import { decodePathSegment, isString } from 'trousse'
 import { velog } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -26,7 +26,7 @@ export const parseVelogUrl = (url: string): VelogUrl | undefined => {
   const rawUsername = page.rawValues?.username
 
   // A malformed escape, such as `%E0%A4%A`, names no user.
-  if (!isString(rawUsername) || !decodeSegment(rawUsername)) {
+  if (!isString(rawUsername) || !decodePathSegment(rawUsername)) {
     return
   }
 

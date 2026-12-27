@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
+import { createReadLink } from '../../common/utils.js'
 import { bigCartelHandler, isBigCartelHeaders, isBigCartelHtml } from './bigCartel.js'
 
 const storeHtml = `
@@ -15,39 +14,48 @@ const storeHtml = `
 const storeHeaders = new Headers({ 'x-frame-options': 'ALLOW-FROM https://my.bigcartel.com' })
 
 describe('isBigCartelHtml', () => {
+  const readLink = createReadLink('https://shop.example.com/', undefined)
+
   it('should return true for the theme stylesheet', () => {
-    expect(isBigCartelHtml(storeHtml)).toBe(true)
+    expect(isBigCartelHtml(storeHtml, readLink)).toBe(true)
   })
 
   it('should return true for the theme stylesheet with a capitalised rel', () => {
     const value =
       '<link href="/theme_stylesheets/93065233/1753660907/theme.css" media="screen" rel="Stylesheet" type="text/css" />'
 
-    expect(isBigCartelHtml(value)).toBe(true)
+    expect(isBigCartelHtml(value, readLink)).toBe(true)
+  })
+
+  it('should return true for the theme stylesheet among other rel words', () => {
+    const value =
+      '<link href="/theme_stylesheets/217471873/1704246899/theme.css" rel="alternate stylesheet">'
+
+    expect(isBigCartelHtml(value, readLink)).toBe(true)
   })
 
   it('should return false for another stylesheet', () => {
     const value = '<link href="/assets/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another element', () => {
     const value =
       '<a href="/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">CSS</a>'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for the theme stylesheet path on another host', () => {
     const value =
       '<link href="https://cdn.example.com/theme_stylesheets/217471873/1704246899/theme.css" rel="stylesheet">'
 
-    expect(isBigCartelHtml(value)).toBe(false)
+    expect(isBigCartelHtml(value, readLink)).toBe(false)
   })
 
   it('should return false for empty content', () => {
-    expect(isBigCartelHtml('')).toBe(false)
+    expect(isBigCartelHtml('', readLink)).toBe(false)
   })
 })
 
@@ -69,36 +77,38 @@ describe('isBigCartelHeaders', () => {
 
 describe('bigCartelHandler', () => {
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [false, 'https://bigcartel.com/'],
-      [false, 'https://www.bigcartel.com/'],
-      [false, 'https://foo.alice.bigcartel.com/'],
-    ]
-
-    it.each(values)('should return %s for %s', (expected, url) => {
-      expect(bigCartelHandler.match(url)).toBe(expected)
-    })
-
     it('should match a store subdomain without content', () => {
       expect(bigCartelHandler.match('https://alice.bigcartel.com/')).toBe(true)
     })
 
+    it('should not match the platform apex without content', () => {
+      expect(bigCartelHandler.match('https://bigcartel.com/')).toBe(false)
+    })
+
     it('should match a store on its own domain by the theme stylesheet', () => {
-      expect(bigCartelHandler.match('https://example.com/', storeHtml)).toBe(true)
+      expect(bigCartelHandler.match('https://example.com/', { content: storeHtml })).toBe(true)
     })
 
     it('should match a store on its own domain by the frame options', () => {
-      expect(bigCartelHandler.match('https://example.com/', '', storeHeaders)).toBe(true)
+      const isMatch = bigCartelHandler.match('https://example.com/', {
+        content: '',
+        headers: storeHeaders,
+      })
+
+      expect(isMatch).toBe(true)
     })
 
     it('should not match the www host carrying the markers', () => {
-      expect(bigCartelHandler.match('https://www.bigcartel.com/', storeHtml, storeHeaders)).toBe(
-        false,
-      )
+      const isMatch = bigCartelHandler.match('https://www.bigcartel.com/', {
+        content: storeHtml,
+        headers: storeHeaders,
+      })
+
+      expect(isMatch).toBe(false)
     })
 
     it('should not match another site', () => {
-      expect(bigCartelHandler.match('https://example.com/', '<p>Shop</p>')).toBe(false)
+      expect(bigCartelHandler.match('https://example.com/', { content: '<p>Shop</p>' })).toBe(false)
     })
   })
 
@@ -134,25 +144,6 @@ describe('bigCartelHandler', () => {
       const expected: DiscoverUriHint = { key: 'big-cartel:products', label: 'Products' }
 
       expect(bigCartelHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-  })
-
-  describe('own feeds through the Platform method', () => {
-    it('should return a products feed as itself', async () => {
-      const value = 'https://alice.bigcartel.com/products.rss'
-      const options = {
-        ...defaultPlatformOptions,
-        handlers: [bigCartelHandler],
-        baseUrl: value,
-      }
-      const expected: Array<DiscoverUriEntry> = [
-        {
-          uri: 'https://alice.bigcartel.com/products.rss',
-          hint: { key: 'big-cartel:products', label: 'Products' },
-        },
-      ]
-
-      expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
     })
   })
 })

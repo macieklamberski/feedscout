@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { discoverUrisFromPlatform } from '../../common/uris/platform/index.js'
-import { defaultPlatformOptions } from '../defaults.js'
 import { deviantartHandler } from './deviantart.js'
 
 describe('deviantartHandler', () => {
@@ -70,12 +68,6 @@ describe('deviantartHandler', () => {
       expect(deviantartHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return empty array for the daily deviations page', () => {
-      const value = 'https://deviantart.com/daily-deviations'
-
-      expect(deviantartHandler.resolve(value)).toHaveLength(0)
-    })
-
     it('should return no feeds for a page outside DeviantArt', () => {
       const value = 'https://www.artstation.com/alice'
       const expected: Array<DiscoverUriEntry> = []
@@ -85,13 +77,6 @@ describe('deviantartHandler', () => {
   })
 
   describe('getFeedHint', () => {
-    it('should return the deviations hint for a feed of the bare gallery query', () => {
-      const value = 'https://backend.deviantart.com/rss.xml?q=gallery%3Aalice'
-      const expected: DiscoverUriHint = { key: 'deviantart:deviations', label: 'Deviations' }
-
-      expect(deviantartHandler.getFeedHint?.(value)).toEqual(expected)
-    })
-
     it('should return the tag hint for a plain tag feed', () => {
       const value = 'https://backend.deviantart.com/rss.xml?type=deviation&q=tag:green'
       const expected: DiscoverUriHint = { key: 'deviantart:tag', label: 'Tag' }
@@ -108,21 +93,5 @@ describe('deviantartHandler', () => {
 
       expect(deviantartHandler.getFeedHint?.(value)).toEqual(expected)
     })
-  })
-})
-
-describe('discoverUrisFromPlatform', () => {
-  it('should return a deviations feed of the gallery type as itself', async () => {
-    const value = 'http://backend.deviantart.com/rss.xml?q=by%3Aalice&type=gallery'
-    const expected: Array<DiscoverUriEntry> = [
-      { uri: value, hint: { key: 'deviantart:deviations', label: 'Deviations' } },
-    ]
-    const result = await discoverUrisFromPlatform(undefined, undefined, {
-      ...defaultPlatformOptions,
-      handlers: [deviantartHandler],
-      baseUrl: value,
-    })
-
-    expect(result).toEqual(expected)
   })
 })

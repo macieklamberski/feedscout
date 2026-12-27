@@ -19,7 +19,6 @@ const browserFallbackStatuses = [...fallbackStatuses, 404]
 
 export type FetchResult = {
   status: number
-  statusText: string
   body: string
   headers: Headers
   url: string
@@ -71,7 +70,6 @@ const fetchWithRetry = async (url: string, options?: FetchOptions): Promise<Fetc
 
   return {
     status: response.status,
-    statusText: response.statusText,
     body: await response.text(),
     headers: response.headers,
     url: response.url,
@@ -96,7 +94,6 @@ const fetchWithBrowser = async (url: string, options?: FetchOptions): Promise<Fe
 
     return {
       status: response.status(),
-      statusText: response.statusText(),
       body: await response.text(),
       headers: new Headers(response.headers()),
       url: response.url(),

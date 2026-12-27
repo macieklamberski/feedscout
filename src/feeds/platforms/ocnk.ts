@@ -1,8 +1,14 @@
-import { resolveUrl } from 'trousse'
 import { ocnk } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, hasMarker } from '../../common/utils.js'
+import {
+  defaultReadLink,
+  findScriptUrl,
+  getReadLink,
+  hasMarker,
+  hasRowText,
+  type ReadLinkFn,
+} from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -10,16 +16,16 @@ const feeds = withHintLabels(ocnk.feeds)
 
 // Every shop template loads the cart script from its `/res/{template}/js/` folder, on a custom
 // domain too: `ocnk.js` in the PC templates, `pack/ocnk-min.js` in the responsive ones.
-export const isOcnkHtml = (content: string, url?: string): boolean => {
-  const script = findElement(content, (element) => {
-    const src = resolveUrl(element.attribs.src ?? '', url) ?? ''
+export const isOcnkHtml = (content: string, readLink: ReadLinkFn = defaultReadLink): boolean => {
+  if (!hasRowText(content, readLink, ocnk.pages, 'asset')) {
+    return false
+  }
 
-    return (
-      element.name === 'script' && ocnk.pages.readUrl(src, { isAnyHost: true })?.key === 'asset'
-    )
+  const scriptUrl = findScriptUrl(content, readLink, (url) => {
+    return ocnk.pages.readUrl(url, { isAnyHost: true })?.key === 'asset'
   })
 
-  return script !== undefined
+  return scriptUrl !== undefined
 }
 
 // A custom domain is recognised by the cart script, and the platform host only on a shop
@@ -29,9 +35,11 @@ const isShopPage = (url: string): boolean => {
 }
 
 export const ocnkHandler: PlatformHandler = {
-  match: (url, content, headers) => {
+  match: (url, context = {}) => {
+    const { content, headers } = context
+
     if (!ocnk.isOwnHost(url)) {
-      return hasMarker(content, headers, { html: isOcnkHtml }, url)
+      return hasMarker(content, headers, { html: isOcnkHtml }, getReadLink(url, context))
     }
 
     return isShopPage(url)

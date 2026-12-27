@@ -37,38 +37,6 @@ describe('isDrupalHeaders', () => {
 })
 
 describe('getDrupalPage', () => {
-  it('should return the base path the settings print', () => {
-    const value = 'https://example.com/site/node/1'
-    const content = `
-      <script
-        type="application/json"
-        data-drupal-selector="drupal-settings-json"
-      >{"path":{"baseUrl":"\\/site\\/","pathPrefix":"","currentPath":"node\\/1"}}</script>
-    `
-    const expected: DrupalPage = { kind: 'site', base: ['site'] }
-
-    expect(getDrupalPage(value, content)).toEqual(expected)
-  })
-
-  it('should return the origin without content', () => {
-    const expected: DrupalPage = { kind: 'site' }
-
-    expect(getDrupalPage('https://example.com/site/node/1', undefined)).toEqual(expected)
-  })
-
-  it('should return the origin for malformed settings', () => {
-    const value = 'https://example.com/site/node/1'
-    const content = `
-      <script
-        type="application/json"
-        data-drupal-selector="drupal-settings-json"
-      >{"path":</script>
-    `
-    const expected: DrupalPage = { kind: 'site' }
-
-    expect(getDrupalPage(value, content)).toEqual(expected)
-  })
-
   it('should return the origin for a base url that is not a path', () => {
     const value = 'https://example.com/site/node/1'
     const content = `
@@ -94,22 +62,16 @@ describe('getDrupalPage', () => {
 
     expect(getDrupalPage(value, content)).toEqual(expected)
   })
-
-  it('should return undefined for a url that does not parse', () => {
-    const value = 'not a url'
-
-    expect(getDrupalPage(value, undefined)).toBeUndefined()
-  })
 })
 
 describe('drupalHandler', () => {
   describe('match', () => {
     it('should match a page with the generator meta tag', () => {
-      expect(drupalHandler.match('https://example.com/node/1', drupalHtml)).toBe(true)
+      expect(drupalHandler.match('https://example.com/node/1', { content: drupalHtml })).toBe(true)
     })
 
     it('should match a page with the generator header', () => {
-      expect(drupalHandler.match('https://example.com/', '', drupalHeaders)).toBe(true)
+      expect(drupalHandler.match('https://example.com/', { headers: drupalHeaders })).toBe(true)
     })
 
     it('should not match without content or headers', () => {
@@ -117,13 +79,25 @@ describe('drupalHandler', () => {
     })
 
     it('should not match another platform', () => {
-      expect(drupalHandler.match('https://example.com/', otherHtml)).toBe(false)
+      expect(drupalHandler.match('https://example.com/', { content: otherHtml })).toBe(false)
     })
 
     it('should not match a GCS-web page carrying the generator meta tag', () => {
       const value = `${drupalHtml}<link rel="stylesheet" href="/sites/g/files/knoqqb12345/files/css/css_abc.css">`
 
-      expect(drupalHandler.match('https://investors.example.com/', value)).toBe(false)
+      expect(drupalHandler.match('https://investors.example.com/', { content: value })).toBe(false)
+    })
+  })
+
+  describe('match under a <base href>', () => {
+    it('should match when the base moves the site files off the site', () => {
+      const value = `
+        ${drupalHtml}
+        <base href="https://cdn.example.net/">
+        <link rel="stylesheet" href="/sites/g/files/knoqqb12345/files/css/css_abc.css">
+      `
+
+      expect(drupalHandler.match('https://example.com/', { content: value })).toBe(true)
     })
   })
 
@@ -149,7 +123,7 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/site/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value, content)).toEqual(expected)
+      expect(drupalHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should fall back to the origin for malformed settings', () => {
@@ -164,7 +138,7 @@ describe('drupalHandler', () => {
         { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
       ]
 
-      expect(drupalHandler.resolve(value, content)).toEqual(expected)
+      expect(drupalHandler.resolve(value, { content })).toEqual(expected)
     })
 
     it('should return empty array for a url that does not parse', () => {

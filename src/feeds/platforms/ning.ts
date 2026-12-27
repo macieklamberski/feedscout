@@ -17,8 +17,8 @@ export const isNingHtml = (content: string): boolean => {
 }
 
 export const ningHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isNingHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isNingHtml })) {
       return false
     }
 

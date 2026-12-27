@@ -1,7 +1,7 @@
 import { redcircle } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent } from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn } from '../../common/utils.js'
 
 // Discoverability: Discoverable without handler.
 
@@ -9,7 +9,11 @@ export type RedcirclePage = { showUuid: string }
 
 const feeds = withHintLabels(redcircle.feeds)
 
-const findShowUuid = (url: string, content: string | undefined): string | undefined => {
+const findShowUuid = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): string | undefined => {
   const page = redcircle.pages.readUrl(url)
 
   if (!page) {
@@ -25,9 +29,8 @@ const findShowUuid = (url: string, content: string | undefined): string | undefi
   }
 
   // A show or episode page under a slug names the show uuid in its `og:url`.
-  const ogPage = redcircle.pages.readUrl(getMetaContent(content, 'og:url') ?? '', {
-    isAnyHost: true,
-  })
+  const ogUrl = getMetaLink(content, 'og:url', readLink)
+  const ogPage = redcircle.pages.readUrl(ogUrl ?? '', { isAnyHost: true })
 
   if (ogPage?.key !== 'show') {
     return
@@ -36,8 +39,12 @@ const findShowUuid = (url: string, content: string | undefined): string | undefi
   return ogPage.values.showUuid
 }
 
-const getRedcirclePage = (url: string, content: string | undefined): RedcirclePage | undefined => {
-  const showUuid = findShowUuid(url, content)
+const getRedcirclePage = (
+  url: string,
+  content: string | undefined,
+  readLink: ReadLinkFn,
+): RedcirclePage | undefined => {
+  const showUuid = findShowUuid(url, content, readLink)
 
   if (!showUuid) {
     return
@@ -47,12 +54,16 @@ const getRedcirclePage = (url: string, content: string | undefined): RedcirclePa
 }
 
 export const redcircleHandler: PlatformHandler = {
-  match: (url, content) => {
-    return getRedcirclePage(url, content) !== undefined
+  match: (url, context = {}) => {
+    const { content } = context
+
+    return getRedcirclePage(url, content, getReadLink(url, context)) !== undefined
   },
 
-  resolve: (url, content) => {
-    const page = getRedcirclePage(url, content)
+  resolve: (url, context = {}) => {
+    const { content } = context
+
+    const page = getRedcirclePage(url, content, getReadLink(url, context))
 
     if (!page) {
       return []

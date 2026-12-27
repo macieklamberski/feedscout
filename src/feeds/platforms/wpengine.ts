@@ -4,8 +4,8 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { composeWordpressFeeds, getWordpressFeedHint } from './wordpress.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: comments, post-comments.
-// Handler needed for: posts.
+// Generic finds: comments, posts.
+// Handler adds formats for: comments (atom), posts (atom, rdf).
 
 const feeds = withHintLabels(wpengine.feeds)
 
@@ -14,7 +14,7 @@ export const wpengineHandler: PlatformHandler = {
     return wpengine.pages.readUrl(url) !== undefined
   },
 
-  resolve: (url, content) => {
+  resolve: (url, { content } = {}) => {
     const page = wpengine.pages.readUrl(url)
 
     if (!page) {

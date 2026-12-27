@@ -3,7 +3,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasAnyMeta, hasMarker } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Unmeasured, handler emits no feed.
 
 const metaMarkers: Array<[string, string]> = [
   ['generator', 'pixelfed'],
@@ -17,8 +17,8 @@ export const isPixelfedHtml = (content: string): boolean => {
 }
 
 export const pixelfedHandler: PlatformHandler = {
-  match: (url, content, headers) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml }, url)) {
+  match: (url, { content, headers } = {}) => {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
       return false
     }
 
