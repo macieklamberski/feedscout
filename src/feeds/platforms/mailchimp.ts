@@ -5,7 +5,7 @@ import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '..
 
 // Discoverability: Discoverable without handler.
 
-export type MailchimpPage = { kind: 'archive' | 'campaign'; userId: string; listId: string }
+export type MailchimpPage = { userId: string; listId: string }
 
 const feeds = withHintLabels(mailchimp.feeds)
 
@@ -42,7 +42,7 @@ export const getMailchimpPage = (
   }
 
   if (page.key === 'archive') {
-    return { kind: 'archive', userId: page.values.userId, listId: page.values.listId }
+    return { userId: page.values.userId, listId: page.values.listId }
   }
 
   // Outside the archive page the id names one campaign, which has no feed. The page links its
@@ -53,7 +53,7 @@ export const getMailchimpPage = (
     return
   }
 
-  return { kind: 'campaign', userId: page.values.userId, listId }
+  return { userId: page.values.userId, listId }
 }
 
 export const mailchimpHandler: PlatformHandler = {
