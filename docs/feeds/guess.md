@@ -21,6 +21,8 @@ Many websites place feeds at predictable paths. The Guess method tests these pat
 
 Each path is appended to the base URL and checked for a valid feed.
 
+No path is tested when the input URL answers with a feed that has nothing in it. That URL is the address of one feed, and on a host shared by many authors a guessed path can be someone else's.
+
 ## Ancestor Paths
 
 Some sites serve their feed from a section directory, not the root. An example is a post at `/blog/post-slug/` with the feed at `/blog/feed.xml`. In addition to the root-level paths, the Guess method tests path-style URIs against the directory ancestors of the base URL:

@@ -1,14 +1,34 @@
 import { parseFeed } from 'feedsmith'
 import { composeUrlHooks } from 'trousse'
 import { attempt, getFeedSiteUrl, resolveFeedBaseUrl } from '../common/discover/utils.js'
-import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
+import type {
+  DiscoverExtractFn,
+  DiscoverInputObject,
+  RepairUrlFn,
+  ResolveUrlFn,
+} from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
+
+// Feedsmith's detectors also match an HTML page with trackback RDF in a comment, so only the root
+// element counts here.
+const feedRootRegex = /^\s*(?:<[?!][^>]*>\s*)*<(?:\w+:)?(?:rss|feed|rdf)[\s>]/i
+const feedItemRegex = /<(?:\w+:)?(?:item|entry)[\s>]/i
 
 const parseFeedQuietly = (content: string) => {
   try {
     return parseFeed(content)
   } catch {}
+}
+
+// A server that has no feed for an address can still answer 200 with a feed that holds nothing. A
+// broken feed does not parse either, but its items show that the address has one.
+export const isEmptyFeed = ({ content, status }: DiscoverInputObject): boolean => {
+  if (!content || !isSuccessfulStatus(status) || !feedRootRegex.test(content)) {
+    return false
+  }
+
+  return !feedItemRegex.test(content) && !parseFeedQuietly(content)
 }
 
 // The extractor resolves a feed's site link through the caller's url hooks.
