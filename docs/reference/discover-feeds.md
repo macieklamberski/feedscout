@@ -50,7 +50,7 @@ All options are optional. When not provided, sensible defaults are used.
 | `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid feed |
 | `concurrency` | `number` | `3` | Max parallel validations |
-| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods |
+| `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods. Guesses with [`onlyIfNotFound`](/feeds/guess#only-when-nothing-was-found) have a limit of their own |
 | `includeInvalid` | `boolean` | `false` | Include invalid results |
 | `onProgress` | `DiscoverOnProgressFn` | | Progress callback |
 | `onStep` | `DiscoverOnStepFn` | | Called when each stage of discovery starts and ends |
