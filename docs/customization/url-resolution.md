@@ -180,6 +180,8 @@ const url = 'https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fblog'
 const feeds = await discoverFeeds(unwrapUrl(url) ?? url)
 ```
 
+A misspelled page URL needs the same care. A handler can recognize `https://example.com/blog&format=feed` through `matchUrlFn` and still find no feed in the URL as given. When a page gives no feeds, fix the spelling and call again.
+
 ## Combining with Other Options
 
 A custom `extractFn` that wraps the built-in feed extractor keeps your hooks for `siteUrl` when it builds the extractor with `createExtractFn`. `defaultExtractFn` resolves `siteUrl` with the default hooks:
