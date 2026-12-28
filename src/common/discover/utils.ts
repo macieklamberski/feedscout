@@ -19,13 +19,13 @@ import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
+  DiscoverFoundEntry,
   DiscoverInput,
   DiscoverInputObject,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
-  DiscoverUriEntry,
   FetchFn,
   ResolveUrlFn,
 } from '../types.js'
@@ -228,12 +228,12 @@ const isFetchableUri = (uri: string, ignoredExtensions: Array<string>): boolean 
 }
 
 export const normalizeUriEntry = (
-  entry: DiscoverUriEntry,
+  entry: DiscoverFoundEntry,
   resolveUrlFn: ResolveUrlFn,
   baseUrl: string | undefined,
   ignoredExtensions: Array<string> = [],
   readMatchUrl: (url: string) => string = (url) => url,
-): DiscoverUriEntry | undefined => {
+): DiscoverFoundEntry | undefined => {
   const { uri } = entry
   // The match form can name the file a wrapper hides, or be a key that names no url at all.
   const isFetchable = (resolvedUri: string): boolean => {
@@ -276,10 +276,10 @@ export const stripHash = (url: string): string => {
 
 // Drops the alternatives that point at a page already read. An entry left with none is dropped.
 export const omitReadPages = (
-  entry: DiscoverUriEntry,
+  entry: DiscoverFoundEntry,
   readPageUrls: Array<string>,
   readMatchUrl: (url: string) => string,
-): DiscoverUriEntry | undefined => {
+): DiscoverFoundEntry | undefined => {
   const uris = coerceArray(entry.uri)
   const unread = uris.filter((uri) => !readPageUrls.includes(stripHash(readMatchUrl(uri))))
 

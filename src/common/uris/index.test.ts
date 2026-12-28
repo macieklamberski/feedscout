@@ -60,7 +60,7 @@ describe('discoverUris', () => {
         },
       },
     })
-    const expected = { html: [{ uri: '/feed.xml' }] }
+    const expected = { html: [{ uri: '/feed.xml', isDeclared: true }] }
 
     expect(value).toEqual(expected)
   })
@@ -126,7 +126,7 @@ describe('discoverUris', () => {
       },
     })
     const expected = {
-      html: [{ uri: '/feed.xml' }],
+      html: [{ uri: '/feed.xml', isDeclared: true }],
       headers: [{ uri: '/rss.xml' }],
       guess: [{ uri: 'https://example.com/atom.xml' }],
     }
@@ -156,7 +156,10 @@ describe('discoverUris', () => {
       },
     })
     const expected = {
-      html: [{ uri: '/feed.xml' }, { uri: '/rss.xml' }],
+      html: [
+        { uri: '/feed.xml', isDeclared: true },
+        { uri: '/rss.xml', isDeclared: true },
+      ],
       headers: [{ uri: '/feed.xml' }, { uri: '/rss.xml' }],
     }
 

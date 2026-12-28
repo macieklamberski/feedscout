@@ -18,7 +18,6 @@ import {
   discoverMethodOrder,
   type ResolveUrlFn,
 } from '../types.js'
-import { readDeclaredUris } from '../uris/html/index.js'
 import { discoverUris } from '../uris/index.js'
 import {
   defaultHooks,
@@ -291,12 +290,10 @@ const runDiscover = async <TValid>(
       return true
     })
 
-    const page = stopOnFirstMethod && addsDeclaredLinks ? methodsConfig.html : undefined
-
-    if (method === 'html' && page && methodsConfig.platform) {
-      const { resolveUrl, repairUrl } = methodHooks
-      const declaredUris = readDeclaredUris(page.html, page.options, resolveUrl, repairUrl)
-      const declaredKeys = new Set(declaredUris.map(readDedupeKey))
+    if (method === 'html' && addsDeclaredLinks) {
+      // An anchor can link to a declared feed before the <link> does, under another spelling.
+      const declared = normalized.filter((entry) => entry.isDeclared)
+      const declaredKeys = new Set(declared.flatMap(readEntryKeys))
 
       declaredEntries = unique
         .filter((entry) => readEntryKeys(entry).some((key) => declaredKeys.has(key)))

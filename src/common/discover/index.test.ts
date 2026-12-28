@@ -348,6 +348,23 @@ describe('discoverFeeds', () => {
         expect(await run(['/podcast/feed/', '/feed/'], {}, value)).toEqual(expected)
       })
 
+      it('should add the declared feeds when resolveUrlFn changes its own answer', async () => {
+        const value = '<link rel="alternate" type="application/rss+xml" href="/feed/">'
+        const resolveUrlFn = (url: string, baseUrl?: string): string => {
+          const resolved = new URL(url, baseUrl)
+          resolved.searchParams.append('key', '1')
+
+          return resolved.href
+        }
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/', 'html /feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/'],
+          steps: ['platform 1', 'html 1'],
+        }
+
+        expect(await run(['/podcast/feed/', '/feed/'], { resolveUrlFn }, value)).toEqual(expected)
+      })
+
       it('should read the declared feeds with the linkSelectors of the caller', async () => {
         const value = '<link rel="syndication" href="/feed/">'
         const platformHandler: PlatformHandler = {

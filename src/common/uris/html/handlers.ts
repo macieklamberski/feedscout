@@ -34,6 +34,7 @@ export const handleOpenTag = (
 
     if (matchesAnyOfLinkSelectors(rel, attribs.type, context.options.linkSelectors, attribs.href)) {
       context.discoveredUris.add(attribs.href)
+      context.declaredUris.add(attribs.href)
     }
   }
 

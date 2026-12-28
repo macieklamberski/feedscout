@@ -22,8 +22,11 @@ export const discoverMethodOrder = ['platform', 'feed', 'html', 'headers', 'gues
 
 export type DiscoverMethod = (typeof discoverMethodOrder)[number]
 
+// The HTML method marks the urls a page declares in its <link> elements.
+export type DiscoverFoundEntry = DiscoverUriEntry & { isDeclared?: boolean }
+
 export type DiscoverUrisResult = {
-  [K in DiscoverMethod]?: Array<DiscoverUriEntry>
+  [K in DiscoverMethod]?: Array<DiscoverFoundEntry>
 }
 
 export type LinkSelector = {

@@ -11,7 +11,7 @@ import { keepsServerSpelling } from '../utils.js'
 import { readFeedUris } from './feed/index.js'
 import { readGuessUris } from './guess/index.js'
 import { discoverUrisFromHeaders } from './headers/index.js'
-import { readHtmlUris } from './html/index.js'
+import { readHtmlEntries } from './html/index.js'
 import { getFeedHint, readPlatformUris } from './platform/index.js'
 import type { PlatformHandler } from './platform/types.js'
 
@@ -98,10 +98,10 @@ export const discoverUris = async (
   if (config.html) {
     const { html, options } = config.html
     const { resolveUrl, repairUrl } = composeMethodHooks(urlHooks, options)
-    const uris = readHtmlUris(html, options, resolveUrl, repairUrl)
+    const entries = readHtmlEntries(html, options, resolveUrl, repairUrl)
 
-    if (uris.length > 0) {
-      result.html = uris.map((uri) => ({ uri }))
+    if (entries.length > 0) {
+      result.html = entries
     }
   }
 
