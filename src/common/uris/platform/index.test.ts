@@ -404,6 +404,48 @@ describe('discoverUrisFromPlatform', () => {
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
   })
 
+  it('should not build feeds on the host of a requested link wrapper', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        const { hostname } = new URL(url)
+
+        return hostname === 'proxy.example.org' ? [{ uri: `https://${hostname}/feed` }] : []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/blog/moved',
+      requestedUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Fblog',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
+  })
+
+  it('should read a page once when it was requested under another spelling of its URL', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        receivedUrls.push(url)
+
+        return []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/blog/post',
+      requestedUrl: 'https://example.com/blog//post',
+      handlers: [handler],
+      matchUrlFn: (url: string) => url.replaceAll('blog//', 'blog/'),
+    }
+    const expected = ['https://example.com/blog/post']
+
+    await discoverUrisFromPlatform(undefined, undefined, options)
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
   it('should read page links against the fetched URL, not the one matchUrlFn gives', async () => {
     const handler: PlatformHandler = {
       match: () => true,

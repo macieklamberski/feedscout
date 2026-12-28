@@ -107,16 +107,18 @@ export const readPlatformUris = async (
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl) {
     const matchedRequestedUrl = hooks.unrepaired.matchUrl(requestedUrl)
-    const isSamePage =
-      normalizeUrl(requestedUrl, samePageOptions) === normalizeUrl(baseUrl, samePageOptions)
+    const normalizedFetched = normalizeUrl(baseUrl, samePageOptions)
+    const isFetchedPage =
+      normalizeUrl(requestedUrl, samePageOptions) === normalizedFetched ||
+      normalizeUrl(matchedRequestedUrl, samePageOptions) === normalizedFetched
+
+    // A requested link wrapper led to the fetched page, and its own site holds none of its feeds.
+    const isWrapper = !isOnOneHost(requestedUrl, matchedRequestedUrl)
 
     // A site that moved to another host still answers its old feed URLs with entries that
     // stopped the day it moved.
-    if (!isSamePage && isOnOneHost(matchedRequestedUrl, matchedFetchedUrl)) {
-      candidatePages.push({
-        url: requestedUrl,
-        matchedUrl: getPageMatchUrl(requestedUrl, matchedRequestedUrl),
-      })
+    if (!isFetchedPage && !isWrapper && isOnOneHost(matchedRequestedUrl, matchedFetchedUrl)) {
+      candidatePages.push({ url: requestedUrl, matchedUrl: matchedRequestedUrl })
     }
   }
 
