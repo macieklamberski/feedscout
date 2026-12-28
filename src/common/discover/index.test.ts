@@ -1627,6 +1627,193 @@ describe('discoverFeeds', () => {
     })
   })
 
+  describe('guess onlyIfNoneFound', () => {
+    const content =
+      '<html><head><link rel="alternate" type="application/rss+xml" href="/linked.xml"></head></html>'
+    const linkedUrl = 'https://example.com/linked.xml'
+    const guessUrl = 'https://example.com/guess-feed'
+
+    const createCountingFetch = (feedUrls: Array<string>, fetchedUrls: Array<string>): FetchFn => {
+      return (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({
+          headers: new Headers(),
+          body: feedUrls.includes(url) ? rss : '',
+          url,
+          status: 200,
+        })
+      }
+    }
+
+    it('should not try a guess when an earlier method found a feed', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([linkedUrl, guessUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl])
+    })
+
+    it('should try the guesses when the earlier methods found no valid feed', async () => {
+      const fetchedUrls: Array<string> = []
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([guessUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
+      expect(value).toMatchObject([{ url: guessUrl, isValid: true, method: 'guess' }])
+    })
+
+    it('should keep every feed of the method that found one', async () => {
+      const twoLinks =
+        '<html><body><a href="/rss.xml">RSS</a><a href="/atom.xml">Atom</a></body></html>'
+      const expected = ['https://example.com/rss.xml', 'https://example.com/atom.xml']
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: twoLinks },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([...expected, guessUrl], []),
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(expected)
+    })
+
+    it('should try the guesses when the earlier candidates used up maxUris', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: 1,
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
+    })
+
+    it('should try a guess that a page link past maxUris also names', async () => {
+      const fetchedUrls: Array<string> = []
+      const twoLinks =
+        '<html><body><a href="/linked.xml">RSS</a><a href="/feed">Feed</a></body></html>'
+      const expected = [linkedUrl, 'https://example.com/feed']
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: twoLinks },
+        {
+          methods: { html: true, guess: { uris: ['/feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: 1,
+        },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should not try a guess a second time when a page link already named it', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/linked.xml'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl])
+    })
+
+    it('should try at most 50 guesses when maxUris is Infinity', async () => {
+      const fetchedUrls: Array<string> = []
+      const uris = Array.from({ length: 60 }, (_, index) => `/feed-${index}`)
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        {
+          methods: { guess: { uris, onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: Number.POSITIVE_INFINITY,
+        },
+      )
+
+      expect(fetchedUrls).toHaveLength(50)
+    })
+
+    it('should add the guesses to the progress total once they start', async () => {
+      const progressUpdates: Array<DiscoverProgress> = []
+      const expected = [
+        { tested: 1, total: 1, found: 0, current: linkedUrl },
+        { tested: 2, total: 2, found: 1, current: guessUrl },
+      ]
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([guessUrl], []),
+          onProgress: (progress) => {
+            progressUpdates.push(progress)
+          },
+        },
+      )
+
+      expect(progressUpdates).toMatchObject(expected)
+    })
+
+    it('should leave skipped guesses out of the progress total and the steps', async () => {
+      const progressUpdates: Array<DiscoverProgress> = []
+      const steps: Array<DiscoverStep> = []
+      const expected = [{ tested: 1, total: 1, found: 1, current: linkedUrl }]
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
+          fetchFn: createCountingFetch([linkedUrl], []),
+          onProgress: (progress) => {
+            progressUpdates.push(progress)
+          },
+          onStep: (step) => {
+            steps.push(step)
+          },
+        },
+      )
+      const validatedMethods = steps
+        .filter((step) => step.step === 'validate' && step.status === 'start')
+        .map((step) => step.method)
+
+      expect(progressUpdates).toMatchObject(expected)
+      expect(validatedMethods).toEqual(['html'])
+    })
+
+    it('should try the guesses beside other methods when the option is off', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: false } },
+          fetchFn: createCountingFetch([linkedUrl], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
+    })
+  })
+
   describe('concurrency', () => {
     it('should respect concurrency limit', async () => {
       let maxConcurrent = 0

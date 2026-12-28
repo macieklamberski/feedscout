@@ -8,7 +8,6 @@ describe('getMailchimpPage', () => {
   it('should return the list of an archive page from the url', () => {
     const value = 'https://us1.campaign-archive.com/home/?u=abc123def456&id=0f1e2d3c4b'
     const expected: MailchimpPage = {
-      kind: 'archive',
       userId: 'abc123def456',
       listId: '0f1e2d3c4b',
     }
@@ -20,7 +19,6 @@ describe('getMailchimpPage', () => {
     const content =
       '<a href="https://us1.campaign-archive.com/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
     const expected: MailchimpPage = {
-      kind: 'campaign',
       userId: 'abc123def456',
       listId: '0f1e2d3c4b',
     }
@@ -32,7 +30,6 @@ describe('getMailchimpPage', () => {
     const content =
       '<a href="https://us1.campaign-archive.com/feed?u=abc123def456&id=0f1e2d3c4b">RSS</a>'
     const expected: MailchimpPage = {
-      kind: 'campaign',
       userId: 'abc123def456',
       listId: '0f1e2d3c4b',
     }
@@ -43,7 +40,6 @@ describe('getMailchimpPage', () => {
   it('should return the list a campaign page links as its archive by a relative path', () => {
     const value = '<a href="/home/?u=abc123def456&amp;id=0f1e2d3c4b">Past issues</a>'
     const expected: MailchimpPage = {
-      kind: 'campaign',
       userId: 'abc123def456',
       listId: '0f1e2d3c4b',
     }
