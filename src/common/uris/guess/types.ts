@@ -14,4 +14,7 @@ export type GuessMethodOptions = {
   content?: string
   // Path segments that mark a linked page as a content section worth probing, such as "blog".
   sectionNames?: Array<string>
+  // Tries the guesses only when no earlier method found a valid result. They then don't count
+  // toward `maxUris` and have a limit of their own, 50. Off by default.
+  onlyIfNoneFound?: boolean
 }
