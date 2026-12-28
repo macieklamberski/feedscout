@@ -2805,7 +2805,7 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
+| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4. Both are tried when the page shows no OpenCart version |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
 
 <sup>†</sup> *Found only by the Platform method.*
