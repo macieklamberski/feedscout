@@ -10,10 +10,8 @@ import type {
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
 
-// Feedsmith's detectors also match an HTML page with trackback RDF in a comment, so only the root
-// element counts here.
-const feedRootRegex = /^\s*(?:<[?!][^>]*>\s*)*<(?:\w+:)?(?:rss|feed|rdf)[\s>]/i
-const feedItemRegex = /<(?:\w+:)?(?:item|entry)[\s>]/i
+const feedRootRegex = /^\s*(?:<[?!][^>]*>\s*)*<(?:\w+:)?(?:rss|feed)[\s>]/i
+const elementTextRegex = />\s*[^<\s]|<!\[CDATA\[\s*[^\]\s]/i
 
 const parseFeedQuietly = (content: string) => {
   try {
@@ -21,14 +19,14 @@ const parseFeedQuietly = (content: string) => {
   } catch {}
 }
 
-// A server that has no feed for an address can still answer 200 with a feed that holds nothing. A
-// broken feed does not parse either, but its items show that the address has one.
+// A server that has no feed for an address can still answer 200 with a feed whose elements are all
+// empty.
 export const isEmptyFeed = ({ content, status }: DiscoverInputObject): boolean => {
   if (!content || !isSuccessfulStatus(status) || !feedRootRegex.test(content)) {
     return false
   }
 
-  return !feedItemRegex.test(content) && !parseFeedQuietly(content)
+  return !elementTextRegex.test(content)
 }
 
 // The extractor resolves a feed's site link through the caller's url hooks.

@@ -21,7 +21,7 @@ Many websites place feeds at predictable paths. The Guess method tests these pat
 
 Each path is appended to the base URL and checked for a valid feed.
 
-No path is tested when the input URL answers with a feed that has nothing in it. That URL is the address of one feed, and on a host shared by many authors a guessed path can be someone else's.
+No path is tested when the input URL answers with an RSS or Atom feed whose elements are all empty, `additionalBaseUrls` included. That URL is the address of one feed, and on a host shared by many authors a guessed path can be someone else's.
 
 ## Ancestor Paths
 

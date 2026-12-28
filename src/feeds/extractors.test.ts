@@ -9,7 +9,7 @@ const emptyFeeds: Array<string> = [
   '<rss version="2.0"><channel><title/><link/></channel></rss>',
   '<?xml version="1.0"?>\n<!-- Example CMS -->\n<rss version="2.0"><channel></channel></rss>',
   '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
-  '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF>',
+  '<rss version="2.0"><channel><title><![CDATA[]]></title></channel></rss>',
 ]
 
 describe('isEmptyFeed', () => {
@@ -21,6 +21,26 @@ describe('isEmptyFeed', () => {
     const value = '<rss version="2.0"><channel><title>Example blog</title></channel></rss>'
 
     expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
+  })
+
+  it('should return false for a feed with a title in CDATA', () => {
+    const value =
+      '<rss version="2.0"><channel><title><![CDATA[Example blog]]></title></channel></rss>'
+
+    expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
+  })
+
+  it('should return false for an RDF vocabulary', () => {
+    const value = `
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+      >
+        <rdfs:Class rdf:about="https://example.com/ns#License" />
+      </rdf:RDF>
+    `
+
+    expect(isEmptyFeed({ url: 'https://example.com/schema.rdf', content: value })).toBe(false)
   })
 
   it('should return false for a feed cut off after an item', () => {
