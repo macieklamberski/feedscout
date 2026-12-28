@@ -370,6 +370,25 @@ describe('yeswikiHandler', () => {
       expect(yeswikiHandler.resolve(value, { content: pageHtml, headers })).toEqual(expected)
     })
 
+    it('should read a session name repeated many times in linear time', () => {
+      const value = 'https://example.com/?PagePrincipale'
+      const headers = new Headers({
+        'set-cookie': `YesWiki-main=0dc6fc2d07d67f79dbe824fa9153cfc3${', YesWiki-'.repeat(120_000)}`,
+      })
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/?BazaR/rss',
+          hint: { key: 'yeswiki:entries', label: 'All entries' },
+        },
+        {
+          uri: 'https://example.com/?DerniersChangementsRSS/xml',
+          hint: { key: 'yeswiki:recent-changes', label: 'Recent changes' },
+        },
+      ]
+
+      expect(yeswikiHandler.resolve(value, { content: pageHtml, headers })).toEqual(expected)
+    })
+
     it('should return empty array for a URL that does not parse', () => {
       const value = 'not-a-url'
 
