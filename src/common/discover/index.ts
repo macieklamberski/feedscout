@@ -59,6 +59,7 @@ const runDiscover = async <TValid>(
     methods,
     extractFn,
     resolveSiteUrlFn,
+    isEmptyInputFn,
     ignoredExtensions,
     acceptHeader,
     stopOnFirstMethod = false,
@@ -202,6 +203,12 @@ const runDiscover = async <TValid>(
     if (methodsConfig.html) {
       methodsConfig.html.options.baseUrl = undefined
     }
+  }
+
+  // The input is the address of one feed, not a page of a site. On a host shared by many authors, a
+  // guess beside it is another author's feed.
+  if (!siteInput && isEmptyInputFn?.(sourceInput)) {
+    methodsConfig.guess = undefined
   }
 
   // Step 3: Discover URIs using selected methods.

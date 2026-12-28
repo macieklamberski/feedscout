@@ -2,8 +2,65 @@ import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
 import type { DiscoverResult } from '../common/types.js'
 import { createExtractFn } from '../exports/feeds.js'
-import { defaultExtractFn } from './extractors.js'
+import { defaultExtractFn, isEmptyFeed } from './extractors.js'
 import type { FeedResult } from './types.js'
+
+const emptyFeeds: Array<string> = [
+  '<rss version="2.0"><channel><title/><link/></channel></rss>',
+  '<?xml version="1.0"?>\n<!-- Example CMS -->\n<rss version="2.0"><channel></channel></rss>',
+  '<feed xmlns="http://www.w3.org/2005/Atom"></feed>',
+  '<rss version="2.0"><channel><title><![CDATA[]]></title></channel></rss>',
+]
+
+describe('isEmptyFeed', () => {
+  it.each(emptyFeeds)('should return true for %s', (value) => {
+    expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(true)
+  })
+
+  it('should return false for a feed with a title', () => {
+    const value = '<rss version="2.0"><channel><title>Example blog</title></channel></rss>'
+
+    expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
+  })
+
+  it('should return false for a feed with a title in CDATA', () => {
+    const value =
+      '<rss version="2.0"><channel><title><![CDATA[Example blog]]></title></channel></rss>'
+
+    expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
+  })
+
+  it('should return false for an RDF vocabulary', () => {
+    const value = `
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+      >
+        <rdfs:Class rdf:about="https://example.com/ns#License" />
+      </rdf:RDF>
+    `
+
+    expect(isEmptyFeed({ url: 'https://example.com/schema.rdf', content: value })).toBe(false)
+  })
+
+  it('should return false for a feed cut off after an item', () => {
+    const value = `
+      <rss version="2.0">
+        <channel>
+          <title>Example blog</title>
+          <item><title>First post</title></item>
+          <item><title>Second
+    `
+
+    expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
+  })
+
+  it('should return false for a page that opens with a long run of comments', () => {
+    const value = `${'<!-- -->\n'.repeat(100_000)}<html></html>`
+
+    expect(isEmptyFeed({ url: 'https://example.com/', content: value })).toBe(false)
+  })
+})
 
 describe('createExtractFn', () => {
   it('should resolve the site link through the given resolveUrlFn', async () => {
