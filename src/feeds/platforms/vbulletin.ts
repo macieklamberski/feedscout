@@ -16,7 +16,13 @@ import {
 // The install root as the scheme, host and base a feed build takes.
 export type VbulletinRoot = Pick<PlatformFeedOptions, 'values' | 'rawValues'>
 
-export type VbulletinPage = { version: 4 | 5; root: VbulletinRoot; forumId?: string }
+export type VbulletinPage = {
+  version: 4 | 5
+  root: VbulletinRoot
+  forumId?: string
+  blogUserId?: string
+  isBlogs?: boolean
+}
 
 const coreScriptRegex = /\/clientscript\/vbulletin-core\.js/i
 const rollupScriptRegex = /(?:^|\/)js\/header-rollup(?:-\d+)?\.js/i
@@ -148,6 +154,8 @@ const getVbulletinPage = (
     version: 4,
     root: getVbulletin4Root(parsedUrl, content, readLink),
     forumId: page?.key === 'forum' ? page.values.forumId : undefined,
+    blogUserId: page?.key === 'blog' ? page.values.userId : undefined,
+    isBlogs: page?.key === 'blogs',
   }
 }
 
@@ -174,6 +182,25 @@ export const vbulletinHandler: PlatformHandler = {
           rawValues: page.root.rawValues,
         }),
         feeds.getFeedEntry('site', page.root),
+      ]
+    }
+
+    // Only vBulletin 3 and 4 serve `blog_external.php`.
+    if (page.blogUserId) {
+      return [
+        vbulletinLegacyFeeds.getFeedEntry('blog', {
+          values: { ...page.root.values, userId: page.blogUserId },
+          rawValues: page.root.rawValues,
+        }),
+        vbulletinLegacyFeeds.getFeedEntry('blogs', page.root),
+        vbulletinLegacyFeeds.getFeedEntry('site', page.root),
+      ]
+    }
+
+    if (page.isBlogs) {
+      return [
+        vbulletinLegacyFeeds.getFeedEntry('blogs', page.root),
+        vbulletinLegacyFeeds.getFeedEntry('site', page.root),
       ]
     }
 

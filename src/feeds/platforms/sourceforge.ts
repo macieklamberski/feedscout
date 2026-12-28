@@ -23,21 +23,40 @@ const isGenericTool = (project: string, tool: string): boolean => {
 
 export const sourceforgeHandler: PlatformHandler = {
   match: (url) => {
-    const page = sourceforge.pages.readUrl(url)
-
-    // A user page, under /u/, belongs to no project.
-    return page !== undefined && page.key !== 'user' && page.key !== 'user-tool'
+    return sourceforge.pages.readUrl(url) !== undefined
   },
 
   resolve: (url) => {
     const page = sourceforge.pages.readUrl(url)
 
-    if (!page || page.key === 'user' || page.key === 'user-tool') {
+    if (!page) {
       return []
     }
 
-    const { project } = page.values
     const { rawValues } = page
+
+    // A user page, under /u/, belongs to no project.
+    if (page.key === 'user') {
+      const { user } = page.values
+
+      return [
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'atom' }),
+      ].filter(isPresent)
+    }
+
+    if (page.key === 'user-tool') {
+      const { user, tool } = page.values
+
+      return [
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('user-tool', { values: { user, tool }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user-tool', { values: { user, tool }, rawValues, format: 'atom' }),
+      ].filter(isPresent)
+    }
+
+    const { project } = page.values
 
     // A files page links the feed of its folder, as `rss?path=/Win64` on `files/Win64/`.
     if (page.key === 'files') {

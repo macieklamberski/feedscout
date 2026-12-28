@@ -471,7 +471,7 @@ Discovers RSS feeds for Vimeo user profiles, channels, groups, and albums (showc
 
 ### SourceForge
 
-Discovers RSS feeds for SourceForge project activity, file releases, news, and discussion.
+Discovers the feeds of a SourceForge project, such as activity, file releases, news and discussion, and the feeds of a user.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -481,6 +481,8 @@ Discovers RSS feeds for SourceForge project activity, file releases, news, and d
 | `sourceforge.net/p/{project}/discussion/{forum}/thread/{thread}` | The project's feeds · thread (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}` | The project's feeds · tool (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}/{page}` | The project's feeds · tool (RSS + Atom) · page (RSS + Atom) |
+| `sourceforge.net/u/{user}` | User (RSS + Atom) |
+| `sourceforge.net/u/{user}/{tool}` | User (RSS + Atom) · user tool (RSS + Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1895,6 +1897,7 @@ Discovers the feeds of a Discuz! board. Detected by the `Discuz!` generator meta
 | `{root}/forum.php?mod=forumdisplay&fid={fid}` | Board · site (RSS) |
 | `{root}/forumdisplay.php?fid={fid}` on Discuz! 7 and older | Board · site<sup>†</sup> (RSS) from `rss.php` |
 | `{root}/archiver/?fid-{fid}.html` or `{root}/archiver/fid-{fid}.html` | Board<sup>†</sup> · site<sup>†</sup> (RSS), from `rss.php` on Discuz! 7 and older |
+| `{root}/home.php?mod=space&uid={uid}` or `{root}/space-uid-{uid}.html` | Blog · site (RSS). Discuz! 7 and older have the site feed only |
 | Any other page | Site (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -1978,6 +1981,7 @@ Discovers the feeds of a Homeland forum. Detected by the `Homeland` generator me
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{root}/topics/node{id}` | Node<sup>†</sup> · topics (RSS) |
+| `{root}/{username}` | User · topics (RSS) |
 | Any other page | Topics (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2508,6 +2512,8 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 |-------------|-----------------|
 | `{root}/forumdisplay.php?f={id}` | Forum · site (RSS) |
 | `{root}/forumdisplay.php?{id}-{title}` | Forum · site (RSS) |
+| `{root}/blog.php?u={id}` or `{root}/blog.php?{id}-{title}` on vBulletin 3 and 4 | Blog · all blogs · site (RSS) |
+| `{root}/blog.php` on vBulletin 3 and 4 | All blogs · site (RSS) |
 | Any other page | Site (RSS) |
 | Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
@@ -3153,11 +3159,12 @@ Discovers the news and events feeds of a Sportsregions club site. A club on its 
 
 ### Ochanoko Net
 
-Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
+Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop, and the news and diary feeds of a homepage made with its homepage builder. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{shop}.ocnk.net` | Products (RSS 1.0) |
+| `{homepage}.ocnk.me`, `{homepage}.salon.tm` or `{homepage}.style.tm` | Posts · news · diary (RSS) |
 | `{host}` | Products (RSS 1.0) |
 
 ### Blogia

@@ -6,7 +6,7 @@ describe('sourceforgeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://sourceforge.net/projects/filezilla'],
-      [false, 'https://sourceforge.net/u/boruch-baum'],
+      [false, 'https://sourceforge.net/about'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -278,6 +278,46 @@ describe('sourceforgeHandler', () => {
       const value = 'https://sourceforge.net/p/example/news/'
 
       expect(sourceforgeHandler.resolve(value)).toEqual(exampleFeeds)
+    })
+
+    it('should return the user feeds alone for a user page', () => {
+      const value = 'https://sourceforge.net/u/example/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://sourceforge.net/u/example/feed',
+          hint: { key: 'sourceforge:user', label: 'User feed', format: 'rss' },
+        },
+        {
+          uri: 'https://sourceforge.net/u/example/feed.atom',
+          hint: { key: 'sourceforge:user', label: 'User feed', format: 'atom' },
+        },
+      ]
+
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should return the user and tool feeds for a tool page of a user', () => {
+      const value = 'https://sourceforge.net/u/example/blog/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://sourceforge.net/u/example/feed',
+          hint: { key: 'sourceforge:user', label: 'User feed', format: 'rss' },
+        },
+        {
+          uri: 'https://sourceforge.net/u/example/feed.atom',
+          hint: { key: 'sourceforge:user', label: 'User feed', format: 'atom' },
+        },
+        {
+          uri: 'https://sourceforge.net/u/example/blog/feed',
+          hint: { key: 'sourceforge:user-tool', label: 'User tool changes', format: 'rss' },
+        },
+        {
+          uri: 'https://sourceforge.net/u/example/blog/feed.atom',
+          hint: { key: 'sourceforge:user-tool', label: 'User tool changes', format: 'atom' },
+        },
+      ]
+
+      expect(sourceforgeHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return empty array for root page', () => {

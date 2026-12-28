@@ -10,7 +10,9 @@ import {
   type ReadLinkFn,
 } from '../../common/utils.js'
 
-// Discoverability: Discoverable without handler.
+// Discoverability: Partially discoverable without handler.
+// Generic finds: posts, products.
+// Handler needed for: diary, news.
 
 const feeds = withHintLabels(ocnk.feeds)
 
@@ -28,10 +30,12 @@ export const isOcnkHtml = (content: string, readLink: ReadLinkFn = defaultReadLi
   return scriptUrl !== undefined
 }
 
-// A custom domain is recognised by the cart script, and the platform host only on a shop
-// subdomain.
-const isShopPage = (url: string): boolean => {
-  return ocnk.pages.readUrl(url)?.key === 'shop'
+// A custom domain is recognised by the cart script, and a platform host only on the subdomain of a
+// shop or a homepage.
+const isTenantPage = (url: string): boolean => {
+  const page = ocnk.pages.readUrl(url)
+
+  return page?.key === 'shop' || page?.key === 'homepage'
 }
 
 export const ocnkHandler: PlatformHandler = {
@@ -42,17 +46,25 @@ export const ocnkHandler: PlatformHandler = {
       return hasMarker(content, headers, { html: isOcnkHtml }, getReadLink(url, context))
     }
 
-    return isShopPage(url)
+    return isTenantPage(url)
   },
 
   resolve: (url) => {
-    const page = feeds.forSite(url)
+    const pageFeeds = feeds.forSite(url)
 
-    if ((ocnk.isOwnHost(url) && !isShopPage(url)) || !page) {
+    if ((ocnk.isOwnHost(url) && !isTenantPage(url)) || !pageFeeds) {
       return []
     }
 
-    return [page.getFeedEntry('products', { format: 'rdf' })]
+    if (ocnk.pages.readUrl(url)?.key === 'homepage') {
+      return [
+        pageFeeds.getFeedEntry('posts', { format: 'rss' }),
+        pageFeeds.getFeedEntry('news', { format: 'rss' }),
+        pageFeeds.getFeedEntry('diary', { format: 'rss' }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('products', { format: 'rdf' })]
   },
 
   getFeedHint: feeds.getFeedHint,

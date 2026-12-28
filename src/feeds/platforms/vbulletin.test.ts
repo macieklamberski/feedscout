@@ -238,6 +238,46 @@ describe('vbulletinHandler', () => {
       ])
     })
 
+    it('should return the feeds of a member blog from the root of the core script', () => {
+      const value = 'https://example.org/blog.php?u=12'
+      const content = `
+        <script
+          type="text/javascript"
+          src="https://example.org/forum/clientscript/vbulletin-core.js?v=425"
+        ></script>
+      `
+
+      expect(vbulletinHandler.resolve(value, { content })).toEqual([
+        {
+          uri: 'https://example.org/forum/blog_external.php?type=RSS2&bloguserid=12',
+          hint: { key: 'vbulletin:blog', label: 'Blog' },
+        },
+        {
+          uri: 'https://example.org/forum/blog_external.php?type=RSS2',
+          hint: { key: 'vbulletin:blogs', label: 'All blogs' },
+        },
+        {
+          uri: 'https://example.org/forum/external.php?type=RSS2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
+    it('should return the feed of all blogs before the site feed for the blogs page', () => {
+      const value = 'https://example.org/forum/blog.php'
+
+      expect(vbulletinHandler.resolve(value, { content: '<html></html>' })).toEqual([
+        {
+          uri: 'https://example.org/forum/blog_external.php?type=RSS2',
+          hint: { key: 'vbulletin:blogs', label: 'All blogs' },
+        },
+        {
+          uri: 'https://example.org/forum/external.php?type=RSS2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
     it('should return the vBulletin 5 site feed from the base URL', () => {
       const value = 'https://www.loganclub.ro/forum/'
 
@@ -330,6 +370,17 @@ describe('vbulletinHandler', () => {
       const content = `${apolytonHtml}<script>var pageData = { "channelid": "1" };</script>`
 
       expect(vbulletinHandler.resolve(value, { content })).toEqual([
+        {
+          uri: 'https://apolyton.net/external?type=rss2',
+          hint: { key: 'vbulletin:site', label: 'Site' },
+        },
+      ])
+    })
+
+    it('should not return the blog feeds on a vBulletin 5 page with a blog URL', () => {
+      const value = 'https://apolyton.net/blog.php?u=12'
+
+      expect(vbulletinHandler.resolve(value, { content: apolytonHtml })).toEqual([
         {
           uri: 'https://apolyton.net/external?type=rss2',
           hint: { key: 'vbulletin:site', label: 'Site' },
