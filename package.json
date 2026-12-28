@@ -83,7 +83,7 @@
     "feedsmith": "^3.1.0",
     "kvalita": "^1.54.1",
     "ogier": "^1.8.2",
-    "trousse": "^5.3.1",
+    "trousse": "^5.3.2",
     "tsdown": "^0.23.11",
     "vitepress": "^2.0.0-alpha.21"
   }
