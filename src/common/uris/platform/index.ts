@@ -1,4 +1,4 @@
-import { type ComposedUrlHooks, isPresent, normalizeUrl, parseMatchedUrl, stripWww } from 'trousse'
+import { type ComposedUrlHooks, getHostname, isPresent, normalizeUrl, stripWww } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
 import { reportError, samePageOptions } from '../../discover/utils.js'
 import type {
@@ -19,6 +19,19 @@ import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
 // The page URL as given, and as matchUrlFn gives it, which only recognizes the page.
 type PlatformPage = Omit<DiscoverInputObject, 'status'> & { matchedUrl: string }
+
+const isOnOneHost = (firstUrl: string, secondUrl: string): boolean => {
+  const firstHost = getHostname(firstUrl)
+  const secondHost = getHostname(secondUrl)
+
+  return !!firstHost && !!secondHost && stripWww(firstHost) === stripWww(secondHost)
+}
+
+// A link wrapper answers with a page of its own. A handler that matched the url behind it would
+// build that platform's feeds on the wrapper's host, so the page is matched as given.
+const getPageMatchUrl = (url: string, matchedUrl: string): string => {
+  return isOnOneHost(url, matchedUrl) ? matchedUrl : url
+}
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   try {
@@ -83,7 +96,7 @@ export const readPlatformUris = async (
 
   const fetchedPage: PlatformPage = {
     url: baseUrl,
-    matchedUrl: matchedFetchedUrl,
+    matchedUrl: getPageMatchUrl(baseUrl, matchedFetchedUrl),
     content,
     headers,
   }
@@ -94,20 +107,16 @@ export const readPlatformUris = async (
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl) {
     const matchedRequestedUrl = hooks.unrepaired.matchUrl(requestedUrl)
-    const normalizedRequested = normalizeUrl(matchedRequestedUrl, samePageOptions)
-    const normalizedFetched = normalizeUrl(matchedFetchedUrl, samePageOptions)
-    const requestedHost = parseMatchedUrl(matchedRequestedUrl)?.hostname
-    const fetchedHost = parseMatchedUrl(matchedFetchedUrl)?.hostname
+    const isSamePage =
+      normalizeUrl(requestedUrl, samePageOptions) === normalizeUrl(baseUrl, samePageOptions)
 
     // A site that moved to another host still answers its old feed URLs with entries that
     // stopped the day it moved.
-    if (
-      normalizedRequested !== normalizedFetched &&
-      requestedHost &&
-      fetchedHost &&
-      stripWww(requestedHost) === stripWww(fetchedHost)
-    ) {
-      candidatePages.push({ url: requestedUrl, matchedUrl: matchedRequestedUrl })
+    if (!isSamePage && isOnOneHost(matchedRequestedUrl, matchedFetchedUrl)) {
+      candidatePages.push({
+        url: requestedUrl,
+        matchedUrl: getPageMatchUrl(requestedUrl, matchedRequestedUrl),
+      })
     }
   }
 
@@ -132,8 +141,8 @@ export const readPlatformUris = async (
 
         // A handler that takes the fetched URL alone and refuses it with its content has read the
         // page and declined it, the sign-up page of an unregistered blog for example.
-        if (page !== fetchedPage && handler.match(matchedFetchedUrl)) {
-          const hasDeclined = !handler.match(matchedFetchedUrl, {
+        if (page !== fetchedPage && handler.match(fetchedPage.matchedUrl)) {
+          const hasDeclined = !handler.match(fetchedPage.matchedUrl, {
             content,
             headers,
             resolveUrlFn: resolveUrl,

@@ -370,6 +370,40 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
+  it('should match a link wrapper page by its own URL', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).hostname === 'example.com',
+      resolve: (url) => [{ uri: new URL('/feed', url).href }],
+    }
+    const options = {
+      baseUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Fblog',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
+  })
+
+  it('should try the requested URL when the page it ended on names it in its own URL', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).pathname.startsWith('/@'),
+      resolve: (url) => {
+        const { pathname } = new URL(url)
+
+        return pathname.startsWith('/@') ? [{ uri: `${url}/feed` }] : []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/sign-in?redirectUrl=https%3A%2F%2Fexample.com%2F%40alice',
+      requestedUrl: 'https://example.com/@alice',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('redirectUrl') ?? url,
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://example.com/@alice/feed' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
   it('should read page links against the fetched URL, not the one matchUrlFn gives', async () => {
     const handler: PlatformHandler = {
       match: () => true,
