@@ -179,6 +179,27 @@ This will test:
 - `https://feeds.example.com/feed`
 - (and the same for `/rss.xml`)
 
+### Only When Nothing Was Found
+
+Set `onlyIfNoneFound` to try the guesses only when no earlier method found a valid feed:
+
+```typescript
+const feeds = await discoverFeeds(url, {
+  methods: {
+    platform: true,
+    html: true,
+    headers: true,
+    guess: {
+      onlyIfNoneFound: true,
+    },
+  },
+})
+```
+
+The earlier methods still return every feed they find, unlike with `stopOnFirstMethod`, which stops after the first method that finds one.
+
+These guesses don't count toward `maxUris`, so a page with many links still gets them. At most 50 are tried. The `total` that `onProgress` reports includes them once they start.
+
 ## Utility Functions
 
 ### getWwwCounterpart
@@ -263,6 +284,8 @@ const feeds = await discoverFeeds(url, {
   methods: ['html', 'headers', 'guess'],
 })
 ```
+
+To skip it when the other methods found a feed, use [`onlyIfNoneFound`](#only-when-nothing-was-found).
 
 Since it generates many URLs to test, it's slower than HTML and Headers methods. Use it when:
 
