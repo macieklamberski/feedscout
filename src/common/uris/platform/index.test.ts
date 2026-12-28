@@ -423,6 +423,22 @@ describe('discoverUrisFromPlatform', () => {
     expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
   })
 
+  it('should try a requested URL whose host matchUrlFn maps to another one', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).pathname.startsWith('/@'),
+      resolve: (url) => [{ uri: `${url}/feed` }],
+    }
+    const options = {
+      baseUrl: 'https://m.example.com/sign-in',
+      requestedUrl: 'https://m.example.com/@alice',
+      handlers: [handler],
+      matchUrlFn: (url: string) => url.replace('//m.', '//www.'),
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://m.example.com/@alice/feed' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
   it('should read a page once when it was requested under another spelling of its URL', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {

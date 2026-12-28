@@ -112,13 +112,18 @@ export const readPlatformUris = async (
       normalizeUrl(requestedUrl, samePageOptions) === normalizedFetched ||
       normalizeUrl(matchedRequestedUrl, samePageOptions) === normalizedFetched
 
-    // A requested link wrapper led to the fetched page, and its own site holds none of its feeds.
-    const isWrapper = !isOnOneHost(requestedUrl, matchedRequestedUrl)
+    // A requested link wrapper led to a page on another host, and its own site holds none of the
+    // page's feeds.
+    const isLeftWrapper =
+      !isOnOneHost(requestedUrl, matchedRequestedUrl) && !isOnOneHost(requestedUrl, baseUrl)
 
     // A site that moved to another host still answers its old feed URLs with entries that
     // stopped the day it moved.
-    if (!isFetchedPage && !isWrapper && isOnOneHost(matchedRequestedUrl, matchedFetchedUrl)) {
-      candidatePages.push({ url: requestedUrl, matchedUrl: matchedRequestedUrl })
+    if (!isFetchedPage && !isLeftWrapper && isOnOneHost(matchedRequestedUrl, matchedFetchedUrl)) {
+      candidatePages.push({
+        url: requestedUrl,
+        matchedUrl: getPageMatchUrl(requestedUrl, matchedRequestedUrl),
+      })
     }
   }
 
