@@ -3164,8 +3164,10 @@ Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop, and the news
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{shop}.ocnk.net` | Products (RSS 1.0) |
-| `{homepage}.ocnk.me`, `{homepage}.salon.tm` or `{homepage}.style.tm` | Posts · news · diary (RSS) |
+| `{homepage}.ocnk.me`, `{homepage}.salon.tm` or `{homepage}.style.tm` | Posts · news · diary<sup>†</sup> (RSS) |
 | `{host}` | Products (RSS 1.0) |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Blogia
 

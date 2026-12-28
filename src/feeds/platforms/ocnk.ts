@@ -11,8 +11,8 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: posts, products.
-// Handler needed for: diary, news.
+// Generic finds: news, posts, products.
+// Handler needed for: diary.
 
 const feeds = withHintLabels(ocnk.feeds)
 
