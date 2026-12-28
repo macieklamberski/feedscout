@@ -67,7 +67,7 @@ Discovers Atom feeds for channels and playlists. Generates ten feed variants for
 | `youtube.com/live/{id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>?</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup>* |
 | `youtube.com/embed/live_stream?channel={id}` | All uploads<sup>†</sup> · videos<sup>†</sup> · shorts<sup>†</sup> · live streams<sup>†</sup> · popular videos<sup>†</sup> · popular shorts<sup>†</sup> · popular live streams<sup>†</sup> · member videos<sup>†</sup> · member shorts<sup>?</sup> · member live streams<sup>?</sup> |
 | `youtube.com/embed?listType=user_uploads&list={name}` | All uploads<sup>†</sup> |
-| `youtube.com/playlist?list={id}`, `youtube.com/watch?v={id}&list={id}` or `youtube.com/embed/videoseries?list={id}` | Playlist<sup>†</sup>, or for a channel's uploads list the channel feed of its prefix: all uploads<sup>†</sup> for `UU{id}`, videos<sup>†</sup> for `UULF{id}` and so on |
+| `youtube.com/playlist?list={id}`, `youtube.com/watch?v={id}&list={id}` or `youtube.com/embed/videoseries?list={id}` | Playlist<sup>†</sup>, or for a channel's uploads list the channel feed of its prefix: all uploads<sup>†</sup> for `UU{id}`, videos<sup>†</sup> for `UULF{id}` and so on. A video, handle or channel page with a list then offers its own feeds too* |
 
 \* *Requires HTML content to extract channel ID.*
 

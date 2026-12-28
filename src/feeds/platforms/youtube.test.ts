@@ -76,9 +76,13 @@ describe('getYoutubePage', () => {
     expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
   })
 
-  it('should leave out the content channel ID for a video in a playlist', () => {
+  it('should return the uploader and the playlist for a video in a playlist', () => {
     const value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1234567890'
-    const expected: YoutubePage = { kind: 'watch', playlistId: 'PL1234567890' }
+    const expected: YoutubePage = {
+      kind: 'watch',
+      channelId: 'UC1234567890',
+      playlistId: 'PL1234567890',
+    }
 
     expect(getYoutubePage(value, channelIdHtml)).toEqual(expected)
   })
@@ -300,18 +304,71 @@ describe('youtubeHandler', () => {
       expect(youtubeHandler.resolve(value)).toEqual(expected)
     })
 
-    it('should return only playlist feed for watch page with list param', () => {
-      const value = 'https://youtube.com/watch?v=abc123&list=PL1234567890'
-      const expected = [
-        {
-          uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL1234567890',
-          hint: { key: 'youtube:playlist', label: 'Playlist' },
-        },
-      ]
+    const expectedPlaylistFeed = {
+      uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=PL1234567890',
+      hint: { key: 'youtube:playlist', label: 'Playlist' },
+    }
 
-      expect(youtubeHandler.resolve(value, { content: '{"channelId":"UC1234567890"}' })).toEqual(
-        expected,
-      )
+    const pagesWithPlaylist = [
+      'https://youtube.com/watch?v=abc123&list=PL1234567890',
+      'https://youtu.be/abc123?list=PL1234567890',
+      'https://youtube.com/shorts/abc123?list=PL1234567890',
+      'https://youtube.com/@carol?list=PL1234567890',
+      'https://youtube.com/channel/UC1234567890?list=PL1234567890',
+    ]
+
+    it.each(pagesWithPlaylist)(
+      'should return the playlist feed before the channel feeds for %s',
+      (value) => {
+        const content = '{"channelId":"UC1234567890"}'
+        const expected = [expectedPlaylistFeed, ...expectedChannelFeeds]
+
+        expect(youtubeHandler.resolve(value, { content })).toEqual(expected)
+      },
+    )
+
+    it('should return only the playlist feed for a video whose page names no channel', () => {
+      const value = 'https://youtube.com/watch?v=abc123&list=PL1234567890'
+      const expected = [expectedPlaylistFeed]
+
+      expect(youtubeHandler.resolve(value, { content: '<html></html>' })).toEqual(expected)
+    })
+
+    it('should return only the playlist feed for a playlist page that carries a channel ID', () => {
+      const value = 'https://youtube.com/playlist?list=PL1234567890'
+      const content = '{"channelId":"UC1234567890"}'
+      const expected = [expectedPlaylistFeed]
+
+      expect(youtubeHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should keep both spellings of the channel feed for its uploads list', () => {
+      const value = 'https://youtube.com/watch?v=abc123&list=UUaBcDeFgHiJkLmNoPqRsTuV'
+      const content = '{"channelId":"UCaBcDeFgHiJkLmNoPqRsTuV"}'
+      const expected: DiscoverUriEntry = {
+        uri: [
+          'https://www.youtube.com/feeds/videos.xml?channel_id=UCaBcDeFgHiJkLmNoPqRsTuV',
+          'https://www.youtube.com/feeds/videos.xml?playlist_id=UUaBcDeFgHiJkLmNoPqRsTuV',
+        ],
+        hint: { key: 'youtube:all', label: 'All uploads' },
+      }
+      const entries = youtubeHandler.resolve(value, { content })
+
+      expect(entries).toHaveLength(10)
+      expect(entries).toHaveProperty([0], expected)
+    })
+
+    it('should move the feed of a channel list first and return it once', () => {
+      const value = 'https://youtube.com/watch?v=abc123&list=UUSHaBcDeFgHiJkLmNoPqRsTuV'
+      const content = '{"channelId":"UCaBcDeFgHiJkLmNoPqRsTuV"}'
+      const expected: DiscoverUriEntry = {
+        uri: 'https://www.youtube.com/feeds/videos.xml?playlist_id=UUSHaBcDeFgHiJkLmNoPqRsTuV',
+        hint: { key: 'youtube:shorts', label: 'Shorts' },
+      }
+      const entries = youtubeHandler.resolve(value, { content })
+
+      expect(entries).toHaveLength(10)
+      expect(entries).toHaveProperty([0], expected)
     })
 
     it('should extract channel ID from @handle page content', () => {
