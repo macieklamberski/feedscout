@@ -294,7 +294,7 @@ Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, bran
 
 ### GitLab
 
-Discovers Atom feeds for GitLab users and repositories. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
+Discovers Atom feeds for GitLab users, repositories and topics. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -302,6 +302,7 @@ Discovers Atom feeds for GitLab users and repositories. Self-hosted instances ar
 | `gitlab.com/{project}` | Releases<sup>†</sup> · tags<sup>†</sup> · issues<sup>†</sup> · merge requests<sup>†</sup> · activity |
 | `gitlab.com/{project}/-/commits/{branch}` | Branch commits, plus the feeds above |
 | `gitlab.com/{project}/-/tree/{branch}` | Branch commits, plus the feeds above |
+| `gitlab.com/explore/projects/topics/{topic}` | Topic |
 
 <sup>†</sup> *Found only by the Platform method.*
 

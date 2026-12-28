@@ -45,6 +45,7 @@
     "reddit:wiki": "Wiki",
     "reddit:subreddits": "Subreddits",
     "gitlab:activity": "Activity",
+    "gitlab:topic": "Topic",
     "gitlab:releases": "Releases",
     "gitlab:tags": "Tags",
     "gitlab:issues": "Issues",
