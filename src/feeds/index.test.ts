@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { normalizeUrl, trimUrlValues } from 'trousse'
 import type {
   DiscoverExtractFn,
+  DiscoverMethod,
   DiscoverResult,
   FetchFn,
   FetchFnOptions,
@@ -1062,5 +1063,148 @@ describe('defaultPlatformOptions', () => {
     )
 
     expect(hasYoutubeHandler).toBe(true)
+  })
+})
+
+describe('discoverFeeds with the microformats method', () => {
+  const page = `<div class="h-feed"><h1 class="p-name">Example Blog</h1><article class="h-entry">Post</article></div>`
+  const pageResult: DiscoverResult<FeedResult> = {
+    url: 'https://example.com/blog',
+    isValid: true,
+    method: 'microformats',
+    format: 'h-feed',
+    title: 'Example Blog',
+    siteUrl: 'https://example.com/blog',
+  }
+
+  it('should return the page with no request besides the page itself', async () => {
+    const requests: Array<string> = []
+    const mockFetch = createMockFetch({ 'https://example.com/blog': page })
+    const value = await discoverFeeds('https://example.com/blog', {
+      methods: ['microformats'],
+      fetchFn: (url, options) => {
+        requests.push(url)
+
+        return mockFetch(url, options)
+      },
+    })
+
+    expect(value).toEqual([pageResult])
+    expect(requests).toEqual(['https://example.com/blog'])
+  })
+
+  it('should leave the page out by default', async () => {
+    const value = await discoverFeeds('https://example.com/blog', {
+      fetchFn: createMockFetch({ 'https://example.com/blog': page }),
+    })
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should return a feed the page links before the page', async () => {
+    const value = await discoverFeeds(
+      {
+        url: 'https://example.com/blog',
+        content: `<link rel="alternate" type="application/rss+xml" href="/rss.xml">${page}`,
+      },
+      {
+        methods: ['microformats', 'html'],
+        fetchFn: createMockFetch({
+          'https://example.com/rss.xml':
+            '<rss version="2.0"><channel><title>RSS</title></channel></rss>',
+        }),
+      },
+    )
+    const expected: Array<DiscoverResult<FeedResult>> = [
+      {
+        url: 'https://example.com/rss.xml',
+        isValid: true,
+        method: 'html',
+        format: 'rss',
+        title: 'RSS',
+      },
+      pageResult,
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should return the page when maxUris is already used up', async () => {
+    const value = await discoverFeeds(
+      { url: 'https://example.com/blog', content: page },
+      {
+        methods: { guess: { uris: ['/feed'] }, microformats: true },
+        fetchFn: createMockFetch({}),
+        maxUris: 1,
+      },
+    )
+
+    expect(value).toEqual([pageResult])
+  })
+
+  it('should return a page saved to a file', async () => {
+    const value = await discoverFeeds(
+      { url: 'file:///blog.html', content: page },
+      { methods: ['microformats'], fetchFn: createMockFetch({}) },
+    )
+    const expected: Array<DiscoverResult<FeedResult>> = [
+      { ...pageResult, url: 'file:///blog.html', siteUrl: 'file:///blog.html' },
+    ]
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should pass the method to a custom extractFn', async () => {
+    const methods: Array<DiscoverMethod | undefined> = []
+    const extractFn: DiscoverExtractFn<FeedResult> = ({ url, method }) => {
+      methods.push(method)
+
+      return { url, isValid: false }
+    }
+
+    await discoverFeeds(
+      { url: 'https://example.com/blog', content: page },
+      { methods: ['microformats'], fetchFn: createMockFetch({}), extractFn },
+    )
+
+    expect(methods).toEqual([undefined, 'microformats'])
+  })
+
+  it('should not return an error page', async () => {
+    const value = await discoverFeeds(
+      { url: 'https://example.com/blog', content: page, status: 404 },
+      { methods: ['microformats'], fetchFn: createMockFetch({}) },
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should not return a page whose url the resolveUrlFn refuses', async () => {
+    const value = await discoverFeeds(
+      { url: 'https://example.com/blog', content: page },
+      { methods: ['microformats'], fetchFn: createMockFetch({}), resolveUrlFn: () => undefined },
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should not return a page without microformats', async () => {
+    const value = await discoverFeeds(
+      { url: 'https://example.com/blog', content: '<html></html>' },
+      { methods: ['microformats'], fetchFn: createMockFetch({}) },
+    )
+
+    expect(value).toHaveLength(0)
+  })
+
+  it('should return an empty array when the page cannot be fetched', async () => {
+    const value = await discoverFeeds('https://example.com/blog', {
+      methods: ['microformats'],
+      fetchFn: () => {
+        throw new Error('Network error')
+      },
+    })
+
+    expect(value).toHaveLength(0)
   })
 })
