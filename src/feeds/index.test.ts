@@ -532,6 +532,85 @@ describe('discoverFeeds', () => {
     expect(result).toEqual(expected)
   })
 
+  describe('input that is an empty feed', () => {
+    const emptyFeed = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss xmlns:activity="http://activitystrea.ms/spec/1.0/" version="2.0">
+        <channel>
+          <title/>
+          <link/>
+          <description/>
+        </channel>
+      </rss>
+    `
+    const otherFeed = `
+      <rss version="2.0">
+        <channel>
+          <title>Other blog</title>
+        </channel>
+      </rss>
+    `
+
+    it('should return no guess for a Naver address that answers with an empty feed', async () => {
+      const value = 'https://blog.rss.naver.com/blogRssForDomain.nhn?domainUrl=http://example.com'
+      const fetchFn = createMockFetch({
+        [value]: emptyFeed,
+        'https://blog.rss.naver.com/index.xml': otherFeed,
+      })
+
+      expect(await discoverFeeds(value, { fetchFn })).toHaveLength(0)
+    })
+
+    it('should return the guesses for an address that answers 404 with an empty feed', async () => {
+      const value = {
+        url: 'https://example.com/category/news/feed/',
+        content: emptyFeed,
+        headers: new Headers(),
+        status: 404,
+      }
+      const fetchFn = createMockFetch({ 'https://example.com/feed': otherFeed })
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Other blog',
+        },
+      ]
+
+      expect(await discoverFeeds(value, { fetchFn })).toEqual(expected)
+    })
+
+    it('should return the guesses for the site page a custom resolveSiteUrlFn names', async () => {
+      const value = {
+        url: 'https://feeds.example.com/alice',
+        content: emptyFeed,
+        headers: new Headers(),
+      }
+      const fetchFn = createMockFetch({
+        'https://example.com/': '<html></html>',
+        'https://example.com/feed': otherFeed,
+      })
+      const expected: Array<DiscoverResult<FeedResult>> = [
+        {
+          url: 'https://example.com/feed',
+          isValid: true,
+          method: 'guess',
+          format: 'rss',
+          title: 'Other blog',
+        },
+      ]
+
+      const feeds = await discoverFeeds(value, {
+        fetchFn,
+        resolveSiteUrlFn: () => 'https://example.com/',
+      })
+
+      expect(feeds).toEqual(expected)
+    })
+  })
+
   it('should use custom extractFn when provided', async () => {
     const mockFetch = createMockFetch({
       'https://example.com/feed': '<data>opaque payload</data>',

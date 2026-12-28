@@ -1,14 +1,32 @@
 import { parseFeed } from 'feedsmith'
 import { composeUrlHooks } from 'trousse'
 import { attempt, getFeedSiteUrl, resolveFeedBaseUrl } from '../common/discover/utils.js'
-import type { DiscoverExtractFn, RepairUrlFn, ResolveUrlFn } from '../common/types.js'
+import type {
+  DiscoverExtractFn,
+  DiscoverInputObject,
+  RepairUrlFn,
+  ResolveUrlFn,
+} from '../common/types.js'
 import { isSuccessfulStatus } from '../common/utils.js'
 import type { FeedResult } from './types.js'
+
+const feedRootRegex = /^\s*(?:<[?!][^>]*>\s*)*<(?:\w+:)?(?:rss|feed)[\s>]/i
+const elementTextRegex = />\s*[^<\s]|<!\[CDATA\[\s*[^\]\s]/i
 
 const parseFeedQuietly = (content: string) => {
   try {
     return parseFeed(content)
   } catch {}
+}
+
+// A server that has no feed for an address can still answer 200 with a feed whose elements are all
+// empty.
+export const isEmptyFeed = ({ content, status }: DiscoverInputObject): boolean => {
+  if (!content || !isSuccessfulStatus(status) || !feedRootRegex.test(content)) {
+    return false
+  }
+
+  return !elementTextRegex.test(content)
 }
 
 // The extractor resolves a feed's site link through the caller's url hooks.

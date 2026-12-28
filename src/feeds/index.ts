@@ -12,7 +12,7 @@ import {
   defaultHtmlOptions,
   defaultPlatformOptions,
 } from './defaults.js'
-import { createExtractFn } from './extractors.js'
+import { createExtractFn, isEmptyFeed } from './extractors.js'
 import type { FeedResult } from './types.js'
 
 const acceptHeader = createAcceptHeader([...feedMimeTypes, ...genericFeedMimeTypes])
@@ -31,6 +31,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       methods: options.methods ?? ['platform', 'html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
+      isEmptyInputFn: isEmptyFeed,
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,
     },
