@@ -47,6 +47,9 @@ const getDedupeKey = (matchedUri: string): string => {
   return normalizeUrl(matchedUri, { sortQueryParams: true })
 }
 
+// Fallback guesses are tried after `maxUris` may be spent, so they are limited on their own.
+const maxFallbackGuesses = 50
+
 const runDiscover = async <TValid>(
   input: DiscoverInput,
   options: DiscoverOptionsInternal<TValid>,
@@ -221,6 +224,7 @@ const runDiscover = async <TValid>(
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks
     entries: Array<DiscoverUriEntry>
+    isFallback: boolean
   }> = []
   let remaining = safeMaxUris
 
@@ -234,9 +238,15 @@ const runDiscover = async <TValid>(
     }
 
     const methodHooks = composeMethodHooks(options, methodConfig.options)
+    const isFallback = method === 'guess' && !!methodsConfig.guess?.options.onlyIfNoneFound
+
+    // Guess is the last method, so no other one draws on this limit.
+    if (isFallback) {
+      remaining = maxFallbackGuesses
+    }
 
     if (remaining <= 0) {
-      methodGroups.push({ method, methodHooks, entries: [] })
+      methodGroups.push({ method, methodHooks, entries: [], isFallback })
       continue
     }
 
@@ -285,12 +295,23 @@ const runDiscover = async <TValid>(
     })
 
     const capped = unique.slice(0, remaining)
+
+    // A candidate past the limit is never fetched, so a fallback guess may still offer its URL.
+    for (const entry of unique.slice(remaining)) {
+      for (const uri of coerceArray(entry.uri)) {
+        seen.delete(readDedupeKey(uri))
+      }
+    }
+
     remaining -= capped.length
-    methodGroups.push({ method, methodHooks, entries: capped })
+    methodGroups.push({ method, methodHooks, entries: capped, isFallback })
   }
 
   // Step 5: Validate discovered URIs.
-  const total = methodGroups.reduce((sum, group) => sum + group.entries.length, 0)
+  // Fallback guesses may never run, so they join the total once they start.
+  let total = methodGroups.reduce((sum, group) => {
+    return group.isFallback ? sum : sum + group.entries.length
+  }, 0)
   const recorded: Array<{
     entryIndex: number
     key: string
@@ -376,9 +397,13 @@ const runDiscover = async <TValid>(
 
   let entryOffset = 0
 
-  for (const { method, methodHooks, entries } of methodGroups) {
-    if (stopOnFirstResult && found > 0) {
+  for (const { method, methodHooks, entries, isFallback } of methodGroups) {
+    if ((stopOnFirstResult || isFallback) && found > 0) {
       break
+    }
+
+    if (isFallback) {
+      total += entries.length
     }
 
     const foundBefore = found
