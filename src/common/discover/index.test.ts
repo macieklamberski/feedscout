@@ -1704,6 +1704,38 @@ describe('discoverFeeds', () => {
       expect(fetchedUrls).toEqual([linkedUrl, guessUrl])
     })
 
+    it('should try a guess that a page link past maxUris also names', async () => {
+      const fetchedUrls: Array<string> = []
+      const twoLinks =
+        '<html><body><a href="/linked.xml">RSS</a><a href="/feed">Feed</a></body></html>'
+      const expected = [linkedUrl, 'https://example.com/feed']
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: twoLinks },
+        {
+          methods: { html: true, guess: { uris: ['/feed'], onlyIfNotFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+          maxUris: 1,
+        },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should not try a guess a second time when a page link already named it', async () => {
+      const fetchedUrls: Array<string> = []
+
+      await discoverFeeds(
+        { url: 'https://example.com', content },
+        {
+          methods: { html: true, guess: { uris: ['/linked.xml'], onlyIfNotFound: true } },
+          fetchFn: createCountingFetch([], fetchedUrls),
+        },
+      )
+
+      expect(fetchedUrls).toEqual([linkedUrl])
+    })
+
     it('should try at most 50 guesses when maxUris is Infinity', async () => {
       const fetchedUrls: Array<string> = []
       const uris = Array.from({ length: 60 }, (_, index) => `/feed-${index}`)

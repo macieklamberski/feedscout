@@ -295,6 +295,14 @@ const runDiscover = async <TValid>(
     })
 
     const capped = unique.slice(0, remaining)
+
+    // A candidate past the limit is never fetched, so a fallback guess may still offer its URL.
+    for (const entry of unique.slice(remaining)) {
+      for (const uri of coerceArray(entry.uri)) {
+        seen.delete(readDedupeKey(uri))
+      }
+    }
+
     remaining -= capped.length
     methodGroups.push({ method, methodHooks, entries: capped, isFallback })
   }
