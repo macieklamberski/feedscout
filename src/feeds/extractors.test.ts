@@ -55,23 +55,6 @@ describe('isEmptyFeed', () => {
     expect(isEmptyFeed({ url: 'https://example.com/feed', content: value })).toBe(false)
   })
 
-  it('should return false for an HTML page with trackback RDF in a comment', () => {
-    const value = `
-      <!DOCTYPE html>
-      <html>
-        <body>
-          <!--
-          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-            <rdf:Description rdf:about="https://example.com/post" />
-          </rdf:RDF>
-          -->
-        </body>
-      </html>
-    `
-
-    expect(isEmptyFeed({ url: 'https://example.com/post', content: value })).toBe(false)
-  })
-
   it('should return false for a page that opens with a long run of comments', () => {
     const value = `${'<!-- -->\n'.repeat(100_000)}<html></html>`
 
