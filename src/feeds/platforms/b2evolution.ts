@@ -23,7 +23,7 @@ const blogFeedHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)$/i
 const blogCommentsHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)&disp=comments$/i
 const postCommentsHrefRegex = /[?&]tempskin=_rss2&disp=comments&p=\d+$/i
 const notFoundClassRegex = /\b(?:disp_404|error_404)\b/
-const skinParamRegex = /(?<=[?&])tempskin=[^?&]*&/gi
+const skinParamRegex = /(?<=[?&])tempskin=[^&]*&/gi
 
 const feeds = withHintLabels(b2evolution.feeds)
 
@@ -84,8 +84,11 @@ const getB2evolutionPage = (
   }
 
   // A feed link up to its skin, as `…/index.php?blog=2&`, names the blog. A skin repeated in front
-  // of it is no part of that.
-  const feedUrl = `${feedPrefix.replace(skinParamRegex, '')}tempskin=_rss2`
+  // of it is no part of that. Behind the last `&` no skin can end, and each one there would be read
+  // to the end of the link.
+  const skinsEnd = feedPrefix.lastIndexOf('&') + 1
+  const blogPrefix = feedPrefix.slice(0, skinsEnd).replace(skinParamRegex, '')
+  const feedUrl = `${blogPrefix}${feedPrefix.slice(skinsEnd)}tempskin=_rss2`
   const feedValues = b2evolution.feeds.readUrl(feedUrl, { isAnyHost: true })?.values
 
   if (!feedValues) {
