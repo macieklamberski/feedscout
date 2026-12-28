@@ -38,7 +38,7 @@ const feeds = await discoverFeeds(url, {
 for (const feed of feeds) {
   if (feed.isValid) {
     // TypeScript knows these properties exist
-    console.log(feed.format)      // 'rss' | 'atom' | 'json' | 'rdf'
+    console.log(feed.format)      // 'rss' | 'atom' | 'json' | 'rdf' | 'json-ld'
     console.log(feed.title)       // string | undefined
     console.log(feed.description) // string | undefined
     console.log(feed.siteUrl)     // string | undefined
@@ -59,7 +59,7 @@ Valid feed results have these properties:
 
 ```typescript
 type FeedResult = {
-  format: 'rss' | 'atom' | 'json' | 'rdf'
+  format: 'rss' | 'atom' | 'json' | 'rdf' | 'json-ld'
   title?: string
   description?: string
   siteUrl?: string

@@ -413,5 +413,13 @@ export const normalizeMethodsConfig = (
     }
   }
 
+  if (
+    methodsObj.jsonLd &&
+    defaults.jsonLd &&
+    isAvailable(resolvedInput.content, locales.errors.jsonLdMethodRequiresContent)
+  ) {
+    methodsConfig.jsonLd = { options: {} }
+  }
+
   return methodsConfig
 }
