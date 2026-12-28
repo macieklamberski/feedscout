@@ -25,7 +25,7 @@ export type OpencartJournalPage = {
 const feeds = withHintLabels(opencartJournal.feeds)
 
 // The last path segment of a url, with its query and fragment.
-const fileTailRegex = /[^/?#]*(?:[?#].*)?$/
+const fileTailRegex = /(?<![^/?#])[^/?#]*(?:[?#][\s\S]*)?$/
 
 // Journal prints its version on the `<html>` element of every page: `data-j2v` on Journal 2,
 // `data-jv` on Journal 3. Other scripts put `data-jv` on form fields, never on `<html>`.

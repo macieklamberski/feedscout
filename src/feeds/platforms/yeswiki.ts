@@ -19,7 +19,7 @@ export type YeswikiPage = { installPath: string; formIds: Array<string> }
 
 type BazarListParams = { idtypeannonce?: string | Array<string>; externalModeActivated?: boolean }
 
-const sessionCookiePathRegex = /(?:^|,)\s*YesWiki-[^=]+=[^,]*?;\s*path=([^;,\s]+)/i
+const sessionCookiePathRegex = /(?:^|,)\s*YesWiki-[^=,]+=[^,]*?;\s*path=([^;,\s]+)/i
 const formClassRegex = /^id(\d+)$/
 const whitespaceRegex = /\s+/
 
