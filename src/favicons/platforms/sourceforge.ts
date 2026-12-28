@@ -4,15 +4,23 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 export const sourceforgeHandler: PlatformHandler = {
   match: (url) => {
-    return sourceforge.pages.readUrl(url) !== undefined
+    const page = sourceforge.pages.readUrl(url)
+
+    // A user page, under /u/, belongs to no project.
+    return page !== undefined && page.key !== 'user' && page.key !== 'user-tool'
   },
 
   resolve: (url) => {
     const page = sourceforge.pages.readUrl(url)
+
+    if (!page || page.key === 'user' || page.key === 'user-tool') {
+      return []
+    }
+
     const icon = sourceforgeIcons.buildUrl(
       'project',
-      { project: page?.values.project },
-      { rawValues: page?.rawValues },
+      { project: page.values.project },
+      { rawValues: page.rawValues },
     )
 
     if (!icon) {

@@ -24,6 +24,10 @@ describe('sourceforgeHandler', () => {
       expect(sourceforgeHandler.resolve('https://sourceforge.net/about')).toHaveLength(0)
     })
 
+    it('should return empty array for a user page', () => {
+      expect(sourceforgeHandler.resolve('https://sourceforge.net/u/boruch-baum')).toHaveLength(0)
+    })
+
     it('should keep a plus in the project as written', () => {
       const value = 'https://sourceforge.net/projects/notepad+plus'
       const expected = [{ uri: 'https://a.fsdn.com/allura/p/notepad+plus/icon' }]

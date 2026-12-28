@@ -23,13 +23,16 @@ const isGenericTool = (project: string, tool: string): boolean => {
 
 export const sourceforgeHandler: PlatformHandler = {
   match: (url) => {
-    return sourceforge.pages.readUrl(url) !== undefined
+    const page = sourceforge.pages.readUrl(url)
+
+    // A user page, under /u/, belongs to no project.
+    return page !== undefined && page.key !== 'user' && page.key !== 'user-tool'
   },
 
   resolve: (url) => {
     const page = sourceforge.pages.readUrl(url)
 
-    if (!page) {
+    if (!page || page.key === 'user' || page.key === 'user-tool') {
       return []
     }
 

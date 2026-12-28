@@ -280,6 +280,10 @@ describe('sourceforgeHandler', () => {
       expect(sourceforgeHandler.resolve(value)).toEqual(exampleFeeds)
     })
 
+    it('should return empty array for a user page', () => {
+      expect(sourceforgeHandler.resolve('https://sourceforge.net/u/boruch-baum')).toHaveLength(0)
+    })
+
     it('should return empty array for root page', () => {
       const value = 'https://sourceforge.net'
 
