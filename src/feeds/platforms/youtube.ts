@@ -1,4 +1,4 @@
-import { isPresent, isString } from 'trousse'
+import { coerceArray, isPresent, isString } from 'trousse'
 import { youtube } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
@@ -70,7 +70,25 @@ const getPlaylistEntry = (playlistId: string | undefined): DiscoverUriEntry | un
     .find((entry) => entry !== undefined)
 }
 
-const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> => {
+// A list derived from the channel is one of the channel's own feeds, and discovery drops an entry
+// that repeats a URL, so that feed moves to the front and keeps every spelling it has.
+const putPlaylistFirst = (
+  playlist: DiscoverUriEntry | undefined,
+  channelEntries: Array<DiscoverUriEntry>,
+): Array<DiscoverUriEntry> => {
+  if (!playlist) {
+    return channelEntries
+  }
+
+  const playlistUris = coerceArray(playlist.uri)
+  const ownEntry = channelEntries.find((entry) => {
+    return coerceArray(entry.uri).some((uri) => playlistUris.includes(uri))
+  })
+
+  return [ownEntry ?? playlist, ...channelEntries.filter((entry) => entry !== ownEntry)]
+}
+
+const getChannelUris = (channelId: string): Array<DiscoverUriEntry> => {
   const channel = channelId.replace(channelPrefixRegex, '')
 
   return [
@@ -85,7 +103,7 @@ const getChannelUris = (channelId: string): Array<DiscoverUriEntry | undefined> 
     ...channelPlaylistKeys.map((key) => {
       return feeds.getFeedEntry(key, { values: { channel } })
     }),
-  ]
+  ].filter(isPresent)
 }
 
 export const parseYoutubeUrl = (url: string): YoutubeUrl | undefined => {
@@ -135,7 +153,7 @@ export const getYoutubePage = (
     return
   }
 
-  if (parsed.kind === 'playlist' || parsed.playlistId) {
+  if (parsed.kind === 'playlist') {
     return parsed
   }
 
@@ -171,11 +189,7 @@ export const youtubeHandler: PlatformHandler = {
     }
 
     if (page.channelId) {
-      return [
-        ...getChannelUris(page.channelId),
-        feeds.getFeedEntry('all', { values: { user: page.username } }),
-        getPlaylistEntry(page.playlistId),
-      ].filter(isPresent)
+      return putPlaylistFirst(getPlaylistEntry(page.playlistId), getChannelUris(page.channelId))
     }
 
     return [
