@@ -21,7 +21,8 @@ export const lichessHandler: PlatformHandler = {
       return []
     }
 
-    // User blog and its posts: /@/{user}/blog and /@/{user}/blog/{slug}/{id}.
+    // A profile, the user's blog and its posts: /@/{user}, /@/{user}/blog and
+    // /@/{user}/blog/{slug}/{id}.
     if (page.key === 'blog') {
       return [feeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues })]
     }

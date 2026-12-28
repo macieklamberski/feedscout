@@ -150,7 +150,7 @@ Discovers RSS and Atom feeds for WordPress.com and Unblog blogs, with category, 
 | `{blog}.hypotheses.org` | Same as `{blog}.wordpress.com` |
 | `{blog}.hypotheses.org/{post_id}` | Post comments (RSS + Atom<sup>†</sup>), plus the feeds above |
 | `{blog}.hypotheses.org/date/{yyyy}`, `/date/{yyyy}/{mm}` or `/date/{yyyy}/{mm}/{dd}` | Date archive (RSS<sup>†</sup> + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
-| `{blog}.home.blog` | Same as `{blog}.wordpress.com` |
+| `{blog}.home.blog`, `{blog}.food.blog`, `{blog}.news.blog`, `{blog}.school.blog`, `{blog}.tech.blog` or `{blog}.video.blog` | Same as `{blog}.wordpress.com` |
 | `{blog}.wpcomstaging.com` | Same as `{blog}.wordpress.com` |
 | `{blog}.edublogs.org` | Same as `{blog}.wordpress.com` |
 
@@ -1133,6 +1133,7 @@ Discovers RSS feeds for Ghost-hosted blogs, including tag and author feeds.
 | `{blog}.ghost.io` | Blog |
 | `{blog}.ghost.io/tag/{slug}` | Tag · blog |
 | `{blog}.ghost.io/author/{slug}` | Author · blog |
+| `{blog}.digitalpress.blog` | Same as `{blog}.ghost.io` |
 
 ### Hearthis.at
 
@@ -1222,7 +1223,7 @@ Discovers RSS feeds for Libsyn-hosted podcasts.
 
 ### Livedoor Blog
 
-Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, `*.ldblog.jp`, and `*.livedoor.biz`, including category feeds.
+Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `blog.livedoor.jp` and its other blog domains, including category feeds.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -1234,6 +1235,9 @@ Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, 
 | `{blog}.ldblog.jp/archives/cat_{N}.html` | Category (RDF) · posts |
 | `{blog}.livedoor.biz` | Posts (RDF + Atom) |
 | `{blog}.livedoor.biz/archives/cat_{N}.html` | Category (RDF) · posts |
+| `blog.livedoor.jp/{blog}` | Posts (RDF + Atom) |
+| `blog.livedoor.jp/{blog}/archives/cat_{N}.html` | Category (RDF) · posts |
+| `{blog}.bloggeek.jp`, `{blog}.blogto.jp`, `{blog}.golog.jp`, `{blog}.officeblog.jp`, `{blog}.officialblog.jp`, `{blog}.weblog.to` or `{blog}.youblog.jp` | Same as `{blog}.blog.jp` |
 
 ### LiveJournal
 
@@ -1481,6 +1485,7 @@ Discovers RSS 2.0 and RDF feeds for Seesaa Blog on `*.seesaa.net` and its other 
 | `{blog}.sokuho.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 | `{blog}.stablo.jp` | Posts (RSS 2.0<sup>†</sup> + RDF) · podcast<sup>?</sup> |
 | `{blog}.xblog.jp` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
+| `{blog}.gurume.net`, `{blog}.ryokou.me` or `{blog}.yarikomi.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
