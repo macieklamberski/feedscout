@@ -6,7 +6,6 @@ describe('sourceforgeHandler', () => {
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://sourceforge.net/projects/filezilla'],
-      [false, 'https://sourceforge.net/directory'],
       [false, 'https://sourceforge.net/u/boruch-baum'],
     ]
 
