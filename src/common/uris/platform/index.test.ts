@@ -341,7 +341,7 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should pass handlers the page URL as a custom matchUrlFn gives it', async () => {
+  it('should match a page by the URL a custom matchUrlFn gives and resolve it as given', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -364,7 +364,7 @@ describe('discoverUrisFromPlatform', () => {
     await discoverUrisFromPlatform(undefined, undefined, options)
     const expected = [
       'match:https://example.com/r/programming/hot',
-      'resolve:https://example.com/r/programming/hot',
+      'resolve:https://example.com/r//programming///hot',
     ]
 
     expect(receivedUrls).toEqual(expected)

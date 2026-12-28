@@ -17,9 +17,8 @@ import {
 } from '../../utils.js'
 import type { PlatformHandler, PlatformMethodOptions } from './types.js'
 
-// The page URL as matchUrlFn gives it, and the URL it was fetched under, which its links resolve
-// against since match output only recognizes.
-type PlatformPage = Omit<DiscoverInputObject, 'status'> & { linkBaseUrl: string }
+// The page URL as given, and as matchUrlFn gives it, which only recognizes the page.
+type PlatformPage = Omit<DiscoverInputObject, 'status'> & { matchedUrl: string }
 
 const matchesUrlAlone = (handler: PlatformHandler, url: string): boolean => {
   try {
@@ -73,27 +72,32 @@ export const readPlatformUris = async (
     : hooks.resolveTypedUrl(options.requestedUrl)
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
-  const fetchedPageUrl = hooks.unrepaired.matchUrl(baseUrl)
+  const matchedFetchedUrl = hooks.unrepaired.matchUrl(baseUrl)
 
   // A URL that is one of a handler's feeds is that feed, and no page parser reads it.
-  const ownFeedHint = getFeedHint(handlers, fetchedPageUrl)
+  const ownFeedHint = getFeedHint(handlers, matchedFetchedUrl)
 
   if (ownFeedHint) {
     return [{ uri: baseUrl, hint: ownFeedHint }]
   }
 
-  const fetchedPage: PlatformPage = { url: fetchedPageUrl, linkBaseUrl: baseUrl, content, headers }
+  const fetchedPage: PlatformPage = {
+    url: baseUrl,
+    matchedUrl: matchedFetchedUrl,
+    content,
+    headers,
+  }
   const candidatePages = [fetchedPage]
-  let refsUrl: string = fetchedPageUrl
+  let refsUrl: string = baseUrl
 
   // A page that redirects, to a sign-in page for example, is fetched under another URL. The
   // content and headers belong to that URL, so the requested one is tried without them.
   if (requestedUrl) {
-    const requestedPageUrl = hooks.unrepaired.matchUrl(requestedUrl)
-    const normalizedRequested = normalizeUrl(requestedPageUrl, samePageOptions)
-    const normalizedFetched = normalizeUrl(fetchedPageUrl, samePageOptions)
-    const requestedHost = parseMatchedUrl(requestedPageUrl)?.hostname
-    const fetchedHost = parseMatchedUrl(fetchedPageUrl)?.hostname
+    const matchedRequestedUrl = hooks.unrepaired.matchUrl(requestedUrl)
+    const normalizedRequested = normalizeUrl(matchedRequestedUrl, samePageOptions)
+    const normalizedFetched = normalizeUrl(matchedFetchedUrl, samePageOptions)
+    const requestedHost = parseMatchedUrl(matchedRequestedUrl)?.hostname
+    const fetchedHost = parseMatchedUrl(matchedFetchedUrl)?.hostname
 
     // A site that moved to another host still answers its old feed URLs with entries that
     // stopped the day it moved.
@@ -103,21 +107,16 @@ export const readPlatformUris = async (
       fetchedHost &&
       stripWww(requestedHost) === stripWww(fetchedHost)
     ) {
-      candidatePages.push({ url: requestedPageUrl, linkBaseUrl: requestedUrl })
+      candidatePages.push({ url: requestedUrl, matchedUrl: matchedRequestedUrl })
     }
   }
 
   for (const page of candidatePages) {
     // Without content and headers every match is on the URL alone, and the order already holds.
     const hasMarkers = page.content !== undefined || page.headers !== undefined
-    const pageHandlers = hasMarkers ? orderHandlers(handlers, page.url) : handlers
+    const pageHandlers = hasMarkers ? orderHandlers(handlers, page.matchedUrl) : handlers
 
-    const readLink = createPageReadLink(
-      page.linkBaseUrl,
-      page.content,
-      resolveUrl,
-      unrepaired.resolveUrl,
-    )
+    const readLink = createPageReadLink(page.url, page.content, resolveUrl, unrepaired.resolveUrl)
     const pageContext = {
       content: page.content,
       headers: page.headers,
@@ -127,14 +126,14 @@ export const readPlatformUris = async (
 
     for (const handler of pageHandlers) {
       try {
-        if (!handler.match(page.url, pageContext)) {
+        if (!handler.match(page.matchedUrl, pageContext)) {
           continue
         }
 
         // A handler that takes the fetched URL alone and refuses it with its content has read the
         // page and declined it, the sign-up page of an unregistered blog for example.
-        if (page !== fetchedPage && handler.match(fetchedPageUrl)) {
-          const hasDeclined = !handler.match(fetchedPageUrl, {
+        if (page !== fetchedPage && handler.match(matchedFetchedUrl)) {
+          const hasDeclined = !handler.match(matchedFetchedUrl, {
             content,
             headers,
             resolveUrlFn: resolveUrl,

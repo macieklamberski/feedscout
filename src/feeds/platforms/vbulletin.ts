@@ -128,7 +128,7 @@ const getVbulletinPage = (
   content: string | undefined,
   readLink: ReadLinkFn,
 ): VbulletinPage | undefined => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through matchUrlFn in the Platform method.
+  // biome-ignore lint/plugin/noUrlHookBypass: The page url came through the url hooks in the Platform method.
   const parsedUrl = parseUrl(url)
 
   if (!parsedUrl) {
