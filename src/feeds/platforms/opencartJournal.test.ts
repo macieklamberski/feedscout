@@ -174,7 +174,7 @@ describe('getOpencartJournalPage', () => {
     expect(getOpencartJournalPage('https://example.com/shop/', subPathHtml)).toEqual(expected)
   })
 
-  it('should read a long base folder without slowing down', () => {
+  it('should read a long base folder in linear time', () => {
     const folder = 'a'.repeat(200_000)
     const value = subPathHtml.replace('/shop/', `/${folder}/`)
     const expected: OpencartJournalPage = {
@@ -184,6 +184,18 @@ describe('getOpencartJournalPage', () => {
     }
 
     expect(getOpencartJournalPage('https://example.com/', value)).toEqual(expected)
+  })
+
+  it('should read the store from the base when the page sits deeper in it', () => {
+    const value = 'https://example.com/shop/product/x'
+    const readLink = createReadLink(value, undefined)
+    const expected: OpencartJournalPage = {
+      kind: 'store',
+      site: { scheme: 'https', host: 'example.com', base: ['shop'] },
+      version: 'journal3',
+    }
+
+    expect(getOpencartJournalPage(value, subPathHtml, readLink)).toEqual(expected)
   })
 
   it('should leave out the file, query and fragment of the base', () => {
