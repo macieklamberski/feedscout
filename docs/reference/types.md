@@ -311,7 +311,7 @@ type DiscoverStep =
 - `fetchInput`: Fetching the input URL. Skipped when you pass the content in.
 - `resolveSiteUrl`: Fetching the site page of a feed, when `resolveSiteUrlFn` returns one.
 - `collect`: Gathering candidate URLs from every method. Platform handlers that fetch a page to build their URLs do it here.
-- `validate`: Testing the candidates of one method. Every method that ran gets one, including a method that found nothing to test, which reports a `total` of 0. A method skipped by `stopOnFirstMethod` or `stopOnFirstResult` gets none.
+- `validate`: Testing the candidates of one method. Every method that ran gets one, including a method that found nothing to test, which reports a `total` of 0. A method skipped by `stopOnFirstMethod` or `stopOnFirstResult` gets none. With `stopOnFirstMethod`, the `html` method can still get one after a platform feed, for the feeds the page declares.
 
 ### DiscoverOnStepFn
 

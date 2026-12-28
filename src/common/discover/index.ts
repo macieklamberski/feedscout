@@ -18,6 +18,7 @@ import {
   discoverMethodOrder,
   type ResolveUrlFn,
 } from '../types.js'
+import { readDeclaredUris } from '../uris/html/index.js'
 import { discoverUris } from '../uris/index.js'
 import {
   defaultHooks,
@@ -57,6 +58,7 @@ const runDiscover = async <TValid>(
     extractFn,
     resolveSiteUrlFn,
     ignoredExtensions,
+    addsDeclaredLinks = false,
     acceptHeader,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
@@ -73,6 +75,10 @@ const runDiscover = async <TValid>(
 
   const readDedupeKey = (url: string): string => {
     return getDedupeKey(hooks.unrepaired.matchUrl(url))
+  }
+
+  const readEntryKeys = (entry: DiscoverUriEntry): Array<string> => {
+    return coerceArray(entry.uri).map(readDedupeKey)
   }
 
   const reportStep = (step: DiscoverStep): void => {
@@ -222,6 +228,7 @@ const runDiscover = async <TValid>(
     methodHooks: ComposedUrlHooks
     entries: Array<DiscoverUriEntry>
   }> = []
+  let declaredEntries: Array<DiscoverUriEntry> = []
   let remaining = safeMaxUris
 
   // A method that ran keeps its group even when empty, so onStep reports it as a step with no
@@ -271,7 +278,7 @@ const runDiscover = async <TValid>(
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map(readDedupeKey)
+      const keys = readEntryKeys(entry)
 
       if (keys.some((key) => seen.has(key))) {
         return false
@@ -283,6 +290,18 @@ const runDiscover = async <TValid>(
 
       return true
     })
+
+    const page = stopOnFirstMethod && addsDeclaredLinks ? methodsConfig.html : undefined
+
+    if (method === 'html' && page && methodsConfig.platform) {
+      const { resolveUrl, repairUrl } = methodHooks
+      const declaredUris = readDeclaredUris(page.html, page.options, resolveUrl, repairUrl)
+      const declaredKeys = new Set(declaredUris.map(readDedupeKey))
+
+      declaredEntries = unique
+        .filter((entry) => readEntryKeys(entry).some((key) => declaredKeys.has(key)))
+        .slice(0, remaining)
+    }
 
     const capped = unique.slice(0, remaining)
     remaining -= capped.length
@@ -375,11 +394,22 @@ const runDiscover = async <TValid>(
   }
 
   let entryOffset = 0
+  let hasPlatformFeed = false
 
-  for (const { method, methodHooks, entries } of methodGroups) {
+  for (const group of methodGroups) {
     if (stopOnFirstResult && found > 0) {
       break
     }
+
+    const { method, methodHooks } = group
+
+    if (hasPlatformFeed && (method !== 'html' || declaredEntries.length === 0)) {
+      continue
+    }
+
+    // A platform handler knows its own feeds, not the others its page declares, such as the blog
+    // beside a podcast.
+    const entries = hasPlatformFeed ? declaredEntries : group.entries
 
     const foundBefore = found
 
@@ -406,9 +436,15 @@ const runDiscover = async <TValid>(
 
     entryOffset += entries.length
 
-    if (stopOnFirstMethod && found > foundBefore) {
+    if (!stopOnFirstMethod || found === foundBefore) {
+      continue
+    }
+
+    if (method !== 'platform') {
       break
     }
+
+    hasPlatformFeed = true
   }
 
   // Candidates finish in any order, so the results follow the order the candidates were listed in.

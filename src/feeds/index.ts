@@ -32,6 +32,7 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
       ignoredExtensions: defaultIgnoredExtensions,
+      addsDeclaredLinks: true,
       acceptHeader,
     },
     {

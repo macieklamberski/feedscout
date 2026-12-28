@@ -47,7 +47,7 @@ All options are optional. When not provided, sensible defaults are used.
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair function, run before `resolveUrlFn` |
 | `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution function |
 | `matchUrlFn` | `MatchUrlFn` | | URL platform handlers match, see [Platform Matching](/customization/url-resolution#platform-matching) |
-| `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result |
+| `stopOnFirstMethod` | `boolean` | `false` | Stop after the first method that finds a valid result, see [Stop on First Method](/feeds#stop-on-first-method) |
 | `stopOnFirstResult` | `boolean` | `false` | Stop after first valid feed |
 | `concurrency` | `number` | `3` | Max parallel validations |
 | `maxUris` | `number` | `50` | Max total candidate URIs to fetch across all methods |

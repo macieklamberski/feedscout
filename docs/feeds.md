@@ -116,6 +116,8 @@ const feeds = await discoverFeeds(url, {
 // Methods after the first one with a valid feed are skipped
 ```
 
+A platform knows its own feeds, not the others a page has. When the platform method finds a valid feed, the feeds the page declares in its `<link>` elements are tested too and come after it, such as a site's blog beside its podcast. It needs the `html` method, and its `linkSelectors` apply.
+
 ### Stop on First Result
 
 Stop once a valid result (feed, blogroll) is found. URLs already being tested finish first, and the valid one listed earliest is returned:

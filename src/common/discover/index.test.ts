@@ -216,6 +216,188 @@ describe('discoverFeeds', () => {
       ])
     })
 
+    describe('feeds the page declares beside the ones of its platform', () => {
+      const pageUrl = 'https://example.com/blog/'
+      const declaredPage = `
+        <link rel="alternate" type="application/rss+xml" title="Blog &raquo; Feed" href="/feed/">
+        <link rel="alternate" type="application/rss+xml" title="Blog &raquo; Comments Feed" href="/comments/feed/">
+        <a href="/linked/feed">RSS</a>
+      `
+
+      type Run = { feeds: Array<string>; fetchedUrls: Array<string>; steps: Array<string> }
+
+      const run = async (
+        livePaths: Array<string>,
+        options: Parameters<typeof discoverFeeds>[1] = {},
+        content = declaredPage,
+      ): Promise<Run> => {
+        const fetchedUrls: Array<string> = []
+        const steps: Array<string> = []
+        const platformHandler: PlatformHandler = {
+          match: () => true,
+          resolve: () => [{ uri: '/podcast/feed/' }],
+        }
+        const fetchFn: FetchFn = (url) => {
+          fetchedUrls.push(url)
+
+          const isLive = livePaths.includes(new URL(url).pathname)
+
+          return Promise.resolve({
+            headers: new Headers(),
+            body: isLive ? rss : '',
+            url,
+            status: isLive ? 200 : 404,
+          })
+        }
+        const results = await discoverFeeds(
+          { url: pageUrl, content },
+          {
+            methods: {
+              platform: { handlers: [platformHandler] },
+              html: true,
+              guess: { uris: ['/guess-feed'] },
+            },
+            fetchFn,
+            stopOnFirstMethod: true,
+            concurrency: 1,
+            onStep: (step) => {
+              if (step.step === 'validate' && step.status === 'start') {
+                steps.push(`${step.method} ${step.total}`)
+              }
+            },
+            ...options,
+          },
+        )
+
+        return {
+          feeds: results.map((result) => `${result.method} ${new URL(result.url).pathname}`),
+          fetchedUrls: fetchedUrls.map((url) => new URL(url).pathname),
+          steps,
+        }
+      }
+
+      it('should add the declared feeds after a working platform feed', async () => {
+        const value = ['/podcast/feed/', '/feed/', '/comments/feed/', '/linked/feed', '/guess-feed']
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/', 'html /feed/', 'html /comments/feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/', '/comments/feed/'],
+          steps: ['platform 1', 'html 2'],
+        }
+
+        expect(await run(value)).toEqual(expected)
+      })
+
+      it('should try every method when no platform feed works', async () => {
+        const value = ['/linked/feed', '/comments/feed/']
+        const expected: Run = {
+          feeds: ['html /comments/feed/', 'html /linked/feed'],
+          fetchedUrls: ['/podcast/feed/', '/feed/', '/comments/feed/', '/linked/feed'],
+          steps: ['platform 1', 'html 3'],
+        }
+
+        expect(await run(value)).toEqual(expected)
+      })
+
+      it('should stop after a working platform feed when no declared feed works', async () => {
+        const value = ['/podcast/feed/', '/guess-feed']
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/', '/comments/feed/'],
+          steps: ['platform 1', 'html 2'],
+        }
+
+        expect(await run(value)).toEqual(expected)
+      })
+
+      it('should not fetch a declared feed the platform already returned', async () => {
+        const value = '<link rel="alternate" type="application/rss+xml" href="/podcast/feed/">'
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/'],
+          fetchedUrls: ['/podcast/feed/'],
+          steps: ['platform 1'],
+        }
+
+        expect(await run(['/podcast/feed/'], {}, value)).toEqual(expected)
+      })
+
+      it('should add a declared feed an anchor also links to', async () => {
+        const value = `
+          <a href="/feed/">RSS</a>
+          <link rel="alternate" type="application/rss+xml" href="https://example.com/feed/">
+        `
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/', 'html /feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/'],
+          steps: ['platform 1', 'html 1'],
+        }
+
+        expect(await run(['/podcast/feed/', '/feed/'], {}, value)).toEqual(expected)
+      })
+
+      it('should add a declared feed an earlier anchor spells with another query order', async () => {
+        const value = `
+          <a href="/feed/?type=rss&format=feed">RSS</a>
+          <link rel="alternate" type="application/rss+xml" href="/feed/?format=feed&amp;type=rss">
+        `
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/', 'html /feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/'],
+          steps: ['platform 1', 'html 1'],
+        }
+
+        expect(await run(['/podcast/feed/', '/feed/'], {}, value)).toEqual(expected)
+      })
+
+      it('should read the declared feeds with the linkSelectors of the caller', async () => {
+        const value = '<link rel="syndication" href="/feed/">'
+        const platformHandler: PlatformHandler = {
+          match: () => true,
+          resolve: () => [{ uri: '/podcast/feed/' }],
+        }
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/', 'html /feed/'],
+          fetchedUrls: ['/podcast/feed/', '/feed/'],
+          steps: ['platform 1', 'html 1'],
+        }
+        const options = {
+          methods: {
+            platform: { handlers: [platformHandler] },
+            html: { linkSelectors: [{ rel: 'syndication' }] },
+          },
+        }
+
+        expect(await run(['/podcast/feed/', '/feed/'], options, value)).toEqual(expected)
+      })
+
+      it('should add no declared feed when the caller left the html method out', async () => {
+        const value = {
+          methods: {
+            platform: {
+              handlers: [{ match: () => true, resolve: () => [{ uri: '/podcast/feed/' }] }],
+            },
+          },
+        }
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/'],
+          fetchedUrls: ['/podcast/feed/'],
+          steps: ['platform 1'],
+        }
+
+        expect(await run(['/podcast/feed/', '/feed/'], value)).toEqual(expected)
+      })
+
+      it('should return the platform feed alone with stopOnFirstResult', async () => {
+        const value = ['/podcast/feed/', '/feed/']
+        const expected: Run = {
+          feeds: ['platform /podcast/feed/'],
+          fetchedUrls: ['/podcast/feed/'],
+          steps: ['platform 1'],
+        }
+
+        expect(await run(value, { stopOnFirstResult: true })).toEqual(expected)
+      })
+    })
+
     it('should report accurate total in onProgress across method groups', async () => {
       const progressUpdates: Array<DiscoverProgress> = []
       const platformHandler: PlatformHandler = {

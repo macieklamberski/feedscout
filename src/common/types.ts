@@ -227,6 +227,8 @@ export type DiscoverOptionsInternal<TValid> = {
   matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
   ignoredExtensions?: Array<string>
+  // With stopOnFirstMethod, the page's <link> elements are still tested after a working platform
+  addsDeclaredLinks?: boolean
   acceptHeader: string
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean

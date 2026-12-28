@@ -60,6 +60,19 @@ export const readHtmlUris = (
   return [...new Set(resolvedUris)]
 }
 
+// The <link> elements alone, without the anchors.
+export const readDeclaredUris: typeof readHtmlUris = (html, options, resolveUrlFn, repairUrlFn) => {
+  const linkOptions: HtmlMethodOptions = {
+    baseUrl: options.baseUrl,
+    linkSelectors: options.linkSelectors,
+    anchorUris: [],
+    anchorIgnoredUris: [],
+    anchorLabels: [],
+  }
+
+  return readHtmlUris(html, linkOptions, resolveUrlFn, repairUrlFn)
+}
+
 export const discoverUrisFromHtml = (html: string, options: HtmlMethodOptions): Array<string> => {
   const hooks = composeDiscoverHooks(options)
   const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
