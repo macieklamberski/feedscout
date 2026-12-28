@@ -112,7 +112,7 @@ Discovers RSS feeds for Medium user profiles, publications, tags, and subdomains
 |-------------|-----------------|
 | `medium.com/@{username}` | User posts |
 | `medium.com/{publication}` | Publication |
-| `medium.com/tag/{tag}` | Tag<sup>†</sup> |
+| `medium.com/tag/{tag}` or `medium.com/topic/{tag}` | Tag<sup>†</sup> |
 | `medium.com/{publication}/tagged/{tag}` | Tagged publication |
 | `{publication}.medium.com` | Subdomain publication |
 | `{publication}.medium.com/tagged/{tag}` | Subdomain tagged |
@@ -1338,7 +1338,7 @@ Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` gene
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
+| `{instance}/@{user}`, `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
 
 ### Pleroma
 
@@ -2442,7 +2442,7 @@ Discovers Atom feeds for Lichess user blogs, the official blog and the community
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
+| `lichess.org/@/{user}`, `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
 | `lichess.org/blog` or `lichess.org/blog/{id}/{slug}` | Official Lichess blog |
 | `lichess.org/blog/community` or `lichess.org/{lang}/blog/community` | Community blogs, in that language when the URL names one |
 
