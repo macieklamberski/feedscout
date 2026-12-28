@@ -123,7 +123,7 @@ const getVbulletin4Root = (
     return coreScriptRoot
   }
 
-  // Every page URL reads as the script row, so the origin only satisfies the type.
+  // Every page URL reads as some row, so the origin only satisfies the type.
   const origin = { values: { scheme: parsedUrl.protocol.slice(0, -1), host: parsedUrl.host } }
 
   return getRoot(parsedUrl) ?? origin
@@ -147,7 +147,8 @@ const getVbulletinPage = (
     return vbulletin5Page
   }
 
-  // Friendly URLs name the forum as `?{id}-{title}` or `?{id}`, and plain ones as `?f={id}`.
+  // Friendly URLs name the forum or the blog's member as `?{id}-{title}` or `?{id}`, and plain
+  // ones as `?f={id}` or `?u={id}`.
   const page = vbulletin.pages.readUrl(url, { isAnyHost: true })
 
   return {
