@@ -23,7 +23,7 @@ const blogFeedHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)$/i
 const blogCommentsHrefRegex = /^(.*[?&])tempskin=_(?:rss2|atom)&disp=comments$/i
 const postCommentsHrefRegex = /[?&]tempskin=_rss2&disp=comments&p=\d+$/i
 const notFoundClassRegex = /\b(?:disp_404|error_404)\b/
-const skinParamRegex = /(?<=[?&])tempskin=[^&]*&/gi
+const skinParamRegex = /(?<=[?&])tempskin=[^?&]*&/gi
 
 const feeds = withHintLabels(b2evolution.feeds)
 
