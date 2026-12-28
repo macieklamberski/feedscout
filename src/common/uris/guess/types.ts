@@ -16,5 +16,5 @@ export type GuessMethodOptions = {
   sectionNames?: Array<string>
   // Tries the guesses only when no earlier method found a valid result. They then don't count
   // toward `maxUris` and have a limit of their own, 50. Off by default.
-  onlyIfNotFound?: boolean
+  onlyIfNoneFound?: boolean
 }

@@ -238,7 +238,7 @@ const runDiscover = async <TValid>(
     }
 
     const methodHooks = composeMethodHooks(options, methodConfig.options)
-    const isFallback = method === 'guess' && !!methodsConfig.guess?.options.onlyIfNotFound
+    const isFallback = method === 'guess' && !!methodsConfig.guess?.options.onlyIfNoneFound
 
     // Guess is the last method, so no other one draws on this limit.
     if (isFallback) {

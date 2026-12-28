@@ -181,7 +181,7 @@ This will test:
 
 ### Only When Nothing Was Found
 
-Set `onlyIfNotFound` to try the guesses only when no earlier method found a valid feed:
+Set `onlyIfNoneFound` to try the guesses only when no earlier method found a valid feed:
 
 ```typescript
 const feeds = await discoverFeeds(url, {
@@ -190,7 +190,7 @@ const feeds = await discoverFeeds(url, {
     html: true,
     headers: true,
     guess: {
-      onlyIfNotFound: true,
+      onlyIfNoneFound: true,
     },
   },
 })
@@ -285,7 +285,7 @@ const feeds = await discoverFeeds(url, {
 })
 ```
 
-To skip it when the other methods found a feed, use [`onlyIfNotFound`](#only-when-nothing-was-found).
+To skip it when the other methods found a feed, use [`onlyIfNoneFound`](#only-when-nothing-was-found).
 
 Since it generates many URLs to test, it's slower than HTML and Headers methods. Use it when:
 

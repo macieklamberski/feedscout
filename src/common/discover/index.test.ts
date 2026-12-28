@@ -1627,7 +1627,7 @@ describe('discoverFeeds', () => {
     })
   })
 
-  describe('guess onlyIfNotFound', () => {
+  describe('guess onlyIfNoneFound', () => {
     const content =
       '<html><head><link rel="alternate" type="application/rss+xml" href="/linked.xml"></head></html>'
     const linkedUrl = 'https://example.com/linked.xml'
@@ -1652,7 +1652,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([linkedUrl, guessUrl], fetchedUrls),
         },
       )
@@ -1665,7 +1665,7 @@ describe('discoverFeeds', () => {
       const value = await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([guessUrl], fetchedUrls),
         },
       )
@@ -1681,7 +1681,7 @@ describe('discoverFeeds', () => {
       const value = await discoverFeeds(
         { url: 'https://example.com', content: twoLinks },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([...expected, guessUrl], []),
         },
       )
@@ -1695,7 +1695,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([], fetchedUrls),
           maxUris: 1,
         },
@@ -1713,7 +1713,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content: twoLinks },
         {
-          methods: { html: true, guess: { uris: ['/feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([], fetchedUrls),
           maxUris: 1,
         },
@@ -1728,7 +1728,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/linked.xml'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/linked.xml'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([], fetchedUrls),
         },
       )
@@ -1743,7 +1743,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content: '<html></html>' },
         {
-          methods: { guess: { uris, onlyIfNotFound: true } },
+          methods: { guess: { uris, onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([], fetchedUrls),
           maxUris: Number.POSITIVE_INFINITY,
         },
@@ -1762,7 +1762,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([guessUrl], []),
           onProgress: (progress) => {
             progressUpdates.push(progress)
@@ -1781,7 +1781,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: true } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: true } },
           fetchFn: createCountingFetch([linkedUrl], []),
           onProgress: (progress) => {
             progressUpdates.push(progress)
@@ -1805,7 +1805,7 @@ describe('discoverFeeds', () => {
       await discoverFeeds(
         { url: 'https://example.com', content },
         {
-          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNotFound: false } },
+          methods: { html: true, guess: { uris: ['/guess-feed'], onlyIfNoneFound: false } },
           fetchFn: createCountingFetch([linkedUrl], fetchedUrls),
         },
       )
