@@ -31,9 +31,9 @@ export const discoverFeeds = <TValid extends FeedResult = FeedResult>(
       methods: options.methods ?? ['platform', 'html', 'headers', 'guess'],
       fetchFn: options.fetchFn ?? defaultFetchFn,
       extractFn: options.extractFn ?? createExtractFn(resolveUrl, repairUrl),
+      isEmptyInputFn: isEmptyFeed,
       ignoredExtensions: defaultIgnoredExtensions,
       acceptHeader,
-      isEmptyInputFn: isEmptyFeed,
     },
     {
       platform: defaultPlatformOptions,

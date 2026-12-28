@@ -226,7 +226,7 @@ export type DiscoverOptionsInternal<TValid> = {
   resolveUrlFn?: ResolveUrlFn
   matchUrlFn?: MatchUrlFn
   resolveSiteUrlFn?: DiscoverResolveSiteUrlFn
-  isEmptyInputFn?: (input: DiscoverInputObject) => boolean // Stops the guesses
+  isEmptyInputFn?: (input: DiscoverInputObject) => boolean
   ignoredExtensions?: Array<string>
   acceptHeader: string
   stopOnFirstMethod?: boolean
