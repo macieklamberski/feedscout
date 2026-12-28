@@ -7,6 +7,7 @@ describe('sourceforgeHandler', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://sourceforge.net/projects/filezilla'],
       [false, 'https://sourceforge.net/directory'],
+      [false, 'https://sourceforge.net/u/boruch-baum'],
     ]
 
     it.each(values)('should return %s for %s', (expected, url) => {
@@ -278,10 +279,6 @@ describe('sourceforgeHandler', () => {
       const value = 'https://sourceforge.net/p/example/news/'
 
       expect(sourceforgeHandler.resolve(value)).toEqual(exampleFeeds)
-    })
-
-    it('should return empty array for a user page', () => {
-      expect(sourceforgeHandler.resolve('https://sourceforge.net/u/boruch-baum')).toHaveLength(0)
     })
 
     it('should return empty array for root page', () => {

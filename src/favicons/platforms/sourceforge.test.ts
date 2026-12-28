@@ -7,8 +7,8 @@ describe('sourceforgeHandler', () => {
       expect(sourceforgeHandler.match('https://sourceforge.net/projects/mingw')).toBe(true)
     })
 
-    it('should return false for a non-project path', () => {
-      expect(sourceforgeHandler.match('https://sourceforge.net/about')).toBe(false)
+    it('should return false for a user page', () => {
+      expect(sourceforgeHandler.match('https://sourceforge.net/u/boruch-baum')).toBe(false)
     })
   })
 
@@ -22,10 +22,6 @@ describe('sourceforgeHandler', () => {
 
     it('should return empty array for a non-project path', () => {
       expect(sourceforgeHandler.resolve('https://sourceforge.net/about')).toHaveLength(0)
-    })
-
-    it('should return empty array for a user page', () => {
-      expect(sourceforgeHandler.resolve('https://sourceforge.net/u/boruch-baum')).toHaveLength(0)
     })
 
     it('should keep a plus in the project as written', () => {
