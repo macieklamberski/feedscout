@@ -1897,10 +1897,12 @@ Discovers the feeds of a Discuz! board. Detected by the `Discuz!` generator meta
 | `{root}/forum.php?mod=forumdisplay&fid={fid}` | Board · site (RSS) |
 | `{root}/forumdisplay.php?fid={fid}` on Discuz! 7 and older | Board · site<sup>†</sup> (RSS) from `rss.php` |
 | `{root}/archiver/?fid-{fid}.html` or `{root}/archiver/fid-{fid}.html` | Board<sup>†</sup> · site<sup>†</sup> (RSS), from `rss.php` on Discuz! 7 and older |
-| `{root}/home.php?mod=space&uid={uid}` or `{root}/space-uid-{uid}.html` | Blog · site (RSS). Discuz! 7 and older have the site feed only |
+| `{root}/home.php?mod=space&uid={uid}` or `{root}/space-uid-{uid}.html` | Blog<sup>†</sup> · site<sup>?</sup> (RSS). Discuz! 7 and older have the site feed only |
 | Any other page | Site (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > Many installs gate the feed behind a login and answer with an HTML notice at status 200, so the body is what decides.

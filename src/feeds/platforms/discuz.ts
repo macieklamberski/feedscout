@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Handler needed for: board, site.
+// Handler needed for: blog, board, site.
 
 const legacyGeneratorRegex = /^Discuz! (?:Archiver )?\d/i
 
