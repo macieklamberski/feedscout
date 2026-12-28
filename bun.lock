@@ -7,14 +7,14 @@
       "dependencies": {
         "entities": "^9.0.0",
         "htmlparser2": "^12.0.0",
-        "urlatlas": "^1.11.0",
+        "urlatlas": "^1.12.0",
       },
       "devDependencies": {
         "@types/bun": "^1.5.0",
         "feedsmith": "^3.1.0",
         "kvalita": "^1.54.1",
         "ogier": "^1.8.2",
-        "trousse": "^5.3.1",
+        "trousse": "^5.3.2",
         "tsdown": "^0.23.11",
         "vitepress": "^2.0.0-alpha.21",
       },
@@ -982,7 +982,7 @@
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 
-    "trousse": ["trousse@5.3.1", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-6kEpWjQJKsqpVef7DF9LryC1qGDHaMusbFdDqQS3fQpBmhTuIHaPMMsTsH83X7RJIJTl4/r62zOozJurkfbxpQ=="],
+    "trousse": ["trousse@5.3.2", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-wiKqcHBCRg/4OPq3l9lWycgXA3iZRaUOsV+s95hFH4SOd6bD8/E1l+k4GfdBIZVIde5Z+5nVd1sHho30UpcHRw=="],
 
     "tsdown": ["tsdown@0.23.11", "", { "dependencies": { "cac": "^7.1.1", "defu": "^6.1.7", "empathic": "^2.1.0", "hookable": "^6.1.2", "import-without-cache": "^0.4.1", "obug": "^3.0.0", "picomatch": "^4.0.7", "rolldown": "~1.5.1", "rolldown-plugin-dts": "^0.31.3", "tinyexec": "^1.5.1", "tinyglobby": "^0.2.17", "tinyps": "^0.5.2", "unconfig-core": "^7.5.0", "verkit": "^0.5.0" }, "peerDependencies": { "@arethetypeswrong/core": "^0.18.1", "@tsdown/css": "0.23.11", "@tsdown/exe": "0.23.11", "@vitejs/devtools": "*", "publint": "^0.3.8", "tsx": "*", "typescript": "^5.0.0 || ^6.0.0 || ^7.0.0", "unplugin-unused": ">=0.5.0", "unrun": "*" }, "optionalPeers": ["@arethetypeswrong/core", "@tsdown/css", "@tsdown/exe", "@vitejs/devtools", "publint", "tsx", "typescript", "unplugin-unused", "unrun"], "bin": { "tsdown": "./dist/run.mjs" } }, "sha512-xxQ5u3Lnn0l32cQ34RvQOeY6TBpkTnNkYWaSE72tM8GsiO9I2qILBqanHJauJpTe9H5jzcLfAED0HSVoifRDXw=="],
 
@@ -1022,9 +1022,9 @@
 
     "url-join": ["url-join@5.2.0", "", {}, "sha512-/tMVQdp/2eE90fGb6npbd2nLHH8jamzLLeZhLEKTz4Rc38wO5AeEuIhoWroWWfQJS50ZzL4Xod9JER/pJWTTEQ=="],
 
-    "urlatlas": ["urlatlas@1.11.0", "", { "dependencies": { "urlmason": "^2.3.0" } }, "sha512-uVrux8TBKoWgpSI8EJNXFiNLpDdRUQ5FEGcvG4YEtnLT1jSD3jA0iatMRE5sPa8x1PL5x8AMAlr6ZAqnc3KFww=="],
+    "urlatlas": ["urlatlas@1.12.0", "", { "dependencies": { "urlmason": "^2.3.0" } }, "sha512-Ok/YZFOF+OJOYF4NQmOR/afrNf8+ALo3IXpzvTlb6fJOmavc2sgb5F4zAww3j66Nwgd/gL1zjBGZ5e69xlBpuQ=="],
 
-    "urlmason": ["urlmason@2.3.0", "", {}, "sha512-A2cy3yx2OA/8EjkrDq4xxGUIHSTNvBREpaMSlcHSuab+LCiHUVW8s+SvY0W001Lh2a02K9TFf6dqvFdwnbHSGg=="],
+    "urlmason": ["urlmason@2.3.1", "", {}, "sha512-g0EZn+Q57ynHGI9x2JWhvz+FzyCxC0s5WKy6Mq4FJXQfaDccDaifdSEE6szojPNYI97oAFr3I/+vHbspB2zE4Q=="],
 
     "util-deprecate": ["util-deprecate@1.0.2", "", {}, "sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw=="],
 
