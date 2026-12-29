@@ -86,7 +86,7 @@ const runDiscover = async <TValid>(
     attempt(() => onStep?.(step), undefined, 'onStep', onError, url)
   }
 
-  // An extractor that sets a url of its own keeps it.
+  // An extractor that returns any url but the final one keeps it.
   const restoreAskedUrl = (
     result: DiscoverResult<TValid>,
     askedUrl: string | undefined,
