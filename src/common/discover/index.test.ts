@@ -1351,6 +1351,39 @@ describe('discoverFeeds', () => {
       },
     )
 
+    it('should not fetch the page of an input object again when matchUrlFn returns no URL', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetchFn: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return mockFetch(url)
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<a href="https://example.com">RSS feed</a>' },
+        {
+          methods: ['html'],
+          fetchFn: recordingFetchFn,
+          matchUrlFn: (url) => url.replace('https://', ''),
+        },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    })
+
+    it('should return the platform feed an input object names under the URL as typed', async () => {
+      const value = await discoverFeeds(
+        { url: 'https://Medium.com/feed/@alice' },
+        {
+          methods: ['platform'],
+          fetchFn: async (url) => ({ headers: new Headers(), body: rss, url, status: 200 }),
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://Medium.com/feed/@alice'])
+    })
+
     it('should return the feed of an input object under the URL as typed', async () => {
       const value = await discoverFeeds(
         { url: 'https://Example.com/feed.xml', content: rss },

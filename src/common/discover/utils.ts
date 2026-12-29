@@ -308,9 +308,7 @@ export const omitReadPages = (
   readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
-  const unread = uris.filter(
-    (uri) => !readPageUrls.includes(stripHash(toFetchedUrl(readMatchUrl(uri)))),
-  )
+  const unread = uris.filter((uri) => !readPageUrls.includes(stripHash(readMatchUrl(uri))))
 
   if (unread.length === 0) {
     return

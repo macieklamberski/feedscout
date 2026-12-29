@@ -40,7 +40,6 @@ import {
   reportError,
   resolveInputUrl,
   stripHash,
-  toFetchedUrl,
 } from './utils.js'
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
@@ -211,6 +210,11 @@ const runDiscover = async <TValid>(
     requestedUrl,
   )
 
+  // An object input requests nothing, so its url as typed stands for the requested one.
+  if (methodsConfig.platform && !methodsConfig.platform.options.requestedUrl) {
+    methodsConfig.platform.options.requestedUrl = keptInputUrl
+  }
+
   if (methodsConfig.feed) {
     methodsConfig.feed.baseUrl = sourceUrl
   }
@@ -242,10 +246,12 @@ const runDiscover = async <TValid>(
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
   const readPageUrls = [
     sourceInput.content ? sourceInput.url : undefined,
+    // The url of an object input as typed, since its page can spell a link to itself the same way.
+    isObject(input) && sourceInput.content ? keptInputUrl : undefined,
     siteInput?.content ? siteInput.url : undefined,
   ]
     .filter((url) => url !== undefined)
-    .map((url) => stripHash(toFetchedUrl(hooks.unrepaired.matchUrl(url))))
+    .map((url) => stripHash(hooks.unrepaired.matchUrl(url)))
   const methodGroups: Array<{
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks
