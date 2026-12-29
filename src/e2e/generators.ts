@@ -37,7 +37,7 @@ export type Site = {
   baseHref?: string // The <base> of every page
   selfHref?: string // The self link of every page and feed
   siteHref: string // The site every feed names
-  isHashDropped: boolean // Whether an answer names its URL without the # part
+  isHashDropped: boolean // Whether an answer names its URL without the # part, as native fetch does
 }
 
 type UrlHooks = {
@@ -71,6 +71,8 @@ const signedUrl = 'https://cdn.example.org/file?expires=300'
 const origins = ['https://example.com', 'https://xn--mnchen-3ya.de']
 const paths = ['/', '/blog', '/blog/', '/feed', '/feed?utm_source=post', '/caf%C3%A9%20b.xml']
 
+export const retiredHost = 'podcasters.spotify.com'
+
 const platforms = [
   {
     pages: ['https://medium.com/@alice', 'https://medium.com/m/signin'],
@@ -89,11 +91,13 @@ const platforms = [
     feed: 'https://github.com/alice/blog/releases.atom',
   },
   {
+    // A favicon enricher reads the feed of a publication.
+    pages: ['https://medium.com/publication'],
+    feed: 'https://medium.com/feed/publication',
+  },
+  {
     // The first host is retired, and the second one replaced it.
-    pages: [
-      'https://podcasters.spotify.com/pod/show/alice',
-      'https://creators.spotify.com/pod/show/alice',
-    ],
+    pages: [`https://${retiredHost}/pod/show/alice`, 'https://creators.spotify.com/pod/show/alice'],
     feed: 'https://anchor.fm/s/1a2b3c4d/podcast/rss',
   },
 ]

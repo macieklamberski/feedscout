@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import * as fc from 'fast-check'
-import { isString, parseUrl } from 'trousse'
+import { isHostOf, isString, parseUrl } from 'trousse'
 import { discoverBlogrolls } from '../blogrolls/index.js'
 import type { DiscoverInput, DiscoverMethod } from '../common/types.js'
 import type { PlatformMethodOptions } from '../common/uris/platform/types.js'
@@ -15,13 +15,14 @@ import {
   isAllowed,
   type Request,
   refusedSiteInputs,
+  retiredHost,
   type SiteInput,
   siteInputs,
   stripHash,
   toHref,
 } from './generators.js'
 
-type Result = { url?: string; method?: DiscoverMethod } & Partial<HubResult>
+type Result = { url?: string; isValid?: boolean; method?: DiscoverMethod } & Partial<HubResult>
 
 type Run = {
   results: Array<Result>
@@ -95,9 +96,9 @@ const getKeptUrl = (value: SiteInput, { url, response }: Request): string => {
   return keptUrl.includes('#') ? keptUrl : `${keptUrl}${parseUrl(url)?.hash ?? ''}`
 }
 
-// The object a caller builds from the fetch of the input. Its URL is the typed one, with two
-// exceptions the docs name: a redirected page has its final URL, and an old platform address, which
-// is rewritten for a string alone, has the address the string is fetched at.
+// The object a caller builds from the fetch of the input. Its URL is the typed one, except that a
+// redirected page has its final URL, and a platform page has the main URL a string is fetched at:
+// an object as typed, https://Medium.com/@alice, never moves to it.
 const composeObject = (value: SiteInput, { url, response }: Request) => {
   if (!response) {
     return { url: value.isPlatformPage ? url : value.input }
@@ -117,12 +118,17 @@ const composeObject = (value: SiteInput, { url, response }: Request) => {
   }
 }
 
-// What two URLs are compared by: the answer of the caller's matchUrlFn, or the URL.
-const getKey = ({ urlHooks }: SiteInput, url: string): string => {
+const getMatchedUrl = ({ urlHooks }: SiteInput, url: string): string => {
   const matchedUrl = urlHooks.matchUrlFn?.(url)
-  const key = matchedUrl ? matchedUrl : url
 
-  return parseUrl(key)?.href ?? key
+  return matchedUrl ? matchedUrl : url
+}
+
+// What two URLs are compared by: the answer of the caller's matchUrlFn, or the URL.
+const getKey = (value: SiteInput, url: string): string => {
+  const matchedUrl = getMatchedUrl(value, url)
+
+  return parseUrl(matchedUrl)?.href ?? matchedUrl
 }
 
 // Whether a URL leads to the page, whatever its # part.
@@ -137,10 +143,9 @@ const isPageUrl = (value: SiteInput, url: string, pageUrl: string): boolean => {
 
 type Repeat = { url: string; earlier: Request }
 
-// The requests for a page or a candidate discovery already asked for. Candidates that differ after
-// the # are two, as icons.svg#light and icons.svg#dark are two icons.
-// Left out for an open bug, not by design: the feed a favicon enricher fetches, which can be the
-// input itself, as https://medium.com/feed/publication.
+// The requests for a page or candidate already asked for. Candidates such as icons.svg#light and
+// icons.svg#dark are two. Open bug, not by design: a favicon enricher fetches the input again when
+// it is the feed of the site, as https://medium.com/feed/publication, so its requests are left out.
 const getRepeats = (value: SiteInput, requests: Array<Request>): Array<Repeat> => {
   const asked = requests.filter(({ kind }) => kind !== 'enricher')
 
@@ -177,22 +182,23 @@ const isRespelledPage = ({ site, urlHooks }: SiteInput, { url, earlier }: Repeat
   })
 }
 
-// Accepted for now: an object page is known only under its URL as given, so one typed as
-// https://example.com is fetched again for a link to https://example.com/#feeds.
-const isPageOfTypedUrl = ({ url, earlier }: Repeat): boolean => {
-  return (
-    earlier.kind === 'held' &&
-    earlier.url !== toHref(earlier.url) &&
-    stripHash(url) !== stripHash(earlier.url)
-  )
+// Accepted for now: an object page is known only under its URL as given. One typed as
+// https://example.com is fetched once for each different link to https://example.com/, so three
+// times for #a, #b and /.
+const isPageOfTypedUrl = (value: SiteInput, { url, earlier }: Repeat): boolean => {
+  const [linkedUrl, typedUrl, pageUrl] = [url, earlier.url, toHref(earlier.url)].map((url) => {
+    return stripHash(getMatchedUrl(value, url))
+  })
+
+  return earlier.kind === 'held' && linkedUrl === pageUrl && linkedUrl !== typedUrl
 }
 
 const isLinkToItself = (value: SiteInput, repeat: Repeat): boolean => {
-  return isRespelledPage(value, repeat) || isPageOfTypedUrl(repeat)
+  return isRespelledPage(value, repeat) || isPageOfTypedUrl(value, repeat)
 }
 
-// Open bugs, not by design: a page is fetched again when it links to the address it was redirected
-// from, and when Platform or Guess offers its address after a fetch that failed or gave no content.
+// Open bugs, not by design: a page is fetched again when a method offers the address it was
+// redirected from, and when one offers its address after a fetch that failed or gave no content.
 const isUnreadPage = (value: SiteInput, { url, earlier }: Repeat): boolean => {
   if (earlier.kind === 'candidate') {
     return false
@@ -240,6 +246,29 @@ const runObject = async (value: SiteInput, page: Request): Promise<Run> => {
   return { results, requests }
 }
 
+// Whether a result is not the page a known repeat fetches again, nor a link that redirects to it.
+// Open bug, not by design: a string also fetches an empty platform feed again and names its final URL.
+const composeIsOtherPage = (value: SiteInput, runs: Array<Run>) => {
+  const requests = runs.flatMap(({ requests }) => requests)
+  const repeatedPages = runs.flatMap(({ requests }) => {
+    return getRepeats(value, requests)
+      .filter((repeat) => {
+        return isLinkToItself(value, repeat) || repeat.earlier.response?.body === ''
+      })
+      .map(({ earlier }) => earlier.response?.url ?? earlier.url)
+  })
+  const isRepeated = (url: string): boolean => {
+    return repeatedPages.some((pageUrl) => isPageUrl(value, url, pageUrl))
+  }
+  const repeatedUrls = requests
+    .filter(({ url, response }) => isRepeated(response?.url ?? url))
+    .map((request) => getKeptUrl(value, request))
+
+  return ({ url }: Result): boolean => {
+    return !url || !(isRepeated(url) || repeatedUrls.includes(url))
+  }
+}
+
 // The links of every page discovery read, as they resolve: a full one as written, any other one
 // against the page, or against its <base> outside a header. The # part of an <a> link is dropped.
 const getResolvedLinks = ({ site }: SiteInput, requests: Array<Request>): Array<string> => {
@@ -277,19 +306,9 @@ describe('discoverers on random sites', () => {
       fc.pre(isAllowed(value, page.response?.url ?? page.url))
 
       const object = await runObject(value, page)
-      // Left out for a page that is fetched again for a link to itself, as said above, and for an open
-      // bug, not by design: a string fetches an empty platform feed again and names its final URL.
-      const isLeftOut = [string, object].some(({ requests }) => {
-        return getRepeats(value, requests).some((repeat) => {
-          const isEmptyInput = repeat.earlier === page && page.response?.body === ''
+      const isOtherPage = composeIsOtherPage(value, [string, object])
 
-          return isEmptyInput || isLinkToItself(value, repeat)
-        })
-      })
-
-      fc.pre(!isLeftOut)
-
-      expect(object.results).toEqual(string.results)
+      expect(object.results.filter(isOtherPage)).toEqual(string.results.filter(isOtherPage))
     })
 
     await fc.assert(property, runOptions)
@@ -325,6 +344,9 @@ describe('discoverers on random sites', () => {
         urlHooks: { matchUrlFn },
       }
       const { results, requests } = await run(value, value.input)
+
+      expect(isHostOf(requests[0].url, retiredHost)).toBe(false)
+
       const links = getResolvedLinks(value, requests)
       const typedUrl = value.isPlatformPage ? requests[0].url : value.typedUrl
       const redirectedUrls = requests
@@ -367,11 +389,11 @@ describe('discoverers on random sites', () => {
     await fc.assert(property, runOptions)
   })
 
-  // Left out for an open bug, not by design: an object with an empty URL gives no hubs, and one with
-  // any other refused URL gives the hubs its content links in full.
+  // Left out for an open bug, not by design: an object with an empty URL and no self link gives no
+  // hubs, and one with any other refused URL gives the hubs its content links in full.
   it('should return nothing for a refused string and read nothing from a refused object URL', async () => {
     const property = fc.asyncProperty(refusedSiteInputs, async (value) => {
-      fc.pre(!!value.input || value.discoverer !== 'hubs')
+      fc.pre(!!value.input || value.discoverer !== 'hubs' || !!value.site.selfHref)
 
       const { body: content, headers } = composeAnswer(value, 'page')
       const string = await run(value, value.input)
@@ -414,6 +436,36 @@ describe('discoverers on random sites', () => {
       })
 
       expect(unreadLinks).toHaveLength(0)
+    })
+
+    await fc.assert(property, runOptions)
+  })
+
+  // Two spellings of one hub are two hubs, unless the caller's matchUrlFn gives them one answer.
+  it('should return each result once, and an invalid one only when asked', async () => {
+    const property = fc.asyncProperty(siteInputs, async (value) => {
+      const { results } = await run(value, value.input)
+      const keys = results.map(({ url, hub, topic }) => {
+        return url
+          ? getKey(value, url)
+          : [hub, topic].map((url) => getMatchedUrl(value, url ?? '')).join(' ')
+      })
+      const invalid = results.filter(({ isValid }) => isValid === false)
+
+      expect(new Set(keys).size).toBe(keys.length)
+      expect(value.includeInvalid ? [] : invalid).toHaveLength(0)
+    })
+
+    await fc.assert(property, runOptions)
+  })
+
+  it('should request and return no URL the hooks refuse', async () => {
+    const property = fc.asyncProperty(siteInputs, async (value) => {
+      const { results, requests } = await run(value, value.input)
+      const urls = [...results.map(({ url, hub }) => hub ?? url), ...requests.map(({ url }) => url)]
+      const refused = urls.filter((url) => url && !isAllowed(value, url))
+
+      expect(refused).toHaveLength(0)
     })
 
     await fc.assert(property, runOptions)
