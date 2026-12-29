@@ -12,8 +12,8 @@ import {
 } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: posts.
-// Handler needed for: comments, photos.
+// Generic finds: homepage-slice, posts.
+// Handler needed for: comments, photos, photos-slice.
 
 const assetTags = ['link', 'script']
 
