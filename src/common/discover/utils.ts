@@ -100,19 +100,6 @@ export const fetchPage = async (
 // Each page as fetched, by the object an extractFn got for it.
 export const fetchedPages = new WeakMap<DiscoverInputObject, FetchedPage>()
 
-// The URL to keep of a page an extractFn passes on whole. A page given another url has none.
-export const readKeptUrl = (input: DiscoverInput): string | undefined => {
-  if (!isObject(input)) {
-    return
-  }
-
-  const page = fetchedPages.get(input)
-
-  if (page?.url === input.url) {
-    return page.keptUrl
-  }
-}
-
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
@@ -137,10 +124,14 @@ export const normalizeInput = async (
       return { ...input, url: refusedUrl }
     }
 
+    const page = fetchedPages.get(input)
+    // A page given another url since has no URL to keep.
+    const keptUrl = page?.url === input.url ? page.keptUrl : undefined
+
     return {
       ...input,
       url,
-      keptUrl: url,
+      keptUrl: hooks.unrepaired.resolveUrl(keptUrl) ?? url,
     }
   }
 

@@ -380,11 +380,13 @@ const runDiscover = async <TValid>(
     try {
       const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
       const result = await extractPage(page, page.content ?? '')
-      // An extractor can set the URL to the topic of a hub, which is the URL to keep.
-      const answeredUrl = result.url === page.keptUrl ? page.url : result.url
+      // An extractor can set the URL to the topic of a hub, the URL to keep without its `#` part.
+      const keptUrls = page.keptUrl ? [page.keptUrl, stripHash(page.keptUrl)] : []
 
       // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
-      const finalUrl = getKeptUrl(url, { url: answeredUrl })
+      const finalUrl = getKeptUrl(url, {
+        url: keptUrls.includes(result.url) ? page.url : result.url,
+      })
 
       return { extracted: keepUrl(result, page.url, page.keptUrl), finalUrl }
     } catch (error) {

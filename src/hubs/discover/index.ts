@@ -1,6 +1,6 @@
 import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput, readKeptUrl, stripHash } from '../../common/discover/utils.js'
+import { normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -37,8 +37,7 @@ export const discoverHubs = async (
   // temporary redirect can end on a signed url that changes each time.
   const pageUrl = stripHash(normalizedInput.url)
   const { keptUrl } = normalizedInput
-  const passedUrl = hooks.resolveTypedUrl(readKeptUrl(input))
-  const topicUrl = keptUrl ? stripHash(passedUrl ?? keptUrl) : pageUrl
+  const topicUrl = keptUrl ? stripHash(keptUrl) : pageUrl
   // A page url the hooks refuse still names the topic, but no link resolves against it.
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
     return hooks.resolveUrl(url, !keptUrl && baseUrl === pageUrl ? undefined : baseUrl)

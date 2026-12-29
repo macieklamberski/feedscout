@@ -561,6 +561,14 @@ describe('discoverHubs', () => {
   })
 
   describe('input normalization', () => {
+    it('should give no hubs for an input object without a url', async () => {
+      const content = '<link rel="hub" href="/hub">'
+      // @ts-expect-error: This is for testing purposes.
+      const value = await discoverHubs({ content })
+
+      expect(value).toHaveLength(0)
+    })
+
     it('should read an input object URL as the caller repairUrlFn gives it', async () => {
       const value = {
         url: 'https://old.example.com/feed',
@@ -727,6 +735,18 @@ describe('discoverHubs', () => {
       expect(hubs).toEqual(expected)
     })
 
+    it('should give no hubs for a page whose URL the hub call refuses', async () => {
+      const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+        return discoverHubs(page, {
+          resolveUrlFn: (url, baseUrl) => {
+            return url.includes('expires=') ? undefined : parseUrl(url, baseUrl)?.href
+          },
+        })
+      })
+
+      expect(hubs).toHaveLength(0)
+    })
+
     it('should resolve the topic with the resolveUrlFn of the hub call', async () => {
       const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
         return discoverHubs(page, {
@@ -738,10 +758,21 @@ describe('discoverHubs', () => {
       expect(hubs).toEqual(expected)
     })
 
+    it('should keep a result the extractor gives no URL', async () => {
+      const feeds = await discoverFeeds('https://example.com/', {
+        methods: ['html'],
+        fetchFn: async (url) => answers[url],
+        // @ts-expect-error: This is for testing purposes.
+        extractFn: ({ url }) => ({ isValid: url !== 'https://example.com/' }),
+      })
+
+      expect(feeds).toHaveLength(1)
+    })
+
     it('should return one feed when the extractor names two candidates by their topic', async () => {
       const value = {
         url: 'https://example.com/',
-        content: '<a href="/feed">RSS</a><a href="/rss">RSS</a>',
+        content: '<link rel="feed" href="/feed#latest"><link rel="feed" href="/rss#latest">',
       }
       const feeds = await discoverFeeds(value, {
         methods: ['html'],
