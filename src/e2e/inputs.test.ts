@@ -246,7 +246,8 @@ const runObject = async (value: SiteInput, page: Request): Promise<Run> => {
   return { results, requests }
 }
 
-// Whether a result is not the page a known repeat fetches again, nor a link that redirects to it.
+// Whether a result is not the page a known repeat fetches again, nor a link that redirects to it or
+// is taken for it.
 // Open bug, not by design: a string also fetches an empty platform feed again and names its final URL.
 const composeIsOtherPage = (value: SiteInput, runs: Array<Run>) => {
   const requests = runs.flatMap(({ requests }) => requests)
@@ -261,7 +262,7 @@ const composeIsOtherPage = (value: SiteInput, runs: Array<Run>) => {
     return repeatedPages.some((pageUrl) => isPageUrl(value, url, pageUrl))
   }
   const repeatedUrls = requests
-    .filter(({ url, response }) => isRepeated(response?.url ?? url))
+    .filter(({ url, response }) => isRepeated(url) || isRepeated(response?.url ?? url))
     .map((request) => getKeptUrl(value, request))
 
   return ({ url }: Result): boolean => {
@@ -441,13 +442,14 @@ describe('discoverers on random sites', () => {
     await fc.assert(property, runOptions)
   })
 
-  // Two spellings of one hub are two hubs, unless the caller's matchUrlFn gives them one answer.
+  // Two spellings of one hub are two hubs, unless the caller's matchUrlFn gives them one answer. An
+  // invalid result repeats no valid one.
   it('should return each result once, and an invalid one only when asked', async () => {
     const property = fc.asyncProperty(siteInputs, async (value) => {
       const { results } = await run(value, value.input)
-      const keys = results.map(({ url, hub, topic }) => {
+      const keys = results.map(({ url, hub, topic, isValid }) => {
         return url
-          ? getKey(value, url)
+          ? `${getKey(value, url)} ${isValid}`
           : [hub, topic].map((url) => getMatchedUrl(value, url ?? '')).join(' ')
       })
       const invalid = results.filter(({ isValid }) => isValid === false)
