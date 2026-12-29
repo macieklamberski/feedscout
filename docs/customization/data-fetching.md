@@ -18,19 +18,26 @@ The default `fetchFn` gives up on a request after 30 seconds, its redirects and 
 
 ## Redirects
 
-A result comes back under the address to keep: the one before the first temporary redirect, or the new one after a permanent redirect. An icon that redirects to a storage address that expires keeps the address on the page. The default `fetchFn` lists the redirects it followed in `redirects`, each with its `url` and `status`. A browser hides redirects, so there a result comes back under the final URL. A custom `fetchFn` reports its own redirects the same way, in the order it followed them:
+The default `fetchFn` follows redirects itself and lists each one in the response's `redirects` field. Feedscout reads that list to decide which URL a result gets. A 301 or 308 is a permanent move, so the target replaces the URL that was requested. A 302, 303 or 307 is temporary, so the result keeps the URL from before that redirect.
+
+A custom `fetchFn` can fill `redirects` the same way. Each entry holds the URL that was requested and the status it answered with, in the order they happened. The final URL goes in `url`, not in the list:
 
 ```typescript
-return {
-  headers,
-  body,
-  url: 'https://storage.example.com/icon.png?expires=300',
-  status: 200,
-  redirects: [{ url: 'https://example.com/icon.png', status: 302 }],
+{
+  url: 'https://cdn.example.com/feed.xml',
+  redirects: [
+    { url: 'https://example.com/feed', status: 301 },
+    { url: 'https://example.com/feed.xml', status: 302 },
+  ],
+  // The status, headers and body of the final response.
 }
 ```
 
-That result comes back as `https://example.com/icon.png`. Without `redirects`, every result comes back under the final URL, with the `#` part of the requested one when the final URL has none. Most clients follow redirects on their own and hide them, so the list needs a client that reports each redirect or a `fetchFn` that follows them itself.
+The result gets `https://example.com/feed.xml` here. Leave `redirects` out when your HTTP client does not report the statuses, and the result gets the final `url`. An empty list says there was no redirect.
+
+::: details In a browser
+`fetch` hides the status and target of a redirect it does not follow. Results then get the final URL, whatever the redirect status was.
+:::
 
 ## Axios
 
