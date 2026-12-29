@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { normalizeUrl } from 'trousse'
 import type {
   DiscoverErrorContext,
+  DiscoverInput,
   FetchFn,
   FetchFnOptions,
   MatchUrlFn,
@@ -58,14 +59,21 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
-    it('should write the topic of an object input as a fetch does', async () => {
-      const value = await discoverHubs({
-        url: 'https://Example.com',
-        content: '<link rel="hub" href="https://hub.example.com/">',
-      })
-      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+    const typedInputs: Array<DiscoverInput> = [
+      'https://Example.com',
+      { url: 'https://Example.com', content: '<link rel="hub" href="https://hub.example.com/">' },
+    ]
 
-      expect(value).toEqual(expected)
+    it.each(typedInputs)('should give the topic of %j as typed', async (value) => {
+      const fetchFn: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/">',
+        url: 'https://example.com/',
+        status: 200,
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://Example.com' }]
+
+      expect(await discoverHubs(value, { fetchFn })).toEqual(expected)
     })
 
     it('should report an object input without a url and keep its full links', async () => {

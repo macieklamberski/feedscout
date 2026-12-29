@@ -97,12 +97,6 @@ export const fetchPage = async (
   }
 }
 
-// The url as a fetch reports it: `https://Example.com` is `https://example.com/`.
-export const toFetchedUrl = (url: string): string => {
-  // biome-ignore lint/plugin/noUrlHookBypass: It only respells a url the hooks already read or refused.
-  return parseUrl(url)?.href ?? url
-}
-
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
