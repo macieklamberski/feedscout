@@ -1,6 +1,5 @@
 import type { Handler } from 'htmlparser2'
 import { endsWithAnyOf, includesAnyOf, parseUrl, placeholderBaseUrl } from 'trousse'
-import { stripHash } from '../../discover/utils.js'
 import { matchesAnyOfLinkSelectors } from '../../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
@@ -40,9 +39,7 @@ export const handleOpenTag = (
 
   // Extract anchor elements by href suffix or track for text matching.
   if (name === 'a' && attribs.href) {
-    // The part after `#` never reaches the server, so links to the parts of one feed are one link.
-    const uri = stripHash(attribs.href) || attribs.href
-    // The patterns read the href repaired, and the link is kept without the repair.
+    // The patterns read the href repaired, and it is kept as written.
     const href = context.repairUrlFn?.(attribs.href, context.options.baseUrl) ?? attribs.href
 
     // Skip if href contains ignored patterns.
@@ -52,13 +49,15 @@ export const handleOpenTag = (
       return
     }
 
+    context.anchorHrefs.add(attribs.href)
+
     // Store href for potential text matching.
-    context.currentAnchor.href = uri
+    context.currentAnchor.href = attribs.href
     context.currentAnchor.text = ''
 
     // Check if href ends with any anchor URI pattern.
     if (endsWithAnyOf(href, context.options.anchorUris)) {
-      context.discoveredUris.add(uri)
+      context.discoveredUris.add(attribs.href)
     }
 
     if (context.options.anchorPathSegments?.length) {
@@ -66,7 +65,7 @@ export const handleOpenTag = (
       const pathname = parseUrl(href, placeholderBaseUrl)?.pathname
 
       if (pathname && includesAnyOf(pathname, context.options.anchorPathSegments)) {
-        context.discoveredUris.add(uri)
+        context.discoveredUris.add(attribs.href)
       }
     }
   }

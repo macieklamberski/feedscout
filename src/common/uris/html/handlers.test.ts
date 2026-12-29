@@ -5,6 +5,7 @@ import type { HtmlMethodContext } from './types.js'
 const createMockContext = (): HtmlMethodContext => {
   return {
     discoveredUris: new Set<string>(),
+    anchorHrefs: new Set<string>(),
     currentAnchor: {
       href: '',
       text: '',

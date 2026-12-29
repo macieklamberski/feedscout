@@ -1,12 +1,13 @@
 import { Parser } from 'htmlparser2'
 import { isPresent, parseUrl } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
+import { stripHash } from '../../discover/utils.js'
 import type { RepairUrlFn, ResolveUrlFn } from '../../types.js'
 import { resolveBaseHref } from '../../utils.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 
-type HtmlLinks = { uris: Array<string>; baseHref?: string }
+type HtmlLinks = { uris: Array<string>; anchorHrefs: Set<string>; baseHref?: string }
 
 // The feed links of a page as written, and its <base href>.
 export const readHtmlLinks = (
@@ -16,6 +17,7 @@ export const readHtmlLinks = (
 ): HtmlLinks => {
   const context: HtmlMethodContext = {
     discoveredUris: new Set<string>(),
+    anchorHrefs: new Set<string>(),
     currentAnchor: { href: '', text: '' },
     isInsideRawText: false,
     repairUrlFn,
@@ -28,7 +30,11 @@ export const readHtmlLinks = (
   parser.write(html)
   parser.end()
 
-  return { uris: [...context.discoveredUris], baseHref: context.baseHref }
+  return {
+    uris: [...context.discoveredUris],
+    anchorHrefs: context.anchorHrefs,
+    baseHref: context.baseHref,
+  }
 }
 
 // The HTML method on a base url the hooks already read, with the resolve that runs the repair. The
@@ -39,7 +45,7 @@ export const readHtmlUris = (
   resolveUrlFn: ResolveUrlFn,
   repairUrlFn?: RepairUrlFn,
 ): Array<string> => {
-  const { uris, baseHref } = readHtmlLinks(html, options, repairUrlFn)
+  const { uris, anchorHrefs, baseHref } = readHtmlLinks(html, options, repairUrlFn)
   const base = resolveBaseHref(baseHref, options.baseUrl, resolveUrlFn)
   const resolvedUris = uris
     .map((uri) => {
@@ -52,7 +58,15 @@ export const readHtmlUris = (
         return uri
       }
 
-      return resolveUrlFn(uri, base)
+      const resolvedUri = resolveUrlFn(uri, base)
+
+      // The part after `#` never reaches the server, so anchors to the parts of one feed are one
+      // link. An escaped `&` left in the href holds a `#` until it is resolved.
+      if (resolvedUri && anchorHrefs.has(uri)) {
+        return stripHash(resolvedUri)
+      }
+
+      return resolvedUri
     })
     .filter(isPresent)
 

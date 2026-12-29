@@ -20,6 +20,7 @@ export type HtmlMethodOptions = {
 
 export type HtmlMethodContext = {
   discoveredUris: Set<string>
+  anchorHrefs: Set<string>
   currentAnchor: {
     href: string
     text: string
