@@ -229,6 +229,7 @@ export type DiscoverOptionsInternal<TValid> = {
   isEmptyInputFn?: (input: DiscoverInputObject) => boolean
   ignoredExtensions?: Array<string>
   acceptHeader: string
+  keepAskedUrl?: boolean // A result keeps the url asked for, not the one it redirected to
   stopOnFirstMethod?: boolean
   stopOnFirstResult?: boolean
   concurrency?: number

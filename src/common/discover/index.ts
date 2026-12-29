@@ -62,6 +62,7 @@ const runDiscover = async <TValid>(
     isEmptyInputFn,
     ignoredExtensions,
     acceptHeader,
+    keepAskedUrl = false,
     stopOnFirstMethod = false,
     stopOnFirstResult = false,
     concurrency,
@@ -328,9 +329,9 @@ const runDiscover = async <TValid>(
   let tested = 0
   let found = 0
 
-  // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
-  // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
+  // Candidates that redirect to one URL, like /feed and /rss on WordPress, come back under it
+  // unless keepAskedUrl is set. Only the earliest candidate's result for each URL is kept, so its
+  // method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
   const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
     const key = readDedupeKey(result.url)
     const existing = recorded.find((record) => {
@@ -360,7 +361,11 @@ const runDiscover = async <TValid>(
     try {
       const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
 
-      return await extractFn({ ...page, content: page.content ?? '' })
+      return await extractFn({
+        ...page,
+        url: keepAskedUrl ? url : page.url,
+        content: page.content ?? '',
+      })
     } catch (error) {
       return { url, isValid: false, error }
     }
