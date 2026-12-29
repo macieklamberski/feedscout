@@ -97,6 +97,12 @@ export const fetchPage = async (
   }
 }
 
+// The url as a fetch reports it: `https://Example.com` is `https://example.com/`.
+export const toFetchedUrl = (url: string): string => {
+  // biome-ignore lint/plugin/noUrlHookBypass: The url went through the url hooks, typed as a plain string.
+  return parseUrl(url)?.href ?? url
+}
+
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
@@ -107,9 +113,16 @@ export const normalizeInput = async (
   acceptHeader?: string,
 ): Promise<FetchedPage | undefined> => {
   if (isObject(input)) {
+    const url = hooks.resolveTypedUrl(input.url)
+
+    if (!url) {
+      return input
+    }
+
     return {
       ...input,
-      url: hooks.resolveTypedUrl(input.url) ?? input.url,
+      url: toFetchedUrl(url),
+      keptUrl: url,
     }
   }
 

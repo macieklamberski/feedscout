@@ -58,6 +58,83 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should write the topic of an object input as a fetch does', async () => {
+      const value = await discoverHubs({
+        url: 'https://Example.com',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should use the URL before a temporary redirect as the topic', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers({ link: '</header-hub>; rel="hub"' }),
+        body: '<link rel="hub" href="/html-hub">',
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [
+        { hub: 'https://cdn.example.com/header-hub', topic: 'https://example.com/feed' },
+        { hub: 'https://cdn.example.com/html-hub', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    const feedsWithHub = [
+      '{"version":"https://jsonfeed.org/version/1.1","title":"Blog","items":[],"hubs":[{"type":"WebSub","url":"/hub"}]}',
+      '<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><link rel="hub" href="/hub"/></feed>',
+    ]
+
+    it.each(feedsWithHub)('should keep the topic and move the hub of the feed %s', async (body) => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body,
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', {
+        methods: ['feed'],
+        fetchFn: redirectFetch,
+      })
+      const expected = [{ hub: 'https://cdn.example.com/hub', topic: 'https://example.com/feed' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should use the target of a permanent redirect as the topic', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/">',
+        url: 'https://example.com/feed/',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 301 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed/' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should prefer a self link to the URL before a temporary redirect', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed.xml">',
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should return only HTML hub when headers have no hub', async () => {
       const html = '<link rel="hub" href="https://html-hub.example.com/">'
       const mockFetch = createMockFetch(html, {

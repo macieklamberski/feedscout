@@ -129,7 +129,8 @@ const runDiscover = async <TValid>(
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
   // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
   // built from it, and only the links its content writes in full are read.
-  const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
+  const isUrlRefused = isObject(input) && !hooks.resolveTypedUrl(input.url)
+  const sourceUrl = isUrlRefused ? undefined : sourceInput.url
   // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
   const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))

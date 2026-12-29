@@ -6,7 +6,7 @@ import {
   isObject,
 } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput, stripHash } from '../../common/discover/utils.js'
+import { normalizeInput, stripHash, toFetchedUrl } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -39,8 +39,10 @@ export const discoverHubs = async (
     return []
   }
 
-  // A hub knows its topic without the `#` part of the input.
+  // A hub knows its topic without the `#` part of the input, and under the url to keep, since a
+  // temporary redirect can end on a signed url that changes each time.
   const pageUrl = stripHash(normalizedInput.url)
+  const topicUrl = stripHash(toFetchedUrl(normalizedInput.keptUrl ?? normalizedInput.url))
   const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
   // A page url the hooks refuse still names the topic, but no link resolves against it.
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
@@ -50,17 +52,22 @@ export const discoverHubs = async (
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
-    const headerHubs = discoverHubsFromHeaders(normalizedInput.headers, pageUrl, resolveUrlFn)
+    const headerHubs = discoverHubsFromHeaders(
+      normalizedInput.headers,
+      pageUrl,
+      resolveUrlFn,
+      topicUrl,
+    )
     results.push(...headerHubs)
   }
 
   if (methods.includes('feed') && normalizedInput.content) {
-    const feedHubs = discoverHubsFromFeed(normalizedInput.content, pageUrl, resolveUrlFn)
+    const feedHubs = discoverHubsFromFeed(normalizedInput.content, pageUrl, resolveUrlFn, topicUrl)
     results.push(...feedHubs)
   }
 
   if (methods.includes('html') && normalizedInput.content) {
-    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, pageUrl, resolveUrlFn)
+    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, pageUrl, resolveUrlFn, topicUrl)
     results.push(...htmlHubs)
   }
 

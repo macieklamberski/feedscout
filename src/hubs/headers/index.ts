@@ -10,6 +10,7 @@ export const discoverHubsFromHeaders = (
   headers: Headers,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
+  topicUrl = baseUrl,
 ): Array<HubResult> => {
   const hubUris = discoverUrisFromHeaders(headers, { linkSelectors: hubSelector })
 
@@ -19,5 +20,5 @@ export const discoverHubsFromHeaders = (
 
   const selfUris = discoverUrisFromHeaders(headers, { linkSelectors: selfSelector })
 
-  return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
+  return toHubResults(hubUris, selfUris, topicUrl, resolveUrlFn, baseUrl)
 }

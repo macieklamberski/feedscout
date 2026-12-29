@@ -1329,6 +1329,32 @@ describe('discoverFeeds', () => {
       expect(fetchedUrls).toHaveLength(0)
     })
 
+    it('should not fetch a link to the page of an input object again', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetchFn: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return mockFetch(url)
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<a href="#feeds">RSS feed</a>' },
+        { methods: ['html'], fetchFn: recordingFetchFn },
+      )
+
+      expect(fetchedUrls).toHaveLength(0)
+    })
+
+    it('should return the feed of an input object under the URL as typed', async () => {
+      const value = await discoverFeeds(
+        { url: 'https://Example.com/feed.xml', content: rss },
+        { methods: ['html'] },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://Example.com/feed.xml'])
+    })
+
     it('should resolve no link against the input object URL when the caller repairUrlFn returns an empty string', async () => {
       const fetchedUrls: Array<string> = []
       const recordingFetch: FetchFn = (url) => {
@@ -1539,7 +1565,7 @@ describe('discoverFeeds', () => {
         },
       )
       const expected: Array<DiscoverErrorContext> = [
-        { phase: 'platformHandler', url: 'https://example.com' },
+        { phase: 'platformHandler', url: 'https://example.com/' },
         { phase: 'platformHandler', url: 'https://example.com/feed.xml' },
       ]
 
@@ -1623,7 +1649,7 @@ describe('discoverFeeds', () => {
         },
       )
       const expectedContexts: Array<DiscoverErrorContext> = [
-        { phase: 'extractFn', url: 'https://example.com' },
+        { phase: 'extractFn', url: 'https://example.com/' },
       ]
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
@@ -1646,7 +1672,7 @@ describe('discoverFeeds', () => {
         },
       )
       const expectedContexts: Array<DiscoverErrorContext> = [
-        { phase: 'resolveSiteUrlFn', url: 'https://example.com' },
+        { phase: 'resolveSiteUrlFn', url: 'https://example.com/' },
       ]
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])

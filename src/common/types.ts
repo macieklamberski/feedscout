@@ -160,8 +160,8 @@ export type DiscoverInputObject = {
   status?: number
 }
 
-// A page the run fetched itself has the URL to keep for it. A result comes back under that one, and
-// everything the page names resolves against `url`.
+// A page the run fetched itself has the URL to keep for it, and an object input the URL the caller
+// typed. A result comes back under that one, and everything the page names resolves against `url`.
 export type FetchedPage = DiscoverInputObject & {
   keptUrl?: string
 }

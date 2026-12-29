@@ -17,6 +17,7 @@ export const discoverHubsFromHtml = (
   content: string,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
+  topicUrl = baseUrl,
 ): Array<HubResult> => {
   const hubLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: hubSelector })
 
@@ -27,5 +28,5 @@ export const discoverHubsFromHtml = (
   const selfLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: selfSelector })
   const linkBaseUrl = resolveBaseHref(hubLinks.baseHref, baseUrl, resolveUrlFn)
 
-  return toHubResults(hubLinks.uris, selfLinks.uris, baseUrl, resolveUrlFn, linkBaseUrl)
+  return toHubResults(hubLinks.uris, selfLinks.uris, topicUrl, resolveUrlFn, linkBaseUrl)
 }

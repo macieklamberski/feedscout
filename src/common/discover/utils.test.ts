@@ -508,28 +508,52 @@ describe('normalizeInput', () => {
     expect(await normalizeInput('https://example.com', headersFetchFn, hooks)).toEqual(expected)
   })
 
-  it('should return object input as-is', async () => {
+  it('should return object input under the url a fetch reports', async () => {
     const value = {
       url: 'https://example.com',
       content: '<html>existing content</html>',
       headers: new Headers({ 'content-type': 'text/html' }),
     }
+    const expected = {
+      url: 'https://example.com/',
+      content: '<html>existing content</html>',
+      headers: new Headers({ 'content-type': 'text/html' }),
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with only url', async () => {
     const value = {
       url: 'https://example.com',
     }
+    const expected = {
+      url: 'https://example.com/',
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with url and content', async () => {
     const value = {
       url: 'https://example.com',
       content: '<html></html>',
+    }
+    const expected = {
+      url: 'https://example.com/',
+      content: '<html></html>',
+      keptUrl: 'https://example.com',
+    }
+
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
+  })
+
+  it('should return an object input with a refused url as it is', async () => {
+    const value = {
+      url: 'file:///Users/alice/feed.xml',
+      content: '<rss></rss>',
     }
 
     expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
@@ -549,8 +573,13 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
       headers,
     }
+    const expected = {
+      url: 'https://example.com/',
+      headers,
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should return object input with all fields', async () => {
@@ -560,8 +589,14 @@ describe('normalizeInput', () => {
       content: '<html>full content</html>',
       headers,
     }
+    const expected = {
+      url: 'https://example.com/',
+      content: '<html>full content</html>',
+      headers,
+      keptUrl: 'https://example.com',
+    }
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
+    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
   it('should handle empty string content from fetch', async () => {

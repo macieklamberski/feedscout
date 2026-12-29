@@ -23,6 +23,7 @@ export const discoverHubsFromFeed = (
   content: string,
   baseUrl: string,
   resolveUrlFn: ResolveUrlFn,
+  topicUrl = baseUrl,
 ): Array<HubResult> => {
   try {
     const parsed = parseFeed(content)
@@ -32,7 +33,7 @@ export const discoverHubsFromFeed = (
       const hubUris = (feed.hubs ?? []).map((hub) => hub.url).filter(isNonEmptyString)
       const selfUris = [feed.feed_url].filter(isNonEmptyString)
 
-      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn)
+      return toHubResults(hubUris, selfUris, topicUrl, resolveUrlFn, baseUrl)
     }
 
     const links = getFeedLinks(parsed)
@@ -43,7 +44,7 @@ export const discoverHubsFromFeed = (
 
       const linkBaseUrl = resolveFeedBaseUrl(parsed, baseUrl, resolveUrlFn)
 
-      return toHubResults(hubUris, selfUris, baseUrl, resolveUrlFn, linkBaseUrl)
+      return toHubResults(hubUris, selfUris, topicUrl, resolveUrlFn, linkBaseUrl)
     }
   } catch {
     // Silently fail - content is not a valid feed.
