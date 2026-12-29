@@ -791,5 +791,51 @@ describe('discoverHubs', () => {
 
       expect(urls).toEqual(['https://example.com/feed'])
     })
+
+    it('should return one feed when the extractor returns the results of its own feed search', async () => {
+      const value = {
+        url: 'https://example.com/',
+        content: '<link rel="feed" href="/feed#latest"><link rel="feed" href="/rss#latest">',
+      }
+      const feeds = await discoverFeeds(value, {
+        methods: ['html'],
+        fetchFn: async (url) => ({
+          ...answers['https://example.com/feed'],
+          redirects: [{ url, status: 302 }],
+        }),
+        extractFn: async (page) => {
+          const [feed] = await discoverFeeds(page, { methods: ['html'] })
+
+          return feed ?? { url: page.url, isValid: false }
+        },
+      })
+      const urls = feeds.map(({ url }) => url)
+
+      expect(urls).toEqual(['https://example.com/feed#latest'])
+    })
+
+    it('should keep the spelling of a server in the topic', async () => {
+      const topics: Array<string> = []
+      const feeds = await discoverFeeds('https://example.com/feed', {
+        methods: ['html'],
+        fetchFn: async (url) => ({
+          ...answers['https://example.com/feed'],
+          redirects: [
+            { url, status: 301 },
+            { url: 'https://example.com/feed?a=1&amp;b=2', status: 302 },
+          ],
+        }),
+        extractFn: async (page) => {
+          const hubs = await discoverHubs(page)
+
+          topics.push(...hubs.map(({ topic }) => topic))
+
+          return defaultExtractFn(page)
+        },
+      })
+
+      expect(topics).toEqual(feeds.map(({ url }) => url))
+      expect(topics).toEqual(['https://example.com/feed?a=1&amp;b=2'])
+    })
   })
 })
