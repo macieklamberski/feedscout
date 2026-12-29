@@ -819,6 +819,31 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should return both icons of one SVG that differ only after the hash', async () => {
+    const mockFetch: FetchFn = (url) => {
+      return {
+        url,
+        body: '',
+        headers: new Headers({ 'content-type': 'image/svg+xml' }),
+        status: 200,
+      }
+    }
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
   it('should use custom extractFn to validate results', async () => {
     const mockFetch = createMockFetch({
       'https://example.com': '',

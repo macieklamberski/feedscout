@@ -1603,6 +1603,50 @@ describe('discoverFeeds', () => {
     })
   })
 
+  describe('links with a hash', () => {
+    it('should spend one candidate on links to one feed that differ only after the hash', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({
+          headers: new Headers(),
+          body: '',
+          url,
+          status: 404,
+        })
+      }
+      const content = `
+        <a href="https://feeds.example.com/index.atom#cb1-1">First line</a>
+        <a href="https://feeds.example.com/index.atom#cb1-2">Second line</a>
+        <a href="/atom.xml">Atom</a>
+      `
+      const expected = ['https://feeds.example.com/index.atom', 'https://example.com/atom.xml']
+
+      await discoverFeeds(
+        { url: 'https://example.com/', content },
+        { methods: ['html'], fetchFn: mockFetch, maxUris: 2 },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
+    it('should return the address of a feed without the hash of its link', async () => {
+      const mockFetch = createMockFetch({
+        'https://example.com/index.atom': rss,
+        'https://example.com/index.atom#cb1-1': rss,
+      })
+      const feeds = await discoverFeeds(
+        { url: 'https://example.com/', content: '<a href="/index.atom#cb1-1">First line</a>' },
+        { methods: ['html'], fetchFn: mockFetch },
+      )
+      const feedUrls = feeds.map((feed) => feed.url)
+      const expected = ['https://example.com/index.atom']
+
+      expect(feedUrls).toEqual(expected)
+    })
+  })
+
   describe('maxUris', () => {
     it('should fetch every candidate when maxUris is Infinity', async () => {
       const fetchedUrls: Array<string> = []

@@ -1217,6 +1217,14 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
+    it('should keep the query after an ampersand escaped twice in an anchor', () => {
+      const value = '<a href="/?feed=rss2&amp;#038;cat=3">RSS</a>'
+      const options: HtmlMethodOptions = { ...defaultOptions, baseUrl: 'https://example.com/' }
+      const expected = ['https://example.com/?feed=rss2&cat=3']
+
+      expect(discoverUrisFromHtml(value, options)).toEqual(expected)
+    })
+
     it('should handle feed URL with complex query parameters', () => {
       const value = '<a href="/feed?category=tech&sort=date&limit=10">RSS</a>'
       const expected = ['/feed?category=tech&sort=date&limit=10']
