@@ -341,7 +341,7 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedUrls).toEqual(expected)
   })
 
-  it('should pass handlers the page URL as a custom matchUrlFn gives it', async () => {
+  it('should match a page by the URL a custom matchUrlFn gives and resolve it as given', async () => {
     const receivedUrls: Array<string> = []
     const handler: PlatformHandler = {
       match: (url) => {
@@ -364,8 +364,100 @@ describe('discoverUrisFromPlatform', () => {
     await discoverUrisFromPlatform(undefined, undefined, options)
     const expected = [
       'match:https://example.com/r/programming/hot',
-      'resolve:https://example.com/r/programming/hot',
+      'resolve:https://example.com/r//programming///hot',
     ]
+
+    expect(receivedUrls).toEqual(expected)
+  })
+
+  it('should match a link wrapper page by its own URL', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).hostname === 'example.com',
+      resolve: (url) => [{ uri: new URL('/feed', url).href }],
+    }
+    const options = {
+      baseUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Fblog',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
+  })
+
+  it('should try the requested URL when the page it ended on names it in its own URL', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).pathname.startsWith('/@'),
+      resolve: (url) => {
+        const { pathname } = new URL(url)
+
+        return pathname.startsWith('/@') ? [{ uri: `${url}/feed` }] : []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/sign-in?redirectUrl=https%3A%2F%2Fexample.com%2F%40alice',
+      requestedUrl: 'https://example.com/@alice',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('redirectUrl') ?? url,
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://example.com/@alice/feed' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should not build feeds on the host of a requested link wrapper', async () => {
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        const { hostname } = new URL(url)
+
+        return hostname === 'proxy.example.org' ? [{ uri: `https://${hostname}/feed` }] : []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/blog/moved',
+      requestedUrl: 'https://proxy.example.org/?url=https%3A%2F%2Fexample.com%2Fblog',
+      handlers: [handler],
+      matchUrlFn: (url: string) => new URL(url).searchParams.get('url') ?? url,
+    }
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toHaveLength(0)
+  })
+
+  it('should try a requested URL whose host matchUrlFn maps to another one', async () => {
+    const handler: PlatformHandler = {
+      match: (url) => new URL(url).pathname.startsWith('/@'),
+      resolve: (url) => [{ uri: `${url}/feed` }],
+    }
+    const options = {
+      baseUrl: 'https://m.example.com/sign-in',
+      requestedUrl: 'https://m.example.com/@alice',
+      handlers: [handler],
+      matchUrlFn: (url: string) => url.replace('//m.', '//www.'),
+    }
+    const expected: Array<DiscoverUriEntry> = [{ uri: 'https://m.example.com/@alice/feed' }]
+
+    expect(await discoverUrisFromPlatform(undefined, undefined, options)).toEqual(expected)
+  })
+
+  it('should read a page once when it was requested under another spelling of its URL', async () => {
+    const receivedUrls: Array<string> = []
+    const handler: PlatformHandler = {
+      match: () => true,
+      resolve: (url) => {
+        receivedUrls.push(url)
+
+        return []
+      },
+    }
+    const options = {
+      baseUrl: 'https://example.com/blog/post',
+      requestedUrl: 'https://example.com/blog//post',
+      handlers: [handler],
+      matchUrlFn: (url: string) => url.replaceAll('blog//', 'blog/'),
+    }
+    const expected = ['https://example.com/blog/post']
+
+    await discoverUrisFromPlatform(undefined, undefined, options)
 
     expect(receivedUrls).toEqual(expected)
   })

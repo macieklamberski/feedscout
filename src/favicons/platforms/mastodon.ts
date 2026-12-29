@@ -44,7 +44,7 @@ export const mastodonEnricher: FaviconEnricher = async (ref, context) => {
     return
   }
 
-  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url the handler matched after matchUrlFn.
+  // biome-ignore lint/plugin/noUrlHookBypass: The ref url is the page url, which came through the url hooks in the Platform method.
   const hostname = parseUrl(ref.url)?.hostname
 
   if (!hostname) {

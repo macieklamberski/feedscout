@@ -422,7 +422,7 @@ type ResolveUrlFn = (url: string, baseUrl?: string) => string | undefined
 
 ### MatchUrlFn
 
-Gives platform handlers the page URL they match. See [Platform Matching](/customization/url-resolution#platform-matching):
+Gives platform handlers the URL they match a page by. They build feeds from the page URL as given. See [Platform Matching](/customization/url-resolution#platform-matching):
 
 ```typescript
 type MatchUrlFn = (url: string) => string
