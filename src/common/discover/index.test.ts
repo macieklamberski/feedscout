@@ -2068,6 +2068,24 @@ describe('discoverFeeds', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should return the asked url when a candidate redirects to a signed storage url', async () => {
+      const mockFetch: FetchFn = () => {
+        return Promise.resolve({
+          headers: new Headers(),
+          body: rss,
+          url: 'https://storage.example.com/feed.xml?X-Amz-Expires=300&X-Amz-Signature=abc',
+          status: 200,
+        })
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed.xml'] } }, fetchFn: mockFetch },
+      )
+      const expected = ['https://example.com/feed.xml']
+
+      expect(value.map((result) => result.url)).toEqual(expected)
+    })
+
     it('should return one result when several candidates redirect to the same feed', async () => {
       const redirectingFetch: FetchFn = async () => ({
         headers: new Headers(),

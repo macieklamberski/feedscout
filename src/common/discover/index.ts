@@ -1,10 +1,12 @@
 import {
   type ComposedUrlHooks,
   coerceArray,
+  hasQueryParam,
   isObject,
   isPresent,
   isString,
   normalizeUrl,
+  parseUrl,
 } from 'trousse'
 import {
   type DiscoverInput,
@@ -359,8 +361,15 @@ const runDiscover = async <TValid>(
   ): Promise<DiscoverResult<TValid>> => {
     try {
       const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      // A redirect into S3 storage, as Gitea's to an avatar, ends at a url signed for a few minutes.
+      // biome-ignore lint/plugin/noUrlHookBypass: Only the query is read, from an answer the hooks let through.
+      const isExpiring = hasQueryParam(parseUrl(page.url), 'X-Amz-Expires')
 
-      return await extractFn({ ...page, content: page.content ?? '' })
+      return await extractFn({
+        ...page,
+        url: isExpiring ? url : page.url,
+        content: page.content ?? '',
+      })
     } catch (error) {
       return { url, isValid: false, error }
     }
