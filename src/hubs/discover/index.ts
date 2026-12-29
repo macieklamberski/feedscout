@@ -40,7 +40,7 @@ export const discoverHubs = async (
   }
 
   // A hub knows its topic without the `#` part of the input.
-  const pageUrl = isObject(input) ? normalizedInput.url : stripHash(normalizedInput.url)
+  const pageUrl = stripHash(normalizedInput.url)
   const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
   // A page url the hooks refuse still names the topic, but no link resolves against it.
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {

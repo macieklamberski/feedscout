@@ -48,6 +48,16 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should leave the # part of an object input out of the topic', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/feed#latest',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed' }]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should return only HTML hub when headers have no hub', async () => {
       const html = '<link rel="hub" href="https://html-hub.example.com/">'
       const mockFetch = createMockFetch(html, {
