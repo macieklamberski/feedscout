@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: forum, forum-section, publ.
+// Generic finds: forum, forum-section, load, publ.
 // Handler needed for: news.
 
 type UcozModule = Exclude<Parameters<typeof ucoz.feeds.getFeedEntry>[0], 'forum-section'>
