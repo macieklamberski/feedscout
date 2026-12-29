@@ -286,7 +286,7 @@ type DiscoverProgress<TValid = object> = {
 
 A candidate with several alternative URLs reports each URL it tries, and raises `tested` once: with its first valid URL, or with its last one when none is valid.
 
-Every tested URL is reported, including one that led to a URL an earlier result already returned. Such a repeat comes with a valid `result` but does not raise `found`, and it is left out of the returned results. To build a list of feeds as they are found, add one when `found` goes up. With `stopOnFirstResult`, URLs tested at the same time can raise `found` above 1, and only one of them is returned.
+Every tested URL is reported, including one that led to a URL an earlier result already returned. Such a repeat comes with a valid `result` but does not raise `found`, and it is left out of the returned results. To build a list of feeds as they are found, add one when `found` goes up. With `stopOnFirstResult`, URLs tested at the same time can raise `found` above 1, and only one of them is returned. When redirects link three or more URLs, `found` can differ from the number of returned results, so take the final list from the returned value.
 
 ### DiscoverOnProgressFn
 

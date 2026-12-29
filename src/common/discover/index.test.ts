@@ -152,11 +152,14 @@ describe('discoverFeeds', () => {
           ],
         },
       }
-      const discoverWithDelays = async (delays: Record<string, number>): Promise<Array<string>> => {
+      const discoverWithDelays = async (
+        delays: Record<string, number>,
+        uris = ['/atom', '/rss', '/index.xml'],
+      ): Promise<Array<string>> => {
         const results = await discoverFeeds(
           { url: 'https://example.com', content: '<html></html>' },
           {
-            methods: { guess: { uris: ['/atom', '/rss', '/index.xml'] } },
+            methods: { guess: { uris } },
             fetchFn: async (url) => {
               await sleep(delays[url] ?? 0)
 
@@ -186,6 +189,13 @@ describe('discoverFeeds', () => {
         const expected = ['https://example.com/feed']
 
         expect(await discoverWithDelays(value)).toEqual(expected)
+      })
+
+      it('should return the feed once when a dropped candidate links the two others', async () => {
+        const value = ['/rss', '/atom', '/index.xml']
+        const expected = ['https://example.com/rss']
+
+        expect(await discoverWithDelays({}, value)).toEqual(expected)
       })
     })
 

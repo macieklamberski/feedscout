@@ -6,7 +6,7 @@ import {
   isObject,
 } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput } from '../../common/discover/utils.js'
+import { normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -39,7 +39,8 @@ export const discoverHubs = async (
     return []
   }
 
-  const { url: pageUrl } = normalizedInput
+  // A hub knows its topic without the `#` part of the input.
+  const pageUrl = isObject(input) ? normalizedInput.url : stripHash(normalizedInput.url)
   const isRefusedInput = isObject(input) && !hooks.resolveTypedUrl(input.url)
   // A page url the hooks refuse still names the topic, but no link resolves against it.
   const resolveUrlFn: ResolveUrlFn = (url, baseUrl) => {
@@ -49,29 +50,17 @@ export const discoverHubs = async (
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
-    const headerHubs = discoverHubsFromHeaders(
-      normalizedInput.headers,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const headerHubs = discoverHubsFromHeaders(normalizedInput.headers, pageUrl, resolveUrlFn)
     results.push(...headerHubs)
   }
 
   if (methods.includes('feed') && normalizedInput.content) {
-    const feedHubs = discoverHubsFromFeed(
-      normalizedInput.content,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const feedHubs = discoverHubsFromFeed(normalizedInput.content, pageUrl, resolveUrlFn)
     results.push(...feedHubs)
   }
 
   if (methods.includes('html') && normalizedInput.content) {
-    const htmlHubs = discoverHubsFromHtml(
-      normalizedInput.content,
-      normalizedInput.url,
-      resolveUrlFn,
-    )
+    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, pageUrl, resolveUrlFn)
     results.push(...htmlHubs)
   }
 

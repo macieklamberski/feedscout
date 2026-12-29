@@ -122,10 +122,7 @@ export const normalizeInput = async (
   }
 
   try {
-    const page = await fetchPage(url, fetchFn, hooks, acceptHeader)
-
-    // The page is compared with its own links and is a hub's topic, both without the `#` asked for.
-    return { ...page, url: stripHash(page.url) }
+    return await fetchPage(url, fetchFn, hooks, acceptHeader)
   } catch (error) {
     reportError(onError, error, { phase: 'fetchInput', url })
   }

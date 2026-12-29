@@ -29,6 +29,7 @@ import {
   reportError,
   resolveFeedBaseUrl,
   samePageOptions,
+  stripHash,
 } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -124,7 +125,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
   }
 
   // biome-ignore lint/plugin/noUrlHookBypass: The input url came with its content, so it is parsed as spelled and never repaired.
-  const inputUrl = parseUrl(input.url)
+  const inputUrl = parseUrl(stripHash(input.url))
   const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
   const feedMatchUrl = matchUrl(input.url)
   const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedMatchUrl))
