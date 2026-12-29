@@ -97,6 +97,16 @@ describe('discoverHubs', () => {
       expect(contexts).toEqual(expectedContexts)
     })
 
+    it('should leave the "#" part of a refused object url out of the topic', async () => {
+      const value = await discoverHubs({
+        url: 'file:///feed.xml#top',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'file:///feed.xml' }]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should use the URL before a temporary redirect as the topic', async () => {
       const redirectFetch: FetchFn = async () => ({
         headers: new Headers({ link: '</header-hub>; rel="hub"' }),
