@@ -12,13 +12,11 @@ import {
   type DiscoverInputObject,
   type DiscoverMethod,
   type DiscoverMethodsConfigDefaults,
-  type DiscoverOnErrorFn,
   type DiscoverOptionsInternal,
   type DiscoverResult,
   type DiscoverStep,
   type DiscoverUriEntry,
   discoverMethodOrder,
-  type FetchedPage,
   type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
@@ -42,7 +40,6 @@ import {
   reportError,
   resolveInputUrl,
   stripHash,
-  toFetchedUrl,
 } from './utils.js'
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
@@ -70,21 +67,9 @@ const keepUrl = <TValid>(
 
 const runDiscover = async <TValid>(
   input: DiscoverInput,
-  callerOptions: DiscoverOptionsInternal<TValid>,
+  options: DiscoverOptionsInternal<TValid>,
   defaults: DiscoverMethodsConfigDefaults,
 ): Promise<Array<DiscoverResult<TValid>>> => {
-  let fetchedInput: FetchedPage | undefined
-
-  // An error on the input page names it as the results do: as typed when nobody redirected it.
-  const onError: DiscoverOnErrorFn = (error, context) => {
-    const isInputPage = !!fetchedInput?.keptUrl && context.url === fetchedInput.url
-
-    return callerOptions.onError?.(
-      error,
-      isInputPage ? { ...context, url: fetchedInput?.keptUrl } : context,
-    )
-  }
-  const options = { ...callerOptions, onError }
   const {
     methods,
     extractFn,
@@ -99,6 +84,7 @@ const runDiscover = async <TValid>(
     includeInvalid = false,
     onProgress,
     onStep,
+    onError,
     answeredUrls = [],
   } = options
   const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
@@ -128,7 +114,7 @@ const runDiscover = async <TValid>(
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  fetchedInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
+  const fetchedInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
@@ -255,8 +241,6 @@ const runDiscover = async <TValid>(
   // A link to a page already read, such as `#` or `#feeds`, is that page again and no feed.
   const readPageUrls = [
     sourceInput.content ? sourceInput.url : undefined,
-    // A `#feeds` link on `https://example.com` resolves to `https://example.com/#feeds`.
-    sourceInput.content ? toFetchedUrl(sourceInput.url) : undefined,
     siteInput?.content ? siteInput.url : undefined,
   ]
     .filter((url) => url !== undefined)

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test'
-import { collapseSlashRuns, type FetchFnRedirect, normalizeUrl, resolveUrl, sleep } from 'trousse'
+import {
+  collapseSlashRuns,
+  type FetchFnRedirect,
+  normalizeUrl,
+  parseUrl,
+  resolveUrl,
+  sleep,
+} from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import { publiiHandler } from '../../feeds/platforms/publii.js'
 import type { FeedResult } from '../../feeds/types.js'
@@ -7,7 +14,6 @@ import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
   DiscoverExtractFn,
-  DiscoverInput,
   DiscoverProgress,
   DiscoverResult,
   DiscoverStep,
@@ -18,7 +24,6 @@ import type {
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
 import { getReadLink, readPageUrl } from '../utils.js'
-import { toFetchedUrl } from './utils.js'
 
 const rss = `
   <rss version="2.0">
@@ -44,7 +49,7 @@ const createPageFetch = (body: string): FetchFn => {
   return async (url) => ({
     headers: new Headers(),
     body,
-    url: toFetchedUrl(url),
+    url: parseUrl(url)?.href ?? url,
     status: 200,
   })
 }
@@ -1341,27 +1346,22 @@ describe('discoverFeeds', () => {
       expect(fetchedUrls).toHaveLength(0)
     })
 
-    const ownPageLinks = ['#feeds', 'https://example.com', 'https://example.com/#feeds']
+    it('should not fetch the page of an input object again', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch = createMockFetch({})
+      const recordingFetchFn: FetchFn = (url) => {
+        fetchedUrls.push(url)
 
-    it.each(ownPageLinks)(
-      'should not fetch the page of an input object again for "%s"',
-      async (link) => {
-        const fetchedUrls: Array<string> = []
-        const mockFetch = createMockFetch({})
-        const recordingFetchFn: FetchFn = (url) => {
-          fetchedUrls.push(url)
+        return mockFetch(url)
+      }
 
-          return mockFetch(url)
-        }
+      await discoverFeeds(
+        { url: 'https://example.com', content: '<a href="https://example.com">RSS feed</a>' },
+        { methods: ['html'], fetchFn: recordingFetchFn },
+      )
 
-        await discoverFeeds(
-          { url: 'https://example.com', content: `<a href="${link}">RSS feed</a>` },
-          { methods: ['html'], fetchFn: recordingFetchFn },
-        )
-
-        expect(fetchedUrls).toHaveLength(0)
-      },
-    )
+      expect(fetchedUrls).toHaveLength(0)
+    })
 
     it('should not fetch the page of an input object again when matchUrlFn returns no URL', async () => {
       const fetchedUrls: Array<string> = []
@@ -1663,7 +1663,7 @@ describe('discoverFeeds', () => {
         },
       )
       const expected: Array<DiscoverErrorContext> = [
-        { phase: 'platformHandler', url: 'https://example.com/' },
+        { phase: 'platformHandler', url: 'https://example.com' },
         { phase: 'platformHandler', url: 'https://example.com/feed.xml' },
       ]
 
@@ -1753,34 +1753,6 @@ describe('discoverFeeds', () => {
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
       expect(contexts).toEqual(expectedContexts)
     })
-
-    const typedPages: Array<DiscoverInput> = [
-      'https://Example.com',
-      { url: 'https://Example.com', content: '<html></html>' },
-    ]
-
-    it.each(typedPages)(
-      'should name the input %j as typed when it reports an error',
-      async (input) => {
-        const contexts: Array<DiscoverErrorContext> = []
-
-        await discoverFeeds(input, {
-          methods: ['html'],
-          fetchFn: createPageFetch('<html></html>'),
-          extractFn: () => {
-            throw new Error('Extractor failed')
-          },
-          onError: (_error, context) => {
-            contexts.push(context)
-          },
-        })
-        const expected: Array<DiscoverErrorContext> = [
-          { phase: 'extractFn', url: 'https://Example.com' },
-        ]
-
-        expect(contexts).toEqual(expected)
-      },
-    )
 
     it('should report a throwing resolveSiteUrlFn and keep discovering', async () => {
       const contexts: Array<DiscoverErrorContext> = []
