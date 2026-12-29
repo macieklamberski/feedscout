@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { normalizeUrl } from 'trousse'
+import { normalizeUrl, parseUrl } from 'trousse'
 import type {
   DiscoverErrorContext,
   DiscoverInput,
+  DiscoverInputObject,
   FetchFn,
   FetchFnOptions,
   FetchFnResponse,
@@ -686,13 +687,16 @@ describe('discoverHubs', () => {
         redirects: [{ url: 'https://example.com/feed', status: 302 }],
       },
     }
-    const discoverFeedsAndHubs = async (input: DiscoverInput) => {
+    const discoverFeedsAndHubs = async (
+      input: DiscoverInput,
+      discoverPageHubs = (page: DiscoverInputObject) => discoverHubs(page),
+    ) => {
       const hubs: Array<HubResult> = []
       const feeds = await discoverFeeds(input, {
         methods: ['html'],
         fetchFn: async (url) => answers[url],
         extractFn: async (page) => {
-          hubs.push(...(await discoverHubs(page, { methods: ['headers', 'feed'] })))
+          hubs.push(...(await discoverPageHubs(page)))
 
           return defaultExtractFn(page)
         },
@@ -712,17 +716,49 @@ describe('discoverHubs', () => {
       expect(await discoverFeedsAndHubs(value)).toEqual(expected)
     })
 
-    it('should name the topic as typed for an object input', async () => {
-      const value = {
-        url: 'https://EXAMPLE.com/feed',
-        content: feedBody,
-      }
-      const expected = {
-        urls: ['https://EXAMPLE.com/feed'],
-        hubs: [{ hub: 'https://example.com/hub', topic: 'https://EXAMPLE.com/feed' }],
-      }
+    it('should name the topic by the URL the extractor sets on the page', async () => {
+      const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+        page.url = 'https://example.org/feed.xml'
 
-      expect(await discoverFeedsAndHubs(value)).toEqual(expected)
+        return discoverHubs(page)
+      })
+      const expected = [{ hub: 'https://example.org/hub', topic: 'https://example.org/feed.xml' }]
+
+      expect(hubs).toEqual(expected)
+    })
+
+    it('should resolve the topic with the resolveUrlFn of the hub call', async () => {
+      const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+        return discoverHubs(page, {
+          resolveUrlFn: (url, baseUrl) => parseUrl(url, baseUrl)?.href.replace('/feed', '/rss'),
+        })
+      })
+      const expected = [{ hub: 'https://cdn.example.com/hub', topic: 'https://example.com/rss' }]
+
+      expect(hubs).toEqual(expected)
+    })
+
+    it('should return one feed when the extractor names two candidates by their topic', async () => {
+      const value = {
+        url: 'https://example.com/',
+        content: '<a href="/feed">RSS</a><a href="/rss">RSS</a>',
+      }
+      const feeds = await discoverFeeds(value, {
+        methods: ['html'],
+        fetchFn: async (url) => ({
+          ...answers['https://example.com/feed'],
+          redirects: [{ url, status: 302 }],
+        }),
+        extractFn: async (page) => {
+          const result = await defaultExtractFn(page)
+          const [hub] = await discoverHubs(page)
+
+          return hub ? { ...result, url: hub.topic } : result
+        },
+      })
+      const urls = feeds.map(({ url }) => url)
+
+      expect(urls).toEqual(['https://example.com/feed'])
     })
   })
 })

@@ -177,7 +177,7 @@ const feeds = await discoverFeeds('https://example.com', {
 })
 ```
 
-Each valid result has a `hubs` array next to its feed fields. Pass the `input` object on whole: without a `rel="self"` link, the `topic` is then the `url` of the result, after a temporary redirect too.
+Each valid result has a `hubs` array next to its feed fields. Pass the `input` object on whole: without a `rel="self"` link, the `topic` is then the `url` of the result without its `#` part, after a temporary redirect too.
 
 ## Custom Fetch Function
 

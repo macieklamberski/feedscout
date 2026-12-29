@@ -20,6 +20,7 @@ import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
+  DiscoverInput,
   DiscoverInputObject,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
@@ -96,10 +97,26 @@ export const fetchPage = async (
   }
 }
 
+// Each page as fetched, by the object an extractFn got for it.
+export const fetchedPages = new WeakMap<DiscoverInputObject, FetchedPage>()
+
+// The URL to keep of a page an extractFn passes on whole. A page given another url has none.
+export const readKeptUrl = (input: DiscoverInput): string | undefined => {
+  if (!isObject(input)) {
+    return
+  }
+
+  const page = fetchedPages.get(input)
+
+  if (page?.url === input.url) {
+    return page.keptUrl
+  }
+}
+
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
-  input: string | FetchedPage,
+  input: DiscoverInput,
   fetchFn: FetchFn,
   hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
@@ -123,7 +140,7 @@ export const normalizeInput = async (
     return {
       ...input,
       url,
-      keptUrl: input.keptUrl ?? url,
+      keptUrl: url,
     }
   }
 

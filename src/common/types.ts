@@ -162,7 +162,6 @@ export type DiscoverInputObject = {
 
 // A page the run fetched itself has the URL to keep for it, and an object input the URL the caller
 // typed. A result comes back under that one, and everything the page names resolves against `url`.
-// An extractFn gets it too, so discoverHubs called with its input names the topic by it.
 export type FetchedPage = DiscoverInputObject & {
   keptUrl?: string
 }

@@ -17,6 +17,7 @@ import {
   type DiscoverStep,
   type DiscoverUriEntry,
   discoverMethodOrder,
+  type FetchedPage,
   type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
@@ -32,6 +33,7 @@ import {
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   attempt,
+  fetchedPages,
   fetchPage,
   normalizeInput,
   normalizeMethodsConfig,
@@ -124,6 +126,15 @@ const runDiscover = async <TValid>(
     return []
   }
 
+  const extractPage = (page: FetchedPage, content: string) => {
+    const { url, headers, status } = page
+    const value = { url, content, headers, status }
+
+    fetchedPages.set(value, page)
+
+    return extractFn(value)
+  }
+
   const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput
 
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
@@ -138,7 +149,7 @@ const runDiscover = async <TValid>(
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
-      const result = await extractFn({ ...fetchedInput, content: sourceInput.content })
+      const result = await extractPage(fetchedInput, sourceInput.content)
 
       if (result.isValid) {
         return [keepUrl(result, sourceInput.url, keptInputUrl)]
@@ -368,10 +379,12 @@ const runDiscover = async <TValid>(
   ): Promise<{ extracted: DiscoverResult<TValid>; finalUrl: string }> => {
     try {
       const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
-      const result = await extractFn({ ...page, content: page.content ?? '' })
+      const result = await extractPage(page, page.content ?? '')
+      // An extractor can set the URL to the topic of a hub, which is the URL to keep.
+      const answeredUrl = result.url === page.keptUrl ? page.url : result.url
 
       // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
-      const finalUrl = getKeptUrl(url, { url: result.url })
+      const finalUrl = getKeptUrl(url, { url: answeredUrl })
 
       return { extracted: keepUrl(result, page.url, page.keptUrl), finalUrl }
     } catch (error) {
