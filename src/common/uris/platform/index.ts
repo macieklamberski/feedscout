@@ -1,6 +1,6 @@
 import { type ComposedUrlHooks, getHostname, isPresent, normalizeUrl, stripWww } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
-import { reportError, samePageOptions, toFetchedUrl } from '../../discover/utils.js'
+import { reportError, samePageOptions } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
   DiscoverOnErrorFn,
@@ -91,9 +91,7 @@ export const readPlatformUris = async (
   const ownFeedHint = getFeedHint(handlers, matchedFetchedUrl)
 
   if (ownFeedHint) {
-    const isAsRequested = !!requestedUrl && toFetchedUrl(requestedUrl) === baseUrl
-
-    return [{ uri: isAsRequested ? requestedUrl : baseUrl, hint: ownFeedHint }]
+    return [{ uri: baseUrl, hint: ownFeedHint }]
   }
 
   const fetchedPage: PlatformPage = {

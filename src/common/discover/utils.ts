@@ -99,7 +99,7 @@ export const fetchPage = async (
 
 // The url as a fetch reports it: `https://Example.com` is `https://example.com/`.
 export const toFetchedUrl = (url: string): string => {
-  // biome-ignore lint/plugin/noUrlHookBypass: The url went through the url hooks, typed as a plain string.
+  // biome-ignore lint/plugin/noUrlHookBypass: It only respells a url the hooks already read or refused.
   return parseUrl(url)?.href ?? url
 }
 
@@ -129,7 +129,7 @@ export const normalizeInput = async (
 
     return {
       ...input,
-      url: toFetchedUrl(url),
+      url,
       keptUrl: url,
     }
   }

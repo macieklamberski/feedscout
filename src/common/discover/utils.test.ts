@@ -509,14 +509,14 @@ describe('normalizeInput', () => {
     expect(await normalizeInput('https://example.com', headersFetchFn, hooks)).toEqual(expected)
   })
 
-  it('should return object input under the url a fetch reports', async () => {
+  it('should return object input under the url as typed', async () => {
     const value = {
       url: 'https://example.com',
       content: '<html>existing content</html>',
       headers: new Headers({ 'content-type': 'text/html' }),
     }
     const expected = {
-      url: 'https://example.com/',
+      url: 'https://example.com',
       content: '<html>existing content</html>',
       headers: new Headers({ 'content-type': 'text/html' }),
       keptUrl: 'https://example.com',
@@ -530,7 +530,7 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
     }
     const expected = {
-      url: 'https://example.com/',
+      url: 'https://example.com',
       keptUrl: 'https://example.com',
     }
 
@@ -543,7 +543,7 @@ describe('normalizeInput', () => {
       content: '<html></html>',
     }
     const expected = {
-      url: 'https://example.com/',
+      url: 'https://example.com',
       content: '<html></html>',
       keptUrl: 'https://example.com',
     }
@@ -586,7 +586,7 @@ describe('normalizeInput', () => {
       headers,
     }
     const expected = {
-      url: 'https://example.com/',
+      url: 'https://example.com',
       headers,
       keptUrl: 'https://example.com',
     }
@@ -602,7 +602,7 @@ describe('normalizeInput', () => {
       headers,
     }
     const expected = {
-      url: 'https://example.com/',
+      url: 'https://example.com',
       content: '<html>full content</html>',
       headers,
       keptUrl: 'https://example.com',

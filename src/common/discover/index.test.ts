@@ -7,6 +7,7 @@ import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
   DiscoverExtractFn,
+  DiscoverInput,
   DiscoverProgress,
   DiscoverResult,
   DiscoverStep,
@@ -17,6 +18,7 @@ import type {
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
 import { getReadLink, readPageUrl } from '../utils.js'
+import { toFetchedUrl } from './utils.js'
 
 const rss = `
   <rss version="2.0">
@@ -33,6 +35,16 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
     headers: new Headers(),
     body: responses[url] ?? '',
     url,
+    status: 200,
+  })
+}
+
+// A page under the url as a real fetch reports it.
+const createPageFetch = (body: string): FetchFn => {
+  return async (url) => ({
+    headers: new Headers(),
+    body,
+    url: toFetchedUrl(url),
     status: 200,
   })
 }
@@ -1384,6 +1396,54 @@ describe('discoverFeeds', () => {
       expect(value.map((result) => result.url)).toEqual(['https://Medium.com/feed/@alice'])
     })
 
+    const respelledFeeds = [
+      'https://Medium.com/feed/@alice',
+      'https://medium.com:443/feed/@alice#x',
+      'feed://Medium.com/feed/@alice',
+      'https://Alice.substack.com/feed',
+      'https://GitHub.com/alice/blog/releases.atom',
+    ]
+
+    it.each(respelledFeeds)(
+      'should fetch the platform feed "%s" once when it answers with a page',
+      async (value) => {
+        const fetchedUrls: Array<string> = []
+        const mockFetch = createPageFetch('<html></html>')
+        const recordingFetchFn: FetchFn = (url) => {
+          fetchedUrls.push(url)
+
+          return mockFetch(url)
+        }
+
+        await discoverFeeds(value, { methods: ['platform'], fetchFn: recordingFetchFn })
+
+        expect(fetchedUrls).toHaveLength(1)
+      },
+    )
+
+    it('should run a platform handler on the page of an input object only', async () => {
+      const handledUrls: Array<string> = []
+      const handler: PlatformHandler = {
+        match: () => true,
+        resolve: (url) => {
+          handledUrls.push(url)
+
+          return []
+        },
+      }
+
+      await discoverFeeds(
+        { url: 'https://example.com/a', content: '<html></html>' },
+        {
+          methods: { platform: { handlers: [handler] } },
+          fetchFn: createMockFetch({}),
+          resolveUrlFn: (url) => url.replace('https://example.com/', 'https://example.com/p/'),
+        },
+      )
+
+      expect(handledUrls).toEqual(['https://example.com/p/a'])
+    })
+
     it('should return the feed of an input object under the URL as typed', async () => {
       const value = await discoverFeeds(
         { url: 'https://Example.com/feed.xml', content: rss },
@@ -1687,12 +1747,40 @@ describe('discoverFeeds', () => {
         },
       )
       const expectedContexts: Array<DiscoverErrorContext> = [
-        { phase: 'extractFn', url: 'https://example.com/' },
+        { phase: 'extractFn', url: 'https://example.com' },
       ]
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
       expect(contexts).toEqual(expectedContexts)
     })
+
+    const typedPages: Array<DiscoverInput> = [
+      'https://Example.com',
+      { url: 'https://Example.com', content: '<html></html>' },
+    ]
+
+    it.each(typedPages)(
+      'should name the input %j as typed when it reports an error',
+      async (input) => {
+        const contexts: Array<DiscoverErrorContext> = []
+
+        await discoverFeeds(input, {
+          methods: ['html'],
+          fetchFn: createPageFetch('<html></html>'),
+          extractFn: () => {
+            throw new Error('Extractor failed')
+          },
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        })
+        const expected: Array<DiscoverErrorContext> = [
+          { phase: 'extractFn', url: 'https://Example.com' },
+        ]
+
+        expect(contexts).toEqual(expected)
+      },
+    )
 
     it('should report a throwing resolveSiteUrlFn and keep discovering', async () => {
       const contexts: Array<DiscoverErrorContext> = []
@@ -1710,7 +1798,7 @@ describe('discoverFeeds', () => {
         },
       )
       const expectedContexts: Array<DiscoverErrorContext> = [
-        { phase: 'resolveSiteUrlFn', url: 'https://example.com/' },
+        { phase: 'resolveSiteUrlFn', url: 'https://example.com' },
       ]
 
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
