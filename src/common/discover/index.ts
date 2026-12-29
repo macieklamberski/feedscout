@@ -138,12 +138,7 @@ const runDiscover = async <TValid>(
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
-      const result = await extractFn({
-        url: sourceInput.url,
-        content: sourceInput.content,
-        headers: sourceInput.headers,
-        status: sourceInput.status,
-      })
+      const result = await extractFn({ ...fetchedInput, content: sourceInput.content })
 
       if (result.isValid) {
         return [keepUrl(result, sourceInput.url, keptInputUrl)]
@@ -372,13 +367,13 @@ const runDiscover = async <TValid>(
     methodHooks: ComposedUrlHooks,
   ): Promise<{ extracted: DiscoverResult<TValid>; finalUrl: string }> => {
     try {
-      const { keptUrl, ...page } = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
       const result = await extractFn({ ...page, content: page.content ?? '' })
 
       // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
       const finalUrl = getKeptUrl(url, { url: result.url })
 
-      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl }
+      return { extracted: keepUrl(result, page.url, page.keptUrl), finalUrl }
     } catch (error) {
       return { extracted: { url, isValid: false, error }, finalUrl: url }
     }

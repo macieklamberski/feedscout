@@ -20,7 +20,6 @@ import { defaultPlatforms } from 'urlatlas'
 import locales from '../../locales.json' with { type: 'json' }
 import type {
   DiscoverErrorContext,
-  DiscoverInput,
   DiscoverInputObject,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
@@ -100,7 +99,7 @@ export const fetchPage = async (
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
 export const normalizeInput = async (
-  input: DiscoverInput,
+  input: string | FetchedPage,
   fetchFn: FetchFn,
   hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
@@ -124,7 +123,7 @@ export const normalizeInput = async (
     return {
       ...input,
       url,
-      keptUrl: url,
+      keptUrl: input.keptUrl ?? url,
     }
   }
 

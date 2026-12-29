@@ -5,10 +5,14 @@ import type {
   DiscoverInput,
   FetchFn,
   FetchFnOptions,
+  FetchFnResponse,
   MatchUrlFn,
   ResolveUrlFn,
 } from '../../common/types.js'
+import { defaultExtractFn } from '../../feeds/extractors.js'
+import { discoverFeeds } from '../../feeds/index.js'
 import { discoverHubs } from './index.js'
+import type { HubResult } from './types.js'
 
 const createMockFetch = (body: string, headers: Record<string, string> = {}): FetchFn => {
   return async (url: string) => ({
@@ -661,6 +665,64 @@ describe('discoverHubs', () => {
       const value = await discoverHubs('https://example.com/', { fetchFn })
 
       expect(value).toHaveLength(0)
+    })
+  })
+
+  describe('inside a custom extractFn', () => {
+    const feedBody =
+      '<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><link rel="hub" href="/hub"/></feed>'
+    const answers: Record<string, FetchFnResponse> = {
+      'https://example.com/': {
+        headers: new Headers(),
+        body: '<link rel="alternate" type="application/atom+xml" href="/feed">',
+        url: 'https://example.com/',
+        status: 200,
+      },
+      'https://example.com/feed': {
+        headers: new Headers(),
+        body: feedBody,
+        url: 'https://cdn.example.com/feed.xml?expires=300',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      },
+    }
+    const discoverFeedsAndHubs = async (input: DiscoverInput) => {
+      const hubs: Array<HubResult> = []
+      const feeds = await discoverFeeds(input, {
+        methods: ['html'],
+        fetchFn: async (url) => answers[url],
+        extractFn: async (page) => {
+          hubs.push(...(await discoverHubs(page, { methods: ['headers', 'feed'] })))
+
+          return defaultExtractFn(page)
+        },
+      })
+
+      return { urls: feeds.map(({ url }) => url), hubs }
+    }
+
+    const inputsOfRedirectedFeed = ['https://example.com/', 'https://example.com/feed']
+
+    it.each(inputsOfRedirectedFeed)('should name the topic as the result of %s', async (value) => {
+      const expected = {
+        urls: ['https://example.com/feed'],
+        hubs: [{ hub: 'https://cdn.example.com/hub', topic: 'https://example.com/feed' }],
+      }
+
+      expect(await discoverFeedsAndHubs(value)).toEqual(expected)
+    })
+
+    it('should name the topic as typed for an object input', async () => {
+      const value = {
+        url: 'https://EXAMPLE.com/feed',
+        content: feedBody,
+      }
+      const expected = {
+        urls: ['https://EXAMPLE.com/feed'],
+        hubs: [{ hub: 'https://example.com/hub', topic: 'https://EXAMPLE.com/feed' }],
+      }
+
+      expect(await discoverFeedsAndHubs(value)).toEqual(expected)
     })
   })
 })
