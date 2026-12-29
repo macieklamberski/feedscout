@@ -37,7 +37,7 @@ Each result contains the hub and topic URLs:
 }
 ```
 
-Without a `rel="self"` link, `topic` falls back to the input URL without its `#` part. A document whose `rel="self"` link resolves to nothing returns no hubs, since their topic is unknown. A hub found by two methods with the same topic is returned once.
+Without a `rel="self"` link, `topic` falls back to the input URL without its `#` part. See [Redirects](/customization/data-fetching#redirects) for the URL a redirected input gets. A document whose `rel="self"` link resolves to nothing returns no hubs, since their topic is unknown. A hub found by two methods with the same topic is returned once.
 
 ## Discovery Methods
 

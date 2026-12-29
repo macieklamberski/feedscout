@@ -33,6 +33,8 @@ discoverFeeds({
 }, options)
 ```
 
+In an object, pass the final URL of the page, as `response.url` gives it, since its links resolve against that URL.
+
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
 ### options
