@@ -85,7 +85,6 @@ export const discoverFavicons = <TValid extends FaviconResult = FaviconResult>(
       resolveSiteUrlFn: options.resolveSiteUrlFn ?? defaultResolveSiteUrlFn,
       ignoredExtensions,
       acceptHeader,
-      // A site can redirect an icon to a storage url that stops working within minutes.
       keepAskedUrl: true,
     },
     {
