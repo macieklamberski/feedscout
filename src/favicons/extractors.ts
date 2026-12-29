@@ -33,6 +33,12 @@ const isImageContent = (content: string): boolean => {
 }
 
 export const defaultExtractFn: DiscoverExtractFn<FaviconResult> = (input) => {
+  // A server can answer a missing icon with an image type and no bytes. The header tells it apart
+  // from an image whose bytes the caller's fetch function left out.
+  if (input.headers?.get('content-length') === '0') {
+    return { url: input.url, isValid: false }
+  }
+
   const isImage = isImageContentType(input.headers) || isImageContent(input.content)
 
   return { url: input.url, isValid: isImage && isSuccessfulStatus(input.status) }
