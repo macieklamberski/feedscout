@@ -5,8 +5,8 @@ import {
   type ComposedUrlHooks,
   codeExtensions,
   composeUrlHooks,
+  createFetchFn,
   documentExtensions,
-  fetchWithRedirects,
   flashExtensions,
   fontExtensions,
   getOrigin,
@@ -20,7 +20,6 @@ import {
   videoExtensions,
 } from 'trousse'
 import { defaultPlatforms, type Platform } from 'urlatlas'
-import locales from '../../locales.json' with { type: 'json' }
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
 import {
@@ -47,36 +46,8 @@ export const defaultIgnoredExtensions = [
   ...videoExtensions,
 ]
 
-export const defaultFetchFn: FetchFn = async (url, options) => {
-  const headers = new Headers(options?.headers)
-
-  // Some servers answer a page with its feed for `*/*` alone and answer an empty Accept with 403.
-  if (!headers.has('accept')) {
-    headers.set('accept', htmlAcceptHeader)
-  }
-
-  const {
-    response,
-    url: finalUrl,
-    redirects,
-  } = await fetchWithRedirects(url, {
-    method: options?.method,
-    headers,
-    body: options?.body,
-    messages: {
-      tooManyRedirects: locales.errors.tooManyRedirects,
-      redirectToNonHttpUrl: locales.errors.redirectToNonHttpUrl,
-    },
-  })
-
-  return {
-    headers: response.headers,
-    body: await response.text(),
-    url: finalUrl,
-    status: response.status,
-    redirects,
-  }
-}
+// Some servers answer a page with its feed for `*/*` alone and answer an empty Accept with 403.
+export const defaultFetchFn: FetchFn = createFetchFn({ accept: htmlAcceptHeader, timeout: 30_000 })
 
 // The caller's url hooks for one run. Every throw is reported to onError. The error context has no
 // repairUrlFn or matchUrlFn phase, so a throw in either reports under resolveUrlFn and

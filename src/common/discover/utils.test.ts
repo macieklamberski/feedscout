@@ -286,20 +286,23 @@ describe('defaultFetchFn', () => {
     expect(await defaultFetchFn('https://example.com/feed')).toEqual(expected)
   })
 
-  it('should throw on a redirect to a url that is not http', () => {
+  it('should give up after 30 seconds', async () => {
+    const { signal } = new AbortController()
+    const timeoutSpy = spyOn(AbortSignal, 'timeout').mockReturnValue(signal)
+    let capturedOptions: RequestInit | undefined
     fetchSpy.mockImplementation(
-      createFetchMock((url: string) => {
-        return createMockResponse({
-          url,
-          headers: new Headers({ location: 'file:///etc/hosts' }),
-          status: 302,
-        })
+      createFetchMock((_url: string, options?: RequestInit) => {
+        capturedOptions = options
+        return createMockResponse({})
       }),
     )
-    const throwing = () => defaultFetchFn('https://example.com/feed')
-    const expected = 'Redirect from https://example.com/feed to a url that is not http(s)'
 
-    expect(throwing()).rejects.toThrow(expected)
+    await defaultFetchFn('https://example.com/feed.xml')
+
+    expect(timeoutSpy).toHaveBeenCalledWith(30_000)
+    expect(capturedOptions?.signal).toBe(signal)
+
+    timeoutSpy.mockRestore()
   })
 })
 

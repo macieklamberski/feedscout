@@ -1,8 +1,8 @@
 import type {
+  FetchFnRedirect,
   MatchUrlFn,
   MaybePromise,
   Pattern,
-  Redirect,
   RepairUrlFn,
   ResolveUrlFn,
 } from 'trousse'
@@ -75,7 +75,7 @@ export type FetchFnResponse = {
   body: string | ReadableStream<Uint8Array>
   url: string // Final URL after redirects
   status: number
-  redirects?: ReadonlyArray<Redirect> // Every redirect followed, in order
+  redirects?: ReadonlyArray<FetchFnRedirect> // Every redirect followed, in order
 }
 
 export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (

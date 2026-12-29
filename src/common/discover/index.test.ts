@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { collapseSlashRuns, normalizeUrl, type Redirect, resolveUrl, sleep } from 'trousse'
+import { collapseSlashRuns, type FetchFnRedirect, normalizeUrl, resolveUrl, sleep } from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import { publiiHandler } from '../../feeds/platforms/publii.js'
 import type { FeedResult } from '../../feeds/types.js'
@@ -40,7 +40,7 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
 // discover takes an internal options object, so these tests drive it through discoverFeeds.
 describe('discoverFeeds', () => {
   describe('redirects', () => {
-    const createRedirectFetch = (redirects: Array<Redirect>, url: string): FetchFn => {
+    const createRedirectFetch = (redirects: Array<FetchFnRedirect>, url: string): FetchFn => {
       return async () => ({ headers: new Headers(), body: rss, url, status: 200, redirects })
     }
 
