@@ -305,13 +305,10 @@ describe('opencartJournalHandler', () => {
       expect(opencartJournalHandler.resolve('https://example.com/')).toHaveLength(0)
     })
 
-    it('should return the blog feed of a Journal 3 store', () => {
+    it('should return only the slash route of a Journal 3 store on OpenCart 3', () => {
       const expected: Array<DiscoverUriEntry> = [
         {
-          uri: [
-            'https://example.com/shop/index.php?route=journal3/blog/feed',
-            'https://example.com/shop/index.php?route=journal3/blog.feed',
-          ],
+          uri: 'https://example.com/shop/index.php?route=journal3/blog/feed',
           hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
         },
       ]
@@ -319,6 +316,37 @@ describe('opencartJournalHandler', () => {
       const entries = opencartJournalHandler.resolve('https://example.com/shop/', {
         content: subPathHtml,
       })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return only the dot route of a Journal 3 store on OpenCart 4', () => {
+      const value = journal3Html.replace('data-ov="3.0.3.2"', 'data-ov="4.1.0.3"')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/index.php?route=journal3/blog.feed',
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/', { content: value })
+
+      expect(entries).toEqual(expected)
+    })
+
+    it('should return both routes of a Journal 3 store without an OpenCart version', () => {
+      const value = journal3Html.replace('data-ov="3.0.3.2"', '')
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: [
+            'https://example.com/index.php?route=journal3/blog/feed',
+            'https://example.com/index.php?route=journal3/blog.feed',
+          ],
+          hint: { key: 'opencart-journal:blog', label: 'Blog', format: 'rss' },
+        },
+      ]
+
+      const entries = opencartJournalHandler.resolve('https://example.com/', { content: value })
 
       expect(entries).toEqual(expected)
     })

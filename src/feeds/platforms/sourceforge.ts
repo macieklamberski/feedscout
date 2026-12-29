@@ -33,8 +33,30 @@ export const sourceforgeHandler: PlatformHandler = {
       return []
     }
 
-    const { project } = page.values
     const { rawValues } = page
+
+    // A user page, under /u/, belongs to no project.
+    if (page.key === 'user') {
+      const { user } = page.values
+
+      return [
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'atom' }),
+      ].filter(isPresent)
+    }
+
+    if (page.key === 'user-tool') {
+      const { user, tool } = page.values
+
+      return [
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user', { values: { user }, rawValues, format: 'atom' }),
+        feeds.getFeedEntry('user-tool', { values: { user, tool }, rawValues, format: 'rss' }),
+        feeds.getFeedEntry('user-tool', { values: { user, tool }, rawValues, format: 'atom' }),
+      ].filter(isPresent)
+    }
+
+    const { project } = page.values
 
     // A files page links the feed of its folder, as `rss?path=/Win64` on `files/Win64/`.
     if (page.key === 'files') {

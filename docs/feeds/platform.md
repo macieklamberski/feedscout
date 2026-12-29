@@ -112,7 +112,7 @@ Discovers RSS feeds for Medium user profiles, publications, tags, and subdomains
 |-------------|-----------------|
 | `medium.com/@{username}` | User posts |
 | `medium.com/{publication}` | Publication |
-| `medium.com/tag/{tag}` | Tag<sup>†</sup> |
+| `medium.com/tag/{tag}` or `medium.com/topic/{tag}` | Tag<sup>†</sup> |
 | `medium.com/{publication}/tagged/{tag}` | Tagged publication |
 | `{publication}.medium.com` | Subdomain publication |
 | `{publication}.medium.com/tagged/{tag}` | Subdomain tagged |
@@ -150,7 +150,7 @@ Discovers RSS and Atom feeds for WordPress.com and Unblog blogs, with category, 
 | `{blog}.hypotheses.org` | Same as `{blog}.wordpress.com` |
 | `{blog}.hypotheses.org/{post_id}` | Post comments (RSS + Atom<sup>†</sup>), plus the feeds above |
 | `{blog}.hypotheses.org/date/{yyyy}`, `/date/{yyyy}/{mm}` or `/date/{yyyy}/{mm}/{dd}` | Date archive (RSS<sup>†</sup> + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
-| `{blog}.home.blog` | Same as `{blog}.wordpress.com` |
+| `{blog}.home.blog`, `{blog}.food.blog`, `{blog}.news.blog`, `{blog}.school.blog`, `{blog}.tech.blog` or `{blog}.video.blog` | Same as `{blog}.wordpress.com` |
 | `{blog}.wpcomstaging.com` | Same as `{blog}.wordpress.com` |
 | `{blog}.edublogs.org` | Same as `{blog}.wordpress.com` |
 
@@ -294,7 +294,7 @@ Discovers Atom and RSS feeds for Gitea users, repositories, releases, tags, bran
 
 ### GitLab
 
-Discovers Atom feeds for GitLab users and repositories. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
+Discovers Atom feeds for GitLab users, repositories and topics. Self-hosted instances are detected by the `window.gon` config script together with bundles under `/assets/webpack/`, which every GitLab page prints, or by the `X-Gitlab-Meta` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -302,6 +302,7 @@ Discovers Atom feeds for GitLab users and repositories. Self-hosted instances ar
 | `gitlab.com/{project}` | Releases<sup>†</sup> · tags<sup>†</sup> · issues<sup>†</sup> · merge requests<sup>†</sup> · activity |
 | `gitlab.com/{project}/-/commits/{branch}` | Branch commits, plus the feeds above |
 | `gitlab.com/{project}/-/tree/{branch}` | Branch commits, plus the feeds above |
+| `gitlab.com/explore/projects/topics/{topic}` | Topic |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -470,7 +471,7 @@ Discovers RSS feeds for Vimeo user profiles, channels, groups, and albums (showc
 
 ### SourceForge
 
-Discovers RSS feeds for SourceForge project activity, file releases, news, and discussion.
+Discovers the feeds of a SourceForge project, such as activity, file releases, news and discussion, and the feeds of a user.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -480,6 +481,8 @@ Discovers RSS feeds for SourceForge project activity, file releases, news, and d
 | `sourceforge.net/p/{project}/discussion/{forum}/thread/{thread}` | The project's feeds · thread (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}` | The project's feeds · tool (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}/{page}` | The project's feeds · tool (RSS + Atom) · page (RSS + Atom) |
+| `sourceforge.net/u/{user}` | User (RSS + Atom) |
+| `sourceforge.net/u/{user}/{tool}` | User (RSS + Atom) · user tool (RSS + Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1132,6 +1135,7 @@ Discovers RSS feeds for Ghost-hosted blogs, including tag and author feeds.
 | `{blog}.ghost.io` | Blog |
 | `{blog}.ghost.io/tag/{slug}` | Tag · blog |
 | `{blog}.ghost.io/author/{slug}` | Author · blog |
+| `{blog}.digitalpress.blog` | Same as `{blog}.ghost.io` |
 
 ### Hearthis.at
 
@@ -1221,7 +1225,7 @@ Discovers RSS feeds for Libsyn-hosted podcasts.
 
 ### Livedoor Blog
 
-Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, `*.ldblog.jp`, and `*.livedoor.biz`, including category feeds.
+Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `blog.livedoor.jp` and its other blog domains, including category feeds.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -1233,6 +1237,9 @@ Discovers RDF and Atom feeds for Livedoor Blog on `*.blog.jp`, `*.doorblog.jp`, 
 | `{blog}.ldblog.jp/archives/cat_{N}.html` | Category (RDF) · posts |
 | `{blog}.livedoor.biz` | Posts (RDF + Atom) |
 | `{blog}.livedoor.biz/archives/cat_{N}.html` | Category (RDF) · posts |
+| `blog.livedoor.jp/{blog}` | Posts (RDF + Atom) |
+| `blog.livedoor.jp/{blog}/archives/cat_{N}.html` | Category (RDF) · posts |
+| `{blog}.bloggeek.jp`, `{blog}.blogto.jp`, `{blog}.golog.jp`, `{blog}.officeblog.jp`, `{blog}.officialblog.jp`, `{blog}.weblog.to` or `{blog}.youblog.jp` | Same as `{blog}.blog.jp` |
 
 ### LiveJournal
 
@@ -1337,7 +1344,7 @@ Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` gene
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
+| `{instance}/@{user}`, `{instance}/{user}` or `{instance}/users/{user}` | Posts (Atom) |
 
 ### Pleroma
 
@@ -1480,6 +1487,7 @@ Discovers RSS 2.0 and RDF feeds for Seesaa Blog on `*.seesaa.net` and its other 
 | `{blog}.sokuho.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 | `{blog}.stablo.jp` | Posts (RSS 2.0<sup>†</sup> + RDF) · podcast<sup>?</sup> |
 | `{blog}.xblog.jp` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
+| `{blog}.gurume.net`, `{blog}.ryokou.me` or `{blog}.yarikomi.org` | Posts (RSS 2.0 + RDF) · podcast<sup>?</sup> |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -1889,9 +1897,12 @@ Discovers the feeds of a Discuz! board. Detected by the `Discuz!` generator meta
 | `{root}/forum.php?mod=forumdisplay&fid={fid}` | Board · site (RSS) |
 | `{root}/forumdisplay.php?fid={fid}` on Discuz! 7 and older | Board · site<sup>†</sup> (RSS) from `rss.php` |
 | `{root}/archiver/?fid-{fid}.html` or `{root}/archiver/fid-{fid}.html` | Board<sup>†</sup> · site<sup>†</sup> (RSS), from `rss.php` on Discuz! 7 and older |
+| `{root}/home.php?mod=space&uid={uid}` or `{root}/space-uid-{uid}.html` | Blog<sup>†</sup> · site<sup>?</sup> (RSS). Discuz! 7 and older have the site feed only |
 | Any other page | Site (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
+
+<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 > [!NOTE]
 > Many installs gate the feed behind a login and answer with an HTML notice at status 200, so the body is what decides.
@@ -1972,6 +1983,7 @@ Discovers the feeds of a Homeland forum. Detected by the `Homeland` generator me
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{root}/topics/node{id}` | Node<sup>†</sup> · topics (RSS) |
+| `{root}/{username}` | User · topics (RSS) |
 | Any other page | Topics (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -2441,7 +2453,7 @@ Discovers Atom feeds for Lichess user blogs, the official blog and the community
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
+| `lichess.org/@/{user}`, `lichess.org/@/{user}/blog` or `lichess.org/@/{user}/blog/{slug}/{id}` | User blog |
 | `lichess.org/blog` or `lichess.org/blog/{id}/{slug}` | Official Lichess blog |
 | `lichess.org/blog/community` or `lichess.org/{lang}/blog/community` | Community blogs, in that language when the URL names one |
 
@@ -2502,6 +2514,8 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 |-------------|-----------------|
 | `{root}/forumdisplay.php?f={id}` | Forum · site (RSS) |
 | `{root}/forumdisplay.php?{id}-{title}` | Forum · site (RSS) |
+| `{root}/blog.php?u={id}` or `{root}/blog.php?{id}-{title}` on vBulletin 3 and 4 | Blog · all blogs · site (RSS) |
+| `{root}/blog.php` on vBulletin 3 and 4 | All blogs · site (RSS) |
 | Any other page | Site (RSS) |
 | Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
@@ -2605,7 +2619,7 @@ Discovers the feeds of a SPIP site. Detected by the `Composed-By` or `X-Spip-Cac
 
 ### Odoo
 
-Discovers the Atom feed of a blog on an Odoo website. Detected by the `frontend_lang` and `session_id` cookies Odoo sets on every website page, so any domain is covered. A page under a language prefix gets the blog's feed at the root, without the prefix.
+Discovers the Atom feed of a blog on an Odoo website. Detected by the `frontend_lang` and `session_id` cookies Odoo sets on every website page, so any domain is covered. A page under a language prefix, such as `/fr_FR/`, gets the blog's feed under the same prefix.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2805,7 +2819,7 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4 |
+| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4. Both are tried when the page shows no OpenCart version |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
 
 <sup>†</sup> *Found only by the Platform method.*
@@ -3147,12 +3161,15 @@ Discovers the news and events feeds of a Sportsregions club site. A club on its 
 
 ### Ochanoko Net
 
-Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
+Discovers the RSS 1.0 feed of new products in an Ochanoko Net shop, and the news and diary feeds of a homepage made with its homepage builder. A shop on a custom domain is detected by the cart script, `/res/{template}/js/ocnk.js` or `/res/{template}/js/pack/ocnk-min.js`.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{shop}.ocnk.net` | Products (RSS 1.0) |
+| `{homepage}.ocnk.me`, `{homepage}.salon.tm` or `{homepage}.style.tm` | Posts · news · diary<sup>†</sup> (RSS) |
 | `{host}` | Products (RSS 1.0) |
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Blogia
 

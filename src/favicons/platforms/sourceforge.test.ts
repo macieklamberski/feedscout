@@ -7,8 +7,8 @@ describe('sourceforgeHandler', () => {
       expect(sourceforgeHandler.match('https://sourceforge.net/projects/mingw')).toBe(true)
     })
 
-    it('should return false for a non-project path', () => {
-      expect(sourceforgeHandler.match('https://sourceforge.net/about')).toBe(false)
+    it('should return false for a user page', () => {
+      expect(sourceforgeHandler.match('https://sourceforge.net/u/boruch-baum')).toBe(false)
     })
   })
 

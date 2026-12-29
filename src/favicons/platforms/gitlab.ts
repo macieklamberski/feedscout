@@ -11,13 +11,13 @@ export const gitlabHandler: PlatformHandler = {
   match: gitlabFeedHandler.match,
 
   resolve: (url) => {
-    const namespace = parseGitlabUrl(url)?.namespace
+    const parsed = parseGitlabUrl(url)
 
-    if (!namespace) {
+    if (!parsed || parsed.kind === 'topic') {
       return []
     }
 
-    return [{ platform, id: namespace, url }]
+    return [{ platform, id: parsed.namespace, url }]
   },
 }
 
