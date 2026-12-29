@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: branch-commits.
+// Generic finds: branch-commits, topic.
 // Handler needed for: activity, issues, merge-requests, releases, tags.
 
 export type GitlabUrl =

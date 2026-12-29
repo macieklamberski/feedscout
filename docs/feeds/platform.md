@@ -481,8 +481,8 @@ Discovers the feeds of a SourceForge project, such as activity, file releases, n
 | `sourceforge.net/p/{project}/discussion/{forum}/thread/{thread}` | The project's feeds · thread (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}` | The project's feeds · tool (RSS + Atom) |
 | `sourceforge.net/p/{project}/{tool}/{page}` | The project's feeds · tool (RSS + Atom) · page (RSS + Atom) |
-| `sourceforge.net/u/{user}` | User (RSS + Atom) |
-| `sourceforge.net/u/{user}/{tool}` | User (RSS + Atom) · user tool (RSS + Atom) |
+| `sourceforge.net/u/{user}` | User (RSS + Atom<sup>†</sup>) |
+| `sourceforge.net/u/{user}/{tool}` | User (RSS + Atom<sup>†</sup>) · user tool (RSS + Atom) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
