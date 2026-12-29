@@ -55,7 +55,11 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
     headers.set('accept', htmlAcceptHeader)
   }
 
-  const { response, redirects } = await fetchWithRedirects(url, {
+  const {
+    response,
+    url: finalUrl,
+    redirects,
+  } = await fetchWithRedirects(url, {
     method: options?.method,
     headers,
     body: options?.body,
@@ -68,7 +72,7 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
   return {
     headers: response.headers,
     body: await response.text(),
-    url: response.url,
+    url: finalUrl,
     status: response.status,
     redirects,
   }

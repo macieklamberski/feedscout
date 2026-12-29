@@ -14,7 +14,19 @@ Discovery passes an `Accept` header in `options.headers` when it fetches the inp
 
 ## Redirects
 
-A result comes back under the address to keep: the one before the first temporary redirect, or the new one after a permanent redirect. An icon that redirects to a storage address that expires keeps the address on the page. The default `fetchFn` lists the redirects it followed in `redirects`, each with its `url` and `status`. A custom `fetchFn` that leaves `redirects` out gets every result under the final URL.
+A result comes back under the address to keep: the one before the first temporary redirect, or the new one after a permanent redirect. An icon that redirects to a storage address that expires keeps the address on the page. The default `fetchFn` lists the redirects it followed in `redirects`, each with its `url` and `status`. A custom `fetchFn` reports its own redirects the same way, in the order it followed them:
+
+```typescript
+return {
+  headers,
+  body,
+  url: 'https://storage.example.com/icon.png?expires=300',
+  status: 200,
+  redirects: [{ url: 'https://example.com/icon.png', status: 302 }],
+}
+```
+
+That result comes back as `https://example.com/icon.png`. Without `redirects`, every result comes back under the final URL. Most clients follow redirects on their own and hide them, so the list needs a client that reports each redirect or a `fetchFn` that follows them itself.
 
 ## Axios
 

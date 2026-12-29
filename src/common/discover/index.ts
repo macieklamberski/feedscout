@@ -1,6 +1,7 @@
 import {
   type ComposedUrlHooks,
   coerceArray,
+  getKeptUrl,
   isObject,
   isPresent,
   isString,
@@ -384,7 +385,10 @@ const runDiscover = async <TValid>(
       const { keptUrl, ...page } = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
       const result = await extractFn({ ...page, content: page.content ?? '' })
 
-      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl: result.url }
+      // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
+      const finalUrl = getKeptUrl(url, { url: result.url })
+
+      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl }
     } catch (error) {
       return { extracted: { url, isValid: false, error }, finalUrl: url }
     }

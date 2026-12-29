@@ -844,6 +844,53 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should return each icon of one file when the response url has no hash', async () => {
+    const mockFetch: FetchFn = () => ({
+      url: 'https://example.com/icons.svg',
+      body: '',
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      status: 200,
+    })
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
+  it('should return each icon of one file after a permanent redirect', async () => {
+    const mockFetch: FetchFn = (url) => ({
+      url: 'https://example.com/new/icons.svg',
+      body: '',
+      headers: new Headers({ 'content-type': 'image/svg+xml' }),
+      status: 200,
+      redirects: [{ url: url.split('#')[0], status: 301 }],
+    })
+    const content = `
+      <link rel="icon" href="/icons.svg#light">
+      <link rel="icon" href="/icons.svg#dark">
+    `
+    const result = await discoverFavicons(
+      { url: 'https://example.com/', content },
+      { methods: ['html'], fetchFn: mockFetch },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/new/icons.svg#light', isValid: true, method: 'html' },
+      { url: 'https://example.com/new/icons.svg#dark', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
   it('should use custom extractFn to validate results', async () => {
     const mockFetch = createMockFetch({
       'https://example.com': '',
