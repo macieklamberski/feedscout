@@ -7,8 +7,9 @@ const rawTextTags = ['style', 'script']
 // An Atom feed writes its links as <link> elements, and their base on its root.
 const feedRootTags = ['feed', 'rss', 'rdf:rdf']
 
-// An ampersand escaped twice leaves `&#038;` in an href, and its `#` starts no fragment.
-const hashPartRegex = /(?<=[^&])#.*/s
+// An ampersand escaped more than once leaves `&#038;` or `&amp;#038;` in an href, and its `#`
+// starts no fragment.
+const hashPartRegex = /(?<=[^&;])#.*/s
 
 export const handleOpenTag = (
   context: HtmlMethodContext,

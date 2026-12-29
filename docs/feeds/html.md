@@ -198,4 +198,4 @@ const uris = discoverUrisFromHtml(htmlContent, {
 // ]
 ```
 
-Each URI is repaired and resolved through `resolveUrlFn` against the page's `<base href>`, or against `baseUrl` when the page has none, and a URI it refuses or answers with anything but an http URL is dropped. Without either, URIs come back as written in the HTML, so they can be relative. An `<a>` link comes back without its `#` part. Two links that resolve to the same URL come back once.
+Each URI is repaired and resolved through `resolveUrlFn` against the page's `<base href>`, or against `baseUrl` when the page has none, and a URI it refuses or answers with anything but an http URL is dropped. Without either, URIs come back as written in the HTML, so they can be relative. The `#` part after an `<a>` link's address is dropped. Two links that resolve to the same URL come back once.
