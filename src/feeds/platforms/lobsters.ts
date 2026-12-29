@@ -4,7 +4,7 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: domain, stories, tag, top.
-// Handler needed for: comments, newest.
+// Handler needed for: comments, newest, user-stories.
 
 const feeds = withHintLabels(lobsters.feeds)
 

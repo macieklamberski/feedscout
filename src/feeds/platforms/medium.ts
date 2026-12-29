@@ -3,7 +3,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: publication.
+// Generic finds: posts, publication.
 // Handler needed for: tag.
 
 export type MediumUrl =

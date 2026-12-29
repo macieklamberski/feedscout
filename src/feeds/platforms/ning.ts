@@ -6,7 +6,7 @@ import { hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: topic.
-// Handler needed for: activity, blog, blog-featured, events, forum, forum-featured, groups, groups-featured, members, members-featured, photos, photos-featured, videos, videos-featured.
+// Handler needed for: activity, blog, blog-featured, events, forum, forum-featured, groups, groups-featured, members, members-featured, notes, pages, photos, photos-featured, videos, videos-featured.
 
 const feeds = withHintLabels(ning.feeds)
 
