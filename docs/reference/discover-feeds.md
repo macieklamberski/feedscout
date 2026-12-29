@@ -56,7 +56,7 @@ All options are optional. When not provided, sensible defaults are used.
 | `includeInvalid` | `boolean` | `false` | Include invalid results |
 | `onProgress` | `DiscoverOnProgressFn` | | Progress callback |
 | `onStep` | `DiscoverOnStepFn` | | Called when each stage of discovery starts and ends |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
+| `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused or fetching the input fails. [`DiscoverOnErrorFn`](/reference/types#discoveronerrorfn) lists everything it reports |
 
 ## Return Value
 
@@ -127,7 +127,7 @@ const response = await fetch('https://example.com')
 
 const feeds = await discoverFeeds(
   {
-    url: 'https://example.com',
+    url: response.url,
     content: await response.text(),
     headers: response.headers,
   },

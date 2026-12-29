@@ -1329,22 +1329,27 @@ describe('discoverFeeds', () => {
       expect(fetchedUrls).toHaveLength(0)
     })
 
-    it('should not fetch a link to the page of an input object again', async () => {
-      const fetchedUrls: Array<string> = []
-      const mockFetch = createMockFetch({})
-      const recordingFetchFn: FetchFn = (url) => {
-        fetchedUrls.push(url)
+    const ownPageLinks = ['#feeds', 'https://example.com', 'https://example.com/#feeds']
 
-        return mockFetch(url)
-      }
+    it.each(ownPageLinks)(
+      'should not fetch the page of an input object again for "%s"',
+      async (link) => {
+        const fetchedUrls: Array<string> = []
+        const mockFetch = createMockFetch({})
+        const recordingFetchFn: FetchFn = (url) => {
+          fetchedUrls.push(url)
 
-      await discoverFeeds(
-        { url: 'https://example.com', content: '<a href="#feeds">RSS feed</a>' },
-        { methods: ['html'], fetchFn: recordingFetchFn },
-      )
+          return mockFetch(url)
+        }
 
-      expect(fetchedUrls).toHaveLength(0)
-    })
+        await discoverFeeds(
+          { url: 'https://example.com', content: `<a href="${link}">RSS feed</a>` },
+          { methods: ['html'], fetchFn: recordingFetchFn },
+        )
+
+        expect(fetchedUrls).toHaveLength(0)
+      },
+    )
 
     it('should return the feed of an input object under the URL as typed', async () => {
       const value = await discoverFeeds(
@@ -3020,12 +3025,30 @@ describe('discoverFeeds', () => {
       expect(throwing()).rejects.toThrow(locales.errors.headersMethodRequiresHeaders)
     })
 
-    it('should throw error when guess method requested without url', () => {
-      // @ts-expect-error: This is for testing purposes.
-      const throwing = () => discoverFeeds({ content: '<html></html>' }, { methods: ['guess'] })
+    const refusedUrls = ['', 'alice@example.com', undefined as never]
 
-      expect(throwing()).rejects.toThrow(locales.errors.guessMethodRequiresUrl)
-    })
+    it.each(refusedUrls)(
+      'should read only the full links of an input object with the url "%s"',
+      async (url) => {
+        const contexts: Array<DiscoverErrorContext> = []
+        const content = '<a href="/rss">RSS</a><a href="https://example.com/feed.xml">RSS</a>'
+        const value = await discoverFeeds(
+          { url, content },
+          {
+            methods: ['platform', 'html', 'guess'],
+            fetchFn: createMockFetch({ 'https://example.com/feed.xml': rss }),
+            includeInvalid: true,
+            onError: (_error, context) => {
+              contexts.push(context)
+            },
+          },
+        )
+        const expected: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url: url ?? '' }]
+
+        expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+        expect(contexts).toEqual(expected)
+      },
+    )
   })
 
   describe('extractFn receives status and headers', () => {

@@ -40,6 +40,7 @@ import {
   reportError,
   resolveInputUrl,
   stripHash,
+  toFetchedUrl,
 } from './utils.js'
 
 // A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
@@ -129,7 +130,7 @@ const runDiscover = async <TValid>(
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
   // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
   // built from it, and only the links its content writes in full are read.
-  const isUrlRefused = isObject(input) && !hooks.resolveTypedUrl(input.url)
+  const isUrlRefused = isObject(input) && !keptInputUrl
   const sourceUrl = isUrlRefused ? undefined : sourceInput.url
   // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
@@ -244,7 +245,7 @@ const runDiscover = async <TValid>(
     siteInput?.content ? siteInput.url : undefined,
   ]
     .filter((url) => url !== undefined)
-    .map((url) => stripHash(hooks.unrepaired.matchUrl(url)))
+    .map((url) => stripHash(toFetchedUrl(hooks.unrepaired.matchUrl(url))))
   const methodGroups: Array<{
     method: DiscoverMethod
     methodHooks: ComposedUrlHooks

@@ -6,6 +6,7 @@ import type {
   DiscoverErrorContext,
   DiscoverMethodsConfig,
   DiscoverMethodsConfigDefaults,
+  DiscoverOnErrorFn,
   FetchFn,
   FetchFnOptions,
   MatchUrlFn,
@@ -550,14 +551,25 @@ describe('normalizeInput', () => {
     expect(await normalizeInput(value, fetchFn, hooks)).toEqual(expected)
   })
 
-  it('should return an object input with a refused url as it is', async () => {
-    const value = {
-      url: 'file:///Users/alice/feed.xml',
-      content: '<rss></rss>',
-    }
+  const refusedUrls = ['', '   ', 'alice@example.com', 'file:///Users/alice/feed.xml']
 
-    expect(await normalizeInput(value, fetchFn, hooks)).toEqual(value)
-  })
+  it.each(refusedUrls)(
+    'should keep and report the refused url "%s" of an object input',
+    async (url) => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const value = {
+        url,
+        content: '<rss></rss>',
+      }
+      const expected: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url }]
+      const onError: DiscoverOnErrorFn = (_error, context) => {
+        contexts.push(context)
+      }
+
+      expect(await normalizeInput(value, fetchFn, hooks, onError)).toEqual(value)
+      expect(contexts).toEqual(expected)
+    },
+  )
 
   it('should return nothing for null, which reports typeof object', async () => {
     expect(await normalizeInput(null as never, fetchFn, hooks)).toBeUndefined()
@@ -1079,16 +1091,6 @@ describe('normalizeMethodsConfig', () => {
     expect(result).toEqual(expected)
   })
 
-  it('should throw error when platform method requested without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['platform'], defaults)
-
-    expect(throwing).toThrow(locales.errors.platformMethodRequiresUrl)
-  })
-
   it('should normalize feed method with defaults', () => {
     const value = {
       url: 'https://example.com',
@@ -1185,26 +1187,6 @@ describe('normalizeMethodsConfig', () => {
     expect(throwing).toThrow(locales.errors.headersMethodRequiresHeaders)
   })
 
-  it('should throw error when guess method requested without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['guess'], defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
-  })
-
-  it('should throw error when platform method in object format without url', () => {
-    const value = {
-      url: '',
-      content: '<html></html>',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, { platform: true }, defaults)
-
-    expect(throwing).toThrow(locales.errors.platformMethodRequiresUrl)
-  })
-
   it('should throw error when html method in object format without content', () => {
     const value = {
       url: 'https://example.com',
@@ -1221,15 +1203,6 @@ describe('normalizeMethodsConfig', () => {
     const throwing = () => normalizeMethodsConfig(value, undefined, { headers: true }, defaults)
 
     expect(throwing).toThrow(locales.errors.headersMethodRequiresHeaders)
-  })
-
-  it('should throw error when guess method in object format without url', () => {
-    const value = {
-      url: '',
-    }
-    const throwing = () => normalizeMethodsConfig(value, undefined, { guess: true }, defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
   })
 
   it('should return complete headers config with all default values', () => {
@@ -1353,16 +1326,6 @@ describe('normalizeMethodsConfig', () => {
     }
 
     expect(normalizeMethodsConfig(value, undefined, ['html'], defaults)).toEqual(expected)
-  })
-
-  it('should handle undefined url as falsy', () => {
-    const value = {
-      content: '<html></html>',
-    }
-    // @ts-expect-error: This is for testing purposes.
-    const throwing = () => normalizeMethodsConfig(value, undefined, ['guess'], defaults)
-
-    expect(throwing).toThrow(locales.errors.guessMethodRequiresUrl)
   })
 
   it.todo('should omit method entry when defaults lack that method', () => {

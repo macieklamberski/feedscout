@@ -68,6 +68,27 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should report an object input without a url and keep its full links', async () => {
+      const contexts: Array<DiscoverErrorContext> = []
+      const value = await discoverHubs(
+        {
+          url: '',
+          content:
+            '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/">',
+        },
+        {
+          onError: (_error, context) => {
+            contexts.push(context)
+          },
+        },
+      )
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+      const expectedContexts: Array<DiscoverErrorContext> = [{ phase: 'fetchInput', url: '' }]
+
+      expect(value).toEqual(expected)
+      expect(contexts).toEqual(expectedContexts)
+    })
+
     it('should use the URL before a temporary redirect as the topic', async () => {
       const redirectFetch: FetchFn = async () => ({
         headers: new Headers({ link: '</header-hub>; rel="hub"' }),
@@ -131,6 +152,34 @@ describe('discoverHubs', () => {
       })
       const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
       const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/feed.xml' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep a self link that names the final URL of a temporary redirect', async () => {
+      const redirectFetch: FetchFn = async () => ({
+        headers: new Headers(),
+        body: '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://cdn.example.com/feed.xml">',
+        url: 'https://cdn.example.com/feed.xml',
+        status: 200,
+        redirects: [{ url: 'https://example.com/feed', status: 302 }],
+      })
+      const value = await discoverHubs('https://example.com/feed', { fetchFn: redirectFetch })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'https://cdn.example.com/feed.xml' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should keep the refused url of an input object as given for the topic', async () => {
+      const value = await discoverHubs({
+        url: 'file:///Users/alice/my feed.xml',
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'file:///Users/alice/my feed.xml' },
+      ]
 
       expect(value).toEqual(expected)
     })

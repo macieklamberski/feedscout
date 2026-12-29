@@ -144,7 +144,7 @@ const content = await response.text()
 
 const hubs = await discoverHubs(
   {
-    url: 'https://example.com/feed.xml',
+    url: response.url,
     content,
     headers: response.headers,
   },

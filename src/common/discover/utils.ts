@@ -116,7 +116,15 @@ export const normalizeInput = async (
     const url = hooks.resolveTypedUrl(input.url)
 
     if (!url) {
-      return input
+      // A caller without types can leave the url out.
+      const refusedUrl = input.url ?? ''
+
+      reportError(onError, createRefusedUrlError(refusedUrl), {
+        phase: 'fetchInput',
+        url: refusedUrl,
+      })
+
+      return { ...input, url: refusedUrl }
     }
 
     return {
@@ -300,7 +308,9 @@ export const omitReadPages = (
   readMatchUrl: (url: string) => string,
 ): DiscoverUriEntry | undefined => {
   const uris = coerceArray(entry.uri)
-  const unread = uris.filter((uri) => !readPageUrls.includes(stripHash(readMatchUrl(uri))))
+  const unread = uris.filter(
+    (uri) => !readPageUrls.includes(stripHash(toFetchedUrl(readMatchUrl(uri)))),
+  )
 
   if (unread.length === 0) {
     return
@@ -346,10 +356,6 @@ export const normalizeMethodsConfig = (
   const methodsConfig: DiscoverMethodsConfigInternal = {}
 
   if (methodsObj.platform && defaults.platform) {
-    if (!resolvedInput.url) {
-      throw new Error(locales.errors.platformMethodRequiresUrl)
-    }
-
     const platformOptions = methodsObj.platform === true ? {} : methodsObj.platform
 
     methodsConfig.platform = {
@@ -415,10 +421,6 @@ export const normalizeMethodsConfig = (
   }
 
   if (methodsObj.guess && defaults.guess) {
-    if (!resolvedInput.url) {
-      throw new Error(locales.errors.guessMethodRequiresUrl)
-    }
-
     const guessOptions = methodsObj.guess === true ? {} : methodsObj.guess
 
     methodsConfig.guess = {

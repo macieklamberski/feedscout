@@ -992,7 +992,7 @@ describe('discoverFavicons url hooks', () => {
 
       return parsedUrl.pathname.startsWith('/admin') ? undefined : parsedUrl.href
     }
-    const thrownErrors: Array<unknown> = []
+    const contexts: Array<DiscoverErrorContext> = []
     const { fetchFn } = createRecordingFetch()
 
     await discoverFavicons(
@@ -1001,11 +1001,17 @@ describe('discoverFavicons url hooks', () => {
         methods: ['html'],
         fetchFn,
         resolveUrlFn: refuseAdminByParseFn,
-        onError: (error) => thrownErrors.push(error),
+        onError: (_error, context) => {
+          contexts.push(context)
+        },
       },
     )
 
-    expect(thrownErrors).toHaveLength(0)
+    const expected: Array<DiscoverErrorContext> = [
+      { phase: 'fetchInput', url: 'https://example.com/admin/feed.xml' },
+    ]
+
+    expect(contexts).toEqual(expected)
   })
 
   it('should request no relative icon of a feed whose url resolveUrlFn refuses', async () => {

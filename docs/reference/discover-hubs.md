@@ -46,7 +46,7 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 | `repairUrlFn` | `RepairUrlFn` | trousse `repairUrl` | Custom URL repair, run before `resolveUrlFn` |
 | `resolveUrlFn` | `ResolveUrlFn` | resolve relative | Custom URL resolution |
 | `matchUrlFn` | `MatchUrlFn` | | URL hubs and topics compare by, see [Comparing URLs](/customization/url-resolution#comparing-urls) |
-| `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `repairUrlFn`, `resolveUrlFn` or `matchUrlFn` throws |
+| `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused, fetching the input fails, or `repairUrlFn`, `resolveUrlFn` or `matchUrlFn` throws |
 
 #### methods
 
@@ -106,7 +106,7 @@ const content = await response.text()
 
 const hubs = await discoverHubs(
   {
-    url: 'https://example.com/feed.xml',
+    url: response.url,
     content,
     headers: response.headers,
   },
