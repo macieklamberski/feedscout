@@ -4,8 +4,8 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: bugs.
-// Handler needed for: activity, discussion, files, news, project-feed.
+// Generic finds: bugs, user.
+// Handler needed for: activity, discussion, files, news, project-feed, user-tool.
 
 const feeds = withHintLabels(sourceforge.feeds)
 
