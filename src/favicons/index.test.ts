@@ -860,6 +860,49 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should give a custom extractFn the url an icon redirects to', async () => {
+    const mockFetch: FetchFn = () => {
+      return {
+        url: 'https://cdn.example.com/default.png',
+        body: '',
+        headers: new Headers({ 'content-type': 'image/png' }),
+        status: 200,
+      }
+    }
+    const extractFn: DiscoverExtractFn<FaviconResult> = (input) => {
+      return { url: input.url, isValid: input.url.endsWith('/icon.png') }
+    }
+    const result = await discoverFavicons(
+      { url: 'https://example.com', content: '<link rel="icon" href="/icon.png">' },
+      { methods: ['html'], fetchFn: mockFetch, extractFn },
+    )
+
+    expect(result).toHaveLength(0)
+  })
+
+  it('should keep a url a custom extractFn sets itself', async () => {
+    const mockFetch: FetchFn = () => {
+      return {
+        url: 'https://cdn.example.com/icon.png',
+        body: '',
+        headers: new Headers({ 'content-type': 'image/png' }),
+        status: 200,
+      }
+    }
+    const extractFn: DiscoverExtractFn<FaviconResult> = (input) => {
+      return { url: 'https://example.com/chosen.png', isValid: input.url.endsWith('/icon.png') }
+    }
+    const result = await discoverFavicons(
+      { url: 'https://example.com', content: '<link rel="icon" href="/avatar">' },
+      { methods: ['html'], fetchFn: mockFetch, extractFn },
+    )
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/chosen.png', isValid: true, method: 'html' },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
   it('should use custom extractFn to validate results', async () => {
     const mockFetch = createMockFetch({
       'https://example.com': '',

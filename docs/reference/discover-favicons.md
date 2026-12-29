@@ -79,7 +79,7 @@ Returns a promise that resolves to an array of results:
 }
 ```
 
-Each favicon URL appears once. When a favicon redirects, `url` is the address that was found, not the one it redirects to, since a site can redirect to a storage address that stops working within minutes. Two addresses that redirect to one image both come back.
+Each favicon URL appears once. When a discovered favicon redirects, `url` is the address that was found, not the one it redirects to, since a site can redirect to a storage address that stops working within minutes. Two addresses that redirect to one image both come back.
 
 ## Examples
 

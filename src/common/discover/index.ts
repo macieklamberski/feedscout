@@ -361,11 +361,10 @@ const runDiscover = async <TValid>(
     try {
       const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
 
-      return await extractFn({
-        ...page,
-        url: keepAskedUrl ? url : page.url,
-        content: page.content ?? '',
-      })
+      const result = await extractFn({ ...page, content: page.content ?? '' })
+
+      // An extractor that sets a url of its own keeps it.
+      return keepAskedUrl && result.url === page.url ? { ...result, url } : result
     } catch (error) {
       return { url, isValid: false, error }
     }
