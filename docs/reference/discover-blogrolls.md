@@ -78,7 +78,7 @@ Returns a promise that resolves to an array of results:
 }
 ```
 
-Each blogroll URL appears once. When several candidates lead to the same blogroll, for example `/blogroll.opml` and `/links.opml` both redirecting to one file, only the first is kept. The same applies to invalid results with `includeInvalid`.
+Each blogroll URL appears once. When several candidates lead to the same blogroll, for example `/blogroll.opml` and `/links.opml` both redirecting to one file, only the first is kept. The same applies to invalid results with `includeInvalid`. After a temporary redirect, `url` is the address before it. After a permanent one, it is the new address.
 
 ## Examples
 

@@ -64,6 +64,7 @@ describe('defaultFetchFn', () => {
       body: 'response body',
       url: 'https://example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -196,6 +197,7 @@ describe('defaultFetchFn', () => {
       body: 'feed content',
       url: 'https://example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(result).toEqual(expected)
@@ -215,6 +217,7 @@ describe('defaultFetchFn', () => {
       body: '',
       url: 'https://redirect.example.com/feed.xml',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -233,6 +236,7 @@ describe('defaultFetchFn', () => {
       body: '<rss>feed content</rss>',
       url: '',
       status: 200,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
@@ -251,9 +255,51 @@ describe('defaultFetchFn', () => {
       body: '',
       url: '',
       status: 404,
+      redirects: [],
     }
 
     expect(await defaultFetchFn('https://example.com/feed.xml')).toEqual(expected)
+  })
+
+  it('should list every redirect it followed', async () => {
+    fetchSpy.mockImplementation(
+      createFetchMock((url: string) => {
+        if (url === 'https://example.com/feed') {
+          return createMockResponse({
+            url,
+            headers: new Headers({ location: '/feed.xml' }),
+            status: 302,
+          })
+        }
+
+        return createMockResponse({ url, text: async () => 'feed content' })
+      }),
+    )
+    const expected = {
+      headers: expect.any(Headers),
+      body: 'feed content',
+      url: 'https://example.com/feed.xml',
+      status: 200,
+      redirects: [{ url: 'https://example.com/feed', status: 302 }],
+    }
+
+    expect(await defaultFetchFn('https://example.com/feed')).toEqual(expected)
+  })
+
+  it('should throw on a redirect to a url that is not http', () => {
+    fetchSpy.mockImplementation(
+      createFetchMock((url: string) => {
+        return createMockResponse({
+          url,
+          headers: new Headers({ location: 'file:///etc/hosts' }),
+          status: 302,
+        })
+      }),
+    )
+    const throwing = () => defaultFetchFn('https://example.com/feed')
+    const expected = 'Redirect from https://example.com/feed to a url that is not http(s)'
+
+    expect(throwing()).rejects.toThrow(expected)
   })
 })
 
@@ -274,6 +320,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', fetchFn, hooks)).toEqual(expected)
@@ -293,6 +340,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com/redirected',
     }
 
     expect(await normalizeInput('https://example.com', redirectFetchFn, hooks)).toEqual(expected)
@@ -430,6 +478,7 @@ describe('normalizeInput', () => {
       url: 'https://example.com',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', streamFetchFn, hooks)).toEqual(expected)
@@ -450,6 +499,7 @@ describe('normalizeInput', () => {
       content: '<html></html>',
       headers,
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', headersFetchFn, hooks)).toEqual(expected)
@@ -525,6 +575,7 @@ describe('normalizeInput', () => {
       content: '',
       headers: expect.any(Headers),
       status: 200,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', emptyFetchFn, hooks)).toEqual(expected)
@@ -565,6 +616,7 @@ describe('normalizeInput', () => {
       content: '<html>content</html>',
       headers: expect.any(Headers),
       status: 301,
+      keptUrl: 'https://example.com',
     }
 
     expect(await normalizeInput('https://example.com', statusFetchFn, hooks)).toEqual(expected)

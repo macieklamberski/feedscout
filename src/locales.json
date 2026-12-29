@@ -7,7 +7,9 @@
     "guessMethodRequiresUrl": "Guess method requires url to be provided in input",
     "refusedUrl": "Url {{url}} is not an http(s) url or resolveUrlFn refused it",
     "unexpectedStreamBody": "Unexpected stream body from {{url}}",
-    "unexpectedStatus": "Unexpected status {{status}} from {{url}}"
+    "unexpectedStatus": "Unexpected status {{status}} from {{url}}",
+    "tooManyRedirects": "Too many redirects from {{url}}",
+    "redirectToNonHttpUrl": "Redirect from {{url}} to a url that is not http(s)"
   },
   "hints": {
     "youtube:all": "All uploads",

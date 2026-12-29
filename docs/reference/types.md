@@ -380,6 +380,7 @@ type FetchFnResponse = {
   body: string | ReadableStream<Uint8Array> // A stream is read to text
   url: string // Final URL after redirects
   status: number
+  redirects?: ReadonlyArray<{ url: string; status: number }> // Every redirect followed, in order
 }
 ```
 

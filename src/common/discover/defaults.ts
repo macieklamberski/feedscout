@@ -6,6 +6,7 @@ import {
   codeExtensions,
   composeUrlHooks,
   documentExtensions,
+  fetchWithRedirects,
   flashExtensions,
   fontExtensions,
   getOrigin,
@@ -19,6 +20,7 @@ import {
   videoExtensions,
 } from 'trousse'
 import { defaultPlatforms, type Platform } from 'urlatlas'
+import locales from '../../locales.json' with { type: 'json' }
 import type { DiscoverResolveSiteUrlFn, DiscoverUrlHooks, FetchFn } from '../types.js'
 import type { FeedMethodData } from '../uris/feed/types.js'
 import {
@@ -53,10 +55,14 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
     headers.set('accept', htmlAcceptHeader)
   }
 
-  const response = await fetch(url, {
-    method: options?.method ?? 'GET',
+  const { response, redirects } = await fetchWithRedirects(url, {
+    method: options?.method,
     headers,
     body: options?.body,
+    messages: {
+      tooManyRedirects: locales.errors.tooManyRedirects,
+      redirectToNonHttpUrl: locales.errors.redirectToNonHttpUrl,
+    },
   })
 
   return {
@@ -64,6 +70,7 @@ export const defaultFetchFn: FetchFn = async (url, options) => {
     body: await response.text(),
     url: response.url,
     status: response.status,
+    redirects,
   }
 }
 

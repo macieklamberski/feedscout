@@ -1,4 +1,11 @@
-import type { MatchUrlFn, MaybePromise, Pattern, RepairUrlFn, ResolveUrlFn } from 'trousse'
+import type {
+  MatchUrlFn,
+  MaybePromise,
+  Pattern,
+  Redirect,
+  RepairUrlFn,
+  ResolveUrlFn,
+} from 'trousse'
 import type { FeedMethodOptions } from './uris/feed/types.js'
 import type { GuessMethodOptions } from './uris/guess/types.js'
 import type { HeadersMethodOptions } from './uris/headers/types.js'
@@ -68,6 +75,7 @@ export type FetchFnResponse = {
   body: string | ReadableStream<Uint8Array>
   url: string // Final URL after redirects
   status: number
+  redirects?: ReadonlyArray<Redirect> // Every redirect followed, in order
 }
 
 export type FetchFn<TResponse extends FetchFnResponse = FetchFnResponse> = (
@@ -150,6 +158,12 @@ export type DiscoverInputObject = {
   content?: string
   headers?: Headers
   status?: number
+}
+
+// A page the run fetched itself has the URL to keep for it. A result comes back under that one, and
+// everything the page names resolves against `url`.
+export type FetchedPage = DiscoverInputObject & {
+  keptUrl?: string
 }
 
 export type DiscoverInput = string | DiscoverInputObject

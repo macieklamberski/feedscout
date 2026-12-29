@@ -5,6 +5,7 @@ import {
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
+  getKeptUrl,
   htmlMimeTypes,
   isAnyOf,
   isObject,
@@ -26,6 +27,7 @@ import type {
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
   DiscoverUriEntry,
+  FetchedPage,
   FetchFn,
   ResolveUrlFn,
 } from '../types.js'
@@ -79,15 +81,19 @@ export const fetchPage = async (
   fetchFn: FetchFn,
   hooks: ComposedUrlHooks,
   acceptHeader = htmlAcceptHeader,
-): Promise<DiscoverInputObject> => {
+): Promise<FetchedPage> => {
   const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
   const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
+  const keptUrl = getKeptUrl(url, response)
+  // A URL in the middle of the redirects never went through the caller's resolver.
+  const isKeptUrlAllowed = isPresent(hooks.unrepaired.resolveUrl(keptUrl))
 
   return {
     url: response.url,
     content: isString(response.body) ? response.body : undefined,
     headers: response.headers,
     status: response.status,
+    keptUrl: isKeptUrlAllowed ? keptUrl : response.url,
   }
 }
 
@@ -99,7 +105,7 @@ export const normalizeInput = async (
   hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
   acceptHeader?: string,
-): Promise<DiscoverInputObject | undefined> => {
+): Promise<FetchedPage | undefined> => {
   if (isObject(input)) {
     return {
       ...input,

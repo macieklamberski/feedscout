@@ -79,7 +79,7 @@ Returns a promise that resolves to an array of results:
 }
 ```
 
-Each favicon URL appears once. When several candidates lead to the same favicon, for example `/favicon.ico` and `/favicon.png` both redirecting to one image, only the first is kept. The same applies to invalid results with `includeInvalid`.
+Each favicon URL appears once. When several candidates lead to the same favicon, for example `/favicon.ico` and `/favicon.png` both redirecting to one image, only the first is kept. The same applies to invalid results with `includeInvalid`. After a temporary redirect, `url` is the address before it. After a permanent one, it is the new address.
 
 ## Examples
 

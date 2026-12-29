@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { collapseSlashRuns, normalizeUrl, resolveUrl, sleep } from 'trousse'
+import { collapseSlashRuns, normalizeUrl, type Redirect, resolveUrl, sleep } from 'trousse'
 import { discoverFeeds } from '../../feeds/index.js'
 import { publiiHandler } from '../../feeds/platforms/publii.js'
 import type { FeedResult } from '../../feeds/types.js'
@@ -39,6 +39,158 @@ const createMockFetch = (responses: Record<string, string>): FetchFn => {
 
 // discover takes an internal options object, so these tests drive it through discoverFeeds.
 describe('discoverFeeds', () => {
+  describe('redirects', () => {
+    const createRedirectFetch = (redirects: Array<Redirect>, url: string): FetchFn => {
+      return async () => ({ headers: new Headers(), body: rss, url, status: 200, redirects })
+    }
+
+    it('should keep the url asked for after a temporary redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return the new url after a permanent redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 301 }],
+        'https://example.com/feed.xml',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+    })
+
+    it('should return the url a permanent redirect gave before a temporary one', async () => {
+      const fetchFn = createRedirectFetch(
+        [
+          { url: 'https://example.com/rss', status: 301 },
+          { url: 'https://example.com/feed', status: 307 },
+        ],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should keep the url of a feed passed as the input after a temporary redirect', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://storage.example.com/feed.xml?expires=300',
+      )
+      const value = await discoverFeeds('https://example.com/feed', { methods: ['guess'], fetchFn })
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return the first of two candidates that redirect to one feed', async () => {
+      const fetchFn: FetchFn = async (url) => ({
+        headers: new Headers(),
+        body: rss,
+        url: 'https://example.com/feed.xml',
+        status: 200,
+        redirects: [{ url, status: 302 }],
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed', '/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should return a feed once when every request ends on another signed url', async () => {
+      const fetchFn: FetchFn = async (url) => ({
+        headers: new Headers(),
+        body: rss,
+        url: `https://storage.example.com/feed.xml?from=${encodeURIComponent(url)}`,
+        status: 200,
+        redirects: [
+          { url, status: 301 },
+          { url: 'https://example.com/feed', status: 302 },
+        ],
+      })
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/index.xml', '/rss'] } }, fetchFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
+    })
+
+    it('should resolve the links of a page against the url it redirected to', async () => {
+      const fetchFn: FetchFn = (url) => {
+        if (url === 'https://example.com/') {
+          return {
+            headers: new Headers(),
+            body: '<link rel="alternate" type="application/rss+xml" href="feed.xml">',
+            url: 'https://example.com/en/',
+            status: 200,
+            redirects: [{ url, status: 302 }],
+          }
+        }
+
+        return { headers: new Headers(), body: rss, url, status: 200, redirects: [] }
+      }
+      const value = await discoverFeeds('https://example.com/', { methods: ['html'], fetchFn })
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/en/feed.xml'])
+    })
+
+    it('should return the final url when resolveUrlFn refuses the one to keep', async () => {
+      const fetchFn = createRedirectFetch(
+        [
+          { url: 'https://example.com/feed', status: 301 },
+          { url: 'https://refused.example.org/feed', status: 302 },
+        ],
+        'https://example.com/feed.xml',
+      )
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        {
+          methods: { guess: { uris: ['/feed'] } },
+          fetchFn,
+          resolveUrlFn: (url, baseUrl) => {
+            const resolved = resolveUrl(url, baseUrl)
+
+            return resolved?.includes('refused.example.org') ? undefined : resolved
+          },
+        },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/feed.xml'])
+    })
+
+    it('should keep a url a custom extractFn sets itself', async () => {
+      const fetchFn = createRedirectFetch(
+        [{ url: 'https://example.com/feed', status: 302 }],
+        'https://example.com/feed.xml',
+      )
+      const extractFn: DiscoverExtractFn<FeedResult> = () => {
+        return { url: 'https://example.com/chosen.xml', isValid: true, format: 'rss' }
+      }
+      const value = await discoverFeeds(
+        { url: 'https://example.com', content: '<html></html>' },
+        { methods: { guess: { uris: ['/feed'] } }, fetchFn, extractFn },
+      )
+
+      expect(value.map((result) => result.url)).toEqual(['https://example.com/chosen.xml'])
+    })
+  })
+
   describe('stopOnFirstMethod', () => {
     it('should fall through to next method when first method URIs are all invalid', async () => {
       const platformHandler: PlatformHandler = {
