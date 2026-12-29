@@ -1217,6 +1217,13 @@ describe('discoverUrisFromHtml', () => {
       expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
     })
 
+    it('should return one link for anchors that differ only after the hash', () => {
+      const value = '<a href="/feed#first">RSS</a><a href="/feed">RSS</a>'
+      const expected = ['/feed']
+
+      expect(discoverUrisFromHtml(value, defaultOptions)).toEqual(expected)
+    })
+
     it('should handle feed URL with complex query parameters', () => {
       const value = '<a href="/feed?category=tech&sort=date&limit=10">RSS</a>'
       const expected = ['/feed?category=tech&sort=date&limit=10']

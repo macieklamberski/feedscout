@@ -1621,7 +1621,7 @@ describe('discoverFeeds', () => {
         <a href="https://feeds.example.com/blog#post-2">Second post</a>
         <a href="/atom.xml">Atom</a>
       `
-      const expected = ['https://feeds.example.com/blog#post-1', 'https://example.com/atom.xml']
+      const expected = ['https://feeds.example.com/blog', 'https://example.com/atom.xml']
 
       await discoverFeeds(
         { url: 'https://example.com/', content },
