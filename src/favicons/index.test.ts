@@ -839,6 +839,26 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should return the address of an image passed as the input when it redirects', async () => {
+    const mockFetch: FetchFn = () => {
+      return {
+        url: 'https://storage.example.com/avatar.png?expires=300',
+        body: '\x89PNG\r\n\x1a\n',
+        headers: new Headers({ 'content-type': 'image/png' }),
+        status: 200,
+      }
+    }
+    const result = await discoverFavicons('https://example.com/avatar', {
+      methods: ['html'],
+      fetchFn: mockFetch,
+    })
+    const expected: Array<DiscoverResult<FaviconResult>> = [
+      { url: 'https://example.com/avatar', isValid: true },
+    ]
+
+    expect(result).toEqual(expected)
+  })
+
   it('should return both icons when they redirect to one image', async () => {
     const mockFetch: FetchFn = () => {
       return {

@@ -86,6 +86,19 @@ const runDiscover = async <TValid>(
     attempt(() => onStep?.(step), undefined, 'onStep', onError, url)
   }
 
+  // An extractor that sets a url of its own keeps it.
+  const restoreAskedUrl = (
+    result: DiscoverResult<TValid>,
+    askedUrl: string | undefined,
+    finalUrl: string,
+  ): DiscoverResult<TValid> => {
+    if (!keepAskedUrl || !askedUrl || result.url !== finalUrl) {
+      return result
+    }
+
+    return { ...result, url: askedUrl }
+  }
+
   // An invalid number would hang the worker loop or fetch nothing.
   const safeConcurrency = toPositiveInteger(concurrency, 3)
   // No limit is a valid choice, which toPositiveInteger would read as invalid.
@@ -129,7 +142,7 @@ const runDiscover = async <TValid>(
       })
 
       if (result.isValid) {
-        return [result]
+        return [restoreAskedUrl(result, requestedUrl, sourceInput.url)]
       }
     } catch (error) {
       reportError(onError, error, { phase: 'extractFn', url: sourceInput.url })
@@ -363,8 +376,7 @@ const runDiscover = async <TValid>(
 
       const result = await extractFn({ ...page, content: page.content ?? '' })
 
-      // An extractor that sets a url of its own keeps it.
-      return keepAskedUrl && result.url === page.url ? { ...result, url } : result
+      return restoreAskedUrl(result, url, page.url)
     } catch (error) {
       return { url, isValid: false, error }
     }
