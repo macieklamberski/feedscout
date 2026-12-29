@@ -1604,6 +1604,33 @@ describe('discoverFeeds', () => {
   })
 
   describe('maxUris', () => {
+    it('should spend one candidate on links to one feed that differ only after the hash', async () => {
+      const fetchedUrls: Array<string> = []
+      const mockFetch: FetchFn = (url) => {
+        fetchedUrls.push(url)
+
+        return Promise.resolve({
+          headers: new Headers(),
+          body: '',
+          url,
+          status: 404,
+        })
+      }
+      const content = `
+        <a href="https://feeds.example.com/blog#post-1">First post</a>
+        <a href="https://feeds.example.com/blog#post-2">Second post</a>
+        <a href="/atom.xml">Atom</a>
+      `
+      const expected = ['https://feeds.example.com/blog#post-1', 'https://example.com/atom.xml']
+
+      await discoverFeeds(
+        { url: 'https://example.com/', content },
+        { methods: ['html'], fetchFn: mockFetch, maxUris: 2 },
+      )
+
+      expect(fetchedUrls).toEqual(expected)
+    })
+
     it('should fetch every candidate when maxUris is Infinity', async () => {
       const fetchedUrls: Array<string> = []
       const uris = Array.from({ length: 60 }, (_, index) => `/feed-${index}`)
