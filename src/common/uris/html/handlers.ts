@@ -7,6 +7,10 @@ const rawTextTags = ['style', 'script']
 // An Atom feed writes its links as <link> elements, and their base on its root.
 const feedRootTags = ['feed', 'rss', 'rdf:rdf']
 
+// An ampersand escaped more than once leaves `&#038;` or `&amp;#038;` in an href, and its `#`
+// starts no fragment.
+const hashPartRegex = /(?<=[^&;])#.*/s
+
 export const handleOpenTag = (
   context: HtmlMethodContext,
   name: string,
@@ -39,7 +43,9 @@ export const handleOpenTag = (
 
   // Extract anchor elements by href suffix or track for text matching.
   if (name === 'a' && attribs.href) {
-    // The patterns read the href repaired, and it is kept as written.
+    // The part after `#` never reaches the server, so links to the parts of one feed are one link.
+    const uri = attribs.href.replace(hashPartRegex, '')
+    // The patterns read the href repaired, and the link is kept without the repair.
     const href = context.repairUrlFn?.(attribs.href, context.options.baseUrl) ?? attribs.href
 
     // Skip if href contains ignored patterns.
@@ -50,12 +56,12 @@ export const handleOpenTag = (
     }
 
     // Store href for potential text matching.
-    context.currentAnchor.href = attribs.href
+    context.currentAnchor.href = uri
     context.currentAnchor.text = ''
 
     // Check if href ends with any anchor URI pattern.
     if (endsWithAnyOf(href, context.options.anchorUris)) {
-      context.discoveredUris.add(attribs.href)
+      context.discoveredUris.add(uri)
     }
 
     if (context.options.anchorPathSegments?.length) {
@@ -63,7 +69,7 @@ export const handleOpenTag = (
       const pathname = parseUrl(href, placeholderBaseUrl)?.pathname
 
       if (pathname && includesAnyOf(pathname, context.options.anchorPathSegments)) {
-        context.discoveredUris.add(attribs.href)
+        context.discoveredUris.add(uri)
       }
     }
   }
