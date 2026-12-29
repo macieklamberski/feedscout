@@ -696,6 +696,21 @@ describe('discoverFavicons', () => {
     expect(result).toEqual(expected)
   })
 
+  it('should scan the site origin when the feed names its own url and the input has a # part', async () => {
+    const mockFetch = createMockFetch({
+      'https://example.com/feed#latest':
+        '<rss version="2.0"><channel><title>News</title><link>https://example.com/feed</link></channel></rss>',
+      'https://example.com': '<link rel="icon" href="/brand.svg">',
+      'https://example.com/brand.svg': 'binary',
+    })
+    const value = await discoverFavicons('https://example.com/feed#latest', {
+      methods: ['html'],
+      fetchFn: mockFetch,
+    })
+
+    expect(value.map((result) => result.url)).toEqual(['https://example.com/brand.svg'])
+  })
+
   it('should fall back to origin when feed has no site URL', async () => {
     const atomContent = `
       <?xml version="1.0"?>

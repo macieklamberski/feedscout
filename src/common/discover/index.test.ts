@@ -131,6 +131,64 @@ describe('discoverFeeds', () => {
       expect(value.map((result) => result.url)).toEqual(['https://example.com/feed'])
     })
 
+    describe('candidates that share one url in a chain', () => {
+      const chains: Record<string, { url: string; redirects: Array<FetchFnRedirect> }> = {
+        'https://example.com/atom': {
+          url: 'https://cdn1.example.net/feed.xml',
+          redirects: [
+            { url: 'https://example.com/atom', status: 301 },
+            { url: 'https://example.com/feed', status: 302 },
+          ],
+        },
+        'https://example.com/rss': {
+          url: 'https://cdn1.example.net/feed.xml',
+          redirects: [{ url: 'https://example.com/rss', status: 302 }],
+        },
+        'https://example.com/index.xml': {
+          url: 'https://cdn2.example.net/feed.xml',
+          redirects: [
+            { url: 'https://example.com/index.xml', status: 301 },
+            { url: 'https://example.com/feed', status: 302 },
+          ],
+        },
+      }
+      const discoverWithDelays = async (delays: Record<string, number>): Promise<Array<string>> => {
+        const results = await discoverFeeds(
+          { url: 'https://example.com', content: '<html></html>' },
+          {
+            methods: { guess: { uris: ['/atom', '/rss', '/index.xml'] } },
+            fetchFn: async (url) => {
+              await sleep(delays[url] ?? 0)
+
+              return { headers: new Headers(), body: rss, status: 200, ...chains[url] }
+            },
+          },
+        )
+
+        return results.map((result) => result.url)
+      }
+
+      it('should return the feed once when the first candidate finishes first', async () => {
+        const value = {
+          'https://example.com/rss': 10,
+          'https://example.com/index.xml': 20,
+        }
+        const expected = ['https://example.com/feed']
+
+        expect(await discoverWithDelays(value)).toEqual(expected)
+      })
+
+      it('should return the feed once when the first candidate finishes last', async () => {
+        const value = {
+          'https://example.com/index.xml': 10,
+          'https://example.com/atom': 20,
+        }
+        const expected = ['https://example.com/feed']
+
+        expect(await discoverWithDelays(value)).toEqual(expected)
+      })
+    })
+
     it('should resolve the links of a page against the url it redirected to', async () => {
       const fetchFn: FetchFn = (url) => {
         if (url === 'https://example.com/') {
@@ -183,7 +241,7 @@ describe('discoverFeeds', () => {
         return { url: 'https://example.com/chosen.xml', isValid: true, format: 'rss' }
       }
       const value = await discoverFeeds(
-        { url: 'https://example.com', content: '<html></html>' },
+        { url: 'https://example.com', content: '' },
         { methods: { guess: { uris: ['/feed'] } }, fetchFn, extractFn },
       )
 

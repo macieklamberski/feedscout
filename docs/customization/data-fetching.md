@@ -18,7 +18,7 @@ The default `fetchFn` gives up on a request after 30 seconds, its redirects and 
 
 ## Redirects
 
-A result comes back under the address to keep: the one before the first temporary redirect, or the new one after a permanent redirect. An icon that redirects to a storage address that expires keeps the address on the page. The default `fetchFn` lists the redirects it followed in `redirects`, each with its `url` and `status`. A custom `fetchFn` reports its own redirects the same way, in the order it followed them:
+A result comes back under the address to keep: the one before the first temporary redirect, or the new one after a permanent redirect. An icon that redirects to a storage address that expires keeps the address on the page. The default `fetchFn` lists the redirects it followed in `redirects`, each with its `url` and `status`. A browser hides redirects, so there a result comes back under the final URL. A custom `fetchFn` reports its own redirects the same way, in the order it followed them:
 
 ```typescript
 return {
@@ -30,7 +30,7 @@ return {
 }
 ```
 
-That result comes back as `https://example.com/icon.png`. Without `redirects`, every result comes back under the final URL. Most clients follow redirects on their own and hide them, so the list needs a client that reports each redirect or a `fetchFn` that follows them itself.
+That result comes back as `https://example.com/icon.png`. Without `redirects`, every result comes back under the final URL, with the `#` part of the requested one when the final URL has none. Most clients follow redirects on their own and hide them, so the list needs a client that reports each redirect or a `fetchFn` that follows them itself.
 
 ## Axios
 

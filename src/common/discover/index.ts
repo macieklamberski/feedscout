@@ -341,40 +341,29 @@ const runDiscover = async <TValid>(
     keys: Array<string>
     result: DiscoverResult<TValid>
   }> = []
+  const recordedKeys = new Set<string>()
 
   let tested = 0
   let found = 0
 
-  // Candidates that redirect to one URL, like /feed and /rss on WordPress, are one result, under
-  // the URL to keep for the earliest candidate, whichever finishes first, so its method and hint do
-  // not depend on fetch timing. URLs compare as matchUrlFn gives.
+  // A redirect to a signed URL ends on another one each time, so a repeat shares the final URL or
+  // the URL to keep. URLs compare as matchUrlFn gives, and an invalid result repeats no valid one.
   const recordResult = (
     result: DiscoverResult<TValid>,
     finalUrl: string,
     entryIndex: number,
   ): void => {
-    // A redirect to a signed URL ends on another one each time, so the kept URLs compare too.
-    const keys = [readDedupeKey(finalUrl), readDedupeKey(result.url)]
-    const existing = recorded.find((record) => {
-      return (
-        record.result.isValid === result.isValid && record.keys.some((key) => keys.includes(key))
-      )
-    })
+    const keys = [finalUrl, result.url].map((url) => `${result.isValid} ${readDedupeKey(url)}`)
 
-    if (!existing) {
-      recorded.push({ entryIndex, keys, result })
-
-      if (result.isValid) {
-        found += 1
-      }
-
-      return
+    if (result.isValid && !keys.some((key) => recordedKeys.has(key))) {
+      found += 1
     }
 
-    if (entryIndex < existing.entryIndex) {
-      existing.entryIndex = entryIndex
-      existing.result = result
+    for (const key of keys) {
+      recordedKeys.add(key)
     }
+
+    recorded.push({ entryIndex, keys, result })
   }
 
   const fetchAndExtract = async (
@@ -472,9 +461,22 @@ const runDiscover = async <TValid>(
   }
 
   // Candidates finish in any order, so the results follow the order the candidates were listed in.
-  const results = recorded
-    .sort((first, second) => first.entryIndex - second.entryIndex)
-    .map((record) => record.result)
+  recorded.sort((first, second) => first.entryIndex - second.entryIndex)
+
+  // Candidates that redirect to one URL, like /feed and /rss on WordPress, are one result, under
+  // the URL to keep for the earliest one, so its method and hint do not depend on fetch timing.
+  const listedKeys = new Set<string>()
+  const results: Array<DiscoverResult<TValid>> = []
+
+  for (const { keys, result } of recorded) {
+    if (!keys.some((key) => listedKeys.has(key))) {
+      results.push(result)
+    }
+
+    for (const key of keys) {
+      listedKeys.add(key)
+    }
+  }
 
   const firstValid = results.find((result) => result.isValid)
 
