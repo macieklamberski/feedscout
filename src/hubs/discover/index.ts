@@ -1,4 +1,10 @@
-import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
+import {
+  createAcceptHeader,
+  feedMimeTypes,
+  genericFeedMimeTypes,
+  htmlMimeTypes,
+  normalizeUrl,
+} from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
@@ -63,6 +69,18 @@ export const discoverHubs = async (
   if (methods.includes('html') && normalizedInput.content) {
     const htmlHubs = discoverHubsFromHtml(normalizedInput.content, pageUrl, resolveUrlFn, topicUrl)
     results.push(...htmlHubs)
+  }
+
+  // A self link writes the typed `https://example.com` as `https://example.com/`, and its spelling
+  // names the topic of a hub found without a self link too.
+  const selfResult = results.find(({ topic }) => {
+    return topic !== topicUrl && normalizeUrl(topic, {}) === normalizeUrl(topicUrl, {})
+  })
+
+  for (const result of results) {
+    if (selfResult && result.topic === topicUrl) {
+      result.topic = selfResult.topic
+    }
   }
 
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
