@@ -2,7 +2,7 @@
 title: "Reference: discoverBlogrolls"
 ---
 
-# discoverBlogrolls
+# `discoverBlogrolls`
 
 Discovers and validates OPML blogrolls from a webpage.
 
@@ -17,7 +17,7 @@ function discoverBlogrolls(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover blogrolls from. Can be a string or an object:
 
@@ -35,7 +35,7 @@ discoverBlogrolls({
 
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 All options are optional. When not provided, sensible defaults are used.
 

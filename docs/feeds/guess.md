@@ -181,7 +181,7 @@ This will test:
 
 ## Utility Functions
 
-### getWwwCounterpart
+### `getWwwCounterpart`
 
 Returns the www or non-www variant of a URL:
 
@@ -195,7 +195,7 @@ getWwwCounterpart('https://www.example.com')
 // 'https://example.com'
 ```
 
-### getSubdomainVariants
+### `getSubdomainVariants`
 
 Generates subdomain variants of a URL:
 
@@ -209,7 +209,7 @@ getSubdomainVariants('https://example.com', ['blog', 'feeds'])
 // ]
 ```
 
-### generateUrlCombinations
+### `generateUrlCombinations`
 
 Combines base URLs with URI paths:
 
