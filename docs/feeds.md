@@ -94,7 +94,7 @@ const response = await fetch('https://example.com')
 
 const feeds = await discoverFeeds(
   {
-    url: 'https://example.com',
+    url: response.url,
     content: await response.text(),
     headers: response.headers,
   },

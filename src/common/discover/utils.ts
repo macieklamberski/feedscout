@@ -5,6 +5,7 @@ import {
   coerceArray,
   createAcceptHeader,
   genericHtmlMimeTypes,
+  getKeptUrl,
   htmlMimeTypes,
   isAnyOf,
   isObject,
@@ -26,6 +27,7 @@ import type {
   DiscoverMethodsConfigInternal,
   DiscoverOnErrorFn,
   DiscoverUriEntry,
+  FetchedPage,
   FetchFn,
   ResolveUrlFn,
 } from '../types.js'
@@ -79,15 +81,19 @@ export const fetchPage = async (
   fetchFn: FetchFn,
   hooks: ComposedUrlHooks,
   acceptHeader = htmlAcceptHeader,
-): Promise<DiscoverInputObject> => {
+): Promise<FetchedPage> => {
   const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
   const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
+  const keptUrl = getKeptUrl(url, response)
+  // A URL in the middle of the redirects never went through the caller's resolver.
+  const isKeptUrlAllowed = isPresent(hooks.unrepaired.resolveUrl(keptUrl))
 
   return {
     url: response.url,
     content: isString(response.body) ? response.body : undefined,
     headers: response.headers,
     status: response.status,
+    keptUrl: isKeptUrlAllowed ? keptUrl : response.url,
   }
 }
 
@@ -99,11 +105,26 @@ export const normalizeInput = async (
   hooks: ComposedUrlHooks,
   onError?: DiscoverOnErrorFn,
   acceptHeader?: string,
-): Promise<DiscoverInputObject | undefined> => {
+): Promise<FetchedPage | undefined> => {
   if (isObject(input)) {
+    const url = hooks.resolveTypedUrl(input.url)
+
+    if (!url) {
+      // A caller without types can leave the url out.
+      const refusedUrl = input.url ?? ''
+
+      reportError(onError, createRefusedUrlError(refusedUrl), {
+        phase: 'fetchInput',
+        url: refusedUrl,
+      })
+
+      return { ...input, url: refusedUrl }
+    }
+
     return {
       ...input,
-      url: hooks.resolveTypedUrl(input.url) ?? input.url,
+      url,
+      keptUrl: url,
     }
   }
 
@@ -327,10 +348,6 @@ export const normalizeMethodsConfig = (
   const methodsConfig: DiscoverMethodsConfigInternal = {}
 
   if (methodsObj.platform && defaults.platform) {
-    if (!resolvedInput.url) {
-      throw new Error(locales.errors.platformMethodRequiresUrl)
-    }
-
     const platformOptions = methodsObj.platform === true ? {} : methodsObj.platform
 
     methodsConfig.platform = {
@@ -396,10 +413,6 @@ export const normalizeMethodsConfig = (
   }
 
   if (methodsObj.guess && defaults.guess) {
-    if (!resolvedInput.url) {
-      throw new Error(locales.errors.guessMethodRequiresUrl)
-    }
-
     const guessOptions = methodsObj.guess === true ? {} : methodsObj.guess
 
     methodsConfig.guess = {

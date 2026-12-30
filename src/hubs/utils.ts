@@ -9,15 +9,15 @@ import type { HubResult } from './discover/types.js'
 export const toHubResults = (
   hubUris: Array<string>,
   selfUris: Array<string>,
-  baseUrl: string,
+  topicUrl: string,
   resolveUrlFn: ResolveUrlFn,
-  linkBaseUrl: string | undefined = baseUrl,
+  linkBaseUrl: string = topicUrl,
 ): Array<HubResult> => {
   const resolve = (uri: string): string | undefined => {
     return resolveUrlFn(uri, linkBaseUrl)
   }
 
-  const topic = selfUris.length > 0 ? selfUris.map(resolve).find(isPresent) : baseUrl
+  const topic = selfUris.length > 0 ? selfUris.map(resolve).find(isPresent) : topicUrl
 
   if (!topic) {
     return []

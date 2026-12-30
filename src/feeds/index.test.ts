@@ -917,6 +917,33 @@ describe('discoverFeeds', () => {
       expect(result).toHaveLength(0)
     })
 
+    it('should pass the hash of a string input to platform handlers', async () => {
+      const value = 'https://app.example.com/#!/user/ann'
+      const expected = ['https://app.example.com/ann.xml']
+      const handler: PlatformHandler = {
+        match: () => true,
+        resolve: (url) => {
+          return [{ uri: `https://app.example.com/${url.split('#!/user/')[1]}.xml` }]
+        },
+      }
+      const fetchFn: FetchFn = (url) => {
+        const isFeed = url === 'https://app.example.com/ann.xml'
+
+        return {
+          headers: new Headers(),
+          body: isFeed ? '<rss version="2.0"><channel><title>Ann</title></channel></rss>' : '',
+          url,
+          status: 200,
+        }
+      }
+      const results = await discoverFeeds(value, {
+        methods: { platform: { handlers: [handler] } },
+        fetchFn,
+      })
+
+      expect(results.map((result) => result.url)).toEqual(expected)
+    })
+
     it('should pass content to platform handlers', async () => {
       let receivedContent: string | undefined
       const handlerThatUsesContent: PlatformHandler = {

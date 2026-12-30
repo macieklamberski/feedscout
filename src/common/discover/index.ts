@@ -1,6 +1,7 @@
 import {
   type ComposedUrlHooks,
   coerceArray,
+  getKeptUrl,
   isObject,
   isPresent,
   isString,
@@ -49,6 +50,20 @@ const getDedupeKey = (matchedUri: string): string => {
 
 // Fallback guesses are tried after `maxUris` may be spent, so they are limited on their own.
 const maxFallbackGuesses = 50
+
+// A result under the URL its page was fetched from comes back under the URL to keep. An extractor
+// that sets another URL keeps its own.
+const keepUrl = <TValid>(
+  result: DiscoverResult<TValid>,
+  fetchedUrl: string,
+  keptUrl: string | undefined,
+): DiscoverResult<TValid> => {
+  if (!keptUrl || result.url !== fetchedUrl) {
+    return result
+  }
+
+  return { ...result, url: keptUrl }
+}
 
 const runDiscover = async <TValid>(
   input: DiscoverInput,
@@ -99,20 +114,23 @@ const runDiscover = async <TValid>(
     reportStep({ step: 'fetchInput', status: 'start', url: inputUrl })
   }
 
-  const sourceInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
+  const fetchedInput = await normalizeInput(requestedUrl ?? input, fetchFn, hooks, onError)
 
   if (inputUrl) {
     reportStep({ step: 'fetchInput', status: 'end', url: inputUrl })
   }
 
-  if (!sourceInput) {
+  if (!fetchedInput) {
     return []
   }
+
+  const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput
 
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
   // An object input whose url the hooks refuse has no page url: nothing resolves against it or is
   // built from it, and only the links its content writes in full are read.
-  const sourceUrl = isObject(input) ? hooks.resolveTypedUrl(input.url) : sourceInput.url
+  const isUrlRefused = isObject(input) && !keptInputUrl
+  const sourceUrl = isUrlRefused ? undefined : sourceInput.url
   // A saved feed can come with a `file:` url. It is the caller's own name for the content, and no
   // hook accepts one, so only a refused http url keeps the content from being read as a feed.
   const isRefusedInput = !sourceUrl && isPresent(defaultHooks.resolveTypedUrl(sourceInput.url))
@@ -128,7 +146,7 @@ const runDiscover = async <TValid>(
       })
 
       if (result.isValid) {
-        return [result]
+        return [keepUrl(result, sourceInput.url, keptInputUrl)]
       }
     } catch (error) {
       reportError(onError, error, { phase: 'extractFn', url: sourceInput.url })
@@ -321,48 +339,48 @@ const runDiscover = async <TValid>(
   }, 0)
   const recorded: Array<{
     entryIndex: number
-    key: string
+    keys: Array<string>
     result: DiscoverResult<TValid>
   }> = []
+  const recordedKeys = new Set<string>()
 
   let tested = 0
   let found = 0
 
-  // Candidates that redirect to one URL, like /feed and /rss on WordPress, all come back under
-  // the final URL. Only the earliest candidate's result for each URL is kept, whichever finishes
-  // first, so its method and hint do not depend on fetch timing. URLs compare as matchUrlFn gives.
-  const recordResult = (result: DiscoverResult<TValid>, entryIndex: number): void => {
-    const key = readDedupeKey(result.url)
-    const existing = recorded.find((record) => {
-      return record.key === key && record.result.isValid === result.isValid
-    })
+  // A redirect to a signed URL ends on another one each time, so a repeat shares the final URL or
+  // the URL to keep. URLs compare as matchUrlFn gives, and an invalid result repeats no valid one.
+  const recordResult = (
+    result: DiscoverResult<TValid>,
+    finalUrl: string,
+    entryIndex: number,
+  ): void => {
+    const keys = [finalUrl, result.url].map((url) => `${result.isValid} ${readDedupeKey(url)}`)
 
-    if (!existing) {
-      recorded.push({ entryIndex, key, result })
-
-      if (result.isValid) {
-        found += 1
-      }
-
-      return
+    if (result.isValid && !keys.some((key) => recordedKeys.has(key))) {
+      found += 1
     }
 
-    if (entryIndex < existing.entryIndex) {
-      existing.entryIndex = entryIndex
-      existing.result = result
+    for (const key of keys) {
+      recordedKeys.add(key)
     }
+
+    recorded.push({ entryIndex, keys, result })
   }
 
   const fetchAndExtract = async (
     url: string,
     methodHooks: ComposedUrlHooks,
-  ): Promise<DiscoverResult<TValid>> => {
+  ): Promise<{ extracted: DiscoverResult<TValid>; finalUrl: string }> => {
     try {
-      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const { keptUrl, ...page } = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const result = await extractFn({ ...page, content: page.content ?? '' })
 
-      return await extractFn({ ...page, content: page.content ?? '' })
+      // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
+      const finalUrl = getKeptUrl(url, { url: result.url })
+
+      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl }
     } catch (error) {
-      return { url, isValid: false, error }
+      return { extracted: { url, isValid: false, error }, finalUrl: url }
     }
   }
 
@@ -375,12 +393,12 @@ const runDiscover = async <TValid>(
     const alternatives = coerceArray(entry.uri)
 
     for (const [index, url] of alternatives.entries()) {
-      const extracted = await fetchAndExtract(url, methodHooks)
+      const { extracted, finalUrl } = await fetchAndExtract(url, methodHooks)
       const result = entry.hint
         ? { ...extracted, method, hint: entry.hint }
         : { ...extracted, method }
 
-      recordResult(result, entryIndex)
+      recordResult(result, finalUrl, entryIndex)
 
       // The total counts candidates, so a candidate counts as tested once no alternative is left
       // to try.
@@ -444,9 +462,22 @@ const runDiscover = async <TValid>(
   }
 
   // Candidates finish in any order, so the results follow the order the candidates were listed in.
-  const results = recorded
-    .sort((first, second) => first.entryIndex - second.entryIndex)
-    .map((record) => record.result)
+  recorded.sort((first, second) => first.entryIndex - second.entryIndex)
+
+  // Candidates that redirect to one URL, like /feed and /rss on WordPress, are one result, under
+  // the URL to keep for the earliest one, so its method and hint do not depend on fetch timing.
+  const listedKeys = new Set<string>()
+  const results: Array<DiscoverResult<TValid>> = []
+
+  for (const { keys, result } of recorded) {
+    if (!keys.some((key) => listedKeys.has(key))) {
+      results.push(result)
+    }
+
+    for (const key of keys) {
+      listedKeys.add(key)
+    }
+  }
 
   const firstValid = results.find((result) => result.isValid)
 

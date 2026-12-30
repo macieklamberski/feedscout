@@ -5,6 +5,7 @@ import {
   type ComposedUrlHooks,
   codeExtensions,
   composeUrlHooks,
+  createFetchFn,
   documentExtensions,
   flashExtensions,
   fontExtensions,
@@ -28,6 +29,7 @@ import {
   reportError,
   resolveFeedBaseUrl,
   samePageOptions,
+  stripHash,
 } from './utils.js'
 
 // A podcast host's tracking prefix can put a feed segment in an episode's path, as in
@@ -45,27 +47,8 @@ export const defaultIgnoredExtensions = [
   ...videoExtensions,
 ]
 
-export const defaultFetchFn: FetchFn = async (url, options) => {
-  const headers = new Headers(options?.headers)
-
-  // Some servers answer a page with its feed for `*/*` alone and answer an empty Accept with 403.
-  if (!headers.has('accept')) {
-    headers.set('accept', htmlAcceptHeader)
-  }
-
-  const response = await fetch(url, {
-    method: options?.method ?? 'GET',
-    headers,
-    body: options?.body,
-  })
-
-  return {
-    headers: response.headers,
-    body: await response.text(),
-    url: response.url,
-    status: response.status,
-  }
-}
+// Some servers answer a page with its feed for `*/*` alone and answer an empty Accept with 403.
+export const defaultFetchFn: FetchFn = createFetchFn({ accept: htmlAcceptHeader, timeout: 30_000 })
 
 // The caller's url hooks for one run. Every throw is reported to onError. The error context has no
 // repairUrlFn or matchUrlFn phase, so a throw in either reports under resolveUrlFn and
@@ -142,7 +125,7 @@ export const defaultResolveSiteUrlFn: DiscoverResolveSiteUrlFn = (
   }
 
   // biome-ignore lint/plugin/noUrlHookBypass: The input url came with its content, so it is parsed as spelled and never repaired.
-  const inputUrl = parseUrl(input.url)
+  const inputUrl = parseUrl(stripHash(input.url))
   const { matchUrl } = composeDiscoverHooks({ resolveUrlFn: (url) => url, matchUrlFn }).unrepaired
   const feedMatchUrl = matchUrl(input.url)
   const platform = defaultPlatforms.find((platform) => platform.isOwnHost(feedMatchUrl))
