@@ -33,8 +33,8 @@ import {
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   attempt,
-  fetchedPages,
   fetchPage,
+  keptPageKey,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
@@ -126,13 +126,21 @@ const runDiscover = async <TValid>(
     return []
   }
 
-  const extractPage = (page: FetchedPage, content: string) => {
-    const { url, headers, status } = page
+  const extractPage = async (page: FetchedPage, content: string) => {
+    const { url, headers, status, keptUrl } = page
     const value = { url, content, headers, status }
 
-    fetchedPages.set(value, page)
+    if (!keptUrl || keptUrl === url) {
+      return extractFn(value)
+    }
 
-    return extractFn(value)
+    const markedValue = { ...value, [keptPageKey]: { url, keptUrl } }
+    const result = await extractFn(markedValue)
+
+    // An extractor can return the page itself with more fields.
+    Reflect.deleteProperty(result, keptPageKey)
+
+    return result
   }
 
   const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput

@@ -34,6 +34,10 @@ import type {
 import type { FeedMethodData } from '../uris/feed/types.js'
 import { createRefusedUrlError, resolveBaseHref, withUrlHooks } from '../utils.js'
 
+type ExtractedPage = DiscoverInputObject & {
+  [keptPageKey]?: { url: string; keptUrl: string }
+}
+
 export const htmlAcceptHeader = createAcceptHeader([...htmlMimeTypes, ...genericHtmlMimeTypes])
 
 // The same page answers under https, with www, with a trailing slash, without the fragment and
@@ -97,8 +101,9 @@ export const fetchPage = async (
   }
 }
 
-// Each page as fetched, by the object an extractFn got for it.
-export const fetchedPages = new WeakMap<DiscoverInputObject, FetchedPage>()
+// The URL to keep of a page an extractFn gets, with the final URL it belongs to. A spread copies a
+// symbol key, so a copy of the page keeps it.
+export const keptPageKey = Symbol('keptPage')
 
 // The page of an input, or nothing when the hooks refuse its url. An object input brings its own
 // page, so one whose url is refused keeps the url as given.
@@ -124,7 +129,7 @@ export const normalizeInput = async (
       return { ...input, url: refusedUrl }
     }
 
-    const page = fetchedPages.get(input)
+    const { [keptPageKey]: page }: ExtractedPage = input
     // A page given another url since has no URL to keep.
     const keptUrl = page?.url === input.url ? page.keptUrl : undefined
 
