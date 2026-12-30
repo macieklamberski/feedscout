@@ -1,12 +1,6 @@
-import {
-  createAcceptHeader,
-  feedMimeTypes,
-  genericFeedMimeTypes,
-  htmlMimeTypes,
-  normalizeUrl,
-} from 'trousse'
+import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput, stripHash } from '../../common/discover/utils.js'
+import { getDedupeKey, normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -70,7 +64,7 @@ export const discoverHubs = async (
   // A self link writes the typed `https://example.com` as `https://example.com/`, and its spelling
   // names the topic of a hub found without a self link too.
   const selfResult = results.find(({ topic }) => {
-    return topic !== topicUrl && normalizeUrl(topic, {}) === normalizeUrl(topicUrl, {})
+    return topic !== topicUrl && getDedupeKey(topic, hooks) === getDedupeKey(topicUrl, hooks)
   })
 
   for (const result of results) {
@@ -83,8 +77,7 @@ export const discoverHubs = async (
   const seen = new Set<string>()
 
   return results.filter((result) => {
-    const { matchUrl } = hooks.unrepaired
-    const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
+    const key = `${getDedupeKey(result.hub, hooks)}\0${getDedupeKey(result.topic, hooks)}`
 
     if (seen.has(key)) {
       return false

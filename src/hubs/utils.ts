@@ -1,4 +1,4 @@
-import { isPresent } from 'trousse'
+import { isNonEmptyString, isPresent } from 'trousse'
 import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
@@ -23,7 +23,7 @@ export const toHubResults = (
 
   const topic = selfUris.length > 0 ? selfUris.map(resolve).find(isPresent) : topicUrl
 
-  if (!topic) {
+  if (!isNonEmptyString(topic)) {
     return []
   }
 

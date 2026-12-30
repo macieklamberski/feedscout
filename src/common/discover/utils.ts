@@ -14,6 +14,7 @@ import {
   isString,
   isThenable,
   type NormalizeOptions,
+  normalizeUrl,
   parseUrl,
 } from 'trousse'
 import { defaultPlatforms } from 'urlatlas'
@@ -47,6 +48,12 @@ export const samePageOptions: NormalizeOptions = {
   stripEmptyQuery: true,
   stripAuthentication: true,
   normalizeEncoding: true,
+}
+
+// A page links a feed with its query pairs in any order, as `?tags=x&output=rss2` for the
+// `?output=rss2&tags=x` a handler builds, and both are one feed.
+export const getDedupeKey = (url: string, hooks: ComposedUrlHooks): string => {
+  return normalizeUrl(hooks.unrepaired.matchUrl(url), { sortQueryParams: true })
 }
 
 // A platform that retired a host still reads the old host's URLs, so the page is fetched at its

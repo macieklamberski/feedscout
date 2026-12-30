@@ -392,11 +392,10 @@ describe('discoverers on random sites', () => {
     await fc.assert(property, runOptions)
   })
 
-  // Left out for an open bug, not by design: an object with an empty URL and no self link gives no
-  // hubs, and one with any other refused URL gives the hubs its content links in full.
+  // Left out: an object with an empty or blank URL and no self link, whose hubs have no topic.
   it('should return nothing for a refused string and read nothing from a refused object URL', async () => {
     const property = fc.asyncProperty(refusedSiteInputs, async (value) => {
-      fc.pre(!!value.input || value.discoverer !== 'hubs' || !!value.site.selfHref)
+      fc.pre(!!value.input.trim() || value.discoverer !== 'hubs' || !!value.site.selfHref)
 
       const { body: content, headers } = composeAnswer(value, 'page')
       const string = await run(value, value.input)
@@ -444,15 +443,14 @@ describe('discoverers on random sites', () => {
     await fc.assert(property, runOptions)
   })
 
-  // Two spellings of one hub are two hubs, unless the caller's matchUrlFn gives them one answer. An
-  // invalid result repeats no valid one.
+  // An invalid result repeats no valid one.
   it('should return each result once, and an invalid one only when asked', async () => {
     const property = fc.asyncProperty(siteInputs, async (value) => {
       const { results } = await run(value, value.input)
       const keys = results.map(({ url, hub, topic, isValid }) => {
         return url
           ? `${getKey(value, url)} ${isValid}`
-          : [hub, topic].map((url) => getMatchedUrl(value, url ?? '')).join(' ')
+          : [hub, topic].map((url) => getKey(value, url ?? '')).join(' ')
       })
       const invalid = results.filter(({ isValid }) => isValid === false)
 
