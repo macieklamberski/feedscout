@@ -1,6 +1,7 @@
 import type { MaybePromise } from 'trousse'
 import type {
   DiscoverEnrichFn,
+  DiscoverOnErrorFn,
   DiscoverRef,
   DiscoverUriEntry,
   DiscoverUriHint,
@@ -45,4 +46,11 @@ export type PlatformMethodOptions = {
   matchUrlFn?: MatchUrlFn
   repairUrlFn?: RepairUrlFn
   resolveUrlFn?: ResolveUrlFn
+}
+
+// What `discoverUrisFromPlatform` takes beside the page's content.
+export type PlatformUrisOptions = PlatformMethodOptions & {
+  headers?: Headers
+  fetchFn?: FetchFn
+  onError?: DiscoverOnErrorFn
 }

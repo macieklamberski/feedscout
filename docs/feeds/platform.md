@@ -3863,12 +3863,12 @@ import {
 
 ## Using Directly
 
-Use the Platform discovery function directly to get URIs without validation:
+Use the Platform discovery function directly to get URIs without validation. The options also take the page's `headers`, a `fetchFn` and an `onError`:
 
 ```typescript
 import { discoverUrisFromPlatform, youtubeHandler } from 'feedscout/platform'
 
-const uris = await discoverUrisFromPlatform(htmlContent, undefined, {
+const uris = await discoverUrisFromPlatform(htmlContent, {
   baseUrl: 'https://www.youtube.com/@mkbhd',
   handlers: [youtubeHandler],
 })
