@@ -89,7 +89,7 @@ export const fetchPage = async (
   hooks: ComposedUrlHooks,
   acceptHeader = htmlAcceptHeader,
 ): Promise<FetchedPage> => {
-  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired }, [])
+  const fetchResolved = withUrlHooks(fetchFn, { ...hooks, ...hooks.unrepaired })
   const response = await fetchResolved(url, { headers: { Accept: acceptHeader } })
   const keptUrl = getKeptUrl(url, response)
   // A URL in the middle of the redirects never went through the caller's resolver.
