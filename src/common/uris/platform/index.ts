@@ -15,7 +15,11 @@ import {
   withAnsweredUrls,
   withUrlHooks,
 } from '../../utils.js'
-import type { PlatformHandler, PlatformMethodOptions, PlatformUrisOptions } from './types.js'
+import type {
+  PlatformHandler,
+  PlatformMethodOptions,
+  StandalonePlatformMethodOptions,
+} from './types.js'
 
 // The page URL as given, and as matchUrlFn gives it, which only recognizes the page.
 type PlatformPage = Omit<DiscoverInputObject, 'status'> & { matchedUrl: string }
@@ -214,7 +218,10 @@ export const readPlatformUris = async (
 }
 
 type DiscoverUrisFromPlatformFn = {
-  (content: string | undefined, options: PlatformUrisOptions): Promise<Array<DiscoverUriEntry>>
+  (
+    content: string | undefined,
+    options: StandalonePlatformMethodOptions,
+  ): Promise<Array<DiscoverUriEntry>>
 
   /** @deprecated Use `discoverUrisFromPlatform(content, options)`. Removed in 4.0.0. */
   (
@@ -229,10 +236,10 @@ type DiscoverUrisFromPlatformFn = {
 export const discoverUrisFromPlatform: DiscoverUrisFromPlatformFn = async (
   content: string | undefined,
   ...rest:
-    | [PlatformUrisOptions]
+    | [StandalonePlatformMethodOptions]
     | [Headers | undefined, PlatformMethodOptions, FetchFn?, DiscoverOnErrorFn?]
 ) => {
-  const options: PlatformUrisOptions =
+  const options: StandalonePlatformMethodOptions =
     rest.length === 1
       ? rest[0]
       : { ...rest[1], headers: rest[0], fetchFn: rest[2], onError: rest[3] }

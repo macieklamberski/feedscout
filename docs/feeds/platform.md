@@ -3863,7 +3863,7 @@ import {
 
 ## Using Directly
 
-Use the Platform discovery function directly to get URIs without validation. The options also take the page's `headers`, a `fetchFn` and an `onError`:
+Use the Platform discovery function directly to get URIs without validation:
 
 ```typescript
 import { discoverUrisFromPlatform, youtubeHandler } from 'feedscout/platform'
@@ -3920,9 +3920,9 @@ const uris = await discoverUrisFromPlatform(htmlContent, {
 // ]
 ```
 
-The arguments are the page content, the response headers, the options, an optional `fetchFn` that is passed on to handlers, and an optional `onError` that receives a throw from a handler or from `enrichFn`. Pass `undefined` for content or headers you do not have.
+The arguments are the page content, `undefined` when you do not have it, and the options. The options also take the response `headers`, a `fetchFn` that is passed on to handlers, and an `onError` that receives a throw from a handler or from `enrichFn`.
 
-The options also take an optional `requestedUrl`: the URL you asked for, when the fetch ended on another one. When no handler generates feeds for `baseUrl`, the handlers run on `requestedUrl` without the content and headers, which belong to the other page. Two cases are left out. A `requestedUrl` on another host than `baseUrl` is not tried, since a site that moved can still serve its old feeds with nothing new in them. A handler that matches `baseUrl` alone and stops matching with the content and headers has declined that page, and is skipped.
+`requestedUrl` is optional too: the URL you asked for, when the fetch ended on another one. When no handler generates feeds for `baseUrl`, the handlers run on `requestedUrl` without the content and headers, which belong to the other page. Two cases are left out. A `requestedUrl` on another host than `baseUrl` is not tried, since a site that moved can still serve its old feeds with nothing new in them. A handler that matches `baseUrl` alone and stops matching with the content and headers has declined that page, and is skipped.
 
 > [!NOTE]
 > The YouTube handler requires HTML content for `@handle`, `/user/`, `/c/`, and video URLs to extract the channel ID. For `/channel/UC...` URLs, no content is needed.

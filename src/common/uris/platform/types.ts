@@ -49,7 +49,7 @@ export type PlatformMethodOptions = {
 }
 
 // What `discoverUrisFromPlatform` takes beside the page's content.
-export type PlatformUrisOptions = PlatformMethodOptions & {
+export type StandalonePlatformMethodOptions = PlatformMethodOptions & {
   headers?: Headers
   fetchFn?: FetchFn
   onError?: DiscoverOnErrorFn
