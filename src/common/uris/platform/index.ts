@@ -9,12 +9,7 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import {
-  createPageReadLink,
-  keepsServerSpelling,
-  withAnsweredUrls,
-  withUrlHooks,
-} from '../../utils.js'
+import { createPageReadLink, withUrlHooks } from '../../utils.js'
 import type {
   PlatformHandler,
   PlatformMethodOptions,
@@ -78,15 +73,11 @@ export const readPlatformUris = async (
   hooks: ComposedUrlHooks,
   fetchFn?: FetchFn,
   onError?: DiscoverOnErrorFn,
-  answeredUrls: Array<string> = [],
 ): Promise<Array<DiscoverUriEntry>> => {
   const { baseUrl, handlers, enrichFn } = options
   const { resolveUrl, unrepaired } = hooks
-  const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks, answeredUrls)
-  // The site page of a feed is requested under a url joined to the feed's own address.
-  const requestedUrl = keepsServerSpelling(options.requestedUrl, answeredUrls, hooks)
-    ? hooks.unrepaired.resolveUrl(options.requestedUrl)
-    : hooks.resolveTypedUrl(options.requestedUrl)
+  const handlerFetchFn = fetchFn && withUrlHooks(fetchFn, hooks)
+  const requestedUrl = hooks.resolveTypedUrl(options.requestedUrl)
   const entries: Array<DiscoverUriEntry> = []
   const refs: Array<DiscoverRef> = []
   const matchedFetchedUrl = hooks.unrepaired.matchUrl(baseUrl)
@@ -251,15 +242,5 @@ export const discoverUrisFromPlatform: DiscoverUrisFromPlatformFn = async (
     return []
   }
 
-  const answeredUrls: Array<string> = []
-
-  return await readPlatformUris(
-    content,
-    headers,
-    { ...options, baseUrl },
-    hooks,
-    fetchFn && withAnsweredUrls(fetchFn, answeredUrls),
-    onError,
-    answeredUrls,
-  )
+  return await readPlatformUris(content, headers, { ...options, baseUrl }, hooks, fetchFn, onError)
 }

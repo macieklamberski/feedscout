@@ -7,7 +7,6 @@ import { discoverHubs } from '../../hubs/discover/index.js'
 import type { DiscoverHubsOptions } from '../../hubs/discover/types.js'
 import type {
   DiscoverErrorContext,
-  DiscoverMethodsConfig,
   FetchFn,
   MatchUrlFn,
   RepairUrlFn,
@@ -265,30 +264,6 @@ describe('discoverFeeds url hooks', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
-  it('should not request a repaired copy of a feed page the server answered with', async () => {
-    const pageUrl = 'https://example.com/own?a=1&amp;b=2'
-    const platformHandler: PlatformHandler = {
-      match: () => false,
-      resolve: () => [],
-      getFeedHint: (url) => {
-        if (url === pageUrl) {
-          return { key: 'example:own', label: 'Own' }
-        }
-      },
-    }
-    const { fetchFn, fetchedUrls } = createRecordingFetch({
-      'https://example.com/': { body: '<html></html>', url: pageUrl },
-    })
-    const expected = ['https://example.com/']
-
-    await discoverFeeds('https://example.com/', {
-      methods: { platform: { handlers: [platformHandler] } },
-      fetchFn,
-    })
-
-    expect(fetchedUrls).toEqual(expected)
-  })
-
   it('should run the handlers on a requested url written without a scheme', async () => {
     const platformHandler: PlatformHandler = {
       match: (url) => url === 'https://example.com/@me',
@@ -399,51 +374,10 @@ describe('discoverFeeds url hooks', () => {
     expect(handlerResponse).toHaveProperty('isCached', true)
   })
 
-  it('should keep the page url the server answered with in a url a handler builds on it', async () => {
-    const platformHandler: PlatformHandler = {
-      match: () => true,
-      resolve: (url) => [{ uri: `${url}feed.xml` }],
-    }
-    const { fetchFn, fetchedUrls } = createRecordingFetch({
-      'https://example.com/': { url: 'https://example.com/a&amp;b/' },
-    })
-    const expected = ['https://example.com/', 'https://example.com/a&amp;b/feed.xml']
-
-    await discoverFeeds('https://example.com/', {
-      methods: { platform: { handlers: [platformHandler] } },
-      fetchFn,
-    })
-
-    expect(fetchedUrls).toEqual(expected)
-  })
-
-  const pageUrlMethods: Array<DiscoverMethodsConfig<'guess' | 'html'>> = [
-    { html: true },
-    { guess: { uris: ['./feed.xml'] } },
-  ]
-
-  it.each(pageUrlMethods)(
-    'should keep the page url the server answered with in a url %j joins to it',
-    async (methods) => {
-      const { fetchFn, fetchedUrls } = createRecordingFetch({
-        'https://example.com/': {
-          url: 'https://example.com/a&amp;b/',
-          body: '<link rel="alternate" type="application/rss+xml" href="feed.xml">',
-        },
-      })
-      const expected = ['https://example.com/', 'https://example.com/a&amp;b/feed.xml']
-
-      await discoverFeeds('https://example.com/', { methods, fetchFn })
-
-      expect(fetchedUrls).toEqual(expected)
-    },
-  )
-
   const handlerUrls: Array<[string, string]> = [
     ['http//cdn.example.com/f.xml?x=1&amp;y=2', 'http://cdn.example.com/f.xml?x=1&y=2'],
     ['https://cdn.example.com/f.xml?x=1&amp;y=2', 'https://cdn.example.com/f.xml?x=1&y=2'],
     ['f.xml?x=1&amp;y=2', 'https://example.com/a&amp;b/f.xml?x=1&y=2'],
-    ['https://example.com/a&amp;b.xml', 'https://example.com/a&amp;b.xml'],
   ]
 
   it.each(handlerUrls)(
@@ -465,56 +399,6 @@ describe('discoverFeeds url hooks', () => {
       expect(fetchedUrls).toEqual(['https://example.com/', expected])
     },
   )
-
-  it('should keep the page url the server answered with in a request of a handler', async () => {
-    const platformHandler: PlatformHandler = {
-      match: () => true,
-      resolve: async (url, context) => {
-        await context?.fetchFn?.(`${url}api.json`)
-        await context?.fetchFn?.('http//api.example.com/?x=1&amp;y=2')
-
-        return [{ uri: 'https://example.com/feed.xml' }]
-      },
-    }
-    const { fetchFn, fetchedUrls } = createRecordingFetch({
-      'https://example.com/': { url: 'https://example.com/a&amp;b/' },
-    })
-    const expected = [
-      'https://example.com/',
-      'https://example.com/a&amp;b/api.json',
-      'http://api.example.com/?x=1&y=2',
-      'https://example.com/feed.xml',
-    ]
-
-    await discoverFeeds('https://example.com/', {
-      methods: { platform: { handlers: [platformHandler] } },
-      fetchFn,
-    })
-
-    expect(fetchedUrls).toEqual(expected)
-  })
-
-  it('should hand a handler a guess on the page url the server answered with', async () => {
-    const readUrls: Array<string> = []
-    const platformHandler: PlatformHandler = {
-      match: () => false,
-      resolve: () => [],
-      getFeedHint: (url) => {
-        readUrls.push(url)
-      },
-    }
-    const { fetchFn } = createRecordingFetch({
-      'https://example.com/': { url: 'https://example.com/a&amp;b/' },
-    })
-    const expected = 'https://example.com/a&amp;b/feed.xml'
-
-    await discoverFeeds('https://example.com/', {
-      methods: { platform: { handlers: [platformHandler] }, guess: { uris: ['./feed.xml'] } },
-      fetchFn,
-    })
-
-    expect(readUrls).toContain(expected)
-  })
 
   it('should resolve a relative response url against the requested one', async () => {
     const { fetchFn } = createRecordingFetch({
@@ -1095,88 +979,6 @@ describe('discoverFavicons url hooks', () => {
     )
 
     expect(fetchedUrls).toContain('https://example.org/blog/icon.png')
-  })
-
-  it('should keep the feed url the server answered with in an icon under a relative xml:base', async () => {
-    const { fetchFn, fetchedUrls } = createRecordingFetch({
-      'https://example.com/feed': {
-        url: 'https://example.com/a&amp;b/feed',
-        body: `
-          <feed xmlns="http://www.w3.org/2005/Atom" xml:base="blog/">
-            <title>Test</title>
-            <icon>icon.png</icon>
-          </feed>
-        `,
-      },
-    })
-
-    await discoverFavicons('https://example.com/feed', { methods: ['feed'], fetchFn })
-
-    expect(fetchedUrls).toContain('https://example.com/a&amp;b/blog/icon.png')
-  })
-
-  it('should keep the url an API answered with in an icon joined to it', async () => {
-    const requestedUrls: Array<string> = []
-
-    await discoverFavicons(
-      { url: 'https://bsky.app/profile/bsky.app', content: '<html></html>' },
-      {
-        methods: ['platform'],
-        fetchFn: (url) => {
-          requestedUrls.push(url)
-          const isLookup = url.startsWith('https://public.api.bsky.app/xrpc/')
-
-          return {
-            url: isLookup ? 'https://public.api.bsky.app/a&amp;b/profile' : url,
-            body: isLookup ? '{"avatar":"icon.png?x=1&amp;y=2"}' : '',
-            headers: new Headers(),
-            status: 200,
-          }
-        },
-      },
-    )
-
-    expect(requestedUrls).toContain('https://public.api.bsky.app/a&amp;b/icon.png?x=1&y=2')
-  })
-
-  it('should keep the feed url the server answered with in the site page', async () => {
-    const { fetchFn, fetchedUrls } = createRecordingFetch({
-      'https://example.com/feed': {
-        url: 'https://example.com/a&amp;b/feed',
-        body: '<rss version="2.0"><channel><title>Test</title><link>site/</link></channel></rss>',
-      },
-    })
-    const expected = ['https://example.com/feed', 'https://example.com/a&amp;b/site/']
-
-    await discoverFavicons('https://example.com/feed', { methods: ['html'], fetchFn })
-
-    expect(fetchedUrls).toEqual(expected)
-  })
-
-  it('should hand a handler the site page as the server spelled the feed url', async () => {
-    const readUrls: Array<string> = []
-    const platformHandler: PlatformHandler = {
-      match: (url) => {
-        readUrls.push(url)
-
-        return false
-      },
-      resolve: () => [],
-    }
-    const { fetchFn } = createRecordingFetch({
-      'https://example.com/feed': {
-        url: 'https://example.com/a&amp;b/feed',
-        body: '<rss version="2.0"><channel><title>Test</title><link>site/</link></channel></rss>',
-      },
-      'https://example.com/a&amp;b/site/': { url: 'https://example.com/login' },
-    })
-
-    await discoverFavicons('https://example.com/feed', {
-      methods: { platform: { handlers: [platformHandler] } },
-      fetchFn,
-    })
-
-    expect(readUrls).toContain('https://example.com/a&amp;b/site/')
   })
 
   it('should request the origin when matchUrlFn gives the site link as the feed url', async () => {
