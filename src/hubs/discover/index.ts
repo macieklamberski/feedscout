@@ -49,21 +49,21 @@ export const discoverHubs = async (
     return hooks.resolveUrl(url, !keptUrl && baseUrl === pageUrl ? undefined : baseUrl)
   }
 
-  const urlOptions = { baseUrl: pageUrl, topicUrl, resolveUrlFn }
+  const methodOptions = { baseUrl: pageUrl, topicUrl, resolveUrlFn }
   const results: Array<HubResult> = []
 
   if (methods.includes('headers') && normalizedInput.headers) {
-    const headerHubs = discoverHubsFromHeaders(normalizedInput.headers, urlOptions)
+    const headerHubs = discoverHubsFromHeaders(normalizedInput.headers, methodOptions)
     results.push(...headerHubs)
   }
 
   if (methods.includes('feed') && normalizedInput.content) {
-    const feedHubs = discoverHubsFromFeed(normalizedInput.content, urlOptions)
+    const feedHubs = discoverHubsFromFeed(normalizedInput.content, methodOptions)
     results.push(...feedHubs)
   }
 
   if (methods.includes('html') && normalizedInput.content) {
-    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, urlOptions)
+    const htmlHubs = discoverHubsFromHtml(normalizedInput.content, methodOptions)
     results.push(...htmlHubs)
   }
 
