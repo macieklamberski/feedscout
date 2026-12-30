@@ -832,6 +832,7 @@ describe('discoverHubs', () => {
     const pagesAsResults: Array<(page: DiscoverInputObject) => DiscoverResult<FeedResult>> = [
       (page) => ({ ...page, isValid: true, format: 'atom' }),
       (page) => Object.assign(page, { isValid: true as const, format: 'atom' as const }),
+      (page) => Object.freeze({ ...page, isValid: true, format: 'atom' }),
     ]
 
     it.each(pagesAsResults)(
@@ -963,28 +964,38 @@ describe('discoverHubs', () => {
       expect(urls).toEqual(['https://example.com/feed#latest'])
     })
 
-    it('should keep the spelling of a server in the topic', async () => {
-      const topics: Array<string> = []
-      const feeds = await discoverFeeds('https://example.com/feed', {
-        methods: ['html'],
-        fetchFn: async (url) => ({
-          ...answers['https://example.com/feed'],
-          redirects: [
-            { url, status: 301 },
-            { url: 'https://example.com/feed?a=1&amp;b=2', status: 302 },
-          ],
-        }),
-        extractFn: async (page) => {
-          const hubs = await discoverHubs(page)
+    const serverSpellings: Array<Partial<FetchFnResponse>> = [
+      {
+        redirects: [
+          { url: 'https://example.com/feed', status: 301 },
+          { url: 'https://example.com/feed?a=1&amp;b=2', status: 302 },
+        ],
+      },
+      {
+        url: 'https://example.com/feed?a=1&amp;b=2',
+        redirects: [{ url: 'https://example.com/feed', status: 301 }],
+      },
+    ]
 
-          topics.push(...hubs.map(({ topic }) => topic))
+    it.each(serverSpellings)(
+      'should keep the spelling of a server in the topic %#',
+      async (answer) => {
+        const topics: Array<string> = []
+        const feeds = await discoverFeeds('https://example.com/feed', {
+          methods: ['html'],
+          fetchFn: async () => ({ ...answers['https://example.com/feed'], ...answer }),
+          extractFn: async (page) => {
+            const hubs = await discoverHubs(page)
 
-          return defaultExtractFn(page)
-        },
-      })
+            topics.push(...hubs.map(({ topic }) => topic))
 
-      expect(topics).toEqual(feeds.map(({ url }) => url))
-      expect(topics).toEqual(['https://example.com/feed?a=1&amp;b=2'])
-    })
+            return defaultExtractFn(page)
+          },
+        })
+
+        expect(topics).toEqual(feeds.map(({ url }) => url))
+        expect(topics).toEqual(['https://example.com/feed?a=1&amp;b=2'])
+      },
+    )
   })
 })
