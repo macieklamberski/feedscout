@@ -2,7 +2,7 @@
 title: "Reference: discoverFavicons"
 ---
 
-# discoverFavicons
+# `discoverFavicons`
 
 Discovers favicon URLs from a webpage or feed.
 
@@ -17,7 +17,7 @@ function discoverFavicons(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover favicons from. Can be a string or an object:
 
@@ -33,7 +33,7 @@ discoverFavicons({
 }, options)
 ```
 
-### options
+### `options`
 
 All options are optional. When not provided, sensible defaults are used.
 
