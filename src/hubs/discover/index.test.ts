@@ -246,6 +246,19 @@ describe('discoverHubs', () => {
       expect(value).toEqual({ string: expected, object: expected })
     })
 
+    it('should return a hub for each topic when only one self link names the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com/>; rel="self"'
+      const content =
+        '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/feed">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/' },
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
     it('should return a hub for each topic when a self link names another page', async () => {
       const link = '<https://hub.example.org/>; rel="hub"'
       const content =
