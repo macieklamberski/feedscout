@@ -1,7 +1,7 @@
 import { readHtmlLinks } from '../../common/uris/html/index.js'
 import { resolveBaseHref } from '../../common/utils.js'
 import type { HubResult } from '../discover/types.js'
-import { type HubUrlOptions, toHubResults } from '../utils.js'
+import { type HubMethodOptions, toHubResults } from '../utils.js'
 
 const hubSelector = [{ rel: 'hub' }]
 const selfSelector = [{ rel: 'self' }]
@@ -14,7 +14,7 @@ const htmlOptions = {
 
 export const discoverHubsFromHtml = (
   content: string,
-  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubUrlOptions,
+  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubMethodOptions,
 ): Array<HubResult> => {
   const hubLinks = readHtmlLinks(content, { ...htmlOptions, linkSelectors: hubSelector })
 

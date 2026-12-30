@@ -3,7 +3,7 @@ import { parseFeed } from 'feedsmith'
 import { isNonEmptyString, isRelation } from 'trousse'
 import { getFeedLinks, resolveFeedBaseUrl } from '../../common/discover/utils.js'
 import type { HubResult } from '../discover/types.js'
-import { type HubUrlOptions, toHubResults } from '../utils.js'
+import { type HubMethodOptions, toHubResults } from '../utils.js'
 
 // An Atom link with no rel is an alternate link.
 // See: https://www.rfc-editor.org/rfc/rfc4287#section-4.2.7.2.
@@ -20,7 +20,7 @@ const getLinksWithRel = (
 
 export const discoverHubsFromFeed = (
   content: string,
-  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubUrlOptions,
+  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubMethodOptions,
 ): Array<HubResult> => {
   try {
     const parsed = parseFeed(content)

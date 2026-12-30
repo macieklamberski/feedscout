@@ -2,7 +2,7 @@ import { isNonEmptyString, isPresent } from 'trousse'
 import type { ResolveUrlFn } from '../common/types.js'
 import type { HubResult } from './discover/types.js'
 
-export type HubUrlOptions = {
+export type HubMethodOptions = {
   baseUrl: string | undefined // What a relative link resolves against
   topicUrl?: string // The topic of a hub found without a self link, `baseUrl` when left out
   resolveUrlFn: ResolveUrlFn
@@ -15,7 +15,7 @@ export type HubUrlOptions = {
 export const toHubResults = (
   hubUris: Array<string>,
   selfUris: Array<string>,
-  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubUrlOptions,
+  { baseUrl, topicUrl = baseUrl, resolveUrlFn }: HubMethodOptions,
 ): Array<HubResult> => {
   const resolve = (uri: string): string | undefined => {
     return resolveUrlFn(uri, baseUrl)
