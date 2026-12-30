@@ -143,9 +143,9 @@ const isPageUrl = (value: SiteInput, url: string, pageUrl: string): boolean => {
 
 type Repeat = { url: string; earlier: Request }
 
-// The requests for a page or candidate already asked for. Candidates such as icons.svg#light and
-// icons.svg#dark are two. Open bug, not by design: a favicon enricher fetches the input again when
-// it is the feed of the site, as https://medium.com/feed/publication, so its requests are left out.
+// The requests for a page or candidate already asked for. icons.svg#light and icons.svg#dark are
+// two. Unhandled: the favicon lookup of https://medium.com/feed/publication fetches that feed again
+// in the Medium enricher, so the requests of an enricher are left out.
 const getRepeats = (value: SiteInput, requests: Array<Request>): Array<Repeat> => {
   const asked = requests.filter(({ kind }) => kind !== 'enricher')
 
@@ -164,8 +164,8 @@ const getRepeats = (value: SiteInput, requests: Array<Request>): Array<Repeat> =
   })
 }
 
-// Open bug, not by design: a page that links to itself as https://EXAMPLE.com/ is fetched again. An
-// object whose URL has that spelling is not.
+// Unhandled: https://example.com/blog that links to itself as https://EXAMPLE.com/blog is fetched
+// again. An object whose URL has that spelling is not.
 const isRespelledPage = ({ site, urlHooks }: SiteInput, { url, earlier }: Repeat): boolean => {
   const pageUrl = stripHash(url)
 
@@ -197,8 +197,9 @@ const isLinkToItself = (value: SiteInput, repeat: Repeat): boolean => {
   return isRespelledPage(value, repeat) || isPageOfTypedUrl(value, repeat)
 }
 
-// Open bugs, not by design: a page is fetched again when a method offers the address it was
-// redirected from, and when one offers its address after a fetch that failed or gave no content.
+// Unhandled: a page at https://example.com/new that links https://example.com/old, which redirected
+// to it, is fetched again.
+// Unhandled: https://medium.com/feed/@alice is fetched again after it failed or gave no content.
 const isUnreadPage = (value: SiteInput, { url, earlier }: Repeat): boolean => {
   if (earlier.kind === 'candidate') {
     return false
@@ -248,7 +249,8 @@ const runObject = async (value: SiteInput, page: Request): Promise<Run> => {
 
 // Whether a result is not the page a known repeat fetches again, nor a link that redirects to it or
 // is taken for it.
-// Open bug, not by design: a string also fetches an empty platform feed again and names its final URL.
+// Unhandled: the string https://MEDIUM.com/feed/@alice, when empty, is fetched again and its invalid
+// result is https://medium.com/feed/@alice. The object keeps the typed URL.
 const composeIsOtherPage = (value: SiteInput, runs: Array<Run>) => {
   const requests = runs.flatMap(({ requests }) => requests)
   const repeatedPages = runs.flatMap(({ requests }) => {
