@@ -17,7 +17,6 @@ import {
   type DiscoverStep,
   type DiscoverUriEntry,
   discoverMethodOrder,
-  type FetchedPage,
   type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
@@ -34,7 +33,6 @@ import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
   attempt,
   fetchPage,
-  keptPageKey,
   normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
@@ -126,30 +124,6 @@ const runDiscover = async <TValid>(
     return []
   }
 
-  const extractPage = async (page: FetchedPage, content: string) => {
-    const { url, headers, status, keptUrl } = page
-    const value = { url, content, headers, status }
-
-    // A search on the page repairs its URL, which would change the spelling of a server.
-    if (!keptUrl || (keptUrl === url && defaultHooks.resolveTypedUrl(url) === url)) {
-      return extractFn(value)
-    }
-
-    const markedValue = { ...value, [keptPageKey]: { url, keptUrl } }
-    const result = await extractFn(markedValue)
-
-    if (!Object.hasOwn(result, keptPageKey)) {
-      return result
-    }
-
-    // An extractor can return the page with more fields.
-    const cleanResult = { ...result }
-
-    Reflect.deleteProperty(cleanResult, keptPageKey)
-
-    return cleanResult
-  }
-
   const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput
 
   const hasInputFetchFailed = !isObject(input) && sourceInput.content === undefined
@@ -164,7 +138,12 @@ const runDiscover = async <TValid>(
   // Step 1: Check if content is already valid (only if content is provided).
   if (sourceInput.content && !isRefusedInput) {
     try {
-      const result = await extractPage(fetchedInput, sourceInput.content)
+      const result = await extractFn({
+        url: sourceInput.url,
+        content: sourceInput.content,
+        headers: sourceInput.headers,
+        status: sourceInput.status,
+      })
 
       if (result.isValid) {
         return [keepUrl(result, sourceInput.url, keptInputUrl)]
@@ -393,17 +372,13 @@ const runDiscover = async <TValid>(
     methodHooks: ComposedUrlHooks,
   ): Promise<{ extracted: DiscoverResult<TValid>; finalUrl: string }> => {
     try {
-      const page = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
-      const result = await extractPage(page, page.content ?? '')
-      // An extractor can set the URL to the topic of a hub, the URL to keep without its `#` part.
-      const keptUrls = page.keptUrl ? [page.keptUrl, stripHash(page.keptUrl)] : []
+      const { keptUrl, ...page } = await fetchPage(url, fetchFn, methodHooks, acceptHeader)
+      const result = await extractFn({ ...page, content: page.content ?? '' })
 
       // A response can lack the `#` part, and icons.svg#light and icons.svg#dark are two icons.
-      const finalUrl = getKeptUrl(url, {
-        url: keptUrls.includes(result.url) ? page.url : result.url,
-      })
+      const finalUrl = getKeptUrl(url, { url: result.url })
 
-      return { extracted: keepUrl(result, page.url, page.keptUrl), finalUrl }
+      return { extracted: keepUrl(result, page.url, keptUrl), finalUrl }
     } catch (error) {
       return { extracted: { url, isValid: false, error }, finalUrl: url }
     }

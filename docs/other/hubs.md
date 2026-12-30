@@ -177,7 +177,7 @@ const feeds = await discoverFeeds('https://example.com', {
 })
 ```
 
-Each valid result has a `hubs` array next to its feed fields. The `topic` is the feed's `rel="self"` link. Without one, it is the `url` of the result, without its `#` part. A temporary redirect does not change it: if `https://example.com/feed` redirects temporarily to a CDN, the topic stays `https://example.com/feed`.
+Each valid result has a `hubs` array next to its feed fields. For a feed without a `rel="self"` link, the `topic` is the final URL of the feed, after a temporary redirect too, so it can differ from the `url` of the result.
 
 ## Custom Fetch Function
 
