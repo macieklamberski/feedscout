@@ -4,6 +4,7 @@ import type {
   DiscoverErrorContext,
   DiscoverInput,
   DiscoverInputObject,
+  DiscoverResult,
   FetchFn,
   FetchFnOptions,
   FetchFnResponse,
@@ -12,6 +13,7 @@ import type {
 } from '../../common/types.js'
 import { defaultExtractFn } from '../../feeds/extractors.js'
 import { discoverFeeds } from '../../feeds/index.js'
+import type { FeedResult } from '../../feeds/types.js'
 import { discoverHubs } from './index.js'
 import type { HubResult } from './types.js'
 
@@ -722,6 +724,90 @@ describe('discoverHubs', () => {
       }
 
       expect(await discoverFeedsAndHubs(value)).toEqual(expected)
+    })
+
+    const pageCopies: Array<(page: DiscoverInputObject) => DiscoverInputObject> = [
+      (page) => ({ ...page }),
+      (page) => ({ ...page, content: `${page.content}\n` }),
+      (page) => ({ ...page, headers: new Headers({ link: '</hub>; rel="hub"' }) }),
+      ({ status, ...page }) => page,
+    ]
+
+    it.each(pageCopies)(
+      'should name the topic as the result for page copy %#',
+      async (copyPage) => {
+        const value = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+          return discoverHubs(copyPage(page))
+        })
+        const expected = {
+          urls: ['https://example.com/feed'],
+          hubs: [{ hub: 'https://cdn.example.com/hub', topic: 'https://example.com/feed' }],
+        }
+
+        expect(value).toEqual(expected)
+      },
+    )
+
+    it('should name the topic by the URL of a copy that has another URL', async () => {
+      const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+        return discoverHubs({ ...page, url: 'https://example.org/feed.xml' })
+      })
+      const expected = [{ hub: 'https://example.org/hub', topic: 'https://example.org/feed.xml' }]
+
+      expect(hubs).toEqual(expected)
+    })
+
+    it('should name the topic by the final URL for a copy made through JSON', async () => {
+      const { hubs } = await discoverFeedsAndHubs('https://example.com/feed', (page) => {
+        return discoverHubs(JSON.parse(JSON.stringify({ ...page, headers: undefined })))
+      })
+      const topics = hubs.map(({ topic }) => topic)
+
+      expect(topics).toEqual(['https://cdn.example.com/feed.xml?expires=300'])
+    })
+
+    const pagesAsResults: Array<(page: DiscoverInputObject) => DiscoverResult<FeedResult>> = [
+      (page) => ({ ...page, isValid: true, format: 'atom' }),
+      (page) => Object.assign(page, { isValid: true as const, format: 'atom' as const }),
+    ]
+
+    it.each(pagesAsResults)(
+      'should return only the fields of page result %#',
+      async (extractFn) => {
+        const value = await discoverFeeds('https://example.com/feed', {
+          methods: ['html'],
+          fetchFn: async (url) => answers[url],
+          extractFn,
+        })
+        const expected = [
+          {
+            url: 'https://example.com/feed',
+            content: feedBody,
+            headers: new Headers(),
+            status: 200,
+            isValid: true as const,
+            format: 'atom' as const,
+          },
+        ]
+
+        expect(value).toEqual(expected)
+      },
+    )
+
+    it('should give the extractor only the fields of a page that was not redirected', async () => {
+      const pages: Array<DiscoverInputObject> = []
+      await discoverFeeds('https://example.com/', {
+        methods: [],
+        fetchFn: async (url) => answers[url],
+        extractFn: (page) => {
+          pages.push(page)
+
+          return { url: page.url, isValid: false }
+        },
+      })
+      const { headers, body, url, status } = answers['https://example.com/']
+
+      expect(pages).toEqual([{ url, content: String(body), headers, status }])
     })
 
     it('should name the topic by the URL the extractor sets on the page', async () => {
