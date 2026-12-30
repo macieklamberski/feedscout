@@ -264,6 +264,21 @@ describe('discoverFeeds url hooks', () => {
     expect(fetchedUrls).toEqual(expected)
   })
 
+  it('should not request the page again for a header link to a part of it', async () => {
+    const { fetchFn, fetchedUrls } = createRecordingFetch({
+      'https://example.com/': {
+        url: 'https://example.com/a&amp;b/',
+        body: '<html></html>',
+        headers: new Headers({ link: '<#feed>; rel="alternate"; type="application/rss+xml"' }),
+      },
+    })
+    const expected = ['https://example.com/']
+
+    await discoverFeeds('https://example.com/', { methods: ['headers'], fetchFn })
+
+    expect(fetchedUrls).toEqual(expected)
+  })
+
   it('should run the handlers on a requested url written without a scheme', async () => {
     const platformHandler: PlatformHandler = {
       match: (url) => url === 'https://example.com/@me',
