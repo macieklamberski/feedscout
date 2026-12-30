@@ -64,7 +64,7 @@ export const discoverHubs = async (
   // A self link writes the typed `https://example.com` as `https://example.com/`, and its spelling
   // names the topic of a hub found without a self link too.
   const selfResult = results.find(({ topic }) => {
-    return topic !== topicUrl && getDedupeKey(topic) === getDedupeKey(topicUrl)
+    return topic !== topicUrl && getDedupeKey(topic, hooks) === getDedupeKey(topicUrl, hooks)
   })
 
   for (const result of results) {
@@ -73,15 +73,11 @@ export const discoverHubs = async (
     }
   }
 
-  const readDedupeKey = (url: string): string => {
-    return getDedupeKey(hooks.unrepaired.matchUrl(url))
-  }
-
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
   return results.filter((result) => {
-    const key = `${readDedupeKey(result.hub)}\0${readDedupeKey(result.topic)}`
+    const key = `${getDedupeKey(result.hub, hooks)}\0${getDedupeKey(result.topic, hooks)}`
 
     if (seen.has(key)) {
       return false

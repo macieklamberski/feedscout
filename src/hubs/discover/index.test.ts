@@ -635,6 +635,33 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
+    it('should give every hub the self link spelling of the topic when matchUrlFn calls both one page', async () => {
+      const headers = new Headers({
+        link: '<https://one.example.com/>; rel="hub"',
+      })
+      const html =
+        '<link rel="hub" href="https://two.example.com/"><link rel="self" href="https://example.com/feed.xml?utm_source=rss">'
+      const matchUrlFn: MatchUrlFn = (url) => {
+        return normalizeUrl(url, { stripQueryParams: ['utm_source'] })
+      }
+      const value = await discoverHubs(
+        { url: 'https://example.com/feed.xml', headers, content: html },
+        { matchUrlFn },
+      )
+      const expected = [
+        {
+          hub: 'https://one.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+        {
+          hub: 'https://two.example.com/',
+          topic: 'https://example.com/feed.xml?utm_source=rss',
+        },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should report every throw of matchUrlFn and keep the hub once', async () => {
       const contexts: Array<DiscoverErrorContext> = []
       const headers = new Headers({

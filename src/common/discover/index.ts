@@ -84,10 +84,6 @@ const runDiscover = async <TValid>(
   const fetchFn = withAnsweredUrls(withTextBody(options.fetchFn), answeredUrls)
   const hooks = composeDiscoverHooks(options)
 
-  const readDedupeKey = (url: string): string => {
-    return getDedupeKey(hooks.unrepaired.matchUrl(url))
-  }
-
   const reportStep = (step: DiscoverStep): void => {
     const url = 'url' in step ? step.url : undefined
 
@@ -300,7 +296,7 @@ const runDiscover = async <TValid>(
     // Each alternative counts on its own, so a page link to a URL that a platform entry already
     // offers as one of its alternatives is not fetched a second time.
     const unique = normalized.filter((entry) => {
-      const keys = coerceArray(entry.uri).map(readDedupeKey)
+      const keys = coerceArray(entry.uri).map((uri) => getDedupeKey(uri, hooks))
 
       if (keys.some((key) => seen.has(key))) {
         return false
@@ -318,7 +314,7 @@ const runDiscover = async <TValid>(
     // A candidate past the limit is never fetched, so a fallback guess may still offer its URL.
     for (const entry of unique.slice(remaining)) {
       for (const uri of coerceArray(entry.uri)) {
-        seen.delete(readDedupeKey(uri))
+        seen.delete(getDedupeKey(uri, hooks))
       }
     }
 
@@ -348,7 +344,9 @@ const runDiscover = async <TValid>(
     finalUrl: string,
     entryIndex: number,
   ): void => {
-    const keys = [finalUrl, result.url].map((url) => `${result.isValid} ${readDedupeKey(url)}`)
+    const keys = [finalUrl, result.url].map(
+      (url) => `${result.isValid} ${getDedupeKey(url, hooks)}`,
+    )
 
     if (result.isValid && !keys.some((key) => recordedKeys.has(key))) {
       found += 1
