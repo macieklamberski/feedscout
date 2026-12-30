@@ -130,17 +130,24 @@ const runDiscover = async <TValid>(
     const { url, headers, status, keptUrl } = page
     const value = { url, content, headers, status }
 
-    if (!keptUrl || keptUrl === url) {
+    // A search on the page repairs its URL, which would change the spelling of a server.
+    if (!keptUrl || (keptUrl === url && defaultHooks.resolveTypedUrl(url) === url)) {
       return extractFn(value)
     }
 
     const markedValue = { ...value, [keptPageKey]: { url, keptUrl } }
     const result = await extractFn(markedValue)
 
-    // An extractor can return the page itself with more fields.
-    Reflect.deleteProperty(result, keptPageKey)
+    if (!Object.hasOwn(result, keptPageKey)) {
+      return result
+    }
 
-    return result
+    // An extractor can return the page with more fields.
+    const cleanResult = { ...result }
+
+    Reflect.deleteProperty(cleanResult, keptPageKey)
+
+    return cleanResult
   }
 
   const { keptUrl: keptInputUrl, ...sourceInput } = fetchedInput
