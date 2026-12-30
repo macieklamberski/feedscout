@@ -630,6 +630,39 @@ describe('discoverUrisFromPlatform', () => {
     expect(receivedHeaders).toEqual([undefined, headers, headers])
   })
 
+  it('should take the headers, fetchFn and onError in the options', async () => {
+    const reported: Array<unknown> = []
+    const error = new Error('Handler error')
+    const headers = new Headers({ 'x-user': 'alice' })
+    const throwingHandler: PlatformHandler = {
+      match: () => true,
+      resolve: () => {
+        throw error
+      },
+    }
+    const handler: PlatformHandler = {
+      match: (_url, context) => context?.content === '<html></html>',
+      resolve: async (_url, context) => {
+        const response = await context?.fetchFn?.('https://example.com/api')
+
+        return [{ uri: `${response?.url}/${context?.headers?.get('x-user')}` }]
+      },
+    }
+    const value = await discoverUrisFromPlatform('<html></html>', {
+      baseUrl: 'https://example.com',
+      handlers: [throwingHandler, handler],
+      headers,
+      fetchFn: (url) => ({ url, body: '', headers: new Headers(), status: 200 }),
+      onError: (error) => {
+        reported.push(error)
+      },
+    })
+    const expected = [{ uri: 'https://example.com/api/alice' }]
+
+    expect(value).toEqual(expected)
+    expect(reported).toEqual([error])
+  })
+
   it('should make the requests of a handler through fetchFn', async () => {
     const fetchedUrls: Array<string> = []
     const handler: PlatformHandler = {
