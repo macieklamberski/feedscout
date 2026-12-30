@@ -6,7 +6,7 @@ import {
   normalizeUrl,
 } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
-import { normalizeInput, stripHash } from '../../common/discover/utils.js'
+import { getDedupeKey, normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
 import { withTextBody } from '../../common/utils.js'
 import { discoverHubsFromFeed } from '../feed/index.js'
@@ -79,12 +79,15 @@ export const discoverHubs = async (
     }
   }
 
+  const readDedupeKey = (url: string): string => {
+    return getDedupeKey(hooks.unrepaired.matchUrl(url))
+  }
+
   // An Atom feed carries its hub in a link element that the Feed and HTML methods both read.
   const seen = new Set<string>()
 
   return results.filter((result) => {
-    const { matchUrl } = hooks.unrepaired
-    const key = `${matchUrl(result.hub)}\0${matchUrl(result.topic)}`
+    const key = `${readDedupeKey(result.hub)}\0${readDedupeKey(result.topic)}`
 
     if (seen.has(key)) {
       return false

@@ -97,6 +97,17 @@ describe('discoverHubs', () => {
       expect(contexts).toEqual(expectedContexts)
     })
 
+    const blankUrls = ['', '   ']
+
+    it.each(blankUrls)('should give no hub without a topic for the object url %j', async (url) => {
+      const value = await discoverHubs({
+        url,
+        content: '<link rel="hub" href="https://hub.example.com/">',
+      })
+
+      expect(value).toHaveLength(0)
+    })
+
     it('should leave the "#" part of a refused object url out of the topic', async () => {
       const value = await discoverHubs({
         url: 'file:///feed.xml#top',
@@ -309,6 +320,33 @@ describe('discoverHubs', () => {
   })
 
   describe('methods options', () => {
+    it('should return a hub once when two links differ by the default port', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/',
+        content:
+          '<link rel="hub" href="https://hub.example.com/"><link rel="hub" href="https://hub.example.com:443/">',
+      })
+      const expected = [{ hub: 'https://hub.example.com/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual(expected)
+    })
+
+    it('should return a hub once when two self links differ by the query order', async () => {
+      const value = await discoverHubs({
+        url: 'https://example.com/',
+        headers: new Headers({
+          link: '<https://hub.example.com/>; rel="hub", <https://example.com/feed?a=1&b=2>; rel="self"',
+        }),
+        content:
+          '<link rel="hub" href="https://hub.example.com/"><link rel="self" href="https://example.com/feed?b=2&a=1">',
+      })
+      const expected = [
+        { hub: 'https://hub.example.com/', topic: 'https://example.com/feed?a=1&b=2' },
+      ]
+
+      expect(value).toEqual(expected)
+    })
+
     it('should skip headers method when disabled', async () => {
       const html = '<link rel="hub" href="https://html-hub.example.com/">'
       const mockFetch = createMockFetch(html, {
