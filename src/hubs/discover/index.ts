@@ -1,10 +1,4 @@
-import {
-  createAcceptHeader,
-  feedMimeTypes,
-  genericFeedMimeTypes,
-  htmlMimeTypes,
-  normalizeUrl,
-} from 'trousse'
+import { createAcceptHeader, feedMimeTypes, genericFeedMimeTypes, htmlMimeTypes } from 'trousse'
 import { composeDiscoverHooks, defaultFetchFn } from '../../common/discover/defaults.js'
 import { getDedupeKey, normalizeInput, stripHash } from '../../common/discover/utils.js'
 import type { DiscoverInput, ResolveUrlFn } from '../../common/types.js'
@@ -70,7 +64,7 @@ export const discoverHubs = async (
   // A self link writes the typed `https://example.com` as `https://example.com/`, and its spelling
   // names the topic of a hub found without a self link too.
   const selfResult = results.find(({ topic }) => {
-    return topic !== topicUrl && normalizeUrl(topic, {}) === normalizeUrl(topicUrl, {})
+    return topic !== topicUrl && getDedupeKey(topic) === getDedupeKey(topicUrl)
   })
 
   for (const result of results) {
