@@ -202,6 +202,69 @@ describe('discoverHubs', () => {
       expect(value).toEqual(expected)
     })
 
+    // The hubs of a page typed as `https://example.com`, for string and object input.
+    const discoverHubsOfBothForms = async (link: string, content: string) => {
+      const url = 'https://example.com'
+
+      return {
+        string: await discoverHubs(url, { fetchFn: createMockFetch(content, { link }) }),
+        object: await discoverHubs({ url, content, headers: new Headers({ link }) }),
+      }
+    }
+
+    it('should return a hub once when only the HTML names the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub"'
+      const content = '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub once when only the headers name the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com/>; rel="self"'
+      const content = '<link rel="hub" href="https://hub.example.org/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub once when two self links spell the typed page differently', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com>; rel="self"'
+      const content = '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [{ hub: 'https://hub.example.org/', topic: 'https://example.com/' }]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub for each topic when only one self link names the typed page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub", <https://example.com/>; rel="self"'
+      const content =
+        '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/feed">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/' },
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
+    it('should return a hub for each topic when a self link names another page', async () => {
+      const link = '<https://hub.example.org/>; rel="hub"'
+      const content =
+        '<link rel="hub" href="https://hub.example.org/"><link rel="self" href="/feed">'
+      const value = await discoverHubsOfBothForms(link, content)
+      const expected = [
+        { hub: 'https://hub.example.org/', topic: 'https://example.com' },
+        { hub: 'https://hub.example.org/', topic: 'https://example.com/feed' },
+      ]
+
+      expect(value).toEqual({ string: expected, object: expected })
+    })
+
     it('should return only HTML hub when headers have no hub', async () => {
       const html = '<link rel="hub" href="https://html-hub.example.com/">'
       const mockFetch = createMockFetch(html, {

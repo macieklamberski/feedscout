@@ -177,7 +177,7 @@ const feeds = await discoverFeeds('https://example.com', {
 })
 ```
 
-Each valid result has a `hubs` array next to its feed fields.
+Each valid result has a `hubs` array next to its feed fields. For a feed without a `rel="self"` link, the `topic` is the final URL of the feed, after a temporary redirect too, so it can differ from the `url` of the result.
 
 ## Custom Fetch Function
 
