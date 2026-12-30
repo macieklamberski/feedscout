@@ -204,7 +204,7 @@ These guesses don't count toward `maxUris`, so a page with many links still gets
 
 ## Utility Functions
 
-### getWwwCounterpart
+### `getWwwCounterpart`
 
 Returns the www or non-www variant of a URL:
 
@@ -220,7 +220,7 @@ getWwwCounterpart('https://www.example.com')
 
 A host with no www variant, such as `www.com`, an IP address or `localhost`, comes back as it is.
 
-### getSubdomainVariants
+### `getSubdomainVariants`
 
 Generates subdomain variants of a URL:
 
@@ -234,7 +234,7 @@ getSubdomainVariants('https://example.com', ['blog', 'feeds'])
 // ]
 ```
 
-### generateUrlCombinations
+### `generateUrlCombinations`
 
 Combines base URLs with URI paths:
 

@@ -2,7 +2,7 @@
 title: "Reference: discoverHubs"
 ---
 
-# discoverHubs
+# `discoverHubs`
 
 Discovers WebSub hubs from a feed or webpage.
 
@@ -17,7 +17,7 @@ function discoverHubs(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover hubs from. Can be a string or an object:
 
@@ -37,7 +37,7 @@ In an object, pass the final URL of the page, as `response.url` gives it, since 
 
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -48,7 +48,7 @@ A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` o
 | `matchUrlFn` | `MatchUrlFn` | | URL hubs and topics compare by, see [Comparing URLs](/customization/url-resolution#comparing-urls) |
 | `onError` | `DiscoverOnErrorFn` | | Called when the input URL is refused, fetching the input fails, or `repairUrlFn`, `resolveUrlFn` or `matchUrlFn` throws |
 
-#### methods
+#### `methods`
 
 Array of discovery methods to use:
 

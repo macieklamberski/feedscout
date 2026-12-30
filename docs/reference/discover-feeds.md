@@ -2,7 +2,7 @@
 title: "Reference: discoverFeeds"
 ---
 
-# discoverFeeds
+# `discoverFeeds`
 
 Discovers and validates feeds from a webpage.
 
@@ -17,7 +17,7 @@ function discoverFeeds(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover feeds from. Can be a string or an object:
 
@@ -37,7 +37,7 @@ In an object, pass the final URL of the page, as `response.url` gives it, since 
 
 A URL string with a feed or podcast scheme, such as `feed://`, `feed:https://` or `itpc://`, is fetched as the https URL it names.
 
-### options
+### `options`
 
 All options are optional. When not provided, sensible defaults are used.
 
