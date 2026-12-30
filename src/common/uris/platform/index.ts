@@ -15,7 +15,11 @@ import {
   withAnsweredUrls,
   withUrlHooks,
 } from '../../utils.js'
-import type { PlatformHandler, PlatformMethodOptions } from './types.js'
+import type {
+  PlatformHandler,
+  PlatformMethodOptions,
+  StandalonePlatformMethodOptions,
+} from './types.js'
 
 // The page URL as given, and as matchUrlFn gives it, which only recognizes the page.
 type PlatformPage = Omit<DiscoverInputObject, 'status'> & { matchedUrl: string }
@@ -213,14 +217,34 @@ export const readPlatformUris = async (
   return entries
 }
 
-export const discoverUrisFromPlatform = async (
+type DiscoverUrisFromPlatformFn = {
+  (
+    content: string | undefined,
+    options: StandalonePlatformMethodOptions,
+  ): Promise<Array<DiscoverUriEntry>>
+
+  /** @deprecated Use `discoverUrisFromPlatform(content, options)`. Removed in 4.0.0. */
+  (
+    content: string | undefined,
+    headers: Headers | undefined,
+    options: PlatformMethodOptions,
+    fetchFn?: FetchFn,
+    onError?: DiscoverOnErrorFn,
+  ): Promise<Array<DiscoverUriEntry>>
+}
+
+export const discoverUrisFromPlatform: DiscoverUrisFromPlatformFn = async (
   content: string | undefined,
-  headers: Headers | undefined,
-  options: PlatformMethodOptions,
-  fetchFn?: FetchFn,
-  onError?: DiscoverOnErrorFn,
-): Promise<Array<DiscoverUriEntry>> => {
-  const hooks = composeDiscoverHooks({ ...options, onError })
+  ...rest:
+    | [StandalonePlatformMethodOptions]
+    | [Headers | undefined, PlatformMethodOptions, FetchFn?, DiscoverOnErrorFn?]
+) => {
+  const options: StandalonePlatformMethodOptions =
+    rest.length === 1
+      ? rest[0]
+      : { ...rest[1], headers: rest[0], fetchFn: rest[2], onError: rest[3] }
+  const { headers, fetchFn, onError } = options
+  const hooks = composeDiscoverHooks(options)
   const baseUrl = hooks.resolveTypedUrl(options.baseUrl)
 
   if (!baseUrl) {
