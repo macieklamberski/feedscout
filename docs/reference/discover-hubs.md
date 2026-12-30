@@ -2,7 +2,7 @@
 title: "Reference: discoverHubs"
 ---
 
-# discoverHubs
+# `discoverHubs`
 
 Discovers WebSub hubs from a feed or webpage.
 
@@ -17,7 +17,7 @@ function discoverHubs(
 
 ## Parameters
 
-### input
+### `input`
 
 The URL to discover hubs from. Can be a string or an object:
 
@@ -33,7 +33,7 @@ discoverHubs({
 })
 ```
 
-### options
+### `options`
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -42,7 +42,7 @@ discoverHubs({
 | `resolveUrlFn` | `DiscoverResolveUrlFn` | resolve relative | Custom URL resolution |
 | `onError` | `DiscoverOnErrorFn` | | Called when fetching the input fails or `resolveUrlFn` throws |
 
-#### methods
+#### `methods`
 
 Array of discovery methods to use:
 
