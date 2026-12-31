@@ -1340,7 +1340,7 @@ Discovers Atom and RSS feeds for Pika blogs, including tag feeds.
 
 ### Pixelfed
 
-Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` generator meta tag or the `Pixelfed` application-name meta tag.
+Discovers Atom feeds for Pixelfed user profiles. Detected by the `pixelfed` generator meta tag, the `Pixelfed` application-name meta tag or the `pxfs` session cookie.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
