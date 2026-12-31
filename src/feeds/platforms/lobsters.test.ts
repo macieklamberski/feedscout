@@ -143,6 +143,21 @@ describe('lobstersHandler', () => {
       expect(lobstersHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should return category RSS feed for category page', () => {
+      const value = 'https://lobste.rs/categories/compsci'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://lobste.rs/categories/compsci.rss',
+          hint: { key: 'lobsters:category', label: 'Category' },
+        },
+        storiesFeed,
+        newestFeed,
+        commentsFeed,
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should return domain RSS feed for domain page', () => {
       const value = 'https://lobste.rs/domains/example.com'
       const expected: Array<DiscoverUriEntry> = [

@@ -102,6 +102,7 @@
     "letterboxd:diary": "Diary",
     "letterboxd:journal": "Journal",
     "lobsters:tag": "Tag",
+    "lobsters:category": "Category",
     "lobsters:domain": "Domain",
     "lobsters:stories": "Stories",
     "lobsters:user-stories": "User stories",

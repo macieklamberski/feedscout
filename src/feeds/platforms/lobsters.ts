@@ -56,6 +56,15 @@ export const lobstersHandler: PlatformHandler = {
       ]
     }
 
+    if (page.key === 'category') {
+      return [
+        feeds.getFeedEntry('category', { values: page.values, rawValues }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
+      ]
+    }
+
     if (page.key === 'domain') {
       return [
         feeds.getFeedEntry('domain', { values: page.values, rawValues }),
