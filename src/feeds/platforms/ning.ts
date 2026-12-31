@@ -44,7 +44,10 @@ const getNing3Uris = (url: string, content: string, readLink: ReadLinkFn): Array
   const pageFeeds = feeds.forSite(url)
   const readHref = (link: Element) => readLinkAttribute(link, 'href', readLink)
   const declaredUris = findElements(content, (element) => {
-    return anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate'])
+    return (
+      anyWordMatchesAnyOf(element.attribs.rel ?? '', ['alternate']) &&
+      includesAnyOf(element.attribs.type, ['rss', 'atom'])
+    )
   }).map(readHref)
   const sectionUris = findElements(content, (element) => {
     return element.name === 'a' && includesAnyOf(readHref(element), '?sort=')

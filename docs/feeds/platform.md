@@ -2503,7 +2503,7 @@ Discovers the site feeds of a Ning network, the feed of a forum topic, and the s
 | `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
 | `{host}/group/{group}` | Group forum · the site feeds and lists above |
 | `{host}/`, any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
-| Any Ning 3 page that links its sections | Each linked section at `{host}/{section}/feed/all` · the feeds the page declares |
+| Any Ning 3 page that links its sections | Each linked section at `{host}/{section}/feed/all`<sup>†</sup> · the feeds the page declares |
 
 <sup>†</sup> *Found only by the Platform method.*
 

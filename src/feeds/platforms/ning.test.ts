@@ -392,6 +392,39 @@ describe('ningHandler', () => {
       expect(ningHandler.resolve(value, { content: ning3SectionHtml })).toEqual(expected)
     })
 
+    it('should leave out an alternate link to a page in another language', () => {
+      const value = 'https://example.com/'
+      const content = `
+        ${ning3Html}
+        <link hreflang="de-de" rel="alternate" href="https://example.com/de/" />
+        <a href="https://example.com/profiles/blogs?sort=newestPosts">Blog</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/profiles/blogs/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should encode an escaped section name once', () => {
+      const value = 'https://example.com/'
+      const content = `
+        ${ning3Html}
+        <a href="https://example.com/caf%C3%A9-club?sort=newestPosts">Café club</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/caf%C3%A9-club/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content })).toEqual(expected)
+    })
+
     it('should return the group sections for a group page', () => {
       const value = 'https://example.com/groups/hikers'
       const content = `
