@@ -2,6 +2,7 @@ import { vitepress } from 'ogier/adapters'
 import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
+import { docsMarkdown } from './docs-theme/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -34,6 +35,7 @@ export default defineConfig({
   description:
     'Advanced feed autodiscovery for JavaScript. Collect feed information from any webpage using multiple discovery methods.',
   lastUpdated: true,
+  markdown: docsMarkdown,
   cleanUrls: true,
   sitemap: {
     hostname,
@@ -159,6 +161,9 @@ export default defineConfig({
     ],
     search: {
       provider: 'local',
+    },
+    lastUpdated: {
+      formatOptions: { dateStyle: 'medium', forceLocale: true },
     },
     socialLinks: [
       {
