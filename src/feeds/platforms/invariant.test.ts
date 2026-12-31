@@ -296,6 +296,11 @@ const cases: Array<Case> = [
     ningHandler,
     '<link href="https://static.ning.com/socialnetworkmain/widgets/index/css/common.min.css">',
   ],
+  [
+    'ning',
+    ningHandler,
+    '<script src="https://static.ning.com/network/widgets/lib/core.min.js"></script><a href="/forum/topics?sort=newestPosts">Forum</a>',
+  ],
   ['nodebb', nodebbHandler, '', new Headers({ 'x-powered-by': 'NodeBB' })],
   [
     'noticeable',
