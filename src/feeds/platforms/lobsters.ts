@@ -1,22 +1,51 @@
+import { getPathSegments } from 'trousse'
 import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: domain, stories, tag, top.
 // Handler needed for: comments, newest, user-stories.
 
-const feeds = withHintLabels(lobsters.feeds)
+// On another site a category, top or comments page can link a feed that is not built here, so
+// every page outside this list, except the front page, is left to the other methods.
+const otherSiteKeys = ['tag', 'domain', 'user', 'newest']
+
+const tableFeeds = withHintLabels(lobsters.feeds)
+
+export const isLobstersHtml = (content: string): boolean => {
+  const story = findElement(content, ({ name, attribs }) => {
+    return name === 'li' && attribs.id === `story_${attribs['data-shortid']}`
+  })
+
+  return story !== undefined
+}
+
+export const isLobstersHeaders = (headers: Headers): boolean => {
+  return getCookieNames(headers).includes('lobster_trap')
+}
 
 export const lobstersHandler: PlatformHandler = {
-  match: (url) => {
-    return lobsters.pages.readUrl(url) !== undefined
+  match: (url, { content, headers } = {}) => {
+    if (lobsters.pages.readUrl(url)) {
+      return true
+    }
+
+    if (!hasMarker(content, headers, { html: isLobstersHtml, headers: isLobstersHeaders })) {
+      return false
+    }
+
+    const page = lobsters.pages.readUrl(url, { isAnyHost: true })
+
+    return page !== undefined && (otherSiteKeys.includes(page.key) || !getPathSegments(url).length)
   },
 
   resolve: (url) => {
-    const page = lobsters.pages.readUrl(url)
+    const page = lobsters.pages.readUrl(url, { isAnyHost: true })
+    const feeds = tableFeeds.forSite(url)
 
-    if (!page) {
+    if (!page || !feeds) {
       return []
     }
 
@@ -87,5 +116,5 @@ export const lobstersHandler: PlatformHandler = {
     ]
   },
 
-  getFeedHint: feeds.getFeedHint,
+  getFeedHint: tableFeeds.getFeedHint,
 }

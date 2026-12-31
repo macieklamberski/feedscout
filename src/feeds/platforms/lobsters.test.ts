@@ -1,9 +1,67 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { lobstersHandler } from './lobsters.js'
+import { isLobstersHeaders, isLobstersHtml, lobstersHandler } from './lobsters.js'
+
+const lobstersHtml = `
+  <ol class="stories list">
+    <li id="story_9edfem" data-shortid="9edfem" class="story">
+      <div class="story_liner"></div>
+    </li>
+  </ol>
+`
 
 describe('lobstersHandler', () => {
+  describe('isLobstersHtml', () => {
+    it('should return true for a story of a list', () => {
+      expect(isLobstersHtml(lobstersHtml)).toBe(true)
+    })
+
+    it('should return false for a list item with another id', () => {
+      const value = '<ul><li id="post_9edfem" data-shortid="9edfem">Link</li></ul>'
+
+      expect(isLobstersHtml(value)).toBe(false)
+    })
+
+    it('should return false for a story id without its short id', () => {
+      const value = '<ul><li id="story_9edfem">Story</li></ul>'
+
+      expect(isLobstersHtml(value)).toBe(false)
+    })
+  })
+
+  describe('isLobstersHeaders', () => {
+    it('should return true for the Lobsters session cookie', () => {
+      const value = new Headers({ 'set-cookie': 'lobster_trap=abc; path=/; secure; httponly' })
+
+      expect(isLobstersHeaders(value)).toBe(true)
+    })
+
+    it('should return false for the session cookie of another Rails app', () => {
+      const value = new Headers({ 'set-cookie': '_example_session=abc; path=/; secure; httponly' })
+
+      expect(isLobstersHeaders(value)).toBe(false)
+    })
+  })
+
   describe('match', () => {
+    const values: Array<[boolean, string]> = [
+      [true, 'https://example.com/'],
+      [false, 'https://example.com/categories/topic'],
+    ]
+
+    it.each(values)('should return %s for %s with Lobsters content', (expected, url) => {
+      expect(lobstersHandler.match(url, { content: lobstersHtml })).toBe(expected)
+    })
+
+    it('should match a user page on another host by the session cookie alone', () => {
+      const value = {
+        content: '<html><head><title>User alice</title></head></html>',
+        headers: new Headers({ 'set-cookie': 'lobster_trap=abc; path=/; secure; httponly' }),
+      }
+
+      expect(lobstersHandler.match('https://example.com/~alice', value)).toBe(true)
+    })
+
     it('should match a Lobsters URL', () => {
       expect(lobstersHandler.match('https://lobste.rs/')).toBe(true)
     })
@@ -27,8 +85,32 @@ describe('lobstersHandler', () => {
       hint: { key: 'lobsters:comments', label: 'Comments' },
     }
 
-    it('should return empty array for a URL outside Lobsters', () => {
-      expect(lobstersHandler.resolve('https://example.com/')).toHaveLength(0)
+    it('should return empty array for a value that is no URL', () => {
+      expect(lobstersHandler.resolve('not a url')).toHaveLength(0)
+    })
+
+    it('should return the feeds of a tag page on the host of another site', () => {
+      const value = 'https://www.example.com/t/android'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://www.example.com/t/android.rss',
+          hint: { key: 'lobsters:tag', label: 'Tag' },
+        },
+        {
+          uri: 'https://www.example.com/rss',
+          hint: { key: 'lobsters:stories', label: 'Stories' },
+        },
+        {
+          uri: 'https://www.example.com/newest.rss',
+          hint: { key: 'lobsters:newest', label: 'Newest' },
+        },
+        {
+          uri: 'https://www.example.com/comments.rss',
+          hint: { key: 'lobsters:comments', label: 'Comments' },
+        },
+      ]
+
+      expect(lobstersHandler.resolve(value)).toEqual(expected)
     })
 
     it('should return main RSS feed for homepage', () => {
