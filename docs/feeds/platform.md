@@ -2495,7 +2495,7 @@ Discovers the recent changes feeds of a PmWiki wiki. Detected by the `<!--HTMLHe
 
 ### Ning
 
-Discovers the site feeds of a Ning network and the feed of a forum topic. Detected by the `static.ning.com/socialnetworkmain/` asset path, so `{tenant}.ning.com` networks and custom domains are both covered. Ning 3 networks load their assets from another path and serve their own section feeds in place of these, so their pages are left to generic discovery.
+Discovers the site feeds of a Ning network, the feed of a forum topic, and the section feeds of a Ning 3 network. Detected by the `static.ning.com/socialnetworkmain/` asset path, or on Ning 3 by `static.ning.com/{network}/widgets/lib/`, so `{tenant}.ning.com` networks and custom domains are both covered. A Ning 3 network names its own sections, so they are read from the links on the page, and a page that links none is left to generic discovery.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2503,6 +2503,7 @@ Discovers the site feeds of a Ning network and the feed of a forum topic. Detect
 | `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
 | `{host}/group/{group}` | Group forum · the site feeds and lists above |
 | `{host}/`, any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| Any Ning 3 page that links its sections | Each linked section at `{host}/{section}/feed/all`<sup>†</sup> · the feeds the page declares |
 
 <sup>†</sup> *Found only by the Platform method.*
 
