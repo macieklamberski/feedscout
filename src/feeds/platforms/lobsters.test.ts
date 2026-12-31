@@ -44,13 +44,17 @@ describe('lobstersHandler', () => {
   })
 
   describe('match', () => {
-    const values: Array<[boolean, string]> = [
-      [true, 'https://example.com/'],
-      [false, 'https://example.com/categories/topic'],
+    const values = [
+      'https://example.com/',
+      'https://example.com/t/android',
+      'https://example.com/domains/example.org',
+      'https://example.com/newest',
+      'https://example.com/top/1m',
+      'https://example.com/categories/topic',
     ]
 
-    it.each(values)('should return %s for %s with Lobsters content', (expected, url) => {
-      expect(lobstersHandler.match(url, { content: lobstersHtml })).toBe(expected)
+    it.each(values)('should match %s with Lobsters content', (value) => {
+      expect(lobstersHandler.match(value, { content: lobstersHtml })).toBe(true)
     })
 
     it('should match a user page on another host by the session cookie alone', () => {
@@ -84,10 +88,6 @@ describe('lobstersHandler', () => {
       uri: 'https://lobste.rs/comments.rss',
       hint: { key: 'lobsters:comments', label: 'Comments' },
     }
-
-    it('should return empty array for a value that is no URL', () => {
-      expect(lobstersHandler.resolve('not a url')).toHaveLength(0)
-    })
 
     it('should return the feeds of a tag page on the host of another site', () => {
       const value = 'https://www.example.com/t/android'

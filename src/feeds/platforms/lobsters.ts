@@ -1,4 +1,3 @@
-import { getPathSegments } from 'trousse'
 import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -7,10 +6,6 @@ import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 // Discoverability: Partially discoverable without handler.
 // Generic finds: domain, stories, tag, top.
 // Handler needed for: comments, newest, user-stories.
-
-// On another site a category, top or comments page can link a feed that is not built here, so
-// every page outside this list, except the front page, is left to the other methods.
-const otherSiteKeys = ['tag', 'domain', 'user', 'newest']
 
 const tableFeeds = withHintLabels(lobsters.feeds)
 
@@ -36,9 +31,7 @@ export const lobstersHandler: PlatformHandler = {
       return false
     }
 
-    const page = lobsters.pages.readUrl(url, { isAnyHost: true })
-
-    return page !== undefined && (otherSiteKeys.includes(page.key) || !getPathSegments(url).length)
+    return lobsters.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {

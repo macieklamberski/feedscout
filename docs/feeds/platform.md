@@ -206,7 +206,7 @@ Discovers RSS feeds for DEV.to user profiles, tags, the global community, and th
 
 ### Lobsters
 
-Discovers RSS feeds for Lobsters homepage, users, tags, and domains. `lobste.rs` is matched by host. Another site that runs the Lobsters software is detected by its `lobster_trap` session cookie, or by the story items of its lists, and gets its feeds on every page below except the top stories and the comments page.
+Discovers RSS feeds for Lobsters homepage, users, tags, and domains. `lobste.rs` is matched by host. Another site that runs the Lobsters software is detected by its `lobster_trap` session cookie, or by the story items of its lists, and gets the feeds below on its own host. Without the cookie, a page that lists no stories, such as a user page, is not detected.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
