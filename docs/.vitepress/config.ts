@@ -1,6 +1,7 @@
 import { vitepress } from 'ogier/adapters'
 import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
+import llmstxt from 'vitepress-plugin-llms'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -31,6 +32,16 @@ export default defineConfig({
   cleanUrls: true,
   sitemap: {
     hostname,
+  },
+  vite: {
+    plugins: [
+      llmstxt({
+        excludeIndexPage: false,
+        generateLLMsFullTxt: false,
+        injectLLMHint: false,
+        stripHTML: false,
+      }),
+    ],
   },
   buildEnd: og.buildEnd,
   transformHead: (context) => {
