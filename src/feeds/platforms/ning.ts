@@ -1,10 +1,4 @@
-import {
-  anyWordMatchesAnyOf,
-  decodePercent,
-  getPathSegments,
-  includesAnyOf,
-  isPresent,
-} from 'trousse'
+import { anyWordMatchesAnyOf, getPathSegments, includesAnyOf, isPresent } from 'trousse'
 import { ning } from 'urlatlas'
 import { withHintLabel, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
@@ -52,7 +46,7 @@ const getNing3Uris = (url: string, content: string, readLink: ReadLinkFn): Array
   const sectionUris = findElements(content, (element) => {
     return element.name === 'a' && includesAnyOf(readHref(element), '?sort=')
   }).map((link) => {
-    const section = getPathSegments(readHref(link) ?? '').map((segment) => decodePercent(segment))
+    const section = getPathSegments(readHref(link) ?? '')
 
     return pageFeeds?.getFeedUrl('section', { values: { section } })
   })
