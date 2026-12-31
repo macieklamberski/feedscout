@@ -2,7 +2,7 @@ import { execOn, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker } from '../../common/utils.js'
+import { hasElementWithId, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, topic.
@@ -12,6 +12,11 @@ import { hasMarker } from '../../common/utils.js'
 const relativePathRegex = /"relative_path":"(?<relativePath>\/[^"]*)"/
 
 const feeds = withHintLabels(nodebb.feeds)
+
+// NodeBB prints this script on every page. An admin can change or drop the powered-by header.
+export const isNodebbHtml = (content: string): boolean => {
+  return hasElementWithId(content, 'ajaxify-data')
+}
 
 export const isNodebbHeaders = (headers: Headers): boolean => {
   return includesAnyOf(headers.get('x-powered-by'), 'nodebb')
@@ -23,7 +28,7 @@ export const getNodebbBase = (content: string | undefined): string => {
 
 export const nodebbHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { headers: isNodebbHeaders })) {
+    if (!hasMarker(content, headers, { html: isNodebbHtml, headers: isNodebbHeaders })) {
       return false
     }
 

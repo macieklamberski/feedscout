@@ -2036,7 +2036,7 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 ### NodeBB
 
-Discovers the feeds of a NodeBB forum. Detected by the `X-Powered-By` response header. An install under a sub-path gets its feeds there, read from the page config.
+Discovers the feeds of a NodeBB forum. Detected by the `ajaxify-data` script every page carries, or the `X-Powered-By` response header, which an admin can change. An install under a sub-path gets its feeds there, read from the page config.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
