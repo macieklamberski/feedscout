@@ -2,7 +2,7 @@ import { pixelfed } from 'urlatlas'
 import { pixelfed as pixelfedIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
-import { isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
+import { isPixelfedHeaders, isPixelfedHtml } from '../../feeds/platforms/pixelfed.js'
 import type { FaviconEnricher } from '../types.js'
 import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
@@ -19,7 +19,7 @@ const getAvatar = (image: string | undefined): string | undefined => {
 
 export const pixelfedHandler: PlatformHandler = {
   match: (url, { content, headers } = {}) => {
-    if (!hasMarker(content, headers, { html: isPixelfedHtml })) {
+    if (!hasMarker(content, headers, { html: isPixelfedHtml, headers: isPixelfedHeaders })) {
       return false
     }
 

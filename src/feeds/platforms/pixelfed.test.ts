@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { isPixelfedHtml, pixelfedHandler } from './pixelfed.js'
+import { isPixelfedHeaders, isPixelfedHtml, pixelfedHandler } from './pixelfed.js'
 
 const pixelfedHtml = '<html><head><meta name="generator" content="pixelfed"></head></html>'
 const otherHtml = '<html><head><meta name="generator" content="WordPress"></head></html>'
@@ -29,6 +29,24 @@ describe('pixelfedHandler', () => {
     })
   })
 
+  describe('isPixelfedHeaders', () => {
+    it('should return true for the Pixelfed session cookie', () => {
+      const value = new Headers({
+        'set-cookie': 'XSRF-TOKEN=abc; path=/; secure, pxfs=def; path=/; secure; httponly',
+      })
+
+      expect(isPixelfedHeaders(value)).toBe(true)
+    })
+
+    it('should return false for the session cookie of another Laravel app', () => {
+      const value = new Headers({
+        'set-cookie': 'XSRF-TOKEN=abc; path=/; secure, laravel_session=def; path=/; httponly',
+      })
+
+      expect(isPixelfedHeaders(value)).toBe(false)
+    })
+  })
+
   describe('match', () => {
     const values: Array<[boolean, string]> = [
       [true, 'https://example.com/alice'],
@@ -37,6 +55,15 @@ describe('pixelfedHandler', () => {
 
     it.each(values)('should return %s for %s with Pixelfed content', (expected, url) => {
       expect(pixelfedHandler.match(url, { content: pixelfedHtml })).toBe(expected)
+    })
+
+    it('should match a profile at /@{user} by the session cookie alone', () => {
+      const value = {
+        content: '<html><head><title>Alice (@alice)</title></head></html>',
+        headers: new Headers({ 'set-cookie': 'pxfs=abc; path=/; httponly' }),
+      }
+
+      expect(pixelfedHandler.match('https://example.com/@alice', value)).toBe(true)
     })
 
     it('should return false without content', () => {
