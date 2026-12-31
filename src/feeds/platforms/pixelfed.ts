@@ -3,7 +3,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getCookieNames, hasAnyMeta, hasMarker } from '../../common/utils.js'
 
-// Discoverability: Unmeasured, handler emits no feed.
+// Discoverability: Discoverable without handler.
 
 const metaMarkers: Array<[string, string]> = [
   ['generator', 'pixelfed'],
@@ -16,7 +16,7 @@ export const isPixelfedHtml = (content: string): boolean => {
   return hasAnyMeta(content, metaMarkers)
 }
 
-// Pixelfed 0.16 prints neither meta, and its session cookie is the only marker left.
+// Pixelfed 0.16 prints neither meta, but its pages still set this session cookie.
 export const isPixelfedHeaders = (headers: Headers): boolean => {
   return getCookieNames(headers).includes('pxfs')
 }
