@@ -13,7 +13,7 @@ const relativePathRegex = /"relative_path":"(?<relativePath>\/[^"]*)"/
 
 const feeds = withHintLabels(nodebb.feeds)
 
-// NodeBB prints this script on every page. An admin can change or drop the powered-by header.
+// NodeBB prints this script on every page it renders. An admin can change the powered-by header.
 export const isNodebbHtml = (content: string): boolean => {
   return hasElementWithId(content, 'ajaxify-data')
 }
