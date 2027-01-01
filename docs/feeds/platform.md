@@ -1736,7 +1736,7 @@ Discovers the feeds of a Drupal site. Detected by the `Generator` meta tag or th
 | `{host}/blog/{id}` | Blog · site |
 | Any other page | Site (RSS) |
 
-The site feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
+The site feed is built under the install's base path, so a site installed under a sub-path gets its own feed. The base path comes from the page's Drupal settings, or from the URL of a topic page that prints no settings.
 
 > [!NOTE]
 > Both signals are Drupal 7 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
