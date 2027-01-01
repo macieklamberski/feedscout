@@ -143,6 +143,19 @@ describe('drupalHandler', () => {
       expect(drupalHandler.resolve(value, { content })).toEqual(expected)
     })
 
+    it('should build the site feed beside the topic when the page prints no settings', () => {
+      const value = 'https://example.com/site/taxonomy/term/3'
+      const expected = [
+        {
+          uri: 'https://example.com/site/taxonomy/term/3/feed',
+          hint: { key: 'drupal:topic', label: 'Topic' },
+        },
+        { uri: 'https://example.com/site/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
+      ]
+
+      expect(drupalHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should add the blog feed for the blog of one user', () => {
       const value = 'https://example.com/blog/1'
       const expected = [
