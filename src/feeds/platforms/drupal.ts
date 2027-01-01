@@ -47,7 +47,7 @@ const getBasePath = (content: string | undefined): string | undefined => {
 export const getDrupalPage = (url: string, content: string | undefined): DrupalPage => {
   const page = drupal.pages.readUrl(url, { isAnyHost: true, base: getBasePath(content) })
 
-  if (page) {
+  if (page && page.key !== 'blog') {
     return { kind: 'site', base: page.values.base }
   }
 
@@ -66,13 +66,30 @@ export const drupalHandler: PlatformHandler = {
   },
 
   resolve: (url, { content } = {}) => {
-    const page = getDrupalPage(url, content)
     const pageFeeds = feeds.forSite(url)
 
     if (!pageFeeds) {
       return []
     }
 
-    return [pageFeeds.getFeedEntry('site', { values: { base: page.base } })]
+    // The settings name a base without the language folder, which the feed of a topic keeps.
+    const { base } = getDrupalPage(url, content)
+    const page = drupal.pages.readUrl(url, { isAnyHost: true })
+
+    if (page?.key === 'topic') {
+      return [
+        pageFeeds.getFeedEntry('topic', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('site', { values: { base } }),
+      ]
+    }
+
+    if (page?.key === 'blog') {
+      return [
+        pageFeeds.getFeedEntry('blog', { values: page.values, rawValues: page.rawValues }),
+        pageFeeds.getFeedEntry('site', { values: { base } }),
+      ]
+    }
+
+    return [pageFeeds.getFeedEntry('site', { values: { base } })]
   },
 }
