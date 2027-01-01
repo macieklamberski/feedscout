@@ -1,22 +1,44 @@
 import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: domain, stories, tag, top.
-// Handler needed for: comments, newest, user-stories.
+// Generic finds: category, domain, stories, tag.
+// Handler needed for: comments, newest, top, user-stories.
 
-const feeds = withHintLabels(lobsters.feeds)
+const tableFeeds = withHintLabels(lobsters.feeds)
+
+export const isLobstersHtml = (content: string): boolean => {
+  const story = findElement(content, ({ name, attribs }) => {
+    return name === 'li' && attribs.id === `story_${attribs['data-shortid']}`
+  })
+
+  return story !== undefined
+}
+
+export const isLobstersHeaders = (headers: Headers): boolean => {
+  return getCookieNames(headers).includes('lobster_trap')
+}
 
 export const lobstersHandler: PlatformHandler = {
-  match: (url) => {
-    return lobsters.pages.readUrl(url) !== undefined
+  match: (url, { content, headers } = {}) => {
+    if (lobsters.pages.readUrl(url)) {
+      return true
+    }
+
+    if (!hasMarker(content, headers, { html: isLobstersHtml, headers: isLobstersHeaders })) {
+      return false
+    }
+
+    return lobsters.pages.readUrl(url, { isAnyHost: true }) !== undefined
   },
 
   resolve: (url) => {
-    const page = lobsters.pages.readUrl(url)
+    const page = lobsters.pages.readUrl(url, { isAnyHost: true })
+    const feeds = tableFeeds.forSite(url)
 
-    if (!page) {
+    if (!page || !feeds) {
       return []
     }
 
@@ -28,6 +50,15 @@ export const lobstersHandler: PlatformHandler = {
     if (page.key === 'tag') {
       return [
         feeds.getFeedEntry('tag', { values: page.values, rawValues }),
+        feeds.getFeedEntry('stories'),
+        feeds.getFeedEntry('newest'),
+        feeds.getFeedEntry('comments'),
+      ]
+    }
+
+    if (page.key === 'category') {
+      return [
+        feeds.getFeedEntry('category', { values: page.values, rawValues }),
         feeds.getFeedEntry('stories'),
         feeds.getFeedEntry('newest'),
         feeds.getFeedEntry('comments'),
@@ -87,5 +118,5 @@ export const lobstersHandler: PlatformHandler = {
     ]
   },
 
-  getFeedHint: feeds.getFeedHint,
+  getFeedHint: tableFeeds.getFeedHint,
 }

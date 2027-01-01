@@ -206,18 +206,19 @@ Discovers RSS feeds for DEV.to user profiles, tags, the global community, and th
 
 ### Lobsters
 
-Discovers RSS feeds for Lobsters homepage, users, tags, and domains.
+Discovers RSS feeds for Lobsters homepage, users, tags, categories, and domains. `lobste.rs` is matched by host. Another site that runs the Lobsters software is detected by its `lobster_trap` session cookie, or by the story items of its lists, and gets the feeds below on its own host. Without the cookie, a page that lists no stories, such as a user page, is not detected.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `lobste.rs` | Homepage · newest<sup>†</sup> posts · site-wide comments |
 | `lobste.rs/newest` | Newest posts |
-| `lobste.rs/top` | Top stories of the past week |
+| `lobste.rs/top` | Top stories<sup>†</sup> of the past week |
 | `lobste.rs/top/{period}` | Top stories by period, such as 1d, 2w or 1y |
 | `lobste.rs/comments` | Site-wide comments |
 | `lobste.rs/~{username}` | User stories<sup>†</sup> |
 | `lobste.rs/t/{tag}` | Tag |
 | `lobste.rs/t/{tag1},{tag2}` | Multi-tag |
+| `lobste.rs/categories/{category}` | Category |
 | `lobste.rs/domains/{domain}` | Domain |
 
 > Every page above also gets the homepage, newest posts and site-wide comments feeds after its own.

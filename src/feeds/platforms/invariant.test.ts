@@ -43,6 +43,7 @@ import { kohaHandler } from './koha.js'
 import { lagetHandler } from './laget.js'
 import { legistarHandler } from './legistar.js'
 import { lemmyHandler } from './lemmy.js'
+import { lobstersHandler } from './lobsters.js'
 import { mastodonHandler } from './mastodon.js'
 import { mediawikiHandler } from './mediawiki.js'
 import { misskeyHandler } from './misskey.js'
@@ -276,6 +277,7 @@ const cases: Array<Case> = [
       'set-cookie': 'BIGipServerinsite.legistar.com_443=908198666.47873.0000; path=/',
     }),
   ],
+  ['lobsters', lobstersHandler, '<li id="story_9edfem" data-shortid="9edfem"></li>'],
   ['mastodon', mastodonHandler, '<div class="app-holder" id="mastodon"></div>'],
   ['mediawiki', mediawikiHandler, '<link rel="EditURI" href="/w/api.php?action=rsd">'],
   ['misskey', misskeyHandler, '<script type="application/json" id="misskey_meta">{}</script>'],
