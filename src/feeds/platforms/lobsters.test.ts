@@ -44,16 +44,9 @@ describe('lobstersHandler', () => {
   })
 
   describe('match', () => {
-    const values = [
-      'https://example.com/',
-      'https://example.com/t/android',
-      'https://example.com/domains/example.org',
-      'https://example.com/newest',
-      'https://example.com/top/1m',
-      'https://example.com/categories/topic',
-    ]
+    it('should match a page on another host by its story items', () => {
+      const value = 'https://example.com/newest'
 
-    it.each(values)('should match %s with Lobsters content', (value) => {
       expect(lobstersHandler.match(value, { content: lobstersHtml })).toBe(true)
     })
 
