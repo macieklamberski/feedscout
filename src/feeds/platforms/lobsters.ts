@@ -4,8 +4,8 @@ import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: domain, stories, tag, top.
-// Handler needed for: comments, newest, user-stories.
+// Generic finds: category, domain, stories, tag.
+// Handler needed for: comments, newest, top, user-stories.
 
 const tableFeeds = withHintLabels(lobsters.feeds)
 

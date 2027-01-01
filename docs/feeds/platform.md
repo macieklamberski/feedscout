@@ -212,7 +212,7 @@ Discovers RSS feeds for Lobsters homepage, users, tags, categories, and domains.
 |-------------|-----------------|
 | `lobste.rs` | Homepage · newest<sup>†</sup> posts · site-wide comments |
 | `lobste.rs/newest` | Newest posts |
-| `lobste.rs/top` | Top stories of the past week |
+| `lobste.rs/top` | Top stories<sup>†</sup> of the past week |
 | `lobste.rs/top/{period}` | Top stories by period, such as 1d, 2w or 1y |
 | `lobste.rs/comments` | Site-wide comments |
 | `lobste.rs/~{username}` | User stories<sup>†</sup> |
