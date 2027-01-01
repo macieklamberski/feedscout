@@ -493,6 +493,8 @@
     "wikidot:front-forum": "Front forum",
     "wikidot:pages": "Pages",
     "drupal:site": "Site",
+    "drupal:topic": "Topic",
+    "drupal:blog": "Blog",
     "mailchimp:archive": "Archive",
     "shopify:blog": "Blog",
     "shopify:blog-tag": "Tag",

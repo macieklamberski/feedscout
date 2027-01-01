@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry, DiscoverUriHint } from '../../common/types.js'
-import { isNingHtml, ningHandler } from './ning.js'
+import { isNing3Html, isNingHtml, ningHandler } from './ning.js'
 
 const ningHtml = `
   <link
@@ -14,6 +14,23 @@ const ning3Html = `
     type="text/javascript"
     src="https://static.ning.com/examplenetwork/widgets/lib/core.min.js?xn_version=202609250855"
   ></script>
+`
+const ning3SectionHtml = `
+  ${ning3Html}
+  <link
+    rel="alternate"
+    type="application/rss+xml"
+    title="Latest Activity on Example"
+    href="https://example.com/activity/log/rss?sitePageId=7447824%3ASitePage%3A1786336"
+  />
+  <h3 class="module-name">
+    <a href="https://example.com/profiles/blogs?sort=newestPosts">Blog</a>
+  </h3>
+  <a href="https://example.com/profiles/blogs/a-first-post">A first post</a>
+  <a href="https://example.com/profiles/blogs?sort=newestPosts" class="pull-right">View All</a>
+  <h3 class="module-name" data-ux="all-discussions">
+    <a href="https://example.com/discussion-forums?sort=latestActivity">Discussions</a>
+  </h3>
 `
 const ning3Headers = new Headers({
   'set-cookie': 'ning_session=abc; Path=/; Secure; HttpOnly',
@@ -34,6 +51,40 @@ describe('isNingHtml', () => {
   })
 })
 
+describe('isNing3Html', () => {
+  it('should return true for a Ning 3 page that links a section', () => {
+    expect(isNing3Html(ning3SectionHtml)).toBe(true)
+  })
+
+  it('should return false for a Ning 3 page that links no section', () => {
+    expect(isNing3Html(ning3Html)).toBe(false)
+  })
+
+  it('should return false for a Ning 3 page with its sort links in a select', () => {
+    const value = `
+      ${ning3Html}
+      <option value="https://example.com/forum/topics?sort=newestPosts">Newest Discussions</option>
+    `
+
+    expect(isNing3Html(value)).toBe(false)
+  })
+
+  it('should return false for a section link without the Ning 3 assets', () => {
+    const value = '<a href="https://example.com/profiles/blogs?sort=newestPosts">Blog</a>'
+
+    expect(isNing3Html(value)).toBe(false)
+  })
+
+  it('should return false for a classic network', () => {
+    const value = `
+      <script src="https://static.ning.com/socialnetworkmain/widgets/lib/core.min.js"></script>
+      <a href="https://example.com/profiles/blogs?sort=newestPosts">Blog</a>
+    `
+
+    expect(isNing3Html(value)).toBe(false)
+  })
+})
+
 describe('ningHandler', () => {
   describe('match', () => {
     it('should match a classic Ning page', () => {
@@ -44,7 +95,11 @@ describe('ningHandler', () => {
       expect(ningHandler.match('https://example.ning.com/')).toBe(false)
     })
 
-    it('should not match a Ning 3 network', () => {
+    it('should match a Ning 3 page that links a section', () => {
+      expect(ningHandler.match('https://example.com/', { content: ning3SectionHtml })).toBe(true)
+    })
+
+    it('should not match a Ning 3 page that links no section', () => {
       const isMatch = ningHandler.match('https://example.ning.com/', {
         content: ning3Html,
         headers: ning3Headers,
@@ -313,6 +368,77 @@ describe('ningHandler', () => {
       ]
 
       expect(ningHandler.resolve(value)).toEqual(expected)
+    })
+  })
+
+  describe('resolve on a Ning 3 network', () => {
+    it('should return the declared feed before the sections the page links', () => {
+      const value = 'https://example.com/'
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/activity/log/rss?sitePageId=7447824%3ASitePage%3A1786336',
+          hint: { key: 'ning:activity-page', label: 'Page activity' },
+        },
+        {
+          uri: 'https://example.com/profiles/blogs/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+        {
+          uri: 'https://example.com/discussion-forums/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content: ning3SectionHtml })).toEqual(expected)
+    })
+
+    it('should leave out an alternate link to a page in another language', () => {
+      const value = 'https://example.com/'
+      const content = `
+        ${ning3Html}
+        <link hreflang="de-de" rel="alternate" href="https://example.com/de/" />
+        <a href="https://example.com/profiles/blogs?sort=newestPosts">Blog</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/profiles/blogs/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should encode an escaped section name once', () => {
+      const value = 'https://example.com/'
+      const content = `
+        ${ning3Html}
+        <a href="https://example.com/caf%C3%A9-club?sort=newestPosts">Café club</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/caf%C3%A9-club/feed/all',
+          hint: { key: 'ning:section', label: 'Section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should return the group sections for a group page', () => {
+      const value = 'https://example.com/groups/hikers'
+      const content = `
+        ${ning3Html}
+        <a href="https://example.com/groups/hikers/forum?sort=newestPosts">Forum</a>
+      `
+      const expected: Array<DiscoverUriEntry> = [
+        {
+          uri: 'https://example.com/groups/hikers/forum/feed/all',
+          hint: { key: 'ning:group-section', label: 'Group section' },
+        },
+      ]
+
+      expect(ningHandler.resolve(value, { content })).toEqual(expected)
     })
   })
 

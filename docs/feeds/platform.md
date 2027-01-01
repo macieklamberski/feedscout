@@ -1729,16 +1729,18 @@ Discovers the site and forum feeds of a Wikidot wiki. Detected by the `WIKIDOT.p
 
 ### Drupal
 
-Discovers the site feed of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
+Discovers the feeds of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page | Site (RSS) |
+| `{root}/taxonomy/term/{id}` | Topic · site |
+| `{host}/blog/{id}` | Blog · site |
+| Any other page | Site (RSS) |
 
-The feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
+The site feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
 
 > [!NOTE]
-> Both signals are Drupal 8 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
+> Both signals are Drupal 7 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
 
 ### Shopify
 
@@ -2037,7 +2039,7 @@ Discovers the feeds of a phpBB board. Detected by the `phpbb` body id or the `{n
 
 ### NodeBB
 
-Discovers the feeds of a NodeBB forum. Detected by the `X-Powered-By` response header. An install under a sub-path gets its feeds there, read from the page config.
+Discovers the feeds of a NodeBB forum. Detected by the `ajaxify-data` script on every page it renders, or the `X-Powered-By` response header, which an admin can change. An install under a sub-path gets its feeds there, read from the page config.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2496,7 +2498,7 @@ Discovers the recent changes feeds of a PmWiki wiki. Detected by the `<!--HTMLHe
 
 ### Ning
 
-Discovers the site feeds of a Ning network and the feed of a forum topic. Detected by the `static.ning.com/socialnetworkmain/` asset path, so `{tenant}.ning.com` networks and custom domains are both covered. Ning 3 networks load their assets from another path and serve their own section feeds in place of these, so their pages are left to generic discovery.
+Discovers the site feeds of a Ning network, the feed of a forum topic, and the section feeds of a Ning 3 network. Detected by the `static.ning.com/socialnetworkmain/` asset path, or on Ning 3 by `static.ning.com/{network}/widgets/lib/`, so `{tenant}.ning.com` networks and custom domains are both covered. A Ning 3 network names its own sections, so they are read from the links on the page, and a page that links none is left to generic discovery.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -2504,6 +2506,7 @@ Discovers the site feeds of a Ning network and the feed of a forum topic. Detect
 | `{host}/group/{group}/forum/topics/{topic}` | Topic · group forum · the site feeds and lists above |
 | `{host}/group/{group}` | Group forum · the site feeds and lists above |
 | `{host}/`, any other page | Latest activity<sup>†</sup> · blog posts<sup>†</sup> · featured blog posts<sup>†</sup> · forum<sup>†</sup> · featured topics<sup>†</sup> · members<sup>†</sup> · featured members<sup>†</sup> · photos<sup>†</sup> · featured photos<sup>†</sup> · videos<sup>†</sup> · featured videos<sup>†</sup> · events<sup>†</sup> · groups<sup>†</sup> · featured groups<sup>†</sup> · pages<sup>†</sup> · notes<sup>†</sup> |
+| Any Ning 3 page that links its sections | Each linked section at `{host}/{section}/feed/all`<sup>†</sup> · the feeds the page declares |
 
 <sup>†</sup> *Found only by the Platform method.*
 
