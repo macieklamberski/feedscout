@@ -111,6 +111,48 @@ describe('drupalHandler', () => {
       expect(drupalHandler.resolve(value)).toEqual(expected)
     })
 
+    it('should add the topic feed for a topic page', () => {
+      const value = 'https://example.com/taxonomy/term/3'
+      const expected = [
+        {
+          uri: 'https://example.com/taxonomy/term/3/feed',
+          hint: { key: 'drupal:topic', label: 'Topic' },
+        },
+        { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
+      ]
+
+      expect(drupalHandler.resolve(value)).toEqual(expected)
+    })
+
+    it('should keep the language folder in the topic feed alone', () => {
+      const value = 'https://example.com/en/taxonomy/term/17'
+      const content = `
+        <script
+          type="application/json"
+          data-drupal-selector="drupal-settings-json"
+        >{"path":{"baseUrl":"\\/","pathPrefix":"en\\/","currentPath":"taxonomy\\/term\\/17"}}</script>
+      `
+      const expected = [
+        {
+          uri: 'https://example.com/en/taxonomy/term/17/feed',
+          hint: { key: 'drupal:topic', label: 'Topic' },
+        },
+        { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
+      ]
+
+      expect(drupalHandler.resolve(value, { content })).toEqual(expected)
+    })
+
+    it('should add the blog feed for the blog of one user', () => {
+      const value = 'https://example.com/blog/1'
+      const expected = [
+        { uri: 'https://example.com/blog/1/feed', hint: { key: 'drupal:blog', label: 'Blog' } },
+        { uri: 'https://example.com/rss.xml', hint: { key: 'drupal:site', label: 'Site' } },
+      ]
+
+      expect(drupalHandler.resolve(value)).toEqual(expected)
+    })
+
     it('should build the site feed from the base path of an install under a sub-path', () => {
       const value = 'https://example.com/site/node/1'
       const content = `

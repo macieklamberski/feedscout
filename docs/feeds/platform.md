@@ -1728,16 +1728,18 @@ Discovers the site and forum feeds of a Wikidot wiki. Detected by the `WIKIDOT.p
 
 ### Drupal
 
-Discovers the site feed of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
+Discovers the feeds of a Drupal site. Detected by the `Generator` meta tag or the `X-Generator` response header.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page | Site (RSS) |
+| `{root}/taxonomy/term/{id}` | Topic · site |
+| `{host}/blog/{id}` | Blog · site |
+| Any other page | Site (RSS) |
 
-The feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
+The site feed is built under the install's base path from the page's Drupal settings, so a site installed under a sub-path gets its own feed.
 
 > [!NOTE]
-> Both signals are Drupal 8 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
+> Both signals are Drupal 7 and later, and a site builder can disable the `/rss.xml` view, so treat the feed as a probe.
 
 ### Shopify
 
