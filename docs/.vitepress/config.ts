@@ -2,7 +2,7 @@ import { vitepress } from 'ogier/adapters'
 import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
-import { docsMarkdown } from './docs-theme/markdown.ts'
+import { docsMarkdown } from './shared/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
