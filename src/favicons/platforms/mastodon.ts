@@ -2,10 +2,11 @@ import { parseUrl } from 'trousse'
 import { mastodon } from 'urlatlas'
 import { mastodon as mastodonIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasMarker } from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
 import { isMastodonHeaders, isMastodonHtml } from '../../feeds/platforms/mastodon.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'mastodon'
 

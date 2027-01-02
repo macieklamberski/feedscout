@@ -19,25 +19,20 @@ import {
   type ResolveUrlFn,
 } from '../types.js'
 import { discoverUris } from '../uris/index.js'
-import {
-  defaultHooks,
-  processConcurrently,
-  releaseParsedPage,
-  toPositiveInteger,
-  withTextBody,
-} from '../utils.js'
+import { attempt, reportError } from '../utils/errors.js'
+import { fetchPage, normalizeInput, resolveInputUrl, withTextBody } from '../utils/fetch.js'
+import { defaultHooks, releaseReadLink } from '../utils/links.js'
+import { releasePageLinkTexts } from '../utils/markers.js'
+import { releaseParsedPage } from '../utils/pages.js'
 import { composeDiscoverHooks, composeMethodHooks } from './defaults.js'
 import {
-  attempt,
-  fetchPage,
   getDedupeKey,
-  normalizeInput,
   normalizeMethodsConfig,
   normalizeUriEntry,
   omitReadPages,
-  reportError,
-  resolveInputUrl,
+  processConcurrently,
   stripHash,
+  toPositiveInteger,
 } from './utils.js'
 
 // Fallback guesses are tried after `maxUris` may be spent, so they are limited on their own.
@@ -478,5 +473,7 @@ export const discover = async <TValid>(
     return await runDiscover(input, options, defaults)
   } finally {
     releaseParsedPage()
+    releaseReadLink()
+    releasePageLinkTexts()
   }
 }

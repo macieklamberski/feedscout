@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { isHostOf, resolveUrl } from 'trousse'
 import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
-import { createReadLink, getReadLink } from '../../common/utils.js'
+import { createReadLink, getReadLink } from '../../common/utils/links.js'
 import {
   getOpencartJournalPage,
   isOpencartJournalHtml,

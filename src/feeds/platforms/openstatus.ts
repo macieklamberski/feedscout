@@ -2,16 +2,9 @@ import { parseResolvedUrl } from 'trousse'
 import { openstatus } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getMetaLink,
-  getReadLink,
-  hasRowText,
-  isRootOfPage,
-  type ReadLinkFn,
-  readLinkAttribute,
-  readPageUrl,
-} from '../../common/utils.js'
+import { getMetaLink, getReadLink, type ReadLinkFn, readPageUrl } from '../../common/utils/links.js'
+import { hasRowText, isRootOfPage } from '../../common/utils/markers.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: updates.

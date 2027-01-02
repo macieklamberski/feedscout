@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { createPageReadLink, createReadLink } from '../../common/utils.js'
+import { createPageReadLink, createReadLink } from '../../common/utils/links.js'
 import { getPlonePage, isPloneHtml, type PlonePage, ploneHandler } from './plone.js'
 
 const collectionHtml = `

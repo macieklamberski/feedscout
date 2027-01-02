@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { resolveUrl } from 'trousse'
 import type { DiscoverUriEntry, ResolveUrlFn } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { gancioHandler } from './gancio.js'
 
 const eventsScript = '<script src="/gancio-events.es.js"></script>'

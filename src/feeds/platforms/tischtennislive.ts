@@ -2,7 +2,8 @@ import { isHostOf, parseResolvedUrl, type ResolvedUrl } from 'trousse'
 import { tischtennislive } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: dates, documents, news, tournaments.

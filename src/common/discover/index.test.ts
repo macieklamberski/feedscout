@@ -23,7 +23,7 @@ import type {
   ResolveUrlFn,
 } from '../types.js'
 import type { PlatformHandler } from '../uris/platform/types.js'
-import { getReadLink, readPageUrl } from '../utils.js'
+import { getReadLink, readPageUrl } from '../utils/links.js'
 
 const rss = `
   <rss version="2.0">

@@ -12,18 +12,16 @@ import { redmine } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { type PlatformFeedParams, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
 import {
   findDescendant,
   findElement,
   findElements,
-  getCookieNames,
   getMetaContent,
-  getReadLink,
   hasClass,
-  hasMarker,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: board, issue, project-activity, revisions.

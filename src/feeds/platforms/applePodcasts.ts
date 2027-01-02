@@ -1,7 +1,8 @@
 import { parseJson } from 'trousse'
 import { applePodcasts } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint, getReadLink, type ReadLinkFn } from '../../common/utils.js'
+import { composeHint } from '../../common/utils/feeds.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: podcast.

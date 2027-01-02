@@ -2,16 +2,9 @@ import { endsWithAnyOf, getOrigin, parseResolvedUrl, parseUrl } from 'trousse'
 import { pukiwiki } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  type Element,
-  findElement,
-  getCookieNames,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { type Element, findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

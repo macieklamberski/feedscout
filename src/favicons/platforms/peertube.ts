@@ -2,10 +2,11 @@ import { isNonEmptyString } from 'trousse'
 import { peertube } from 'urlatlas'
 import { peertube as peertubeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink, hasMarker } from '../../common/utils.js'
+import { getPointerValue, parseResponseJson } from '../../common/utils/fetch.js'
+import { getMetaLink, getReadLink, getResponseReadLink } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
 import { isPeertubeHeaders } from '../../feeds/platforms/peertube.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointerValue, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 type Avatar = {
   width?: number

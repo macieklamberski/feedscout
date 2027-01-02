@@ -1,14 +1,13 @@
 import { habr } from 'urlatlas'
 import { habr as habrIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 import {
   findDescendant,
   findElement,
-  getReadLink,
   hasClass,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 const getCardClass = (url: string): string | undefined => {
   const page = habr.pages.readUrl(url)

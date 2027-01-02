@@ -5,7 +5,7 @@ export type {
   PlatformMethodOptions,
   PlatformResolveContext,
 } from '../common/uris/platform/types.js'
-export type { ReadLinkFn } from '../common/utils.js'
+export type { ReadLinkFn } from '../common/utils/links.js'
 export { defaultPlatformOptions } from '../feeds/defaults.js'
 export { acastHandler } from '../feeds/platforms/acast.js'
 export { acomicsHandler } from '../feeds/platforms/acomics.js'

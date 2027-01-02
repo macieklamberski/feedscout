@@ -2,14 +2,9 @@ import { execOn, parseResolvedUrl, parseUrl, type ResolvedUrl } from 'trousse'
 import { vbulletin, vbulletinLegacy } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  findScriptUrl,
-  getCookieNames,
-  getReadLink,
-  hasMarker,
-  type ReadLinkFn,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { findScriptUrl } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

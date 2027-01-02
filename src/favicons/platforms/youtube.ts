@@ -1,6 +1,6 @@
 import { youtube as youtubeIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getMetaLink, getReadLink } from '../../common/utils/links.js'
 import { parseYoutubeUrl } from '../../feeds/platforms/youtube.js'
 
 const ownerThumbnailRegex = /"videoOwnerRenderer":\{"thumbnail":\{"thumbnails":\[\{"url":"([^"]+)"/

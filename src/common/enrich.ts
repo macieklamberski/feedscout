@@ -1,6 +1,6 @@
 import { composeUrlHooks } from 'trousse'
 import type { CreateEnrichFnOptions, DiscoverEnrichFn, Enricher, EnricherContext } from './types.js'
-import { withTextBody, withUrlHooks } from './utils.js'
+import { withTextBody, withUrlHooks } from './utils/fetch.js'
 
 // An enrich function that answers a ref with the first enricher that returns URIs for it.
 export const createEnrichFn = (

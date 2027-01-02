@@ -1,6 +1,5 @@
 import * as fc from 'fast-check'
 import { type FetchFnRedirect, isHostOf, isObject, isString, parseUrl } from 'trousse'
-import { htmlAcceptHeader } from '../common/discover/utils.js'
 import type {
   DiscoverMethod,
   FetchFn,
@@ -10,6 +9,7 @@ import type {
   RepairUrlFn,
   ResolveUrlFn,
 } from '../common/types.js'
+import { htmlAcceptHeader } from '../common/utils/fetch.js'
 
 export type Discoverer = 'feeds' | 'favicons' | 'blogrolls' | 'hubs'
 

@@ -1,6 +1,6 @@
 import type { Handler } from 'htmlparser2'
 import { endsWithAnyOf, includesAnyOf, parseUrl, placeholderBaseUrl } from 'trousse'
-import { matchesAnyOfLinkSelectors } from '../../utils.js'
+import { matchesAnyOfLinkSelectors } from '../utils.js'
 import type { HtmlMethodContext } from './types.js'
 
 const rawTextTags = ['style', 'script']

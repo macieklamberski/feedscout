@@ -2,7 +2,8 @@ import { execOn, getOrigin, getPathSegments } from 'trousse'
 import { powerpress } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink, hasMarker, type ReadLinkFn, readPageUrl } from '../../common/utils.js'
+import { getReadLink, type ReadLinkFn, readPageUrl } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
 
 // Discoverability: Discoverable without handler.
 

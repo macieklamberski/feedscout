@@ -1,7 +1,8 @@
 import { lobsters } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getCookieNames, hasMarker } from '../../common/utils.js'
+import { getCookieNames, hasMarker } from '../../common/utils/markers.js'
+import { findElement } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, domain, stories, tag.

@@ -3,7 +3,7 @@ import { youtube } from 'urlatlas'
 import type { DiscoverUriEntry } from '../../common/types.js'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { composeHint } from '../../common/utils.js'
+import { composeHint } from '../../common/utils/feeds.js'
 
 // Discoverability: Partially discoverable without handler.
 // Handler needed for: all, live, member-live, member-videos, playlist, popular-live, popular-shorts, popular-videos, shorts, videos.

@@ -1,14 +1,9 @@
 import { wix } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  findScriptUrl,
-  getReadLink,
-  hasMarker,
-  hasMetaContent,
-  type ReadLinkFn,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { findScriptUrl, hasMetaContent } from '../../common/utils/pages.js'
 
 // Discoverability: Discoverable without handler.
 

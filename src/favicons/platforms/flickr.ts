@@ -2,7 +2,8 @@ import { execOn, isAnyOf } from 'trousse'
 import { flickr } from 'urlatlas'
 import { flickr as flickrIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { type Element, findElement, getReadLink, hasClass } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils/links.js'
+import { type Element, findElement, hasClass } from '../../common/utils/pages.js'
 
 const backgroundImageRegex = /background-image:\s*url\(\s*["']?([^)"'#]+)/i
 

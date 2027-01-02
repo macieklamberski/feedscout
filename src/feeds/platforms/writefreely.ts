@@ -2,17 +2,14 @@ import { getOrigin, parseResolvedUrl } from 'trousse'
 import { writefreely } from 'urlatlas'
 import { type PlatformFeedOptions, withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { hasMarker, hasRowText } from '../../common/utils/markers.js'
 import {
-  defaultReadLink,
   findDescendant,
   findElement,
-  getReadLink,
-  hasMarker,
   hasMetaContent,
-  hasRowText,
-  type ReadLinkFn,
   readLinkAttribute,
-} from '../../common/utils.js'
+} from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: blog, tag.

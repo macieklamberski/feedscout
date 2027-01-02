@@ -1,10 +1,10 @@
 import { lemmy } from 'urlatlas'
 import { lemmy as lemmyIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaLink, getReadLink } from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getMetaLink, getReadLink, getResponseReadLink } from '../../common/utils/links.js'
 import { lemmyHandler as lemmyFeedHandler } from '../../feeds/platforms/lemmy.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'lemmy'
 

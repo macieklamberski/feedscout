@@ -1,6 +1,6 @@
 import { type ComposedUrlHooks, getHostname, isPresent, normalizeUrl, stripWww } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
-import { reportError, samePageOptions } from '../../discover/utils.js'
+import { samePageOptions } from '../../discover/utils.js'
 import type {
   DiscoverInputObject,
   DiscoverOnErrorFn,
@@ -9,7 +9,9 @@ import type {
   DiscoverUriHint,
   FetchFn,
 } from '../../types.js'
-import { createPageReadLink, withUrlHooks } from '../../utils.js'
+import { reportError } from '../../utils/errors.js'
+import { withUrlHooks } from '../../utils/fetch.js'
+import { createPageReadLink } from '../../utils/links.js'
 import type {
   PlatformHandler,
   PlatformMethodOptions,

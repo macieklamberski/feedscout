@@ -1,16 +1,11 @@
 import { bookwyrm } from 'urlatlas'
 import { bookwyrm as bookwyrmIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  findElement,
-  getReadLink,
-  hasClass,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getReadLink, getResponseReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElement, hasClass, readLinkAttribute } from '../../common/utils/pages.js'
 import { bookwyrmHandler as bookwyrmFeedHandler } from '../../feeds/platforms/bookwyrm.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'bookwyrm'
 

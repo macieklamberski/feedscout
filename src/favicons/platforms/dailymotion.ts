@@ -1,8 +1,9 @@
 import { dailymotion } from 'urlatlas'
 import { dailymotion as dailymotionIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'dailymotion'
 

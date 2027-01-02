@@ -1,7 +1,8 @@
 import { jira } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getMetaContent, hasMarker, hasMetaContent } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { getMetaContent, hasMetaContent } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: issue, project, site.

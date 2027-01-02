@@ -1,7 +1,8 @@
 import { isNonEmptyString, isPlainObject } from 'trousse'
 import { behance } from 'urlatlas'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getJsonLd, getReadLink } from '../../common/utils.js'
+import { getReadLink } from '../../common/utils/links.js'
+import { getJsonLd } from '../../common/utils/pages.js'
 
 // Profile pages carry a JSON-LD Person whose `image` lists the same square avatar
 // in several sizes, not sorted, topping out at 138 or 276 pixels depending on the account.

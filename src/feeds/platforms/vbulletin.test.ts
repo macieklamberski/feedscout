@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { isVbulletinHeaders, isVbulletinHtml, vbulletinHandler } from './vbulletin.js'
 
 const juliForumHtml = `

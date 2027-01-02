@@ -2,10 +2,11 @@ import { isLooseMatch, isNonEmptyString, parseJson } from 'trousse'
 import { pinterest } from 'urlatlas'
 import { pinterest as pinterestIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getReadLink, getScriptText, type ReadLinkFn } from '../../common/utils.js'
+import { getResponseText } from '../../common/utils/fetch.js'
+import { getReadLink, getResponseReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getScriptText } from '../../common/utils/pages.js'
 import { parsePinterestUrl } from '../../feeds/platforms/pinterest.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'pinterest'
 

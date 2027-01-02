@@ -1,10 +1,11 @@
 import { isAnyOf } from 'trousse'
 import { velog as velogIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { findElement, getReadLink, type ReadLinkFn, readLinkAttribute } from '../../common/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getReadLink, getResponseReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 import { parseVelogUrl } from '../../feeds/platforms/velog.js'
 import type { FaviconEnricher } from '../types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../utils.js'
 
 const platform = 'velog'
 

@@ -1,16 +1,9 @@
 import { skycms } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import {
-  defaultReadLink,
-  findElement,
-  getCookieNames,
-  getReadLink,
-  hasMarker,
-  hasRowText,
-  type ReadLinkFn,
-  readLinkAttribute,
-} from '../../common/utils.js'
+import { defaultReadLink, getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
+import { getCookieNames, hasMarker, hasRowText } from '../../common/utils/markers.js'
+import { findElement, readLinkAttribute } from '../../common/utils/pages.js'
 
 // Discoverability: Not discoverable without handler.
 // Handler needed for: page.

@@ -2,7 +2,7 @@ import { Parser } from 'htmlparser2'
 import { isPresent, parseUrl } from 'trousse'
 import { composeDiscoverHooks } from '../../discover/defaults.js'
 import type { RepairUrlFn, ResolveUrlFn } from '../../types.js'
-import { resolveBaseHref } from '../../utils.js'
+import { resolveBaseHref } from '../../utils/links.js'
 import { createHtmlUrisHandlers } from './handlers.js'
 import type { HtmlMethodContext, HtmlMethodOptions } from './types.js'
 

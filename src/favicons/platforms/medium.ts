@@ -3,8 +3,9 @@ import { isNonEmptyString } from 'trousse'
 import { medium } from 'urlatlas'
 import { medium as mediumIcons } from 'urlatlas/icons'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
+import { getResponseText } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
 import type { FaviconEnricher } from '../types.js'
-import { getResponseReadLink, getResponseText } from '../utils.js'
 
 const platform = 'medium'
 

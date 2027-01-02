@@ -2,7 +2,8 @@ import { isNonEmptyString } from 'trousse'
 import { simplecast } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { getPointedUrl, getResponseReadLink, parseResponseJson } from '../../favicons/utils.js'
+import { getPointedUrl, parseResponseJson } from '../../common/utils/fetch.js'
+import { getResponseReadLink } from '../../common/utils/links.js'
 import type { FeedEnricher } from '../types.js'
 
 // Discoverability: Not discoverable without handler.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import type { DiscoverUriEntry } from '../../common/types.js'
-import { createReadLink } from '../../common/utils.js'
+import { createReadLink } from '../../common/utils/links.js'
 import { hasSkycmsRssList, isSkycmsHeaders, isSkycmsHtml, skycmsHandler } from './skycms.js'
 
 const skycmsHeaders = new Headers([

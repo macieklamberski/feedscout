@@ -2,7 +2,8 @@ import { execOn, includesAnyOf } from 'trousse'
 import { nodebb } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
-import { hasElementWithId, hasMarker } from '../../common/utils.js'
+import { hasMarker } from '../../common/utils/markers.js'
+import { hasElementWithId } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
 // Generic finds: category, topic.
