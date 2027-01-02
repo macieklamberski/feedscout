@@ -82,10 +82,10 @@
     "@types/bun": "^1.5.0",
     "fast-check": "^5.0.1",
     "feedsmith": "^3.1.0",
-    "kvalita": "^1.54.1",
+    "kvalita": "^1.55.0",
     "ogier": "^1.8.2",
     "trousse": "^5.4.0",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.13",
     "vitepress": "^2.0.0-alpha.21"
   }
 }
