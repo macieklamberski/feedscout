@@ -2474,11 +2474,13 @@ Discovers the RSS feed of a Simplecast show. The show page names no feed, so the
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{show}.simplecast.com` | Podcast (RSS)* |
-| `{show}.simplecast.com/episodes/{slug}` | Podcast (RSS)* |
+| `{show}.simplecast.com` | Podcast<sup>†</sup> (RSS)* |
+| `{show}.simplecast.com/episodes/{slug}` | Podcast<sup>†</sup> (RSS)* |
 | `{show}.simplecast.fm/…` | Podcast (RSS)* |
 
 \* *Requires `enrichFn`. Without it, the handler still matches the page and returns no feed.*
+
+<sup>†</sup> *Found only by the Platform method.*
 
 ### Teletype.in
 

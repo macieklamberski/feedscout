@@ -7,7 +7,7 @@ import { getResponseReadLink } from '../../common/utils/links.js'
 import type { FeedEnricher } from '../types.js'
 
 // Discoverability: Not discoverable without handler.
-// Handler needed for: all shapes.
+// Handler needed for: podcast.
 
 const platform = 'simplecast'
 
