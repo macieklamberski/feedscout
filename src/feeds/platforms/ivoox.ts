@@ -4,7 +4,7 @@ import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 import { getReadLink, type ReadLinkFn } from '../../common/utils/links.js'
 
-// Discoverability: Not discoverable without handler.
+// Discoverability: Partially discoverable without handler.
 // Handler needed for: podcast.
 
 export type IvooxPage = { kind: 'podcast' | 'episode'; podcastId: string }

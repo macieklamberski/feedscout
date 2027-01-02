@@ -11,8 +11,8 @@ import {
 } from '../../common/utils/pages.js'
 
 // Discoverability: Partially discoverable without handler.
-// Generic finds: news-category.
-// Handler needed for: assignments, news.
+// Generic finds: assignments, news-category.
+// Handler needed for: news.
 
 const feeds = withHintLabels(edlio.feeds)
 

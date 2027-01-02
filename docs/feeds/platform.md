@@ -135,7 +135,7 @@ Discovers RSS feeds for Substack newsletters and podcasts.
 
 ### WordPress.com
 
-Discovers RSS and Atom feeds for WordPress.com and Unblog blogs, with category, tag, and author support.
+Discovers RSS and Atom feeds for WordPress.com blogs, with category, tag, and author support.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
@@ -146,7 +146,6 @@ Discovers RSS and Atom feeds for WordPress.com and Unblog blogs, with category, 
 | `{blog}.wordpress.com/author/{author}` | Author (RSS + Atom + RDF<sup>†</sup>), plus the feeds above |
 | `{blog}.wordpress.com/{yyyy}`, `{blog}.wordpress.com/{yyyy}/{mm}` or `{blog}.wordpress.com/{yyyy}/{mm}/{dd}` | Date archive (RSS<sup>†</sup> + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
 | `{blog}.wordpress.com/{post}` | Post comments (RSS + Atom<sup>†</sup>), plus the feeds above |
-| `{blog}.unblog.fr` | Same as `{blog}.wordpress.com` (Unblog) |
 | `{blog}.hypotheses.org` | Same as `{blog}.wordpress.com` |
 | `{blog}.hypotheses.org/{post_id}` | Post comments (RSS + Atom<sup>†</sup>), plus the feeds above |
 | `{blog}.hypotheses.org/date/{yyyy}`, `/date/{yyyy}/{mm}` or `/date/{yyyy}/{mm}/{dd}` | Date archive (RSS<sup>†</sup> + Atom<sup>†</sup> + RDF<sup>†</sup>), plus the feeds above |
@@ -2045,7 +2044,7 @@ Discovers the feeds of a NodeBB forum. Detected by the `ajaxify-data` script on 
 |-------------|-----------------|
 | `{forum}/category/{cid}` | Category, plus the site feeds (RSS) |
 | `{forum}/topic/{tid}` | Topic, plus the site feeds (RSS) |
-| Any other page | Recent<sup>†</sup> · popular<sup>†</sup> (RSS) |
+| Any other page | Recent · popular<sup>†</sup> (RSS) |
 
 <sup>†</sup> *Found only by the Platform method.*
 
@@ -2220,7 +2219,7 @@ Discovers the RSS feed of an iVoox podcast.
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `ivoox.com/{slug}_sq_f{id}_1.html` | Podcast<sup>†</sup> (RSS) |
+| `ivoox.com/{slug}_sq_f{id}_1.html` | Podcast (RSS) |
 | `ivoox.com/{slug}_rf_{episode}_1.html` | Podcast<sup>†</sup> (RSS)* |
 
 \* *Requires HTML content to read the series ID from the episode page.*
@@ -2535,13 +2534,11 @@ Discovers the feeds of a vBulletin 3 to 6 forum. Detected by the `clientscript/v
 | `{root}/blog.php?u={id}` or `{root}/blog.php?{id}-{title}` on vBulletin 3 and 4 | Blog · all blogs · site (RSS) |
 | `{root}/blog.php` on vBulletin 3 and 4 | All blogs · site (RSS) |
 | Any other page | Site (RSS) |
-| Any vBulletin 5 or 6 channel page | Channel · site<sup>?</sup> (RSS) |
+| Any vBulletin 5 or 6 channel page | Channel · site (RSS) |
 | Any vBulletin 5 or 6 page | Site at `{root}/external?type=rss2` (RSS) |
 
 > [!NOTE]
 > The forum root is read from the core script's URL, or the page's `<base>` on vBulletin 5 and 6, so a forum under a sub-path or behind rewritten page URLs gets its feeds there. A vBulletin 3 or 4 forum with feeds turned off answers these URLs with an empty page.
-
-<sup>?</sup> *Not measured, the feed failed to load during the run.*
 
 ### Omeka
 
@@ -2762,11 +2759,9 @@ Discovers the RSS feed of a Gnuboard 4 or 5 board. Detected by the visit cookie 
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| `{root}/bbs/board.php?bo_table={board}` | Board<sup>†</sup> |
-| `{root}/bbs/board.php?bo_table={board}&wr_id={post}` | Board<sup>†</sup> |
+| `{root}/bbs/board.php?bo_table={board}` | Board |
+| `{root}/bbs/board.php?bo_table={board}&wr_id={post}` | Board |
 | `{root}/{board}` or `{root}/{board}/{post}` on Gnuboard 5 | Board, read from the page's `g5_bo_table` variable |
-
-<sup>†</sup> *Found only by the Platform method.*
 
 > [!NOTE]
 > A board owner can turn its feed off, and Gnuboard then answers the feed URL with an HTML page, so discovery finds nothing there.
@@ -2837,10 +2832,8 @@ Discovers the blog feed of an OpenCart store running the Journal theme. Detected
 
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
-| Any page of a Journal 3 store | Blog<sup>†</sup> (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4. Both are tried when the page shows no OpenCart version |
+| Any page of a Journal 3 store | Blog (RSS), `route=journal3/blog/feed`, or `journal3/blog.feed` on OpenCart 4. Both are tried when the page shows no OpenCart version |
 | Any page of a Journal 2 store | Blog (RSS), `route=journal2/blog/feed` |
-
-<sup>†</sup> *Found only by the Platform method.*
 
 ### Eklablog
 
@@ -3075,9 +3068,7 @@ Discovers RSS feeds for is-Programmer blogs, including the comment feed of a pos
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{blog}.is-programmer.com` | Posts · comments · messages · site |
-| `{blog}.is-programmer.com/posts/{id}` | Post comments<sup>†</sup> · posts · comments · messages · site |
-
-<sup>†</sup> *Found only by the Platform method.*
+| `{blog}.is-programmer.com/posts/{id}` | Post comments · posts · comments · messages · site |
 
 > [!NOTE]
 > is-Programmer serves its blogs over http only, so the feeds are http URLs whatever the page URL's scheme.
@@ -3283,7 +3274,7 @@ Discovers the news and class assignment feeds of an Edlio school website. Detect
 | URL Pattern | Feeds Generated |
 |-------------|-----------------|
 | `{host}/apps/news/`, `{host}/apps/news/category/{id}` | News of the category the page links (RSS) |
-| `{host}/apps/classes/{id}/assignments/` | Assignments<sup>†</sup> of the class the page links (RSS) |
+| `{host}/apps/classes/{id}/assignments/` | Assignments of the class the page links (RSS) |
 | `{host}/`, any other page | News<sup>†</sup> (RSS) |
 
 > Every page above also gets the news feed after its own.
