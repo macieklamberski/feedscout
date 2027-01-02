@@ -2,9 +2,7 @@ import { isProgrammer } from 'urlatlas'
 import { withHintLabels } from '../../common/uris/platform/feeds.js'
 import type { PlatformHandler } from '../../common/uris/platform/types.js'
 
-// Discoverability: Partially discoverable without handler.
-// Generic finds: comments, messages, posts, site.
-// Handler needed for: post-comments.
+// Discoverability: Discoverable without handler.
 
 export type IsProgrammerUrl =
   { kind: 'blog'; blog: string } | { kind: 'post'; blog: string; postId: string }
